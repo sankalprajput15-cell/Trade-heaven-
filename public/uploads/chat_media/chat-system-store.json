@@ -1,19 +1,19 @@
 {
   "version": 2,
-  "savedAt": "2026-12-19T15:33:59.934Z",
+  "savedAt": "2026-12-19T16:33:33.432Z",
   "identities": [
     {
       "id": "persona-jel-japan-enterprise-ltd",
-      "buyerName": "Michael Robinson",
+      "buyerName": "Verified Buyer",
       "title": "President & CEO",
       "companyName": "JEL Japan Enterprise Ltd",
-      "country": "Trinidad and Tobago",
-      "city": "Penal / Port of Point Lisas",
+      "country": "United States",
+      "city": "",
       "phone": "",
       "email": "",
       "website": "www.jeljapanenterpriseltd.info",
       "productInterest": "Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland) — 200,000 MT/Month CIF Port of Point Lisas",
-      "address": "92 Katwaroo Trace, Penal, Trinidad & Tobago",
+      "address": "",
       "destinationPort": "Port of Point Lisas, Trinidad & Tobago",
       "companyRegNo": "C2014081201614",
       "computerIdNo": "1628844",
@@ -45,7 +45,7 @@
       "address": "",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-11-16 04:23:55"
     },
     {
       "id": "persona-1794898916427-bbff90",
@@ -59,7 +59,7 @@
       "address": "",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-11-17 07:01:56"
     },
     {
       "id": "persona-1797067468195-486a46",
@@ -129,7 +129,7 @@
       "address": "United States - Illinois",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-13 06:21:43"
     },
     {
       "id": "persona-1797260398942-2a729c",
@@ -143,7 +143,7 @@
       "address": "Nigeria",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 14:59:58"
     },
     {
       "id": "persona-1797260526739-18e8a8",
@@ -157,7 +157,7 @@
       "address": "United States",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:02:06"
     },
     {
       "id": "persona-1797260803807-758900",
@@ -171,7 +171,7 @@
       "address": "Ghana",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:06:43"
     },
     {
       "id": "persona-1797260878543-e4aeca",
@@ -185,7 +185,7 @@
       "address": "United States",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:07:58"
     },
     {
       "id": "persona-1797260935264-990747",
@@ -199,7 +199,7 @@
       "address": "United States",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:08:55"
     },
     {
       "id": "persona-1797260999763-aa7a54",
@@ -213,7 +213,7 @@
       "address": "Kazakhstan",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:09:59"
     },
     {
       "id": "persona-1797261077569-ec7823",
@@ -227,7 +227,7 @@
       "address": "United States",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:11:17"
     },
     {
       "id": "persona-1797261155675-e27042",
@@ -241,7 +241,7 @@
       "address": "United States - Texas",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:12:35"
     },
     {
       "id": "persona-1797261216443-bb0f47",
@@ -255,7 +255,7 @@
       "address": "United Arab Emirates",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:13:36"
     },
     {
       "id": "persona-1797261356016-6cd862",
@@ -269,7 +269,7 @@
       "address": "United States - California",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:15:56"
     },
     {
       "id": "persona-1797261467914-0d890f",
@@ -283,7 +283,7 @@
       "address": "Russia",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:17:47"
     },
     {
       "id": "persona-1797261523212-c17134",
@@ -297,7 +297,7 @@
       "address": "Port of Honiara Commercial Trade Zone, Solomon Islands",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:18:43"
     },
     {
       "id": "persona-1797261586348-f5d7d2",
@@ -311,7 +311,7 @@
       "address": "Port-au-Prince Commercial Trade Zone, Haiti",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:19:46"
     },
     {
       "id": "persona-1797261635427-a2794c",
@@ -325,7 +325,7 @@
       "address": "Port of Gothenburg Commercial Trade Zone, Sweden",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:20:35"
     },
     {
       "id": "persona-1797261683192-77ed92",
@@ -339,7 +339,7 @@
       "address": "Port of Aqaba Commercial Trade Zone, Jordan",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:21:23"
     },
     {
       "id": "persona-1797261728584-f98c22",
@@ -353,7 +353,7 @@
       "address": "Port of Yokohama / Tokyo Commercial Trade Zone, Japan",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:22:08"
     },
     {
       "id": "persona-1797261818426-6f614c",
@@ -367,7 +367,7 @@
       "address": "Port Hercule Commercial Trade Zone, Monaco",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:23:38"
     },
     {
       "id": "persona-1797261849182-b31d99",
@@ -381,7 +381,7 @@
       "address": "Port of Pointe-Noire Commercial Trade Zone, Republic of the Congo",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:24:09"
     },
     {
       "id": "persona-1797261884962-f2853f",
@@ -395,7 +395,7 @@
       "address": "Port of Karachi / Port Qasim Commercial Trade Zone, Pakistan",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-14 15:24:44"
     },
     {
       "id": "persona-1797385818842-d82d54",
@@ -409,7 +409,7 @@
       "address": "100 SE 3rd Ave, Fort Lauderdale, FL 33394, Fort Lauderdale, United States",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:50:18"
     },
     {
       "id": "persona-1797385888027-2e960c",
@@ -423,7 +423,7 @@
       "address": "Al Maryah Island, Abu Dhabi Global Market, Abu Dhabi, Abu Dhabi, United Arab Emirates",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:51:28"
     },
     {
       "id": "persona-1797385966345-164cdb",
@@ -437,7 +437,7 @@
       "address": "Jebel Ali Port, Dubai, United Arab Emirates, Dubai, United Arab Emirates",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:52:46"
     },
     {
       "id": "persona-1797385966267-67306a",
@@ -451,7 +451,7 @@
       "address": "Jebel Ali Port, Dubai, United Arab Emirates, Dubai, United Arab Emirates",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:52:46"
     },
     {
       "id": "persona-1797386066631-e03b2f",
@@ -465,7 +465,7 @@
       "address": "Port of Hamburg, Germany, Germany, Hamburg, Germany",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:54:26"
     },
     {
       "id": "persona-1797386101645-4a800a",
@@ -479,7 +479,7 @@
       "address": "Port of Houston, USA, United States, Houston, United States",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:55:01"
     },
     {
       "id": "persona-1797386151694-6119e8",
@@ -493,7 +493,7 @@
       "address": "Port of Felixstowe, UK, United Kingdom, London, United Kingdom",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:55:51"
     },
     {
       "id": "persona-1797386253874-591748",
@@ -507,7 +507,7 @@
       "address": "Port of Rotterdam, Netherlands, Netherlands, Rotterdam, Netherlands",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:57:33"
     },
     {
       "id": "persona-1797386314846-487393",
@@ -521,7 +521,7 @@
       "address": "Port of Singapore, Singapore, Singapore, Singapore",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 01:58:34"
     },
     {
       "id": "persona-1797386514294-fc4d16",
@@ -535,7 +535,7 @@
       "address": "Atamyrat Niyazov Ave 122, Ashgabat, Ashgabat, Turkmenistan",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 02:01:54"
     },
     {
       "id": "persona-1797386587667-384bae",
@@ -549,7 +549,7 @@
       "address": "Business Bay, Clover Bay Tower, Suite 1402, Dubai, Dubai, United Arab Emirates",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 02:03:07"
     },
     {
       "id": "persona-1797386680850-bba207",
@@ -563,7 +563,7 @@
       "address": "Airport Residential Area, Liberian Road, Accra, Accra, Ghana",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 02:04:40"
     },
     {
       "id": "persona-1797386724426-09ebfe",
@@ -577,7 +577,7 @@
       "address": "Kabanbay Batyr Ave 17, Astana, Astana, Kazakhstan",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 02:05:24"
     },
     {
       "id": "persona-1797386779877-79c3d3",
@@ -591,7 +591,7 @@
       "address": "Tverskaya St 22, Moscow, Moscow, Russia",
       "avatarUrl": "",
       "verifiedBuyer": true,
-      "createdAt": "2026-12-18T07:40:20.938Z"
+      "createdAt": "2026-12-16 02:06:19"
     },
     {
       "id": "persona-marcus-vance",
@@ -635,7 +635,7 @@
       "showEmail": false,
       "showCompany": true,
       "lastMessage": "Hello John,\n\nWe have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of JEL Japan Enterprise Ltd.\n\nPlease find our attached official signed ICPO (with Annex A: Certificate of Incorporation and Annex B: VAT Registration Certificate). Summary of our requirement:\n• Commodity: Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)\n• Quantity: 200,000 MT per Month (12 Months with R&E up to 36 Months)\n• Delivery Term: CIF Port of Point Lisas, Trinidad & Tobago\n• Target Price (Per SCO): Gross USD $680.00/MT — Net USD $670.00/MT\n• Payment Terms: Bank-to-bank SWIFT MT103 / T/T within 5 banking days after vessel arrival at discharge port, SGS inspection, and export documents (first shipment 3-party CPA shared 50/50)\n• Buyer Reg. No.: C2014081201614 | VAT Reg. No.: 129222\n\nPlease review the attached ICPO PDF and reply directly in this Trade Heaven chat with your confirmation, availability, and SCO/SPA procedure.\n\nBest regards,\nMichael Robinson\nPresident & CEO, JEL Japan Enterprise Ltd\nwww.jeljapanenterpriseltd.info",
-      "updatedAt": "2026-12-19T15:32:09+00:00",
+      "updatedAt": "2026-12-19 15:32:09",
       "createdAt": "2026-12-19 15:31:59"
     },
     {
@@ -1351,13 +1351,13 @@
       "senderRole": "buyer_identity",
       "messageText": "Hello John,\n\nWe have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of JEL Japan Enterprise Ltd.\n\nPlease find our attached official signed ICPO (with Annex A: Certificate of Incorporation and Annex B: VAT Registration Certificate). Summary of our requirement:\n• Commodity: Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)\n• Quantity: 200,000 MT per Month (12 Months with R&E up to 36 Months)\n• Delivery Term: CIF Port of Point Lisas, Trinidad & Tobago\n• Target Price (Per SCO): Gross USD $680.00/MT — Net USD $670.00/MT\n• Payment Terms: Bank-to-bank SWIFT MT103 / T/T within 5 banking days after vessel arrival at discharge port, SGS inspection, and export documents (first shipment 3-party CPA shared 50/50)\n• Buyer Reg. No.: C2014081201614 | VAT Reg. No.: 129222\n\nPlease review the attached ICPO PDF and reply directly in this Trade Heaven chat with your confirmation, availability, and SCO/SPA procedure.\n\nBest regards,\nMichael Robinson\nPresident & CEO, JEL Japan Enterprise Ltd\nwww.jeljapanenterpriseltd.info",
       "mediaType": "pdf",
-      "mediaUrl": "/uploads/chat_media/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf",
+      "mediaUrl": "/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf",
       "mediaName": "JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf",
-      "mediaSize": 8176921,
+      "mediaSize": 8178892,
       "isRead": false,
       "emailAlertSent": true,
-      "emailAlertSentAt": "2026-12-19T15:33:33.866Z",
-      "createdAt": "2026-12-19T15:32:09+00:00"
+      "emailAlertSentAt": "2026-12-19T16:24:13.634Z",
+      "createdAt": "2026-12-19 15:32:09"
     }
   ]
 }

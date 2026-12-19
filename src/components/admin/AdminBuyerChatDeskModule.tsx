@@ -39,9 +39,12 @@ import { CompanyEmailHistorySection } from './CompanyEmailHistorySection';
 import { TradeChatSuggestionsBar } from './TradeChatSuggestionsBar';
 import {
   ArrowDown,
+  ArrowLeft,
   BadgeCheck,
   BellRing,
   Building2,
+  ChevronDown,
+  ChevronUp,
   Edit3,
   ExternalLink,
   Eye,
@@ -205,6 +208,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
   const [sendingIcpo, setSendingIcpo] = useState<boolean>(false);
   const [sendingAdMail, setSendingAdMail] = useState<boolean>(false);
   const [composerDraft, setComposerDraft] = useState<{ text: string; nonce: number } | null>(null);
+  const [personasExpanded, setPersonasExpanded] = useState<boolean>(false);
+  const [personaSearch, setPersonaSearch] = useState<string>('');
+  const [mobilePane, setMobilePane] = useState<'list' | 'chat'>('list');
+  const [mobileStarterOpen, setMobileStarterOpen] = useState<boolean>(false);
+  const [mobileDetailsOpen, setMobileDetailsOpen] = useState<boolean>(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -336,6 +344,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
 
         if (focusedConv) {
           setSelectedConvId(focusedConv.id);
+          setMobilePane('chat');
           void loadThreadInsight(focusedConv);
           setAlertStatusBanner(
             `Acting as ${focusedConv.identity?.buyerName || pendingFocus.buyerName || 'Buyer'} (${focusedConv.identity?.companyName || pendingFocus.companyName || ''}) — ready to reply to ${focusedConv.supplierCompany || focusedConv.supplierName}.`
@@ -351,7 +360,8 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       }
 
       if (idList.length > 0) {
-        setSwitcherIdentityId(prev => (prev && idList.some(i => i.id === prev) ? prev : idList[0].id));
+        const preferredId = idList.find(i => i.id === JEL_JAPAN_IDENTITY_ID)?.id || idList[0].id;
+        setSwitcherIdentityId(prev => (prev && idList.some(i => i.id === prev) ? prev : preferredId));
       }
       const targetConvId = selectedConvIdRef.current || (convList[0]?.id ?? '');
       if (!selectedConvIdRef.current && convList.length > 0) {
@@ -822,6 +832,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
 
       await refreshDeskData(true);
       setSelectedConvId(conv.id);
+      setMobilePane('chat');
       setMessages(prev => (prev.some(m => m.id === sent.id) ? prev : [...prev, sent]));
       setIcpoModalOpen(false);
       setAlertStatusBanner(
@@ -863,6 +874,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       });
       await refreshDeskData();
       setSelectedConvId(conv.id);
+      setMobilePane('chat');
     } finally {
       setStartingThread(false);
     }
@@ -1058,7 +1070,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-full min-w-0 space-y-4 sm:space-y-5">
+    <div className="w-full max-w-full min-w-0 space-y-3.5 sm:space-y-5 pb-24 lg:pb-0">
       {/* Top Header & Identity Switcher / New Chat Bar */}
       <div className="w-full min-w-0 rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-5 shadow-sm">
         <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between min-w-0">
@@ -1078,27 +1090,37 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             <button
               type="button"
               onClick={handleOpenCreatePersona}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-slate-800"
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 rounded-xl border border-slate-900 bg-slate-900 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-slate-800 cursor-pointer"
             >
-              <Plus className="h-4 w-4" /> Create Buyer Identity
+              <Plus className="h-4 w-4 shrink-0" />
+              <span className="truncate">Create Identity</span>
+            </button>
+            <button
+              type="button"
+              disabled={suppliers.length === 0}
+              onClick={() => handleOpenSendIcpoModal()}
+              className="inline-flex min-h-[40px] sm:min-h-0 md:hidden items-center justify-center gap-1.5 rounded-xl border border-emerald-700 bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+            >
+              <FileText className="h-4 w-4 shrink-0" />
+              <span className="truncate">Send ICPO &amp; Chat</span>
             </button>
             <button
               type="button"
               disabled={checkingAlerts}
               onClick={() => void handleRunUnseenAlertCheck()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-100 disabled:opacity-60"
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60 cursor-pointer"
               title="Scan all live threads for unverified/unseen >60s messages and send verified SMTP alerts to both Supplier and Admin Copy"
             >
               {checkingAlerts ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
               ) : (
-                <BellRing className="h-3.5 w-3.5" />
+                <BellRing className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>{checkingAlerts ? 'Checking Alerts...' : 'Check 1m Alerts'}</span>
+              <span className="truncate">{checkingAlerts ? 'Checking...' : 'Check 1m Alerts'}</span>
             </button>
             <button
               type="button"
@@ -1106,9 +1128,10 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                 void refreshDeskData(true);
                 void loadSuppliers();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex min-h-[40px] sm:min-h-0 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5" /> Sync
+              <RefreshCw className="h-3.5 w-3.5 shrink-0" />
+              <span>Sync</span>
             </button>
           </div>
         </div>
@@ -1122,103 +1145,182 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             <button
               type="button"
               onClick={() => setAlertStatusBanner(null)}
-              className="shrink-0 rounded p-0.5 text-amber-700 hover:bg-amber-100"
+              className="shrink-0 rounded p-0.5 text-amber-700 hover:bg-amber-100 cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        {/* Saved Buyer Personas Strip */}
-        <div className="mt-4 border-t border-slate-100 pt-4 min-w-0">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-              Active Buyer Personas ({identities.length})
-            </span>
-            <span className="text-[11px] text-slate-400">
-              Select a persona below to filter threads or edit details
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2.5 min-w-0">
-            {identities.map(persona => {
-              const isFiltered = filterIdentityId === persona.id;
-              return (
-                <div
-                  key={persona.id}
-                  className={`group flex min-w-0 max-w-full items-center gap-2 rounded-xl border px-2.5 sm:px-3 py-2 text-left transition ${
-                    isFiltered
-                      ? 'border-blue-500 bg-blue-50/70 shadow-sm'
-                      : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-white'
-                  }`}
+        {/* Saved Buyer Personas Strip (Compact & Collapsible so Chat sits above the fold) */}
+        <div className="mt-3.5 border-t border-slate-100 pt-3 min-w-0">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
+                Active Buyer Personas ({identities.length})
+              </span>
+              {filterIdentityId !== 'ALL' && (
+                <button
+                  type="button"
+                  onClick={() => setFilterIdentityId('ALL')}
+                  className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10.5px] font-bold text-blue-700 hover:bg-blue-100 cursor-pointer"
                 >
+                  <span>Filtered</span>
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {personasExpanded && (
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={personaSearch}
+                    onChange={e => setPersonaSearch(e.target.value)}
+                    placeholder="Filter personas..."
+                    className="w-36 sm:w-44 rounded-lg border border-slate-300 bg-slate-50 py-1 pl-7 pr-2 text-[11px] text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setPersonasExpanded(prev => !prev)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <span>{personasExpanded ? 'Collapse' : `Show All (${identities.length})`}</span>
+                {personasExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          {(() => {
+            const q = personaSearch.trim().toLowerCase();
+            const sorted = [...identities].sort((a, b) => {
+              if (a.id === JEL_JAPAN_IDENTITY_ID && b.id !== JEL_JAPAN_IDENTITY_ID) return -1;
+              if (b.id === JEL_JAPAN_IDENTITY_ID && a.id !== JEL_JAPAN_IDENTITY_ID) return 1;
+              return 0;
+            });
+            const visible = personasExpanded
+              ? sorted.filter(p => !q || `${p.buyerName} ${p.companyName} ${p.country} ${p.city || ''}`.toLowerCase().includes(q))
+              : sorted.slice(0, 6);
+
+            return (
+              <div
+                className={
+                  personasExpanded
+                    ? 'grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 max-h-[260px] overflow-y-auto pr-1 min-w-0'
+                    : 'flex gap-2 overflow-x-auto pb-1 min-w-0'
+                }
+              >
+                {visible.map(persona => {
+                  const isFiltered = filterIdentityId === persona.id;
+                  return (
+                    <div
+                      key={persona.id}
+                      className={`group flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-1.5 text-left transition ${
+                        personasExpanded ? 'w-full' : 'shrink-0 max-w-[260px]'
+                      } ${
+                        isFiltered
+                          ? 'border-blue-500 bg-blue-50/80 shadow-xs'
+                          : 'border-slate-200 bg-slate-50/80 hover:border-slate-300 hover:bg-white'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFilterIdentityId(isFiltered ? 'ALL' : persona.id);
+                          setSwitcherIdentityId(persona.id);
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-sm shadow-2xs">
+                          {getCountryFlag(persona.country)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span className="truncate text-xs font-bold text-slate-900">{persona.buyerName}</span>
+                            <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" aria-label="Verified Buyer" />
+                          </div>
+                          <p className="truncate text-[10.5px] text-slate-500">
+                            {persona.companyName}
+                            {persona.country ? ` • ${persona.country}` : ''}
+                          </p>
+                        </div>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5 border-l border-slate-200 pl-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditPersona(persona)}
+                          className="rounded p-1 text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 cursor-pointer"
+                          title="Edit Buyer Persona"
+                        >
+                          <Edit3 className="h-3 w-3" />
+                        </button>
+                        {confirmDeleteId === persona.id ? (
+                          <button
+                            type="button"
+                            onClick={() => handleDeletePersona(persona.id)}
+                            className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+                          >
+                            OK
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(persona.id)}
+                            className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600 cursor-pointer"
+                            title="Delete Buyer Persona"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                {!personasExpanded && identities.length > 6 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setFilterIdentityId(isFiltered ? 'ALL' : persona.id);
-                      setSwitcherIdentityId(persona.id);
-                    }}
-                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                    onClick={() => setPersonasExpanded(true)}
+                    className="shrink-0 inline-flex items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-blue-400 hover:text-blue-700 cursor-pointer"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-base shadow-xs border border-slate-200">
-                      {getCountryFlag(persona.country)}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-1 min-w-0">
-                        <span className="truncate text-xs font-bold text-slate-900">{persona.buyerName}</span>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-50 border border-emerald-200 px-1 py-0.2 text-[9px] font-extrabold text-emerald-700">
-                          <ShieldCheck className="h-2.5 w-2.5 shrink-0" /> Verified Buyer
-                        </span>
-                      </div>
-                      <p className="truncate text-[11px] text-slate-500 max-w-[180px] sm:max-w-[240px]">
-                        {persona.companyName} • {persona.city ? `${persona.city}, ` : ''}{persona.country}
-                        {persona.companyRegNo ? ` • Reg ${persona.companyRegNo}` : ''}
-                      </p>
-                    </div>
+                    +{identities.length - 6} more
                   </button>
-                  <div className="ml-1 flex items-center gap-1 border-l border-slate-200 pl-2">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditPersona(persona)}
-                      className="rounded p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
-                      title="Edit Buyer Persona"
-                    >
-                      <Edit3 className="h-3.5 w-3.5" />
-                    </button>
-                    {confirmDeleteId === persona.id ? (
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePersona(persona.id)}
-                        className="rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white"
-                      >
-                        Confirm
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(persona.id)}
-                        className="rounded p-1 text-slate-400 hover:bg-rose-100 hover:text-rose-600"
-                        title="Delete Buyer Persona"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
-        {/* Top Identity Switcher -> Start Chat with any Registered Supplier */}
-        <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-2.5 sm:p-3 overflow-hidden">
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:flex xl:flex-row xl:items-center min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 shrink-0 md:col-span-2 xl:col-span-1">
+        {/* Top Identity Switcher -> Start Chat with any Registered Supplier (collapsible on phone) */}
+        <div className="mt-3.5 rounded-xl border border-blue-100 bg-blue-50/50 p-2.5 sm:p-3 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setMobileStarterOpen(prev => !prev)}
+            className="flex w-full items-center justify-between gap-2 md:hidden py-1 text-left cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-900">
+              <MessageSquarePlus className="h-4 w-4 text-blue-600 shrink-0" /> Start / Open New Supplier Chat
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2 py-0.5 text-[11px] font-bold text-blue-700">
+              <span>{mobileStarterOpen ? 'Hide' : 'Select'}</span>
+              {mobileStarterOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </span>
+          </button>
+
+          <div
+            className={`${
+              mobileStarterOpen ? 'mt-2.5 grid' : 'hidden md:grid'
+            } grid-cols-1 gap-2 md:grid-cols-2 xl:flex xl:flex-row xl:items-center min-w-0`}
+          >
+            <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-bold text-blue-900 shrink-0 md:col-span-2 xl:col-span-1">
               <MessageSquarePlus className="h-4 w-4 text-blue-600 shrink-0" /> Start / Open Thread:
             </span>
             <select
               value={switcherIdentityId}
               onChange={e => setSwitcherIdentityId(e.target.value)}
-              className="w-full min-w-0 max-w-full xl:flex-1 truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full min-w-0 max-w-full xl:flex-1 truncate rounded-lg border border-slate-300 bg-white px-3 py-2.5 md:py-2 text-base md:text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
             >
               <option value="">-- Select Buyer Identity --</option>
               {identities.map(i => (
@@ -1231,7 +1333,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             <select
               value={switcherSupplierId}
               onChange={e => setSwitcherSupplierId(e.target.value)}
-              className="w-full min-w-0 max-w-full xl:flex-1 truncate rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+              className="w-full min-w-0 max-w-full xl:flex-1 truncate rounded-lg border border-slate-300 bg-white px-3 py-2.5 md:py-2 text-base md:text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
             >
               <option value="">-- Select Registered Supplier --</option>
               {suppliers.map(s => (
@@ -1244,7 +1346,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               type="button"
               disabled={!switcherIdentityId || !switcherSupplierId || startingThread}
               onClick={handleStartConversation}
-              className="inline-flex w-full md:col-span-2 xl:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:bg-slate-300"
+              className="inline-flex min-h-[42px] md:min-h-0 w-full md:col-span-2 xl:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-blue-700 bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-blue-700 disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
             >
               {startingThread ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessagesSquare className="h-3.5 w-3.5" />}
               <span>Open Chat</span>
@@ -1253,7 +1355,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               type="button"
               disabled={suppliers.length === 0}
               onClick={() => handleOpenSendIcpoModal()}
-              className="inline-flex w-full md:col-span-2 xl:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 disabled:bg-slate-300"
+              className="inline-flex min-h-[42px] md:min-h-0 w-full md:col-span-2 xl:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-emerald-700 bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
               title="Attach the JEL Japan ICPO PDF, mention Trade Heaven ads/banner, and send directly to any selected supplier"
             >
               <FileText className="h-3.5 w-3.5" />
@@ -1263,10 +1365,14 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         </div>
       </div>
 
-      {/* Main Split Workspace: Left Thread List + Center Active Chat Window */}
-      <div className="grid w-full max-w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm h-[740px] max-h-[calc(100vh-130px)] min-h-[580px] lg:h-[min(84vh,860px)] lg:min-h-[620px] lg:grid-cols-12">
+      {/* Main Split Workspace: Master/Detail on Mobile, Side-by-Side on Desktop */}
+      <div className="grid w-full max-w-full min-w-0 grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:h-[min(82vh,820px)] lg:min-h-[640px] lg:grid-cols-12">
         {/* LEFT SIDEBAR: Multi-Thread Conversation Inbox */}
-        <div className="flex w-full max-w-full min-w-0 min-h-0 flex-col border-b border-slate-200 bg-slate-50/70 lg:col-span-4 lg:border-b-0 lg:border-r">
+        <div
+          className={`${
+            mobilePane === 'chat' && activeConversation ? 'hidden lg:flex' : 'flex'
+          } w-full max-w-full min-w-0 min-h-[420px] max-h-[600px] lg:max-h-none lg:min-h-0 flex-col border-b border-slate-200 bg-slate-50/70 lg:col-span-4 lg:border-b-0 lg:border-r`}
+        >
           <div className="border-b border-slate-200 bg-white p-3.5">
             <div className="mb-2.5 flex items-center justify-between">
               <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
@@ -1285,7 +1391,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                 value={sidebarSearch}
                 onChange={e => setSidebarSearch(e.target.value)}
                 placeholder="Search supplier, company, or persona..."
-                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 sm:py-1.5 pl-8 pr-3 text-base sm:text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
             </div>
             {filterIdentityId !== 'ALL' && (
@@ -1304,7 +1410,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             )}
           </div>
 
-          <div className="flex-1 min-h-0 max-h-[260px] sm:max-h-[320px] lg:max-h-none divide-y divide-slate-200/70 overflow-y-auto overflow-x-hidden">
+          <div className="flex-1 min-h-0 divide-y divide-slate-200/70 overflow-y-auto overflow-x-hidden">
             {loadingInitial ? (
               <div className="flex items-center justify-center py-14 text-xs text-slate-500">
                 <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" /> Loading conversations...
@@ -1321,12 +1427,24 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               filteredConversations.map(conv => {
                 const isSelected = conv.id === selectedConvId;
                 const unread = conv.unreadForAdmin ?? conv.unreadCount ?? 0;
+                const resolvedIdent = identities.find(i => i.id === conv.identityId) || conv.identity;
+                const displayBuyerName =
+                  resolvedIdent?.buyerName && resolvedIdent.buyerName !== 'Verified Buyer'
+                    ? resolvedIdent.buyerName
+                    : conv.identity?.buyerName || 'Buyer';
+                const displayCountry =
+                  resolvedIdent?.country && resolvedIdent.country !== 'Global'
+                    ? resolvedIdent.country
+                    : conv.identity?.country;
                 return (
                   <button
                     key={conv.id}
                     type="button"
-                    onClick={() => setSelectedConvId(conv.id)}
-                    className={`w-full px-3.5 py-3 text-left transition ${
+                    onClick={() => {
+                      setSelectedConvId(conv.id);
+                      setMobilePane('chat');
+                    }}
+                    className={`w-full px-3.5 py-3 text-left transition cursor-pointer ${
                       isSelected
                         ? 'border-l-4 border-l-blue-600 bg-blue-50/70'
                         : 'hover:bg-white'
@@ -1355,9 +1473,9 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
 
                     {/* Persona Badge */}
                     <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
-                        <span>{getCountryFlag(conv.identity?.country)}</span>
-                        <span>Acting as: {conv.identity?.buyerName || 'Buyer'}</span>
+                      <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                        <span className="shrink-0">{getCountryFlag(displayCountry)}</span>
+                        <span className="truncate">Acting as: {displayBuyerName}</span>
                         <BadgeCheck className="h-3 w-3 shrink-0 text-emerald-600" />
                       </span>
                       <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
@@ -1396,8 +1514,16 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           </div>
         </div>
 
-        {/* CENTER CHAT WINDOW */}
-        <div className="flex w-full max-w-full min-w-0 min-h-0 flex-1 flex-col overflow-hidden bg-white lg:col-span-8">
+        {/* CENTER CHAT WINDOW (Full-screen 100dvh app-like sheet on phones so bottom nav & keyboard never block Send) */}
+        <div
+          className={`${
+            mobilePane === 'chat' && activeConversation
+              ? 'fixed inset-0 z-[10020] flex h-[100dvh] w-full flex-col bg-white lg:static lg:inset-auto lg:z-auto lg:col-span-8 lg:h-auto lg:min-h-0'
+              : mobilePane === 'list' && activeConversation
+                ? 'hidden lg:flex lg:col-span-8 lg:min-h-0 flex-1 flex-col overflow-hidden bg-white'
+                : 'flex w-full max-w-full min-w-0 min-h-[420px] lg:min-h-0 flex-1 flex-col overflow-hidden bg-white lg:col-span-8'
+          }`}
+        >
           {!activeConversation ? (
             <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10 text-center text-slate-500">
               <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
@@ -1413,8 +1539,42 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           ) : (
             <>
               {/* Active Chat Header + Live Privacy Controls */}
-              <div className="w-full max-w-full min-w-0 border-b border-slate-200 bg-white px-3 sm:px-4 py-3 sm:py-3.5">
-                <div className="flex w-full max-w-full min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+              <div className="w-full max-w-full min-w-0 shrink-0 border-b border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 pt-[max(0.625rem,env(safe-area-inset-top))]">
+                <div className="flex items-center justify-between gap-2 lg:hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobilePane('list');
+                      setMobileDetailsOpen(false);
+                    }}
+                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    <span>Threads</span>
+                  </button>
+                  <div className="min-w-0 flex-1 px-1">
+                    <p className="truncate text-xs font-extrabold text-slate-900">
+                      {activeConversation.supplierCompany || activeConversation.supplierName}
+                    </p>
+                    <p className="truncate text-[10.5px] font-medium text-emerald-700">
+                      As: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName} • Verified
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMobileDetailsOpen(prev => !prev)}
+                    className={`inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
+                      mobileDetailsOpen
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Shield className="h-3.5 w-3.5" />
+                    <span>{mobileDetailsOpen ? 'Hide' : 'Controls'}</span>
+                  </button>
+                </div>
+
+                <div className={`${mobileDetailsOpen ? 'mt-2.5 flex' : 'hidden lg:flex'} w-full max-w-full min-w-0 flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between`}>
                   <div className="min-w-0 max-w-full flex-1">
                     <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
                       <span className="text-sm font-extrabold text-slate-900 break-words min-w-0 max-w-full">
@@ -1526,7 +1686,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               </div>
 
               {/* Privacy Status Strip */}
-              <div className="flex w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 bg-slate-50 px-3 sm:px-4 py-1.5 text-[11px] text-slate-600">
+              <div className={`${mobileDetailsOpen ? 'flex' : 'hidden lg:flex'} w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 bg-slate-50 px-3 sm:px-4 py-1.5 text-[11px] text-slate-600`}>
                 <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5 break-words">
                   <Shield className="h-3.5 w-3.5 shrink-0 text-blue-600" />
                   <span>
@@ -1553,7 +1713,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               {/* Messages List (Focused Container) */}
               <div
                 ref={messagesContainerRef}
-                className="flex-1 min-h-0 space-y-3 overflow-y-auto overflow-x-hidden bg-slate-50/40 p-3 sm:p-4"
+                className="flex-1 min-h-[240px] space-y-3 overflow-y-auto overflow-x-hidden bg-slate-50/40 p-3 sm:p-4"
               >
                 {(() => {
                   const supplierReplies = messages.filter(m => m.senderRole === 'supplier');
@@ -1803,11 +1963,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               </div>
 
               {/* Quick Action Bar for ICPO & Trade Heaven Ads/Banner Intro */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5">
-                <span className="text-[11px] text-slate-500">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 overflow-x-auto no-scrollbar">
+                <span className="hidden sm:inline text-[11px] text-slate-500">
                   1-min unseen email alert active — supplier + Admin Copy emailed automatically if unread after 60s.
                 </span>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     disabled={sendingAdMail || !activeConversation.supplierEmail}
@@ -1833,7 +1993,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                         setSendingAdMail(false);
                       }
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-50 transition cursor-pointer"
+                    className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-50 transition cursor-pointer"
                     title="Send 'Your Ad Campaign is Live / Successful' email to this supplier + Admin Copy to all admins"
                   >
                     {sendingAdMail ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <Megaphone className="h-3.5 w-3.5 text-blue-600" />}
@@ -1842,7 +2002,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+                    className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
                   >
                     <FileText className="h-3.5 w-3.5 text-emerald-600" />
                     <span>Send ICPO + Ads/Banner Intro</span>
@@ -1881,11 +2041,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       {/* Create / Edit Buyer Identity Modal */}
       {personaModalOpen && (
         <div
-          className="fixed inset-0 z-[9998] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4 backdrop-blur-xs"
           onClick={() => setPersonaModalOpen(false)}
         >
           <div
-            className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+            className="flex max-h-[94dvh] sm:max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-50 px-4 sm:px-5 py-3.5 sm:py-4">
@@ -2105,18 +2265,18 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
                   onClick={() => setPersonaModalOpen(false)}
-                  className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingPersona}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-300"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 disabled:bg-slate-300"
                 >
                   {savingPersona && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   <span>{personaForm.id ? 'Save Changes' : 'Save Buyer Identity'}</span>
@@ -2136,11 +2296,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
 
         return (
           <div
-            className="fixed inset-0 z-[9998] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-[10040] flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4 backdrop-blur-xs"
             onClick={() => setIcpoModalOpen(false)}
           >
             <div
-              className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+              className="flex max-h-[94dvh] sm:max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl"
               onClick={e => e.stopPropagation()}
             >
               <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-900 px-4 sm:px-5 py-3.5 text-white">
@@ -2188,7 +2348,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                           buildAdsAndBannerIcpoMessage(selectedSupp?.name || selectedSupp?.companyName || 'Team', nextIdent)
                         );
                       }}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
                     >
                       {identities.map(i => (
                         <option key={i.id} value={i.id}>
@@ -2212,7 +2372,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                           buildAdsAndBannerIcpoMessage(nextSupp?.name || nextSupp?.companyName || 'Team', selectedIdent)
                         );
                       }}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
                     >
                       <option value="">-- Select Supplier --</option>
                       {suppliers.map(s => (
@@ -2252,11 +2412,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                     Chat Message to Supplier (Mentions Trade Heaven Ads &amp; Banner)
                   </label>
                   <textarea
-                    rows={10}
+                    rows={8}
                     required
                     value={icpoMessageText}
                     onChange={e => setIcpoMessageText(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-base sm:text-xs leading-relaxed text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -2286,18 +2446,18 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                   </label>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
                   <button
                     type="button"
                     onClick={() => setIcpoModalOpen(false)}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="min-h-[40px] rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={sendingIcpo || !icpoSupplierId}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-300"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-300"
                   >
                     {sendingIcpo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
                     <span>{sendingIcpo ? 'Sending ICPO...' : 'Send ICPO & Open Chat'}</span>

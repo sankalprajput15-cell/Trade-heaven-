@@ -205,7 +205,7 @@ interface TradeChatSuggestionsBarProps {
 }
 
 export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = ({ context, onInsert }) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [category, setCategory] = useState<SuggestionCategory>('smart');
 
   const smartSuggestions = useMemo(() => {
@@ -248,9 +248,9 @@ export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = (
   }, [category, smartSuggestions]);
 
   return (
-    <div className="border-t border-blue-100 bg-blue-50/40 px-3 py-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+    <div className="border-t border-blue-100 bg-blue-50/40 px-2.5 sm:px-3 py-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-blue-800 mr-1">
             <Sparkles className="h-3 w-3 text-blue-600" />
             Trade Suggestions
@@ -260,7 +260,7 @@ export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = (
               key={cat.id}
               type="button"
               onClick={() => setCategory(cat.id)}
-              className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
+              className={`inline-flex min-h-[30px] sm:min-h-0 shrink-0 items-center gap-1 rounded-md px-2.5 py-1 sm:px-2 sm:py-0.5 text-[11px] sm:text-[10.5px] font-bold transition cursor-pointer ${
                 category === cat.id
                   ? 'bg-blue-600 text-white shadow-2xs'
                   : 'bg-white text-slate-600 border border-slate-200 hover:border-blue-300 hover:text-blue-700'
@@ -275,15 +275,15 @@ export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = (
         <button
           type="button"
           onClick={() => setExpanded(prev => !prev)}
-          className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] font-semibold text-blue-700 hover:bg-blue-100/70 cursor-pointer"
+          className="inline-flex min-h-[30px] sm:min-h-0 shrink-0 items-center gap-1 rounded-md px-2 py-1 sm:px-1.5 sm:py-0.5 text-[11px] sm:text-[10.5px] font-semibold text-blue-700 hover:bg-blue-100/70 cursor-pointer"
         >
           <span>{expanded ? 'Hide' : 'Show'}</span>
-          {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronUp className="h-3 w-3" />}
+          {expanded ? <ChevronDown className="h-3.5 w-3.5 sm:h-3 sm:w-3" /> : <ChevronUp className="h-3.5 w-3.5 sm:h-3 sm:w-3" />}
         </button>
       </div>
 
       {expanded && (
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
+        <div className="mt-1.5 flex max-h-32 sm:max-h-none flex-wrap gap-1.5 overflow-y-auto pb-0.5">
           {visibleTemplates.map(tpl => {
             const built = tpl.build(context);
             return (
@@ -292,7 +292,7 @@ export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = (
                 type="button"
                 onClick={() => onInsert(built)}
                 title={built}
-                className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 shadow-2xs hover:border-blue-400 hover:bg-blue-50 hover:text-blue-800 transition cursor-pointer text-left max-w-full"
+                className="inline-flex min-h-[34px] sm:min-h-0 items-center gap-1 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 sm:py-1 text-xs sm:text-[11px] font-semibold text-slate-800 shadow-2xs hover:border-blue-400 hover:bg-blue-50 hover:text-blue-800 transition cursor-pointer text-left max-w-full"
               >
                 <span className="truncate">{tpl.label}</span>
               </button>

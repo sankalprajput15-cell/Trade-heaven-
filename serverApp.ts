@@ -10119,16 +10119,61 @@ function mergeBuyerIdentitiesWithLocal(upstreamList: any[]): any[] {
   let changed = false;
   for (const item of upstreamList) {
     if (!item?.id) continue;
-    const saved = upsertLocalBuyerIdentity(item, false);
+    const itemId = String(item.id);
+    if (itemId === JEL_JAPAN_BUYER_IDENTITY.id) {
+      const preserved = {
+        ...item,
+        ...JEL_JAPAN_BUYER_IDENTITY,
+        ...(byId.get(itemId) || {}),
+        buyerName: JEL_JAPAN_BUYER_IDENTITY.buyerName,
+        companyName: JEL_JAPAN_BUYER_IDENTITY.companyName,
+        country: JEL_JAPAN_BUYER_IDENTITY.country,
+        city: JEL_JAPAN_BUYER_IDENTITY.city,
+        address: JEL_JAPAN_BUYER_IDENTITY.address,
+        title: JEL_JAPAN_BUYER_IDENTITY.title,
+        website: JEL_JAPAN_BUYER_IDENTITY.website,
+        destinationPort: JEL_JAPAN_BUYER_IDENTITY.destinationPort,
+        companyRegNo: JEL_JAPAN_BUYER_IDENTITY.companyRegNo,
+        computerIdNo: JEL_JAPAN_BUYER_IDENTITY.computerIdNo,
+        incorporationDate: JEL_JAPAN_BUYER_IDENTITY.incorporationDate,
+        vatRegNo: JEL_JAPAN_BUYER_IDENTITY.vatRegNo,
+        vatLetterId: JEL_JAPAN_BUYER_IDENTITY.vatLetterId,
+        vatEffectiveDate: JEL_JAPAN_BUYER_IDENTITY.vatEffectiveDate,
+        icpoPdfUrl: JEL_JAPAN_ICPO_PDF_URL,
+        icpoPdfName: JEL_JAPAN_ICPO_PDF_NAME,
+        verifiedBuyer: true
+      };
+      byId.set(itemId, preserved);
+      const localIdx = serverBuyerIdentitiesStore.findIndex(x => x.id === itemId);
+      if (localIdx >= 0) serverBuyerIdentitiesStore[localIdx] = preserved;
+      changed = true;
+      continue;
+    }
+    const existingLocal = byId.get(itemId);
+    const cleanedItem = {
+      ...item,
+      buyerName:
+        item.buyerName && item.buyerName !== 'Verified Buyer'
+          ? item.buyerName
+          : existingLocal?.buyerName || item.buyerName,
+      companyName: item.companyName || existingLocal?.companyName || '',
+      verifiedBuyer: true
+    };
+    const saved = upsertLocalBuyerIdentity(cleanedItem, false);
     if (saved) {
-      byId.set(saved.id, { ...item, ...saved });
+      byId.set(saved.id, { ...cleanedItem, ...saved });
       changed = true;
     }
   }
+  if (!byId.has(JEL_JAPAN_BUYER_IDENTITY.id)) {
+    byId.set(JEL_JAPAN_BUYER_IDENTITY.id, JEL_JAPAN_BUYER_IDENTITY);
+  }
   if (changed) persistChatSystemStore();
-  return Array.from(byId.values()).sort(
-    (a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
-  );
+  return Array.from(byId.values()).sort((a, b) => {
+    if (a.id === JEL_JAPAN_BUYER_IDENTITY.id && b.id !== JEL_JAPAN_BUYER_IDENTITY.id) return -1;
+    if (b.id === JEL_JAPAN_BUYER_IDENTITY.id && a.id !== JEL_JAPAN_BUYER_IDENTITY.id) return 1;
+    return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+  });
 }
 
 function mergeChatConversationsWithLocal(
@@ -10185,7 +10230,38 @@ function mergeChatConversationsWithLocal(
     );
   }
   list.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
-  return list.map(c => sanitizeChatConversationForClient(c, viewMode));
+  return list.map(c => {
+    const localIdent =
+      serverBuyerIdentitiesStore.find(i => i.id === String(c.identityId || '')) ||
+      (String(c.identityId || '') === JEL_JAPAN_BUYER_IDENTITY.id ? JEL_JAPAN_BUYER_IDENTITY : undefined);
+    const mergedConv = localIdent
+      ? {
+          ...c,
+          identity: {
+            ...(c.identity || {}),
+            ...localIdent,
+            buyerName:
+              localIdent.id === JEL_JAPAN_BUYER_IDENTITY.id
+                ? JEL_JAPAN_BUYER_IDENTITY.buyerName
+                : c.identity?.buyerName && c.identity.buyerName !== 'Verified Buyer'
+                  ? c.identity.buyerName
+                  : localIdent.buyerName,
+            companyName:
+              localIdent.id === JEL_JAPAN_BUYER_IDENTITY.id
+                ? JEL_JAPAN_BUYER_IDENTITY.companyName
+                : c.identity?.companyName || localIdent.companyName,
+            country:
+              localIdent.id === JEL_JAPAN_BUYER_IDENTITY.id
+                ? JEL_JAPAN_BUYER_IDENTITY.country
+                : c.identity?.country && c.identity.country !== 'Global'
+                  ? c.identity.country
+                  : localIdent.country,
+            verifiedBuyer: true
+          }
+        }
+      : c;
+    return sanitizeChatConversationForClient(mergedConv, viewMode);
+  });
 }
 
 function mergeChatMessagesWithLocal(convId: string, upstreamList: any[]): any[] {
@@ -10207,9 +10283,15 @@ function mergeChatMessagesWithLocal(convId: string, upstreamList: any[]): any[] 
   }
   if (mirroredAny) persistChatSystemStore();
 
-  return Array.from(byId.values()).sort(
-    (a, b) => parseChatTimestampMs(a.createdAt) - parseChatTimestampMs(b.createdAt)
-  );
+  return Array.from(byId.values())
+    .map(m => {
+      const rawUrl = String(m.mediaUrl || '');
+      if (rawUrl.includes('/assets/aistudio/JEL_Japan_ICPO')) {
+        return { ...m, mediaUrl: JEL_JAPAN_ICPO_PDF_URL, mediaSize: m.mediaSize || 8176921 };
+      }
+      return m;
+    })
+    .sort((a, b) => parseChatTimestampMs(a.createdAt) - parseChatTimestampMs(b.createdAt));
 }
 
 function resolveConversationParticipantMetadata(convId: string, convHint?: any) {
