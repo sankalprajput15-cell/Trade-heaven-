@@ -185,6 +185,10 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
   // Filters & Top Switcher
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [filterIdentityId, setFilterIdentityId] = useState<string>('ALL');
+  const [filterSupplierKey, setFilterSupplierKey] = useState<string>('ALL');
+  const [groupBySupplier, setGroupBySupplier] = useState<boolean>(true);
+  const [expandedSupplierGroups, setExpandedSupplierGroups] = useState<Record<string, boolean>>({});
+  const [expandedGroupLimits, setExpandedGroupLimits] = useState<Record<string, number>>({});
   const [switcherIdentityId, setSwitcherIdentityId] = useState<string>('');
   const [switcherSupplierId, setSwitcherSupplierId] = useState<string>('');
   const [startingThread, setStartingThread] = useState(false);
@@ -639,10 +643,44 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     return identities.find(i => i.id === activeConversation.identityId) || null;
   }, [activeConversation, identities]);
 
+  const getSupplierGroupKey = useCallback((c: ChatConversation) => {
+    const sid = String(c.supplierId || '').trim().toLowerCase();
+    if (sid) return `id:${sid}`;
+    const semail = String(c.supplierEmail || '').trim().toLowerCase();
+    if (semail) return `email:${semail}`;
+    return `name:${String(c.supplierCompany || c.supplierName || 'unknown').trim().toLowerCase()}`;
+  }, []);
+
+  const allSupplierOptions = useMemo(() => {
+    const map = new Map<string, { key: string; company: string; name: string; count: number; unread: number; latestMs: number }>();
+    for (const c of conversations) {
+      const key = getSupplierGroupKey(c);
+      const existing = map.get(key);
+      const ms = new Date(c.updatedAt || 0).getTime() || 0;
+      const unread = c.unreadForAdmin ?? c.unreadCount ?? 0;
+      const company = (c.supplierCompany || c.supplierName || 'Verified Supplier').replace(/,\s*/g, ', ').trim();
+      if (!existing) {
+        map.set(key, { key, company, name: c.supplierName || '', count: 1, unread, latestMs: ms });
+      } else {
+        existing.count += 1;
+        existing.unread += unread;
+        if (ms > existing.latestMs) {
+          existing.latestMs = ms;
+          if (company) existing.company = company;
+          if (c.supplierName) existing.name = c.supplierName;
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.latestMs - a.latestMs);
+  }, [conversations, getSupplierGroupKey]);
+
   const filteredConversations = useMemo(() => {
     const q = sidebarSearch.trim().toLowerCase();
     return conversations.filter(c => {
       if (filterIdentityId !== 'ALL' && c.identityId !== filterIdentityId) {
+        return false;
+      }
+      if (filterSupplierKey !== 'ALL' && getSupplierGroupKey(c) !== filterSupplierKey) {
         return false;
       }
       if (!q) return true;
@@ -655,7 +693,57 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         (c.lastMessage || '').toLowerCase().includes(q)
       );
     });
-  }, [conversations, filterIdentityId, sidebarSearch]);
+  }, [conversations, filterIdentityId, filterSupplierKey, getSupplierGroupKey, sidebarSearch]);
+
+  const supplierGroups = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        key: string;
+        company: string;
+        name: string;
+        country: string;
+        email: string;
+        threads: ChatConversation[];
+        unread: number;
+        latestUpdatedAt: string;
+        latestMs: number;
+        anyPhoneOrEmailExposed: boolean;
+      }
+    >();
+    for (const c of filteredConversations) {
+      const key = getSupplierGroupKey(c);
+      const ms = new Date(c.updatedAt || 0).getTime() || 0;
+      const unread = c.unreadForAdmin ?? c.unreadCount ?? 0;
+      const cleanCompany = (c.supplierCompany || c.supplierName || 'Verified Supplier').replace(/,\s*/g, ', ').trim();
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, {
+          key,
+          company: cleanCompany,
+          name: c.supplierName || '',
+          country: c.supplierCountry || '',
+          email: c.supplierEmail || '',
+          threads: [c],
+          unread,
+          latestUpdatedAt: c.updatedAt,
+          latestMs: ms,
+          anyPhoneOrEmailExposed: Boolean(c.showPhone || c.showEmail)
+        });
+      } else {
+        existing.threads.push(c);
+        existing.unread += unread;
+        if (c.showPhone || c.showEmail) existing.anyPhoneOrEmailExposed = true;
+        if (ms > existing.latestMs) {
+          existing.latestMs = ms;
+          existing.latestUpdatedAt = c.updatedAt;
+          if (cleanCompany) existing.company = cleanCompany;
+          if (c.supplierName) existing.name = c.supplierName;
+        }
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.latestMs - a.latestMs);
+  }, [filteredConversations, getSupplierGroupKey]);
 
   const totalUnreadCount = useMemo(
     () => conversations.reduce((acc, c) => acc + (c.unreadForAdmin ?? c.unreadCount ?? 0), 0),
@@ -1373,16 +1461,31 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             mobilePane === 'chat' && activeConversation ? 'hidden lg:flex' : 'flex'
           } w-full max-w-full min-w-0 min-h-[420px] max-h-[600px] lg:max-h-none lg:min-h-0 flex-col border-b border-slate-200 bg-slate-50/70 lg:col-span-4 lg:border-b-0 lg:border-r`}
         >
-          <div className="border-b border-slate-200 bg-white p-3.5">
-            <div className="mb-2.5 flex items-center justify-between">
-              <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
-                <Users className="h-4 w-4 text-blue-600" /> Supplier Threads
-              </h3>
-              {totalUnreadCount > 0 && (
-                <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">
-                  {totalUnreadCount} unread
-                </span>
-              )}
+          <div className="border-b border-slate-200 bg-white p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <h3 className="flex items-center gap-1.5 text-sm font-extrabold text-slate-900">
+                  <Users className="h-4 w-4 shrink-0 text-blue-600" /> Supplier Threads
+                </h3>
+                <p className="text-[11px] font-medium text-slate-500">
+                  {supplierGroups.length} supplier{supplierGroups.length === 1 ? '' : 's'} • {filteredConversations.length} thread{filteredConversations.length === 1 ? '' : 's'}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                {totalUnreadCount > 0 && (
+                  <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white">
+                    {totalUnreadCount} unread
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setGroupBySupplier(v => !v)}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                  title="Switch between grouped by supplier or flat chronological list"
+                >
+                  {groupBySupplier ? 'All Flat' : 'Group'}
+                </button>
+              </div>
             </div>
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
@@ -1390,19 +1493,43 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                 type="text"
                 value={sidebarSearch}
                 onChange={e => setSidebarSearch(e.target.value)}
-                placeholder="Search supplier, company, or persona..."
+                placeholder="Search supplier, company, or buyer..."
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 sm:py-1.5 pl-8 pr-3 text-base sm:text-xs text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
               />
             </div>
-            {filterIdentityId !== 'ALL' && (
-              <div className="mt-2 flex items-center justify-between rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
-                <span>
-                  Filtered: {identities.find(i => i.id === filterIdentityId)?.buyerName || 'Persona'}
+            {allSupplierOptions.length > 1 && (
+              <select
+                value={filterSupplierKey}
+                onChange={e => setFilterSupplierKey(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 sm:py-1.5 text-base sm:text-xs font-semibold text-slate-700 focus:border-blue-500 focus:bg-white focus:outline-none"
+              >
+                <option value="ALL">All Suppliers ({allSupplierOptions.length} suppliers · {conversations.length} threads)</option>
+                {allSupplierOptions.map(opt => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.company} ({opt.count}{opt.unread > 0 ? ` · ${opt.unread} unread` : ''})
+                  </option>
+                ))}
+              </select>
+            )}
+            {(filterIdentityId !== 'ALL' || filterSupplierKey !== 'ALL') && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
+                <span className="truncate">
+                  Filtered:{' '}
+                  {filterIdentityId !== 'ALL'
+                    ? identities.find(i => i.id === filterIdentityId)?.buyerName || 'Persona'
+                    : ''}
+                  {filterIdentityId !== 'ALL' && filterSupplierKey !== 'ALL' ? ' + ' : ''}
+                  {filterSupplierKey !== 'ALL'
+                    ? allSupplierOptions.find(s => s.key === filterSupplierKey)?.company || 'Supplier'
+                    : ''}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setFilterIdentityId('ALL')}
-                  className="underline hover:text-blue-900"
+                  onClick={() => {
+                    setFilterIdentityId('ALL');
+                    setFilterSupplierKey('ALL');
+                  }}
+                  className="shrink-0 underline hover:text-blue-900 cursor-pointer"
                 >
                   Show All
                 </button>
@@ -1423,6 +1550,165 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                   Pick a Buyer Identity and a Registered Supplier above and click &ldquo;Open Chat&rdquo; to start.
                 </p>
               </div>
+            ) : groupBySupplier && filterSupplierKey === 'ALL' && !sidebarSearch.trim() ? (
+              supplierGroups.map(group => {
+                const isSingle = group.threads.length === 1;
+                const isExpanded = isSingle || Boolean(expandedSupplierGroups[group.key]);
+                const limit = expandedGroupLimits[group.key] || 5;
+                const visibleThreads = isSingle ? group.threads : group.threads.slice(0, limit);
+                const hiddenCount = group.threads.length - visibleThreads.length;
+
+                const renderThreadRow = (conv: ChatConversation, nested: boolean) => {
+                  const isSelected = conv.id === selectedConvId;
+                  const unread = conv.unreadForAdmin ?? conv.unreadCount ?? 0;
+                  const resolvedIdent = identities.find(i => i.id === conv.identityId) || conv.identity;
+                  const displayBuyerName =
+                    resolvedIdent?.buyerName && resolvedIdent.buyerName !== 'Verified Buyer'
+                      ? resolvedIdent.buyerName
+                      : conv.identity?.buyerName || 'Buyer';
+                  const displayCountry =
+                    resolvedIdent?.country && resolvedIdent.country !== 'Global'
+                      ? resolvedIdent.country
+                      : conv.identity?.country;
+                  return (
+                    <button
+                      key={conv.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedConvId(conv.id);
+                        setMobilePane('chat');
+                      }}
+                      className={`w-full ${nested ? 'pl-5 pr-3.5 py-2.5 bg-slate-50/70 border-t border-slate-100' : 'px-3.5 py-3'} text-left transition cursor-pointer ${
+                        isSelected
+                          ? 'border-l-4 border-l-blue-600 bg-blue-50/80'
+                          : 'hover:bg-white'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="shrink-0 text-xs">{getCountryFlag(displayCountry)}</span>
+                            <span className="truncate text-xs font-extrabold text-slate-900">
+                              {nested ? displayBuyerName : (conv.supplierCompany || conv.supplierName)}
+                            </span>
+                            {nested && <BadgeCheck className="h-3 w-3 shrink-0 text-emerald-600" />}
+                            {unread > 0 && (
+                              <span className="rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                                {unread}
+                              </span>
+                            )}
+                          </div>
+                          {!nested && (
+                            <p className="truncate text-[11px] text-slate-500">
+                              {conv.supplierName} {conv.supplierCountry ? `• ${conv.supplierCountry}` : ''}
+                            </p>
+                          )}
+                        </div>
+                        <span className="shrink-0 text-[10px] font-medium text-slate-400">
+                          {formatChatTime(conv.updatedAt)}
+                        </span>
+                      </div>
+
+                      {!nested && (
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                            <span className="shrink-0">{getCountryFlag(displayCountry)}</span>
+                            <span className="truncate">Buyer: {displayBuyerName}</span>
+                            <BadgeCheck className="h-3 w-3 shrink-0 text-emerald-600" />
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
+                            {conv.showPhone || conv.showEmail || conv.showCompany ? (
+                              <Eye className="h-3 w-3 text-emerald-600" />
+                            ) : (
+                              <EyeOff className="h-3 w-3 text-amber-500" />
+                            )}
+                          </span>
+                        </div>
+                      )}
+
+                      {conv.lastMessage && (
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-600">
+                          {conv.lastMessageSenderRole === 'buyer_identity' && (() => {
+                            const sEmail = String(conv.supplierEmail || '').trim().toLowerCase();
+                            const convVerified = Boolean(
+                              threadInsight?.verifiedConvReadIds?.includes(conv.id) ||
+                              (sEmail && threadInsight?.verifiedEmailsByLogin?.includes(sEmail))
+                            );
+                            return (
+                              <MessageReadStatus
+                                isRead={Boolean(conv.lastMessageIsRead)}
+                                unconfirmedRead={Boolean(conv.lastMessageIsRead && !convVerified)}
+                                variant="compact"
+                                recipientLabel="supplier"
+                              />
+                            );
+                          })()}
+                          <span className="truncate">{conv.lastMessage}</span>
+                        </div>
+                      )}
+                    </button>
+                  );
+                };
+
+                if (isSingle) {
+                  return renderThreadRow(group.threads[0], false);
+                }
+
+                return (
+                  <div key={group.key} className="bg-white">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedSupplierGroups(prev => ({ ...prev, [group.key]: !prev[group.key] }))
+                      }
+                      className="w-full px-3.5 py-3 text-left transition hover:bg-slate-50 cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-xs font-extrabold text-slate-900">
+                              {group.company}
+                            </span>
+                            <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+                              {group.threads.length} threads
+                            </span>
+                            {group.unread > 0 && (
+                              <span className="rounded-full bg-rose-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                                {group.unread}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                            {group.name}{group.country ? ` • ${group.country}` : ''}
+                            {!group.anyPhoneOrEmailExposed ? ' • Phone & Email masked' : ''}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1 text-[10px] font-semibold text-slate-400">
+                          <span>{formatChatTime(group.latestUpdatedAt)}</span>
+                          {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                        </div>
+                      </div>
+                    </button>
+
+                    {isExpanded && (
+                      <div>
+                        {visibleThreads.map(conv => renderThreadRow(conv, true))}
+                        {hiddenCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedGroupLimits(prev => ({ ...prev, [group.key]: group.threads.length }))
+                            }
+                            className="w-full border-t border-slate-100 bg-slate-50 py-2 text-center text-[11px] font-bold text-blue-700 hover:bg-blue-50 cursor-pointer"
+                          >
+                            Show all {group.threads.length} threads from {group.company} (+{hiddenCount} more)
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
             ) : (
               filteredConversations.map(conv => {
                 const isSelected = conv.id === selectedConvId;
@@ -1471,11 +1757,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                       </span>
                     </div>
 
-                    {/* Persona Badge */}
+                    {/* Buyer Identity Badge */}
                     <div className="mt-1.5 flex items-center justify-between gap-2">
                       <span className="inline-flex min-w-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                         <span className="shrink-0">{getCountryFlag(displayCountry)}</span>
-                        <span className="truncate">Acting as: {displayBuyerName}</span>
+                        <span className="truncate">Buyer: {displayBuyerName}</span>
                         <BadgeCheck className="h-3 w-3 shrink-0 text-emerald-600" />
                       </span>
                       <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">

@@ -813,20 +813,11 @@ export async function openBuyLeadChat(
     supplierEmail: supplierUser.email || '',
     supplierCompany: supplierUser.companyName || supplierUser.name || '',
     supplierCountry: supplierUser.country || 'India',
-    showCompany: true,
+    showCompany: false,
     showPhone: false,
     showEmail: false,
     initiatedBy: 'supplier'
   });
-
-  if (conv && !conv.showCompany) {
-    try {
-      await toggleChatVisibility({ conversationId: conv.id, showCompany: true });
-      conv.showCompany = true;
-    } catch {
-      // Keep conversation usable even if visibility toggle fails transiently
-    }
-  }
 
   return sanitizeConversationForDisplay(conv, 'supplier');
 }
