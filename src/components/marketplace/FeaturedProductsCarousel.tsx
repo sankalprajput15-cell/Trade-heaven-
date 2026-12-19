@@ -343,7 +343,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
               category={prod.category}
               type="product"
               isThumbnail={true}
-              loading="lazy"
+              loading="eager"
               decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />

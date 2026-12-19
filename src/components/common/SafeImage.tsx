@@ -287,7 +287,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         if (rawCandidate !== cleanRaw && rawCandidate !== optCandidate && !list.includes(rawCandidate)) {
           list.push(rawCandidate);
         }
-        if (/^https?:\/\//i.test(cleanRaw) && !cleanRaw.includes('/api/v1/products/proxy-image')) {
+        const isOwnUploadHost = /^https?:\/\/(?:www\.)?tradeheaven\.net\/assets\/uploads\//i.test(cleanRaw);
+        if (/^https?:\/\//i.test(cleanRaw) && !isOwnUploadHost && !cleanRaw.includes('/api/v1/products/proxy-image')) {
           const proxiedUrl = `/api/v1/products/proxy-image?url=${encodeURIComponent(cleanRaw)}`;
           if (!list.includes(proxiedUrl)) {
             list.push(proxiedUrl);
@@ -331,7 +332,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       if (isBlockedAdminUploadUrl(url)) return true;
       const u = url.toLowerCase();
       // Trust server-verified local uploads (excluding blocked admin-uploaded files above)
-      if (u.startsWith('/assets/uploads/')) return false;
+      if (u.startsWith('/assets/uploads/') || u.startsWith('https://tradeheaven.net/assets/uploads/') || u.startsWith('http://tradeheaven.net/assets/uploads/')) return false;
       return isMismatchedProductImageUrl(url, productTitle || alt, category);
     };
 
@@ -371,10 +372,11 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       pushCandidateWithRawFallback(mirroredEff, optEff);
     }
 
-    // If the override entry has a dedicated external sourceUrl (e.g. alicdn.com / bing / wikimedia), push it as the immediate fallback right after the local /assets/uploads/ URL
+    // If the override entry has a non-alicdn external sourceUrl, push it as fallback (skip alicdn.com which returns HTTP 429)
     const ovRecord = pid ? (productImageManagerService.getState().overrides?.[pid] as any) : undefined;
     const ovSourceUrl = typeof ovRecord?.sourceUrl === 'string' ? ovRecord.sourceUrl.trim() : '';
-    if (ovSourceUrl && /^https?:\/\//i.test(ovSourceUrl) && !list.includes(ovSourceUrl)) {
+    const isRateLimitedAlicdn = /(?:^|\.)alicdn\.com\//i.test(ovSourceUrl);
+    if (ovSourceUrl && /^https?:\/\//i.test(ovSourceUrl) && !isRateLimitedAlicdn && !list.includes(ovSourceUrl)) {
       list.push(ovSourceUrl);
       const proxiedSource = `/api/v1/products/proxy-image?url=${encodeURIComponent(ovSourceUrl)}`;
       if (!list.includes(proxiedSource)) {
@@ -389,7 +391,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     const hasLocalUploadEffective =
       Boolean(effectiveSrc) &&
       typeof effectiveSrc === 'string' &&
-      effectiveSrc.trim().startsWith('/assets/uploads/') &&
+      (effectiveSrc.trim().startsWith('/assets/uploads/') ||
+        /^https?:\/\/(?:www\.)?tradeheaven\.net\/assets\/uploads\//i.test(effectiveSrc.trim())) &&
       !isGenericOrPlaceholderImageUrl(effectiveSrc.trim()) &&
       !isSyntheticSpecCardOrPlaceholder(effectiveSrc.trim());
 
@@ -465,7 +468,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         /\b(potato|potatoes|sweet\s*potato|vegetables?|produce|iqf|frozen\s*(?:food|veg|vegetable|vegetables|potato|potatoes|fruit|fruits|fries)|french\s*fries|onion|onions|tomato|tomatoes|carrot|carrots|ginger|garlic|mango|banana|apple|orange|lemon|citrus|pulses?|lentils?|chickpeas?|beans?|peas?|yam|cassava|mushroom|cashew|wheat|soybean|coffee|sugar|agro|agricult|food|corn|maize|nuts?|fruits?|seeds?|tea|cocoa|bamboo|jam|broccoli|avocado)\b/;
       const EXPLICIT_MACHINERY_RX =
         /\b(machin|cnc|weld|excavator|pump|valve|motor|compressor|tractor|crane|generator|genset|turbine|peeler|slicer|harvester|production\s*line|processing\s*line)\b/;
-      let verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-building-construction.jpg';
+      let verifiedRealFallback: string = bundledHeroLogistics;
       if (/vanilla|pod|bean|extract|spice/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/auto-bourbon-gourmet-black-vanilla-beans-9fffd39ebbd3.jpg';
       } else if (/kettle|teapot|coffee\s*maker/.test(subjectText)) {
@@ -477,13 +480,13 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       } else if (/rice|basmati|grain|flour/.test(subjectText)) {
         verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/auto-indian-basmati-rice-1121-extra-long--b9611999a625.webp';
       } else if (AGRO_PRODUCE_RX.test(subjectText) && !EXPLICIT_MACHINERY_RX.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg';
+        verifiedRealFallback = bundledBulkAgri;
       } else if (/patio\s*door|french.*door|hurricane.*door|door|window|brick|rebar|cement|concrete|construction|building|tile|marble|granite|glass|pipe|paper|wood|timber|chipper/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-building-construction.jpg';
+        verifiedRealFallback = bundledHeroLogistics;
       } else if (/pool|swim|spa|gunite|earthwork/.test(subjectText)) {
         verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/trade-heaven-infinity-edge-custom-swimming-pool-d-54d4f0f56654.webp';
       } else if (/\bcoal\b|anthracite|coking/.test(subjectText)) {
-        verifiedRealFallback = '/assets/uploads/trade-heaven-bulk-coking-coal-metallurgical-russi-9014a78c7e75.webp';
+        verifiedRealFallback = bundledCoalMineral;
       } else if (/jade|nephrite|cabochon|\bgold\b|bullion|dore|nugget|prod-au-|rfq-au-/.test(subjectText)) {
         verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/trade-heaven-natural-hand-polished-black-jade-cabochon-030ac4d9198d.webp';
       } else if (/diesel|fuel|en590|en\s*590|jet\s*a1|petrol|crude|espo|lng|lpg|gasoline|bitumen|petroleum/.test(subjectText)) {
@@ -494,9 +497,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         /\b(automotive|vehicle|sedan|suv|motorsport|tire|tyre|brake)\b/.test(subjectText) &&
         !/\b(pool|excavation|sewer|clearing|vegetable|slicing|aggregate|gravel|lounger|conveyor|scraper)\b/.test(subjectText)
       ) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg';
+        verifiedRealFallback = bundledFactoryMachinery;
       } else if (/textile|apparel|fabric|garment|cotton|silk|yarn|saree|leather|clothing|shirt|jacket|denim|embroid/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-textiles-garments.jpg';
+        verifiedRealFallback = bundledHeroLogistics;
       } else if (/semiconductor|microchip|silicon|pcb|circuit|electronic|chip|led|cable|sensor|server/.test(subjectText)) {
         verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg';
       } else if (/chemical|polymer|hdpe|ldpe|resin|petrochemical|solvent|acid|urea|fertilizer|plastic|pvc/.test(subjectText)) {
@@ -633,9 +636,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         if (currentCandidateBase) LOADED_IMAGE_URLS.add(currentCandidateBase);
         setIsLoaded(true);
       } else {
+        FAILED_IMAGE_URLS.add(currentCandidate);
         const isLocalUpload = currentCandidate.startsWith('/assets/uploads/') || currentCandidate.includes('/assets/uploads/');
         if (!isLocalUpload) {
-          FAILED_IMAGE_URLS.add(currentCandidate);
           markBrokenExternalImageUrl(currentCandidate);
         }
         if (effectiveAttemptIndex < candidates.length - 1) {
@@ -666,9 +669,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
 
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     if (currentCandidate) {
+      FAILED_IMAGE_URLS.add(currentCandidate);
       const isLocalUpload = currentCandidate.startsWith('/assets/uploads/') || currentCandidate.includes('/assets/uploads/');
       if (!isLocalUpload) {
-        FAILED_IMAGE_URLS.add(currentCandidate);
         markBrokenExternalImageUrl(currentCandidate);
       }
     }
@@ -708,10 +711,17 @@ export const SafeImage: React.FC<SafeImageProps> = ({
             : currentCandidate;
         const existingPidOverride = productId ? productImageManagerService.getProductImage(productId) : undefined;
         const existingTitleOverride = resolvedTitle ? productImageManagerService.getProductImage(resolvedTitle) : undefined;
-        const hasSavedLocalPid = Boolean(existingPidOverride && existingPidOverride.startsWith('/assets/uploads/'));
-        const hasSavedLocalTitle = Boolean(existingTitleOverride && existingTitleOverride.startsWith('/assets/uploads/'));
+        const isAlreadyOwnUploadUrl = (u?: string) =>
+          Boolean(
+            u &&
+              (u.startsWith('/assets/uploads/') ||
+                /^https?:\/\/(?:www\.)?tradeheaven\.net\/assets\/uploads\//i.test(u))
+          );
+        const hasSavedLocalPid = isAlreadyOwnUploadUrl(existingPidOverride);
+        const hasSavedLocalTitle = isAlreadyOwnUploadUrl(existingTitleOverride);
         const needsPersistence =
           /^https?:\/\//i.test(cleanCandidate) &&
+          !isAlreadyOwnUploadUrl(cleanCandidate) &&
           ((Boolean(productId) && !hasSavedLocalPid) ||
             (!productId && resolvedTitle.length >= 3 && !hasSavedLocalTitle));
 

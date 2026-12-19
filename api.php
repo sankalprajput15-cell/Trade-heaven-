@@ -5102,54 +5102,16 @@ switch ($action) {
             $uploads_dir = __DIR__ . '/public/assets/uploads';
         }
         $req_file = basename(trim((string)($_GET['file'] ?? '')));
-        if ($req_file === '') {
+        if ($req_file === '' || !preg_match('/^[a-zA-Z0-9._-]+\.(webp|jpe?g|png|gif|avif|svg)$/i', $req_file)) {
+            header("Cache-Control: public, max-age=300");
             http_response_code(404);
             exit;
         }
         $target_path = $uploads_dir . '/' . $req_file;
-        if (!file_exists($target_path) && function_exists('curl_init')) {
-            // Self-heal directly from override sourceUrl (e.g. alicdn.com / bing / wikimedia) BEFORE virtual alias fallback
-            $found_src_url = '';
-            foreach ([$uploads_dir . '/product-image-overrides.json', __DIR__ . '/data/productImageSystemState.json', __DIR__ . '/public/data/productImageSystemState.json'] as $ov_f) {
-                if (file_exists($ov_f)) {
-                    $ov_json = json_decode(@file_get_contents($ov_f), true);
-                    $ov_map = $ov_json['overrides'] ?? [];
-                    if (is_array($ov_map)) {
-                        foreach ($ov_map as $ov_row) {
-                            if (!is_array($ov_row) || empty($ov_row['primary']) || empty($ov_row['sourceUrl'])) continue;
-                            $p_base = basename((string)strtok((string)$ov_row['primary'], '?'));
-                            if ($p_base === $req_file && preg_match('/^https?:\/\//i', (string)$ov_row['sourceUrl'])) {
-                                $found_src_url = trim((string)$ov_row['sourceUrl']);
-                                break 2;
-                            }
-                        }
-                    }
-                }
-            }
-            if ($found_src_url !== '' && th_is_safe_public_http_url($found_src_url)) {
-                $ch_heal = curl_init($found_src_url);
-                curl_setopt($ch_heal, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch_heal, CURLOPT_FOLLOWLOCATION, true);
-                curl_setopt($ch_heal, CURLOPT_MAXREDIRS, 3);
-                curl_setopt($ch_heal, CURLOPT_TIMEOUT, 6);
-                curl_setopt($ch_heal, CURLOPT_CONNECTTIMEOUT, 3);
-                curl_setopt($ch_heal, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36');
-                if (stripos($found_src_url, 'alicdn.com') !== false || stripos($found_src_url, 'alibaba.com') !== false) {
-                    curl_setopt($ch_heal, CURLOPT_REFERER, 'https://www.alibaba.com/');
-                }
-                $healed_bin = (string)curl_exec($ch_heal);
-                $healed_code = intval(curl_getinfo($ch_heal, CURLINFO_HTTP_CODE));
-                curl_close($ch_heal);
-                if ($healed_code >= 200 && $healed_code < 300 && strlen($healed_bin) > 1200) {
-                    if (!is_dir($uploads_dir)) @mkdir($uploads_dir, 0775, true);
-                    @file_put_contents($target_path, $healed_bin, LOCK_EX);
-                }
-            }
-        }
-        if (!file_exists($target_path)) {
+        if (!is_file($target_path)) {
             $aliases = [];
             foreach ([$uploads_dir . '/virtual-image-aliases.json', __DIR__ . '/data/virtual-image-aliases.json', __DIR__ . '/public/data/virtual-image-aliases.json'] as $af) {
-                if (file_exists($af)) {
+                if (is_file($af)) {
                     $parsed_a = json_decode(@file_get_contents($af), true);
                     if (is_array($parsed_a)) {
                         $aliases = $parsed_a;
@@ -5162,13 +5124,15 @@ switch ($action) {
             while (isset($aliases[$cur]) && $hops < 8) {
                 $cur = basename((string)$aliases[$cur]);
                 $hops++;
-                if (file_exists($uploads_dir . '/' . $cur)) {
+                if (is_file($uploads_dir . '/' . $cur)) {
                     $target_path = $uploads_dir . '/' . $cur;
                     break;
                 }
             }
         }
-        if (!file_exists($target_path) || !is_file($target_path)) {
+        if (!is_file($target_path)) {
+            // Fast 404 cache so browsers do not repeatedly hammer PHP for missing uploads
+            header("Cache-Control: public, max-age=300");
             http_response_code(404);
             exit;
         }
@@ -5183,17 +5147,33 @@ switch ($action) {
             'svg'  => 'image/svg+xml'
         ];
         $mime = $mime_map[$ext] ?? 'image/webp';
+        $mtime = @filemtime($target_path) ?: time();
+        $size = @filesize($target_path);
+        $etag = '"' . md5($target_path . ':' . $size . ':' . $mtime) . '"';
         header("Content-Type: " . $mime);
         header("Cache-Control: public, max-age=31536000, immutable");
-        header("Content-Length: " . filesize($target_path));
+        header("ETag: " . $etag);
+        header("Last-Modified: " . gmdate('D, d M Y H:i:s', $mtime) . ' GMT');
+        if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+            http_response_code(304);
+            exit;
+        }
+        if ($size !== false) {
+            header("Content-Length: " . $size);
+        }
         readfile($target_path);
         exit;
 
     case 'get_product_images':
     case 'product_images':
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Pragma: no-cache");
-        header("Expires: 0");
+        $req_include_media = !empty($_GET['includeMedia']) || (strpos((string)($_GET['__route'] ?? $_SERVER['REQUEST_URI'] ?? ''), 'admin/') !== false);
+        if ($req_include_media || isset($_GET['_t'])) {
+            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+            header("Pragma: no-cache");
+            header("Expires: 0");
+        } else {
+            header("Cache-Control: public, max-age=60, stale-while-revalidate=300");
+        }
         $uploads_dir = __DIR__ . '/assets/uploads';
         if (!is_dir($uploads_dir) && is_dir(__DIR__ . '/public/assets/uploads')) {
             $uploads_dir = __DIR__ . '/public/assets/uploads';
@@ -5218,16 +5198,12 @@ switch ($action) {
             $q_pos = strpos($u, '?');
             $clean_u = ($q_pos !== false) ? substr($u, 0, $q_pos) : $u;
             $qs = ($q_pos !== false) ? substr($u, $q_pos) : '';
-            if (strpos($clean_u, '/assets/uploads/') !== 0) {
+            $clean_path = preg_replace('#^https?://(?:www\.)?tradeheaven\.net#i', '', $clean_u);
+            if (strpos($clean_path, '/assets/uploads/') !== 0) {
                 return $u;
             }
-            $fname = basename(substr($clean_u, strlen('/assets/uploads/')));
-            if (file_exists($uploads_dir . '/' . $fname)) {
-                return '/assets/uploads/' . $fname . $qs;
-            }
-            $src_trim = trim((string)$source_url);
-            if ($src_trim !== '' && preg_match('/^https?:\/\//i', $src_trim)) {
-                // Backed by dedicated external sourceUrl (serve_image will self-heal on first request)
+            $fname = basename(substr($clean_path, strlen('/assets/uploads/')));
+            if (is_file($uploads_dir . '/' . $fname)) {
                 return '/assets/uploads/' . $fname . $qs;
             }
             $cur = $fname;
@@ -5235,7 +5211,7 @@ switch ($action) {
             while (isset($aliases[$cur]) && $hops < 8) {
                 $cur = basename((string)$aliases[$cur]);
                 $hops++;
-                if (file_exists($uploads_dir . '/' . $cur)) {
+                if (is_file($uploads_dir . '/' . $cur)) {
                     return '/assets/uploads/' . $cur . $qs;
                 }
             }
@@ -5247,7 +5223,7 @@ switch ($action) {
             if (!is_array($ov_entry) || empty($ov_entry['primary'])) continue;
             $prim = (string)$ov_entry['primary'];
             $ov_src_url = trim((string)($ov_entry['sourceUrl'] ?? ''));
-            $clean_prim = strtok($prim, '?');
+            $clean_prim = preg_replace('#^https?://(?:www\.)?tradeheaven\.net#i', '', strtok($prim, '?'));
             $resolved_master_url = '';
             if (strpos($clean_prim, '/assets/uploads/') === 0) {
                 $p_fname = basename(substr($clean_prim, strlen('/assets/uploads/')));
@@ -5258,7 +5234,7 @@ switch ($action) {
                 if ($resolved_prim === '') {
                     $found_verified = null;
                     foreach (['webp', 'jpg', 'jpeg', 'png'] as $ext) {
-                        if (file_exists($uploads_dir . '/verified-' . basename((string)$ov_pid) . '.' . $ext)) {
+                        if (is_file($uploads_dir . '/verified-' . basename((string)$ov_pid) . '.' . $ext)) {
                             $found_verified = '/assets/uploads/verified-' . basename((string)$ov_pid) . '.' . $ext;
                             break;
                         }
@@ -5274,7 +5250,7 @@ switch ($action) {
                 }
             }
             if (!$include_media) {
-                // Ultra-lean public payload with sourceUrl, masterUrl, and imageContentHash preserved
+                // Ultra-lean public payload (skip rate-limited alicdn sourceUrl & dead upload paths so browsers never stall on 404/429)
                 $slim_entry = ['primary' => $ov_entry['primary']];
                 if (!empty($ov_entry['gallery']) && is_array($ov_entry['gallery']) && count($ov_entry['gallery']) > 1) {
                     $slim_gal = [];
@@ -5286,9 +5262,6 @@ switch ($action) {
                 }
                 if (!empty($ov_entry['locked'])) $slim_entry['locked'] = true;
                 if (!empty($ov_entry['serverVerified'])) $slim_entry['serverVerified'] = true;
-                if ($ov_src_url !== '' && preg_match('/^https?:\/\//i', $ov_src_url)) {
-                    $slim_entry['sourceUrl'] = $ov_src_url;
-                }
                 if ($resolved_master_url !== '' && $resolved_master_url !== $ov_entry['primary']) {
                     $slim_entry['masterUrl'] = $resolved_master_url;
                 }
