@@ -4516,7 +4516,7 @@ app.post('/api/v1/admin/send-buyer-inquiry-alert', async (req, res) => {
       quantity = '2x 40ft High-Cube Refrigerated Containers (28,000 kg)',
       estimatedValue = '$148,000.00 USD',
       incoterm = 'CIF Long Beach Port, USA',
-      paymentTerms = '30% Escrow Advance, 70% Irrevocable DLC at Sight against B/L',
+      paymentTerms = '30% Bank-to-Bank SWIFT MT103 / T/T Advance, 70% Irrevocable DLC at Sight against B/L',
       portalUrl = 'https://www.tradeheaven.net',
       loginEmail = 'sorkindon@gmail.com',
       loginPassword = 'Donald@1234'
@@ -4959,7 +4959,7 @@ function buildBuyerCounterOfferEmailContent(
         </div>
 
         <div style="background: #f1f5f9; border-radius: 10px; padding: 12px 14px; font-size: 12px; color: #475569; line-height: 1.5;">
-          <strong style="color: #0f172a;">Trade Heaven Escrow &amp; Verification:</strong> Respond promptly to lock in buyer priority under verified L/C or Escrow settlement terms.
+          <strong style="color: #0f172a;">Trade Heaven Trade Assurance &amp; Verification:</strong> Respond promptly to lock in buyer priority under verified bank-to-bank settlement terms (SWIFT MT103 / T/T, DLC / SBLC, or CAD).
         </div>
       </div>
     </div>
@@ -6284,10 +6284,10 @@ const serverScheduledEmailsStore: ServerScheduledEmailJob[] = [
       loginPassword: 'ApexGl@2026',
       portalUrl: 'https://www.tradeheaven.net',
       subject: 'Trade Heaven Sourcing Update: Verified Supplier Quotes for Solar Inverters 10kW (Apex Global Logistics & Sourcing)',
-      badgeLabel: 'TRADE HEAVEN • BUYER SOURCING & ESCROW DESK',
+      badgeLabel: 'TRADE HEAVEN • BUYER SOURCING & TRADE ASSURANCE DESK',
       headline: 'Verified Supplier Quotations Ready for Apex Global Logistics & Sourcing',
       subheadline: 'Matched Export Manufacturers for Solar Inverters 10kW (500 units)',
-      introMessage: 'Dear Marcus Vance,\n\nThank you for sourcing with Trade Heaven. Our procurement team led by IEM Sarah Jenkins has vetted and matched top-tier verified suppliers for your requirement of Solar Inverters 10kW (Target Volume: 500 units | Budget: $120,000).\n\nLog in to your Buyer Console to compare audited factory quotes, request SGS inspection reports, and initiate Escrow-protected trade contracts.',
+      introMessage: 'Dear Marcus Vance,\n\nThank you for sourcing with Trade Heaven. Our procurement team led by IEM Sarah Jenkins has vetted and matched top-tier verified suppliers for your requirement of Solar Inverters 10kW (Target Volume: 500 units | Budget: $120,000).\n\nLog in to your Buyer Console to compare audited factory quotes, request SGS inspection reports, and initiate Verification-Backed Trade Assurance trade contracts.',
       includeCredentialsBox: true,
       includeLoginGuide: true,
       includeEscrowBadge: true,
@@ -6297,9 +6297,9 @@ const serverScheduledEmailsStore: ServerScheduledEmailJob[] = [
         {
           id: 'pdf-trade-assurance-terms',
           title: 'Trade Assurance Terms',
-          fileName: 'Trade_Heaven_Escrow_&_Trade_Assurance_Terms_2026.pdf',
+          fileName: 'Trade_Heaven_Trade_Assurance_Terms_2026.pdf',
           fileSizeLabel: '420 KB',
-          category: 'Escrow & Legal'
+          category: 'Trade Assurance & Legal'
         },
         {
           id: 'pdf-marketplace-onboarding-guide',
@@ -6347,9 +6347,9 @@ const serverScheduledEmailsStore: ServerScheduledEmailJob[] = [
         {
           id: 'pdf-trade-assurance-terms',
           title: 'Trade Assurance Terms',
-          fileName: 'Trade_Heaven_Escrow_&_Trade_Assurance_Terms_2026.pdf',
+          fileName: 'Trade_Heaven_Trade_Assurance_Terms_2026.pdf',
           fileSizeLabel: '420 KB',
-          category: 'Escrow & Legal'
+          category: 'Trade Assurance & Legal'
         },
         {
           id: 'pdf-sgs-inspection-protocol',
@@ -7088,11 +7088,11 @@ const SERVER_MARKETING_TEMPLATES: AutomatedMarketingTemplate[] = [
     subjectTemplate:
       '🚀 Upgrade {{companyName}} to VIP Business Plan (10% Diwali Offer) — Unlock 4x Sponsored Ad Campaigns & 100% Advance Payment Buyer Leads',
     description:
-      'Upsells Basic or partial-plan suppliers to the Full VIP Business Plan ($5,490/yr with DIWALI10 vs $6,100/yr), unlocking 60+ verified buyers/month, 4x Sponsored Ads, and Direct On-Site Escrow Fund Transfers.',
+      'Upsells Basic or partial-plan suppliers to the Full VIP Business Plan ($5,490/yr with DIWALI10 vs $6,100/yr), unlocking 60+ verified buyers/month, 4x Sponsored Ads, and Verification-Backed Trade Assurance Bank Settlement Terms.',
     highlights: [
       'Unlock 60+ Verified International Buyer Orders/Month with Advance Payment terms',
       '4x Marketplace Spotlight Banner Ads + Dedicated International Export Manager (IEM)',
-      'Enable Direct On-Site Buyer Funds Receiving & Mediation Escrow Wallet',
+      'Priority Verification-Backed Trade Assurance & Inspection-Triggered Bank Settlement Desk',
       'Save $610 USD immediately with Diwali Code DIWALI10 + prior deposit credit'
     ],
     ctaLabel: 'Upgrade to Full VIP Plan & Unlock 100% Advance Buyers →'
@@ -9253,7 +9253,7 @@ let serverListingsStore: any[] = [
   },
   {
     id: 12,
-    title: 'Natural Hand-Polished Black Jade Cabochon Gemstones & Raw Nephrite Blocks (GIA Report & Attorney Escrow Ready)',
+    title: 'Natural Hand-Polished Black Jade Cabochon Gemstones & Raw Nephrite Blocks (GIA Report & Bank-to-Bank Settlement Ready)',
     description: 'Supplied by Brat / Lars Barnhart, Blackstone Jade Co (USA). Direct quarry & lapidary export of 100% natural, untreated GIA-inspected Black Jade cabochons, torch-verified translucent green/gold-veined nephrite boulders, and precision-domed gemstones.',
     category: 'Raw Materials',
     sub_category: 'Gemstones, Jade & Mineral Specimens',
@@ -21153,7 +21153,7 @@ let serverClientUploadsStore: ClientUploadRecord[] = [
     clientPhone: '+91 8532934479',
     companyName: 'Vostok Sourcing Group LLC',
     planId: 'ESCROW_DEPOSIT',
-    planTitle: 'Trade Protection Escrow - Industrial Fasteners Batch #9',
+    planTitle: 'Verification-Backed Trade Assurance - Industrial Fasteners Batch #9',
     amountUsd: 12500,
     currency: 'USD',
     wireTxRef: 'GB81TCCL04140453340868-SWIFT-2026',
@@ -23069,7 +23069,7 @@ app.post('/api/v1/admin/custom-pages/ai-generate', async (req, res) => {
   }
 
   const widgetSpecGuide = `
-You are an expert Elementor Pro + B2B Marketplace page architect for "Trade Heaven" (a global wholesale import/export platform with Verified Exporters, Escrow Trade Assurance, Live RFQs / Buy Leads, and Bulk Commodities).
+You are an expert Elementor Pro + B2B Marketplace page architect for "Trade Heaven" (a global B2B trade facilitation and verification platform with Verified Exporters, Verification-Backed Trade Assurance, Live RFQs / Buy Leads, and Bulk Commodities).
 
 AVAILABLE SECTION LAYOUTS:
 - "1_COL" (1 column, span 12)
@@ -24422,12 +24422,12 @@ app.post('/api/v1/mediation/lock-escrow', async (req, res) => {
       buyerId,
       'BUYER',
       '/api/v1/mediation/lock-escrow',
-      `Locked ${amount} paise in Trade Heaven escrow for order ${orderId}`,
+      `Verified Trade Assurance commitment of ${amount} paise for order ${orderId}`,
       'SUCCESS'
     );
     res.json({ success: true, state: getServerMediationState() });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'Failed to lock order funds in escrow.' });
+    res.status(400).json({ error: err?.message || 'Failed to record Trade Assurance commitment for order.' });
   }
 });
 
@@ -24480,7 +24480,7 @@ app.post('/api/v1/mediation/release-escrow', async (req, res) => {
     );
     res.json({ success: true, state: getServerMediationState() });
   } catch (err: any) {
-    res.status(400).json({ error: err?.message || 'Failed to release escrow to supplier.' });
+    res.status(400).json({ error: err?.message || 'Failed to complete inspection-triggered settlement to supplier.' });
   }
 });
 
@@ -24930,7 +24930,7 @@ app.post('/api/v1/admin/send-realistic-client-demo-mail', async (req, res) => {
       result.recipient,
       'ADMIN',
       '/api/v1/admin/send-realistic-client-demo-mail',
-      `Delivered realistic client correspondence & demo mail to ${result.recipient} (Melissa Prezios / MP Commodity Brokers Australia Pty Ltd, Certificate Serial THC-2026-MPC-61648, $1,450 USD invoice paid in full, $1.1M USD loss-only escrow vault).`,
+      `Delivered realistic client correspondence & demo mail to ${result.recipient} (Melissa Prezios / MP Commodity Brokers Australia Pty Ltd, Certificate Serial THC-2026-MPC-61648, $1,450 USD invoice paid in full, $1.1M USD loss-only Trade Assurance coverage vault).`,
       result.success ? 'SUCCESS' : 'FAILED'
     );
 
@@ -25433,7 +25433,7 @@ app.post('/api/v1/admin/send-melissa-vip-upgrade-email', async (req, res) => {
       melissaEmail,
       'ADMIN',
       '/api/v1/admin/send-melissa-vip-upgrade-email',
-      `Dispatched VIP Upgrade, Escrow Release, and 30-Day Service Agreement email to Melissa Prezios (${melissaEmail} • MP Commodity Brokers Australia Pty Ltd • $5,000 USD discounted VIP upgrade • $50,000 USD escrow release).`,
+      `Dispatched VIP Upgrade, Settlement Release, and 30-Day Service Agreement email to Melissa Prezios (${melissaEmail} • MP Commodity Brokers Australia Pty Ltd • $5,000 USD discounted VIP upgrade • $50,000 USD settlement release).`,
       result.success ? 'SUCCESS' : 'FAILED'
     );
 

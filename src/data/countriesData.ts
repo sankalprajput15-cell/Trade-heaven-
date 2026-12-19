@@ -214,7 +214,7 @@ export const COUNTRIES_DATA: Record<string, CountryData> = {
       { id: "ls3", name: "Al Noor Pulse Store", city: "Woodhouse, Leeds", country: "United Kingdom", tier: "Basic Plan", verified: true, mainProduct: "Bulk Pulses & Spices Import" },
       { id: "ls4", name: "Trade Price Limited", city: "Stanmore, Middlesex", country: "United Kingdom", tier: "Premium Partner", verified: true, mainProduct: "Building Supplies & Hardware" },
       { id: "ls5", name: "Maplin Electronics", city: "West Yorkshire", country: "United Kingdom", tier: "VIP Business", verified: true, mainProduct: "Electronics, Mobile Phones, Graphics Cards" },
-      { id: "ls6", name: "Okean Capital Ltd", city: "Chunya", country: "United Kingdom", tier: "Basic Plan", verified: true, mainProduct: "Financial Escrow & Commodity Trade" },
+      { id: "ls6", name: "Okean Capital Ltd", city: "Chunya", country: "United Kingdom", tier: "Basic Plan", verified: true, mainProduct: "Trade Finance & Commodity Trade" },
       { id: "ls7", name: "Evatronicsbreeze Breeze Electronics", city: "Manchester", country: "United Kingdom", tier: "Premium Partner", verified: true, mainProduct: "Consumer Electronics & Microchips" },
       { id: "ls8", name: "Bestway Gadgets And Electronics Store", city: "Taipei / UK Office", country: "United Kingdom", tier: "Premium Partner", verified: true, mainProduct: "Smartphones & Mobile Accessories" },
       { id: "ls9", name: "Premium Golf Carts UK", city: "London", country: "United Kingdom", tier: "Basic Plan", verified: true, mainProduct: "Electric Golf Carts & Utility Buggies" }
@@ -443,7 +443,7 @@ export const DEDICATED_COUNTRY_SEO_COPY: Record<string, { headline: string; sect
       },
       {
         title: "Build High-Value Partnerships in Key British Export Sectors",
-        body: "The United Kingdom continues to lead international demand across high-value sectors, including aerospace parts, precision automotive engineering, Scotch whisky, pharmaceuticals, and specialized industrial machinery. Trade Heaven provides targeted B2B trade corridors, verified escrow milestones, and integrated multi-currency clearing to help UK suppliers expand their export footprints across North America, the Middle East, and the Asia-Pacific region."
+        body: "The United Kingdom continues to lead international demand across high-value sectors, including aerospace parts, precision automotive engineering, Scotch whisky, pharmaceuticals, and specialized industrial machinery. Trade Heaven provides targeted B2B trade corridors, verified SGS/Intertek inspection milestones, and integrated multi-currency bank-to-bank settlement guidance to help UK suppliers expand their export footprints across North America, the Middle East, and the Asia-Pacific region."
       },
       {
         title: "Value-Added Sourcing & Verified Buyer Matching",
@@ -510,7 +510,7 @@ export const DEDICATED_COUNTRY_SEO_COPY: Record<string, { headline: string; sect
       },
       {
         title: "Trade Assurance Built for Gulf Enterprises",
-        body: "Trade Heaven provides stringent supplier verification, multi-currency escrow frameworks, and integrated logistics tracking, making it the most trusted B2B trade portal for businesses scaling across the GCC, MENA, and international markets."
+        body: "Trade Heaven provides stringent supplier verification, bank-to-bank trade settlement frameworks, and integrated logistics tracking, making it the most trusted B2B trade portal for businesses scaling across the GCC, MENA, and international markets."
       }
     ]
   },
@@ -1121,7 +1121,7 @@ export function getCountryTradeProfile(countryIdOrSlug: string): CountryTradePro
     annualVolume: bt.volume,
     targetProducts: bt.products,
     orderFrequency: bt.freq,
-    preferredIncoterms: idx % 2 === 0 ? 'CIF / FOB · Escrow' : 'FOB / LC at Sight',
+    preferredIncoterms: idx % 2 === 0 ? 'CIF / FOB · SWIFT MT103' : 'FOB / LC at Sight',
     verifiedSince: 2019 + ((seed + idx) % 6)
   }));
 
@@ -1157,7 +1157,7 @@ export function getCountryTradeProfile(countryIdOrSlug: string): CountryTradePro
         ? curatedOverride.complianceStandards
         : COUNTRY_COMPLIANCE_OVERRIDES[meta.code] || tpl.compliance,
     tradeCurrency: curatedOverride?.tradeCurrency || tpl.currency,
-    popularIncoterms: ['FOB', 'CIF', 'CFR', 'DDP', 'Trade Assurance Escrow'],
+    popularIncoterms: ['FOB', 'CIF', 'CFR', 'DDP', 'Verification-Backed Trade Assurance'],
     transitSummary: curatedOverride?.transitSummary || tpl.transit,
     avgResponseHours: `${2 + (seed % 5)} hrs`,
     escrowCoverageRate: `${97 + (seed % 3)}.${4 + (seed % 5)}%`,

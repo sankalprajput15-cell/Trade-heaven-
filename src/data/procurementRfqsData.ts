@@ -25,7 +25,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Chicago / Long Beach, USA",
     destinationCity: "Chicago",
     destinationCountry: "United States",
-    paymentTerms: "100% Irrevocable DLC at Sight / Trade Escrow",
+    paymentTerms: "100% Irrevocable DLC at Sight / Verification-Backed Trade Assurance",
     detailedRequirements: "Direct procurement from active international distributor supplying healthcare systems, hotel hospitality, and food processing plants across the US Midwest.\n\nSpecifications:\n- Material: 100% Synthetic Nitrile (Latex-Free, Powder-Free)\n- Thickness: 5.0 Mil finger thickness, textured fingertips\n- Standard: EN 455 Parts 1-4, ASTM D6319, FDA 510(k) clearance required\n- Packaging: 100 pcs/dispenser box, 10 boxes/master carton\n- Sizes: S (15%), M (40%), L (35%), XL (10%)\n- Required Documents: COA, ISO 13485 certificate, CE/FDA declarations.\n\nTargeting monthly contract supply of 3-5 40ft HQ containers upon successful trial inspection.",
     image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -138,7 +138,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Gothenburg, Sweden",
     destinationCity: "Stockholm",
     destinationCountry: "Sweden",
-    paymentTerms: "Escrow Deposit 30% + 70% against SGS loading inspection certificate",
+    paymentTerms: "30% T/T Advance + 70% against SGS loading inspection certificate",
     detailedRequirements: "We distribute hygiene chemicals to hotel chains, municipal transit systems, hospital networks, and facilities across Scandinavia.\n\nSpecs:\n- Bio-degradable, non-toxic, solvent-free heavy-duty alkaline formula\n- pH 10.5 - 11.5 concentrated\n- Dilution ratio 1:50 to 1:200 with water\n- Packing: UN-certified 200-liter HDPE heavy-duty blue drums with double bung caps\n- Reach compliance and full MSDS / Safety Data Sheet in English required.",
     image: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -214,7 +214,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Montreal / Vancouver, Canada",
     destinationCity: "Montreal",
     destinationCountry: "Canada",
-    paymentTerms: "Trade Heaven 100% Escrow Protection / LC at Sight",
+    paymentTerms: "Verification-Backed Trade Assurance / LC at Sight",
     detailedRequirements: "We service over 450 hotel restaurant chains and catering operators across Eastern Canada under strict single-use plastic ban regulations.\n\nSpecs:\n- Material: 100% Natural Sugarcane Pulp / Bagasse fiber (Tree-free, PFAS-free certified)\n- Dimensions: 9\" x 9\" x 3\" (3-compartment hinged lid)\n- Performance: Microwave-safe, freezer-safe, water-resistant up to 100°C, oil-resistant up to 120°C\n- Certifications: BPI Certified Compostable, EN 13432, FDA Food Contact Safe\n- Packing: 50 pcs/poly sleeve, 4 sleeves (200 pcs)/carton.\n- Long-term bi-monthly supply contract.",
     image: "https://images.unsplash.com/photo-1611854779393-1b2da9d400fe?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -326,7 +326,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Houston, Texas, USA",
     destinationCity: "San Antonio",
     destinationCountry: "United States",
-    paymentTerms: "100% Confirmed DLC / Escrow Settlement",
+    paymentTerms: "100% Confirmed DLC / Inspection-Triggered Bank Settlement",
     detailedRequirements: "High output tactical lighting contract for hotel security and facility maintenance teams.\n\nSpecs:\n- Emitter: High-intensity Luminus SST-40 / Cree XHP50.2 LED\n- Output: 2,000 True ANSI Lumens (5 modes: Turbo, High, Med, Low, Tactical Strobe)\n- Body: Aircraft-grade 6061-T6 aluminum with Type III military hard-anodized finish\n- Battery: Rechargeable 21700 5000mAh Li-ion with built-in USB-C fast charging port\n- Ingress: IPX8 submersible up to 2 meters, 1.5m drop-proof strike bezel\n- Laser etching: Custom logo and serial number on barrel.",
     image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -402,7 +402,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Jebel Ali, Dubai, UAE",
     destinationCity: "Dubai",
     destinationCountry: "United Arab Emirates",
-    paymentTerms: "100% LC at Sight / Escrow Release upon Port Inspection",
+    paymentTerms: "100% LC at Sight / Bank Settlement Release upon Port Inspection",
     detailedRequirements: "Procurement on behalf of luxury hotel resorts, convention centers, and Dubai International Airport maintenance teams.\n\nSpecs:\n- Size: 38\" x 58\" (fits standard 55-60 Gallon round and rectangular brute cans)\n- Material: Heavy-duty Linear Low-Density Polyethylene (LLDPE) recycled resin blend\n- Thickness: True 1.5 Mil (38 Micron) puncture-resistant\n- Seal: Star-bottom seal to eliminate bottom leaks and evenly distribute weight\n- Color: Opaque Jet Black\n- Packing: Coreless rolls, 100 bags per corrugated master carton.",
     image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -554,7 +554,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Le Havre / Marseille, France",
     destinationCity: "Paris",
     destinationCountry: "France",
-    paymentTerms: "Trade Escrow / 30% T/T Advance + 70% against B/L",
+    paymentTerms: "Verification-Backed Trade Assurance / 30% T/T Advance + 70% against B/L",
     detailedRequirements: "Turnkey hotel back-office and conference fit-out contractor furnishing corporate headquarters across France, Belgium, and Luxembourg.\n\nSpecs:\n- Backrest: Breathable Korean-imported tensile mesh with dynamic adaptive lumbar support\n- Mechanism: Heavy-duty synchronized tilt mechanism with 4-position angle lock (90°-135°)\n- Armrests: 3D adjustable armrests (Height, Angle, Fore/Aft) with soft PU pads\n- Gas Lift: Class 4 TÜV certified pneumatic cylinder (BIFMA standard)\n- Base: 350mm reinforced die-cast aluminum alloy 5-star base with 60mm silent PU nylon casters\n- Warranty: 3-year commercial warranty guarantee.",
     image: "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -594,7 +594,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Houston / Corpus Christi, Texas, USA",
     destinationCity: "Houston",
     destinationCountry: "United States",
-    paymentTerms: "100% Escrow via Trade Heaven / DLC at Sight",
+    paymentTerms: "Verification-Backed Trade Assurance / DLC at Sight",
     detailedRequirements: "Urgent staging stock for hotel resort protection and hurricane relief operations across Florida, Texas, Louisiana, and the Caribbean basin.\n\nSpecs:\n- Material: 100% Virgin High-Density Polyethylene (HDPE) core with LDPE dual-sided lamination\n- Thickness: 10 Mil (230 GSM), 12x12 cross-woven mesh count\n- UV Protection: Anti-UV stabilizers incorporated into both film and yarn (UV resistant up to 3 years outdoor exposure)\n- Grommets: Heavy-duty rust-proof solid brass or aluminum grommets spaced every 18 inches (45cm) with reinforced plastic triangle corners\n- Color: Reversible Silver / Blue or Silver / Brown\n- Sizes: 20ft x 30ft (50%), 30ft x 40ft (30%), 12ft x 16ft (20%).",
     image: "https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&auto=format&fit=crop&q=80",
     images: [
@@ -630,7 +630,7 @@ export const GLOBAL_SPECIALTY_PROCUREMENT_RFQS: RfqRequirement[] = [
     destinationPort: "Port of San Juan, Puerto Rico / Kingston, Jamaica",
     destinationCity: "San Juan",
     destinationCountry: "Puerto Rico",
-    paymentTerms: "100% Letter of Credit / UN-backed escrow funding",
+    paymentTerms: "100% Letter of Credit / Bank-to-Bank Trade Assurance Funding",
     detailedRequirements: "Emergency backup power equipment for coastal hotel resorts, emergency shelters, and critical municipal telecommunications.\n\nSpecs:\n- Engine: 224cc 4-Stroke OHV air-cooled engine with low-oil automatic shutdown\n- Power Output: 4500 Peak Watts / 3700 Running Watts (Gasoline), 4000 Peak / 3300 Running (LPG / Propane)\n- Inverter Tech: Pure Sine Wave Output (THD < 3%) safe for sensitive hotel electronics and POS terminals\n- Noise Level: Ultra-quiet 58 dBA at 25% load (7 meters)\n- Starting: Electric Push-Button Start + Wireless Remote Fob + Recoil Backup\n- Outlets: 1x 120V 30A RV-ready (TT-30R), 2x 120V 20A Household (5-20R), 2x USB-A Fast Charge, 1x 12V DC\n- Certifications: EPA III, CARB compliant, CE certification.",
     image: "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&auto=format&fit=crop&q=80",
     images: [

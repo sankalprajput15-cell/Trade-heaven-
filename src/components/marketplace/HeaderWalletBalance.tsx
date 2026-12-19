@@ -276,7 +276,7 @@ export const HeaderWalletBalance: React.FC<HeaderWalletBalanceProps> = ({
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-white truncate flex items-center gap-1.5">
-                    <span>Trade Heaven Escrow Wallet</span>
+                    <span>Trade Heaven Account Wallet</span>
                     <span className="px-1.5 py-0.5 text-[9px] font-mono uppercase rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/20">
                       {activeWallet?.wallet_type || currentUser.role}
                     </span>
@@ -336,7 +336,7 @@ export const HeaderWalletBalance: React.FC<HeaderWalletBalanceProps> = ({
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1">
                     <Lock className="w-3 h-3 text-amber-600" />
-                    <span>Locked in Escrow ({walletCurrency.flag} {walletCurrency.currencyCode})</span>
+                    <span>Reserved for Verification ({walletCurrency.flag} {walletCurrency.currencyCode})</span>
                   </div>
                   <div className="text-base font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                     {nativeLockedFull.primary}
@@ -346,7 +346,7 @@ export const HeaderWalletBalance: React.FC<HeaderWalletBalanceProps> = ({
                   </div>
                 </div>
                 <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">
-                  ESCROW
+                  MILESTONE HOLD
                 </span>
               </div>
 

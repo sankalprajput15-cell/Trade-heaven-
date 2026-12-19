@@ -270,7 +270,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
         ownerId: currentUser?.id ? String(currentUser.id) : '',
         specifications: [
           { name: 'Supplier', value: vendorProfile.companyName },
-          { name: 'Payment Terms', value: vendorProfile.acceptedPaymentTerms?.[0] || 'Confirmed L/C or Escrow' },
+          { name: 'Payment Terms', value: vendorProfile.acceptedPaymentTerms?.[0] || 'Bank-to-Bank SWIFT MT103 / DLC' },
           { name: 'Quality Standard', value: 'ISO 9001 & SGS Export Audited' }
         ]
       };
@@ -1116,7 +1116,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
                 type="text"
                 value={brandPaymentTerms}
                 onChange={e => setBrandPaymentTerms(e.target.value)}
-                placeholder="e.g. SBLC Only, L/C at Sight, Trade Protection Escrow"
+                placeholder="e.g. SBLC Only, L/C at Sight, SWIFT MT103 / Trade Assurance"
                 className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-blue-500 outline-none text-slate-900 font-medium"
               />
             </div>

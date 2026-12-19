@@ -78,7 +78,7 @@ const BUILTIN_SECTION_LABELS: Record<BuiltinSectionKey, string> = {
   inquiries: 'Active Inquiries / Tenders',
   ctaButton: 'Call-to-Action Button',
   closingNote: 'Custom Closing Note',
-  escrowBadge: 'Escrow Protection Notice',
+  escrowBadge: 'Trade Assurance & Settlement Notice',
   footer: 'Email Footer'
 };
 
@@ -154,7 +154,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: 'Trial + Monthly Contract Volume',
           estimatedValue: 'High-Intent Corporate Buyer',
           incotermPort: 'CIF Jebel Ali / Fujairah',
-          paymentTerms: 'Requested Procedure, Unit Price & LC / Escrow Terms',
+          paymentTerms: 'Requested Procedure, Unit Price & Bank-to-Bank SWIFT MT103 / DLC Terms',
           urgency: 'HIGH'
         },
         {
@@ -207,7 +207,7 @@ const PRESET_TEMPLATES: Array<{
         body:
           '• Supply & Transaction Procedure (SCO / FCO / Inspection Steps): 29 Buyers Requested Procedure\n' +
           '• Product Pricing & Volume Discounts (FOB / CIF Rates): 41 Buyers Requested Pricing\n' +
-          '• Payment Terms & Instruments (LC, DLC, SBLC, TT, Escrow): 24 Buyers Asked for Payment Terms\n' +
+          '• Payment Terms & Instruments (SWIFT MT103 / T/T, DLC, SBLC, D/P / CAD): 24 Buyers Asked for Payment Terms\n' +
           '• Direct Product Interest & Specification Requests: 70 Total Buyers Engaged With Your Catalog'
       },
       {
@@ -225,8 +225,8 @@ const PRESET_TEMPLATES: Array<{
   },
   {
     id: 'MELISSA_VIP_UPGRADE_AGREEMENT',
-    name: '💳 Melissa Prezios (melissa@mpcommoditybrokers.com) — VIP Upgrade, Escrow Release & 30-Day Agreement',
-    description: 'Clarification on VIP Upgrade ($5,000 discounted from $6,100), $50,000 USD escrow commission release, and 30-day service judgement agreement.',
+    name: '💳 Melissa Prezios (melissa@mpcommoditybrokers.com) — VIP Upgrade, Settlement Release & 30-Day Agreement',
+    description: 'Clarification on VIP Upgrade ($5,000 discounted from $6,100), $50,000 USD commission settlement release, and 30-day service judgement agreement.',
     data: {
       recipientName: 'Melissa',
       decisionMakerName: 'Melissa',
@@ -234,27 +234,27 @@ const PRESET_TEMPLATES: Array<{
       companyName: 'MP Commodity Brokers Australia Pty Ltd',
       address: 'Sydney, Australia',
       contactPhone: '+61411510887',
-      paymentMethod: 'Trade Heaven Escrow Vault (TH-VAULT-AU-61648)',
+      paymentMethod: 'Bank-to-Bank SWIFT MT103 / Trade Assurance Ref (TH-VAULT-AU-61648)',
       portalUrl: 'https://www.tradeheaven.net/?view=VENDOR_PROFILE&supplier=comp-melissa-mpcommodity&action=upgrade_vip',
-      subject: 'Clarification on VIP Upgrade, Escrow Release, and 30-Day Service Agreement – Trade Heaven',
-      badgeLabel: '💳 VIP UPGRADE & 30-DAY SERVICE AGREEMENT • $50K ESCROW',
-      headline: 'Clarification on VIP Upgrade, Escrow Release & 30-Day Service Agreement',
+      subject: 'Clarification on VIP Upgrade, Settlement Release, and 30-Day Service Agreement – Trade Heaven',
+      badgeLabel: '💳 VIP UPGRADE & 30-DAY SERVICE AGREEMENT • $50K SETTLEMENT',
+      headline: 'Clarification on VIP Upgrade, Settlement Release & 30-Day Service Agreement',
       subheadline: 'Official Support Clarification for Melissa Prezios (MP Commodity Brokers Australia Pty Ltd)',
-      introMessage: 'Dear Melissa,\n\nThank you for connecting with the Trade Heaven support desk. We are writing to formally summarize the current status of your account, your pending $50,000 USD commission transaction, and the necessary steps required to unlock full liquidity withdrawals.\n\n1. Account Tier & Withdrawal Status\nAs indicated on your dashboard, your current account is under the Standard / Basic Plan, which maintains locked fund withdrawals for high-volume transactions. To process SWIFT wire releases and escrow liquidity withdrawals, platform compliance strictly requires active VIP Plan status ($6,100/yr standard rate).\n\n2. Special VIP Upgrade & Reduced Fee Structure\nTo assist you with your current deal, we have arranged a special adjusted rate:\n\nInstead of the full standard fee, your upgrade to the VIP Plan is available at a discounted rate of $5,000 USD.\n\nPlease note that per platform escrow security regulations, platform fees cannot be deducted directly from pending escrow funds before account tier verification; the upgrade fee must be settled through standard checkout to transition the profile.\n\n3. The 30-Day Service Judgement Agreement\nTo ensure complete confidence and risk-free transparency, your VIP upgrade will be backed by our 30-Day Service Judgement Period:\n\nEvaluation Window: You will have full, unrestricted access to VIP priority matching, dedicated account management, and instant withdrawal routing for 30 days.\n\nFlexibility Guarantee: If you determine that the VIP service does not align with your trading volume or expectations during this 30-day window, you retain full evaluation flexibility under Trade Heaven’s partnership terms.\n\nPlease let us know when you are ready to proceed with the secure checkout so we can immediately reactivate your VIP status and ensure your $50,000 USD funds are successfully released to your bank account.',
+      introMessage: 'Dear Melissa,\n\nThank you for connecting with the Trade Heaven support desk. We are writing to formally summarize the current status of your account, your pending $50,000 USD commission settlement, and the necessary steps required to complete bank-to-bank verification.\n\n1. Account Tier & Settlement Status\nAs indicated on your dashboard, your current account is under the Standard / Basic Plan, which maintains standard payout limits for high-volume transactions. To authorize high-value SWIFT wire clearing and partner commission releases, platform compliance strictly requires active VIP Plan status ($6,100/yr standard rate).\n\n2. Special VIP Upgrade & Reduced Fee Structure\nTo assist you with your current deal, we have arranged a special adjusted rate:\n\nInstead of the full standard fee, your upgrade to the VIP Plan is available at a discounted rate of $5,000 USD.\n\nPlease note that Trade Heaven operates strictly as a B2B trade facilitation and verification platform—not a bank—so platform membership fees cannot be netted from pending bank-to-bank settlement instructions; the upgrade fee must be settled through standard checkout to transition the profile.\n\n3. The 30-Day Service Judgement Agreement\nTo ensure complete confidence and risk-free transparency, your VIP upgrade will be backed by our 30-Day Service Judgement Period:\n\nEvaluation Window: You will have full, unrestricted access to VIP priority matching, dedicated account management, and priority settlement coordination for 30 days.\n\nFlexibility Guarantee: If you determine that the VIP service does not align with your trading volume or expectations during this 30-day window, you retain full evaluation flexibility under Trade Heaven’s partnership terms.\n\nPlease let us know when you are ready to proceed with the secure checkout so we can immediately reactivate your VIP status and coordinate your $50,000 USD bank-to-bank settlement release.',
       includeCredentialsBox: false,
       includeLoginGuide: false,
       includeEscrowBadge: true,
       isMembershipRenewal: true,
-      inquiriesTitle: 'VIP Upgrade & Escrow Release Summary ($5,000 USD • $50,000 USD Escrow)',
-      customClosingNote: 'Please review and proceed with secure checkout to unlock your $50,000 USD escrow release.',
+      inquiriesTitle: 'VIP Upgrade & Settlement Summary ($5,000 USD • $50,000 USD Settlement)',
+      customClosingNote: 'Please review and proceed with secure checkout to finalize your $50,000 USD settlement coordination.',
       ctaText: 'Proceed with Secure VIP Checkout ($5,000 USD) →',
       ctaUrl: 'https://www.tradeheaven.net/?view=VENDOR_PROFILE&supplier=comp-melissa-mpcommodity&action=upgrade_vip'
     }
   },
   {
     id: 'MELISSA_UNCLAIMED_FUNDS_48H_ALERT',
-    name: '⏳ Melissa Prezios (melissa@mpcommoditybrokers.com) — Funds >12h in Account (Auto-Reverse in 48h if Unclaimed)',
-    description: 'Urgent Treasury Alert to Melissa Prezios (MP Commodity Brokers Australia Pty Ltd): $50,000 USD in account for >12 hours; if unclaimed for 48 hours, clearing gateway will automatically reverse and send funds back.',
+    name: '⏳ Melissa Prezios (melissa@mpcommoditybrokers.com) — Settlement >12h Pending (Auto-Cancel in 48h if Unclaimed)',
+    description: 'Urgent Clearing Alert to Melissa Prezios (MP Commodity Brokers Australia Pty Ltd): $50,000 USD settlement authorization active for >12 hours; if unclaimed for 48 hours, clearing instructions expire and return to originating bank.',
     data: {
       recipientName: 'Melissa Prezios',
       decisionMakerName: 'Melissa Prezios',
@@ -262,31 +262,31 @@ const PRESET_TEMPLATES: Array<{
       companyName: 'MP Commodity Brokers Australia Pty Ltd',
       address: 'Sydney, Australia',
       contactPhone: '+61411510887',
-      paymentMethod: 'SBLC / Trade Heaven Escrow Vault (TH-VAULT-AU-61648)',
+      paymentMethod: 'SBLC / Bank-to-Bank Trade Assurance Ref (TH-VAULT-AU-61648)',
       portalUrl: 'https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=melissa%40mpcommoditybrokers.com',
-      subject: '⏳ URGENT TREASURY ALERT: Funds in Account for >12 Hours — Unclaimed Funds Auto-Reversed After 48 Hours (MP Commodity Brokers Australia Pty Ltd)',
-      badgeLabel: '⏳ 48-HOUR AUTO-REVERSAL ALERT • UNCLAIMED FUNDS (>12H ACTIVE)',
-      headline: 'Funds in Account for >12 Hours — Unclaimed Funds Auto-Reversed After 48 Hours',
-      subheadline: 'Urgent Escrow Action Required for Melissa Prezios (MP Commodity Brokers Australia Pty Ltd • Sydney, Australia)',
-      introMessage: 'Dear Melissa Prezios,\n\nThis is an urgent notice from the Trade Heaven Custodial Treasury & Escrow Desk regarding the $50,000.00 USD balance currently held in your account for MP Commodity Brokers Australia Pty Ltd.\n\n• Your funds have now remained in your Trade Heaven account for MORE THAN 12 HOURS without a completed withdrawal or claim instruction.\n• CRITICAL 48-HOUR AUTOMATED RETURN POLICY: Under Trade Heaven International Custodial Escrow & Banking Clearing Regulations, if allocated funds remain unclaimed / unwithdrawn for 48 HOURS, the system will automatically cancel the release authorization and SEND THE FUNDS BACK to the originating remitter / bank account.\n• You have approximately 36 HOURS REMAINING to claim your funds before automated reversal.',
+      subject: '⏳ URGENT CLEARING ALERT: Settlement Pending for >12 Hours — Unclaimed Authorizations Expire After 48 Hours (MP Commodity Brokers Australia Pty Ltd)',
+      badgeLabel: '⏳ 48-HOUR AUTO-EXPIRY ALERT • UNCLAIMED SETTLEMENT (>12H ACTIVE)',
+      headline: 'Settlement Authorization Pending >12 Hours — Unclaimed Instructions Expire After 48 Hours',
+      subheadline: 'Urgent Verification Action Required for Melissa Prezios (MP Commodity Brokers Australia Pty Ltd • Sydney, Australia)',
+      introMessage: 'Dear Melissa Prezios,\n\nThis is an urgent notice from the Trade Heaven Settlement Coordination & Verification Desk regarding the $50,000.00 USD commission settlement currently pending confirmation for MP Commodity Brokers Australia Pty Ltd.\n\n• Your settlement instruction has now remained open for MORE THAN 12 HOURS without a completed bank payout instruction.\n• CRITICAL 48-HOUR AUTOMATED EXPIRY POLICY: Under Trade Heaven International Bank-to-Bank Clearing Regulations, if allocated settlement instructions remain unclaimed for 48 HOURS, the clearing gateway will automatically cancel the authorization and return the remittance instruction to the originating bank account.\n• You have approximately 36 HOURS REMAINING to complete verification before automated cancellation.',
       includeCredentialsBox: false,
       includeLoginGuide: true,
       includeEscrowBadge: true,
       isMembershipRenewal: false,
-      inquiriesTitle: 'Treasury Escrow Balance & 48-Hour Return Deadline',
-      customClosingNote: 'Please claim your funds immediately before the remaining 36-hour window closes to avoid automatic fund rollback.',
-      ctaText: 'Claim Your Funds & Open Treasury Payout Desk →',
+      inquiriesTitle: 'Settlement Authorization Balance & 48-Hour Expiry Deadline',
+      customClosingNote: 'Please confirm your payout instructions immediately before the remaining 36-hour window closes to avoid automatic cancellation.',
+      ctaText: 'Confirm Settlement & Open Payout Desk →',
       ctaUrl: 'https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=melissa%40mpcommoditybrokers.com',
       inquiries: [
         {
           id: 'MELISSA-FUNDS-01',
-          title: 'Treasury Escrow Balance: $50,000.00 USD (Vault: TH-VAULT-AU-61648)',
-          buyerCompany: 'Originating Commercial Buyer / Escrow Remitter',
-          buyerCountry: 'International Clearing Depository',
-          quantity: 'Full Available Balance',
+          title: 'Pending Bank Settlement Authorization: $50,000.00 USD (Ref: TH-VAULT-AU-61648)',
+          buyerCompany: 'Originating Commercial Buyer / SWIFT Remitter',
+          buyerCountry: 'International Clearing Bank',
+          quantity: 'Full Authorized Settlement',
           estimatedValue: '$50,000.00 USD',
-          incotermPort: 'Direct Bank Wire Payout / SWIFT',
-          paymentTerms: 'Unclaimed (>12 Hours in Account) • 48h Reversal Policy',
+          incotermPort: 'Direct Bank Wire Payout / SWIFT MT103',
+          paymentTerms: 'Unclaimed (>12 Hours Active) • 48h Expiry Policy',
           urgency: 'URGENT' as const
         }
       ]
@@ -312,7 +312,7 @@ const PRESET_TEMPLATES: Array<{
       includeEscrowBadge: true,
       isMembershipRenewal: false,
       inquiriesTitle: 'Active Buyer Purchase Requests Ready for Counter Offer',
-      customClosingNote: 'Log in promptly to review buyer targets and issue your official Proforma Invoice / Counter Offer under Trade Heaven Escrow protection.',
+      customClosingNote: 'Log in promptly to review buyer targets and issue your official Proforma Invoice / Counter Offer under Verification-Backed Trade Assurance.',
       ctaText: 'Log In to Trade Heaven Account & Counter Offer →',
       ctaUrl: 'https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD',
       inquiries: []
@@ -328,7 +328,7 @@ const PRESET_TEMPLATES: Array<{
       recipientEmail: 'mjohnson@atlanticpowerequip.com',
       companyName: 'Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.)',
       address: 'P.O. Box 1176, Marmora, NJ 08223 USA',
-      paymentMethod: 'Irrevocable DLC / SBLC / T/T + Trade Heaven Escrow',
+      paymentMethod: 'Irrevocable DLC / SBLC / SWIFT MT103 + Verification-Backed Trade Assurance',
       contactPhone: '+1-609-374-5131',
       loginEmail: 'mjohnson@atlanticpowerequip.com',
       loginPassword: 'Mark@2026',
@@ -337,7 +337,7 @@ const PRESET_TEMPLATES: Array<{
       badgeLabel: '⚡🏗️ 15 BUYERS VISITED PROFILE • 10 GENERATOR RFQs + 5 CRANE RFQs',
       headline: '10 Buyers Inquired to Buy Generators & 5 Buyers Inquired for Cranes',
       subheadline: '15 Verified Institutional Buyers Visited Your Atlantic Power & Equipment Co. Profile (Attn: Mark Johnson • Marmora, NJ)',
-      introMessage: 'Dear Mark Johnson,\n\nGreat news from the Trade Heaven Heavy Machinery & Power Generation Desk! Over the last 24 hours, 15 verified institutional buyers visited your Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.) supplier profile on Trade Heaven:\n\n• ⚡ 10 Buyers Visited Your Profile & Inquired to Buy Industrial Generators (Caterpillar, Cummins, MTU & Perkins Diesel & Gas Generator Sets from 500 kW to 3,000 kVA)\n• 🏗️ 5 Buyers Visited Your Profile & Inquired to Buy Heavy Cranes (Liebherr 300T All-Terrain, Manitowoc 275T Crawler, Grove 130T Rough-Terrain, Tadano 220T & Terex/Demag 250T Mobile Cranes)\n\nAll 15 visiting buyers are KYC Level 3 & Escrow/L/C verified. Please log in to your Atlantic Power & Equipment Co. Supplier Console to review each buyer\'s specifications and issue your official Proforma Invoices / quotations.',
+      introMessage: 'Dear Mark Johnson,\n\nGreat news from the Trade Heaven Heavy Machinery & Power Generation Desk! Over the last 24 hours, 15 verified institutional buyers visited your Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.) supplier profile on Trade Heaven:\n\n• ⚡ 10 Buyers Visited Your Profile & Inquired to Buy Industrial Generators (Caterpillar, Cummins, MTU & Perkins Diesel & Gas Generator Sets from 500 kW to 3,000 kVA)\n• 🏗️ 5 Buyers Visited Your Profile & Inquired to Buy Heavy Cranes (Liebherr 300T All-Terrain, Manitowoc 275T Crawler, Grove 130T Rough-Terrain, Tadano 220T & Terex/Demag 250T Mobile Cranes)\n\nAll 15 visiting buyers are KYC Level 3 & Bank-to-Bank L/C / MT103 verified. Please log in to your Atlantic Power & Equipment Co. Supplier Console to review each buyer\'s specifications and issue your official Proforma Invoices / quotations.',
       includeCredentialsBox: true,
       includeLoginGuide: true,
       includeEscrowBadge: true,
@@ -355,7 +355,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '8 Units (16 MW Total Backup Power)',
           estimatedValue: '$4,960,000 USD',
           incotermPort: 'CIF Jebel Ali / Dammam Port (from Newark, NJ)',
-          paymentTerms: 'Irrevocable L/C at Sight / Trade Heaven Escrow',
+          paymentTerms: 'Irrevocable L/C at Sight / Inspection-Triggered Bank Settlement',
           urgency: 'URGENT' as const
         },
         {
@@ -377,7 +377,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '12 Units',
           estimatedValue: '$2,160,000 USD',
           incotermPort: 'CIF Apapa Port, Lagos',
-          paymentTerms: 'Confirmed Irrevocable DLC / Trade Heaven Escrow',
+          paymentTerms: 'Confirmed Irrevocable DLC / SWIFT MT103',
           urgency: 'URGENT' as const
         },
         {
@@ -388,7 +388,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '4 Units',
           estimatedValue: '$3,400,000 USD',
           incotermPort: 'EXW Marmora, NJ / DDP Monterrey, Mexico',
-          paymentTerms: 'Trade Heaven Escrow / Domestic Wire upon Inspection',
+          paymentTerms: 'Verification-Backed Trade Assurance / Domestic Wire upon Inspection',
           urgency: 'URGENT' as const
         },
         {
@@ -410,7 +410,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '15 Units',
           estimatedValue: '$2,175,000 USD',
           incotermPort: 'CIF Kingston / Nassau Port',
-          paymentTerms: 'Trade Heaven Escrow / 40% T/T + 60% Prior to Shipment',
+          paymentTerms: 'Bank-to-Bank SWIFT MT103 / 40% T/T + 60% Prior to Shipment',
           urgency: 'HIGH' as const
         },
         {
@@ -432,7 +432,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '6 Units',
           estimatedValue: '$2,340,000 USD',
           incotermPort: 'CIF Port of Brisbane, Australia',
-          paymentTerms: 'Trade Heaven Escrow / DLC at Sight',
+          paymentTerms: 'DLC at Sight / SWIFT MT103',
           urgency: 'HIGH' as const
         },
         {
@@ -443,7 +443,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '8 Units',
           estimatedValue: '$1,480,000 USD',
           incotermPort: 'CIF Port of Mombasa, Kenya',
-          paymentTerms: 'Confirmed L/C / Trade Heaven Escrow',
+          paymentTerms: 'Confirmed L/C / Inspection-Triggered Bank Settlement',
           urgency: 'HIGH' as const
         },
         {
@@ -465,7 +465,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2 Units',
           estimatedValue: '$3,900,000 USD',
           incotermPort: 'CIF Jebel Ali Port, Dubai',
-          paymentTerms: 'Irrevocable DLC at Sight / Trade Heaven Escrow + SGS Load Test',
+          paymentTerms: 'Irrevocable DLC at Sight / SWIFT MT103 + SGS Load Test',
           urgency: 'URGENT' as const
         },
         {
@@ -476,7 +476,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2 Units',
           estimatedValue: '$2,680,000 USD',
           incotermPort: 'EXW Marmora, NJ / Delivered to Seattle, WA',
-          paymentTerms: 'Trade Heaven Escrow / Wire Transfer upon Yard Inspection',
+          paymentTerms: 'Verification-Backed Trade Assurance / Wire Transfer upon Yard Inspection',
           urgency: 'URGENT' as const
         },
         {
@@ -498,7 +498,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '3 Units Total',
           estimatedValue: '$2,740,000 USD',
           incotermPort: 'CIF Port of Cartagena, Colombia',
-          paymentTerms: 'Trade Heaven Escrow / 30% Deposit + 70% Against B/L',
+          paymentTerms: 'SWIFT MT103 / 30% Deposit + 70% Against B/L',
           urgency: 'HIGH' as const
         },
         {
@@ -509,7 +509,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2 Units',
           estimatedValue: '$2,590,000 USD',
           incotermPort: 'CIF Port of Oslo / Esbjerg',
-          paymentTerms: 'Irrevocable DLC / Trade Heaven Escrow',
+          paymentTerms: 'Irrevocable DLC / SWIFT MT103',
           urgency: 'HIGH' as const
         }
       ]
@@ -525,7 +525,7 @@ const PRESET_TEMPLATES: Array<{
       recipientEmail: 'randy@midforkcap.com',
       companyName: 'Middle Fox LLC',
       address: 'Billings, Montana 59101, United States',
-      paymentMethod: 'DLC / SBLC / TT Tank-to-Tank / Trade Heaven Escrow',
+      paymentMethod: 'DLC / SBLC / SWIFT MT103 Tank-to-Tank / Trade Assurance',
       contactPhone: '+1 (406) 309 5590',
       loginEmail: 'randy@midforkcap.com',
       loginPassword: 'Randy@2026',
@@ -563,7 +563,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2,000,000 Barrels / Month × 12 Months',
           estimatedValue: '$164,000,000 USD / Month',
           incotermPort: 'FOB Houston / CIF Port of Fujairah',
-          paymentTerms: 'DLC at Sight / Trade Heaven Escrow + Saybolt Q&Q',
+          paymentTerms: 'DLC at Sight / SWIFT MT103 + Saybolt Q&Q',
           urgency: 'URGENT' as const
         },
         {
@@ -596,7 +596,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '50,000 MT Spot + Monthly Rollover',
           estimatedValue: '$39,500,000 USD',
           incotermPort: 'CIF Port of Piraeus / Tank-to-Vessel (TTV)',
-          paymentTerms: 'SBLC / Trade Heaven Escrow Settlement',
+          paymentTerms: 'SBLC / Inspection-Triggered Bank Settlement',
           urgency: 'HIGH' as const
         },
         {
@@ -651,7 +651,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '25,000 MT / Month (Flexitanks / Bulk Vessel)',
           estimatedValue: '$23,750,000 USD / Month',
           incotermPort: 'CIF Port of Antwerp, Belgium',
-          paymentTerms: 'Trade Heaven Escrow / Irrevocable L/C at Sight',
+          paymentTerms: 'SWIFT MT103 / Irrevocable L/C at Sight',
           urgency: 'STANDARD' as const
         }
       ]
@@ -779,7 +779,7 @@ const PRESET_TEMPLATES: Array<{
       includeLoginGuide: true,
       includeEscrowBadge: true,
       inquiriesTitle: 'Active Fuel Tenders Matched to Your Account',
-      customClosingNote: 'Trade Heaven Escrow Protection: All petroleum commodity contracts finalized on Trade Heaven operate under regulated escrow protocols with independent SGS/Saybolt verification prior to funds release.',
+      customClosingNote: 'Verification-Backed Trade Assurance: Trade Heaven is a B2B trade facilitation and verification platform—all petroleum commodity cargo payments are settled directly bank-to-bank (SWIFT MT103, DLC, SBLC, or CAD) upon independent SGS/Saybolt inspection verification.',
       ctaText: 'Log In to Portal & View Tenders in Dashboard →',
       ctaUrl: 'https://www.tradeheaven.net',
       inquiries: [
@@ -829,7 +829,7 @@ const PRESET_TEMPLATES: Array<{
       includeLoginGuide: true,
       includeEscrowBadge: true,
       inquiriesTitle: 'Pending Buyer Tender Details',
-      customClosingNote: 'The buyer is ready to initiate contract signing upon receipt of formal FOB/CIF pricing. Escrow trade protection is active.',
+      customClosingNote: 'The buyer is ready to initiate contract signing upon receipt of formal FOB/CIF pricing. Verification-Backed Trade Assurance is active.',
       ctaText: 'Access Dashboard & Review Inquiry →',
       ctaUrl: 'https://www.tradeheaven.net',
       inquiries: [
@@ -841,7 +841,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2x 40ft High-Cube Refrigerated Containers (28,000 kg)',
           estimatedValue: '$148,000.00 USD',
           incotermPort: 'CIF Long Beach Port, USA',
-          paymentTerms: '30% Escrow Advance, 70% Irrevocable DLC at Sight against B/L',
+          paymentTerms: '30% Bank Wire Advance (T/T), 70% Irrevocable DLC at Sight against B/L',
           urgency: 'URGENT' as const
         }
       ]
@@ -880,7 +880,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: 'Full Container Load (FCL)',
           estimatedValue: '$250,000.00 USD',
           incotermPort: 'CIF / FOB Preferred',
-          paymentTerms: 'Irrevocable LC / Trade Heaven Escrow Protection',
+          paymentTerms: 'Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC)',
           urgency: 'STANDARD' as const
         }
       ]
@@ -1045,7 +1045,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
     'Open your Dashboard > Inquiries & Buy Leads to review specifications and submit quotations.'
   ]);
   const [escrowNoticeText, setEscrowNoticeText] = useState(
-    'All high-value institutional contracts finalized on Trade Heaven operate under regulated escrow protocols with independent SGS/Saybolt verification prior to funds release.'
+    'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after independent SGS/Saybolt inspection verification.'
   );
   const [footerText, setFooterText] = useState(
     'Dispatched via noreply@tradeheaven.net • Immediate support on WhatsApp +91 85329 34479 or help@tradeheaven.net'
@@ -1644,7 +1644,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
       quantity: '10,000 Units',
       estimatedValue: '$500,000 USD',
       incotermPort: 'CIF Port of Destination',
-      paymentTerms: 'Irrevocable DLC / Trade Heaven Escrow',
+      paymentTerms: 'Irrevocable DLC / Bank-to-Bank SWIFT MT103',
       urgency: 'HIGH'
     };
     setFormData(prev => ({
@@ -1847,7 +1847,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
     if (sectionVisibility.escrowBadge && formData.includeEscrowBadge !== false && escrowNoticeText.trim()) {
       bodyBlocks.push(`
         <div style="background:#f1f5f9;border-radius:10px;padding:12px 14px;margin:0 0 16px 0;font-size:11px;color:#475569;line-height:1.55;">
-          <strong style="color:#0f172a;">Trade Heaven Escrow Protection:</strong> ${escapeEmailHtml(escrowNoticeText)}
+          <strong style="color:#0f172a;">Verification-Backed Trade Assurance:</strong> ${escapeEmailHtml(escrowNoticeText)}
         </div>
       `);
     }
@@ -3092,10 +3092,10 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                 </div>
               )}
 
-              {/* SECTION: ESCROW PROTECTION NOTICE */}
+              {/* SECTION: TRADE ASSURANCE NOTICE */}
               {sectionVisibility.escrowBadge && formData.includeEscrowBadge !== false && (
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
-                  {renderSectionActionToolbar('escrowBadge', 'Section: Escrow Protection Notice', () => toggleBuiltinSection('escrowBadge', false))}
+                  {renderSectionActionToolbar('escrowBadge', 'Section: Trade Assurance Notice', () => toggleBuiltinSection('escrowBadge', false))}
                   {editingSectionKey === 'escrowBadge' && (
                     <div className="p-3 bg-white border-b border-slate-200 text-xs">
                       <textarea
@@ -3107,7 +3107,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                     </div>
                   )}
                   <div className="bg-slate-100 p-3 text-[11px] text-slate-600 leading-relaxed">
-                    <strong className="text-slate-900">Trade Heaven Escrow Protection:</strong> {escrowNoticeText}
+                    <strong className="text-slate-900">Verification-Backed Trade Assurance:</strong> {escrowNoticeText}
                   </div>
                 </div>
               )}
@@ -3373,7 +3373,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                 💳 VIP UPGRADE &amp; 30-DAY SERVICE AGREEMENT
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
-                $5,000 USD Discounted Rate &bull; $50K Escrow Release
+                $5,000 USD Discounted Rate &bull; $50K Settlement Release
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/40">
                 30-Day Risk-Free Judgement Guarantee
@@ -3383,7 +3383,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
               Melissa Prezios (MP Commodity Brokers Australia Pty Ltd &bull; <span className="font-mono text-sky-300">melissa@mpcommoditybrokers.com</span>)
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-              Clarification on VIP Upgrade (<strong className="text-emerald-300">$5,000 USD</strong> discounted from standard $6,100/yr), pending <strong className="text-emerald-300">$50,000 USD</strong> escrow commission release, and the <strong className="text-white">30-Day Service Judgement Period</strong> providing full evaluation flexibility and risk-free transparency.
+              Clarification on VIP Upgrade (<strong className="text-emerald-300">$5,000 USD</strong> discounted from standard $6,100/yr), pending <strong className="text-emerald-300">$50,000 USD</strong> commission settlement coordination, and the <strong className="text-white">30-Day Service Judgement Period</strong> providing full evaluation flexibility and risk-free transparency.
             </p>
           </div>
 
@@ -3402,7 +3402,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Email Melissa VIP Agreement &amp; Escrow Release</span>
+                  <span>Email Melissa VIP Agreement &amp; Settlement</span>
                 </>
               )}
             </button>
@@ -3442,14 +3442,14 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                 DEAL-TH-AU-61648-FUEL &bull; EN590 / Jet A-1 / D6 &bull; SBLC Only
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
-                Platts Pricing &bull; $50K Vault &bull; 6 Milestones
+                Platts Pricing &bull; $50K Ref &bull; 6 Milestones
               </span>
             </div>
             <h3 className="text-base sm:text-lg font-black text-white tracking-tight">
               Melissa Prezios (MP Commodity Brokers Australia Pty Ltd &bull; <span className="font-mono text-cyan-300">melissa@mpcommoditybrokers.com</span>)
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-              Sends Melissa the consolidated <strong className="text-white">Fuel &amp; Petroleum Deal Schedule (DEAL-TH-AU-61648-FUEL)</strong>, Platts &amp; SBLC-Only terms, <strong className="text-emerald-300">$50,000.00 USD</strong> escrow vault status (<strong className="text-cyan-300">TH-VAULT-AU-61648</strong>), and the complete <strong className="text-amber-300">6-Stage Execution &amp; Settlement Timeline</strong> (~36h left in 48h window).
+              Sends Melissa the consolidated <strong className="text-white">Fuel &amp; Petroleum Deal Schedule (DEAL-TH-AU-61648-FUEL)</strong>, Platts &amp; SBLC-Only terms, <strong className="text-emerald-300">$50,000.00 USD</strong> Trade Assurance settlement status (<strong className="text-cyan-300">TH-VAULT-AU-61648</strong>), and the complete <strong className="text-amber-300">6-Stage Execution &amp; Settlement Timeline</strong> (~36h left in 48h window).
             </p>
           </div>
 
@@ -4058,7 +4058,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                     onChange={e => toggleBuiltinSection('escrowBadge', e.target.checked)}
                     className="rounded text-blue-600"
                   />
-                  <span className="font-semibold">Include 100% Escrow Trade Assurance Notice</span>
+                  <span className="font-semibold">Include 100% Verification-Backed Trade Assurance Notice</span>
                 </label>
               </div>
             </div>
@@ -4485,7 +4485,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    Custom Closing / Escrow Note
+                    Custom Closing / Trade Assurance Note
                   </label>
                   <textarea
                     rows={2}

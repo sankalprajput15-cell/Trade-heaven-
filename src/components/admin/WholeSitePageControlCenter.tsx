@@ -201,10 +201,10 @@ const SITE_PAGES: SitePageMeta[] = [
   {
     key: 'MEDIATOR_ENGINE',
     group: 'Revenue & Operations',
-    label: 'Escrow & Trade Assurance',
+    label: 'Settlement & Trade Assurance',
     routeView: 'MEDIATOR_ENGINE',
     routeQuery: '/?view=MEDIATOR_ENGINE',
-    summary: 'Escrow protection copy, bank rail notice, guarantee text, and refund terms snippet.',
+    summary: 'Trade Assurance protection copy, bank rail notice, guarantee text, and refund terms snippet.',
     icon: ShieldCheck
   },
   {
@@ -2623,8 +2623,8 @@ export const WholeSitePageControlCenter: React.FC<WholeSitePageControlCenterProp
           {/* ================= 8. ESCROW & TRADE ASSURANCE PAGE ================= */}
           {selectedPage === 'MEDIATOR_ENGINE' && (
             <div className="space-y-4">
-              {renderTextField('Escrow Page Title', 'escrowPolicy.title', draft.escrowPolicy?.title || '')}
-              {renderTextField('Escrow Page Subtitle', 'escrowPolicy.subtitle', draft.escrowPolicy?.subtitle || '', true)}
+              {renderTextField('Trade Assurance Page Title', 'escrowPolicy.title', draft.escrowPolicy?.title || '')}
+              {renderTextField('Trade Assurance Page Subtitle', 'escrowPolicy.subtitle', draft.escrowPolicy?.subtitle || '', true)}
               {renderTextField('Bank Rail Notice', 'escrowPolicy.bankRailNotice', draft.escrowPolicy?.bankRailNotice || '')}
               {renderTextField('Guarantee Notice', 'escrowPolicy.guaranteeNotice', draft.escrowPolicy?.guaranteeNotice || '')}
               {renderTextField('Refund Terms Snippet', 'escrowPolicy.refundTermsSnippet', draft.escrowPolicy?.refundTermsSnippet || '', true)}

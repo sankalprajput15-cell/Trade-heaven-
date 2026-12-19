@@ -18,7 +18,7 @@ const reviewsDataset = [
   },
   {
     name: "RIFQI IHZA MAHENDRA",
-    text: "Very great platform for direct cross-border trade. Escrow protection and verified exporter seals make closing overseas bulk deals straightforward and worry-free.",
+    text: "Very great platform for direct cross-border trade. Verification-Backed Trade Assurance and verified exporter seals make closing overseas bulk deals straightforward and worry-free.",
     imageUrl: "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=160&q=75",
     region: "OTHER"
   },
@@ -90,7 +90,7 @@ const reviewsDataset = [
   },
   {
     name: "Maria Gonzalez",
-    text: "Trade Heaven is a lifesaver for small businesses looking to import globally. Their interface is user-friendly and the escrow service is very reassuring.",
+    text: "Trade Heaven is a lifesaver for small businesses looking to import globally. Their interface is user-friendly and the Verification-Backed Trade Assurance workflow is very reassuring.",
     imageUrl: "https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=160&q=75",
     region: "OTHER"
   },
@@ -180,7 +180,7 @@ const reviewsDataset = [
   },
   {
     name: "Sofia Costa",
-    text: "Secure and reliable. The escrow service ensures that both buyers and sellers are protected, which is essential in international trade.",
+    text: "Secure and reliable. Verification-Backed Trade Assurance and SGS/Intertek inspection milestones ensure that both buyers and sellers are protected in international trade.",
     imageUrl: "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg",
     region: "OTHER"
   },

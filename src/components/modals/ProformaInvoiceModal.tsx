@@ -81,10 +81,10 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
       supplierContact: thread.supplierName || 'Elena Zhao (Export Director)',
       destinationPort,
       incoterm: `${incoterm} (Incoterms 2020)`,
-      paymentMethod: '30% Custodial Escrow Advance + 70% Verified B/L',
+      paymentMethod: '30% SWIFT MT103 / T/T Advance + 70% Verified B/L (Trade Assurance)',
       wireTxRef: piNumber,
       status: 'PROFORMA ACTIVE',
-      notes: 'Segregated Technical Specs (Part A) & Confidential Commercial Pricing (Part B). Protected by Trade Heaven Custodial Escrow.',
+      notes: 'Segregated Technical Specs (Part A) & Confidential Commercial Pricing (Part B). Protected by Verification-Backed Trade Assurance & SGS/Intertek/BV Inspection.',
       items: [
         {
           itemNo: '01',
@@ -180,7 +180,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
                   </span>
                 </div>
                 <div className="text-[11px] text-amber-400 uppercase tracking-widest font-bold">
-                  Global B2B Marketplace &amp; Custodial Escrow Clearing Desk
+                  Global B2B Trade Facilitation &amp; Trade Assurance Desk
                 </div>
                 <div className="text-xs text-slate-300">
                   Tradeheaven ECOM Solution LLP • www.tradeheaven.net • help@tradeheaven.net
@@ -240,7 +240,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
                   Destination Port: <strong>{destinationPort}</strong> • Incoterm: <strong>{incoterm} (2020)</strong>
                 </p>
                 <p className="font-mono text-[11px] text-slate-500">
-                  Buyer Ref: {thread.buyerId || 'BUYER-VERIFIED-44'} • Settlement: 30% Escrow / 70% B/L
+                  Buyer Ref: {thread.buyerId || 'BUYER-VERIFIED-44'} • Settlement: 30% SWIFT MT103 / 70% B/L
                 </p>
               </div>
             </div>
@@ -330,7 +330,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
                     <th className="p-3">Billable Product / Contract Line Item</th>
                     <th className="p-3 text-right">Billable Qty</th>
                     <th className="p-3 text-right">Unit Price ({curr.code})</th>
-                    <th className="p-3 text-right">Escrow / Custody Fee</th>
+                    <th className="p-3 text-right">Assurance / Audit Fee</th>
                     <th className="p-3 text-right">Extended Line Total</th>
                   </tr>
                 </thead>
@@ -369,14 +369,14 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
               <div className="space-y-3">
                 <div className="text-xs font-black text-blue-900 flex items-center gap-1.5">
                   <Lock className="w-4 h-4 text-blue-600" />
-                  Custodial Escrow Payment Schedule &amp; Bank Coordinates
+                  Bank-to-Bank Settlement Schedule &amp; Trade Assurance Terms
                 </div>
 
                 <div className="space-y-2 text-xs">
                   <div className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-blue-200">
                     <div>
-                      <span className="font-bold text-slate-900">Milestone 1 (30% Deposit):</span>
-                      <p className="text-[10px] text-slate-500">Locked in Custodial Escrow prior to production kickoff</p>
+                      <span className="font-bold text-slate-900">Milestone 1 (30% Advance):</span>
+                      <p className="text-[10px] text-slate-500">Bank-to-Bank SWIFT MT103 / DLC confirmed prior to production kickoff</p>
                     </div>
                     <span className="font-mono font-bold text-emerald-700">{formatPrice(depositUsd)}</span>
                   </div>
@@ -418,7 +418,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
                   <span className="font-mono text-emerald-400">$0.00 (Included)</span>
                 </div>
                 <div className="flex justify-between font-bold text-white pt-1.5 border-t border-slate-800">
-                  <span>Initial 30% Escrow Deposit Due:</span>
+                  <span>Initial 30% Bank-to-Bank Settlement Due:</span>
                   <span className="font-mono text-emerald-400">{formatPrice(depositUsd)}</span>
                 </div>
               </div>
@@ -429,9 +429,9 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
             <div className="text-xs text-emerald-900 space-y-1">
-              <p className="font-bold">Trade Heaven 100% Capital &amp; Quality Protection Guarantee</p>
+              <p className="font-bold">Verification-Backed Trade Assurance &amp; Inspection-Triggered Settlement</p>
               <p className="text-[11px] text-emerald-800 leading-relaxed">
-                By completing settlement via Trade Heaven Custodial Escrow, funds remain protected until non-sensitive technical specifications (Part A) and shipping milestones are verified by accredited surveyors (SGS / TÜV Rheinland).
+                Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or CAD) after non-sensitive technical specifications (Part A) and shipping milestones are verified by accredited surveyors (SGS / Intertek / BV).
               </p>
             </div>
           </div>
@@ -461,7 +461,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
                   {thread.buyerName || 'Authorized Procurement Officer'}
                 </span>
               </div>
-              <p className="text-[10px] text-slate-500">Counter-signature verified upon escrow funding</p>
+              <p className="text-[10px] text-slate-500">Counter-signature verified upon Trade Assurance confirmation</p>
             </div>
           </div>
         </div>
@@ -470,7 +470,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
         <div className="sticky bottom-0 z-10 bg-slate-50 border-t border-slate-200 p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-xs text-slate-600 flex items-center gap-2">
             <BadgeCheck className="w-4 h-4 text-emerald-600" />
-            <span>Download the segregated PDF invoice or lock your 30% escrow deposit to start production.</span>
+            <span>Download the segregated PDF invoice or initiate bank-to-bank settlement to start production.</span>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">

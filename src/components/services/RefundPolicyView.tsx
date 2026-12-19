@@ -124,7 +124,7 @@ export const RefundPolicyView: React.FC<Props> = ({ onOpenContactModal }) => {
             4. Commercial Trade Protection Deposit Release Conditions
           </h2>
           <p className="text-slate-600">
-            For physical merchandise transactions secured with Trade Protection Certificates, buyer escrow deposits are held safely in segregated client trade vaults and released or refunded under specific contractual milestones:
+            For physical merchandise transactions covered by Trade Protection Certificates, Trade Heaven facilitates Verification-Backed Trade Assurance across direct bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or D/P / CAD) triggered by contractual inspection milestones:
           </p>
           <div className="space-y-2 text-slate-600">
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-2.5">
@@ -160,7 +160,7 @@ export const RefundPolicyView: React.FC<Props> = ({ onOpenContactModal }) => {
               Any financial losses, stuck settlements, or transactional bottlenecks affecting Trade Assurance-enrolled Suppliers or Buyers are actively mediated, traced, and <strong>tried to be covered in full with the direct assistance of Trade Heaven</strong>.
             </p>
             <p className="text-xs sm:text-sm leading-relaxed font-semibold text-emerald-950">
-              Under this protection mandate, <u>Full Assurance is of Trade Heaven</u>: our Trade Assurance &amp; Escrow Compliance Desk intervenes directly with banking corridors, escrow vaults, and counterparties to recover stuck funds, indemnify verified trade losses up to the certified Trade Assurance coverage limit, and ensure neither the protected Supplier nor the protected Buyer suffers unmitigated loss.
+              Under this protection mandate, <u>Full Assurance is of Trade Heaven</u>: our Trade Assurance Compliance Desk intervenes directly with banking corridors and counterparties to resolve clearing bottlenecks, coordinate claim recovery up to the certified Trade Assurance coverage limit, and ensure neither the protected Supplier nor the protected Buyer suffers unmitigated loss.
             </p>
           </div>
         </section>
@@ -197,7 +197,7 @@ export const RefundPolicyView: React.FC<Props> = ({ onOpenContactModal }) => {
               If any supplier or user—<strong>whether he is registered or unregistered</strong>—tries to communicate outside the record with buyers (whether registered or unregistered), such as on any other social media or external platform which is not known to the Export Manager and not under his eyes (where the Export Manager is not included in the communication), and they deal secretly, <u>services are terminated instantly</u>, as <strong>Trade Heaven will not be accountable for any loss due to the supplier&apos;s greed</strong>.
             </p>
             <p className="text-xs sm:text-sm leading-relaxed text-rose-950">
-              Any such off-record or secret dealing by a registered or unregistered party immediately voids all Trade Assurance protections, escrow guarantees, and platform entitlements, and renders the party permanently ineligible for any refund, credit, or loss recovery. Furthermore, anyone—whether registered or unregistered—can view this policy, verify compliance, or report off-record secret communication directly to the Trade Heaven Compliance Desk.
+              Any such off-record or secret dealing by a registered or unregistered party immediately voids all Trade Assurance protections, verification guarantees, and platform entitlements, and renders the party permanently ineligible for any refund, credit, or loss recovery. Furthermore, anyone—whether registered or unregistered—can view this policy, verify compliance, or report off-record secret communication directly to the Trade Heaven Compliance Desk.
             </p>
           </div>
         </section>

@@ -190,7 +190,7 @@ const CORE_B2B_EXPORT_KEYWORDS = [
   'Verified Exporter',
   'Wholesale Bulk Supply',
   'FOB CIF Export Direct',
-  '100% Trade Escrow Protected',
+  'Verification-Backed Trade Assurance',
   'SGS Inspected Cargo',
   'International Trade Portal',
   'Direct Factory Manufacturer',
@@ -923,7 +923,7 @@ class AutoSeoEngineService {
     ).trim();
 
     const seoTitle = `${rawTitle} | Bulk Wholesale Export & B2B Portal (${origin}) | Trade Heaven`;
-    const rawDesc = `Buy ${rawTitle} direct from ${supplier} (${origin}) on Trade Heaven B2B Export Portal. Price: ${price} | MOQ: ${moq}. Verified exporter, FOB/CIF worldwide shipping, SGS inspection & 100% Trade Escrow protection.`;
+    const rawDesc = `Buy ${rawTitle} direct from ${supplier} (${origin}) on Trade Heaven B2B Export Portal. Price: ${price} | MOQ: ${moq}. Verified exporter, FOB/CIF worldwide shipping, SGS inspection & Verification-Backed Trade Assurance.`;
     const metaDescription = truncateAtWord(rawDesc, 158);
 
     const titleWords = rawTitle
@@ -1078,7 +1078,7 @@ class AutoSeoEngineService {
     const entityId = params.productId || params.imageId || `img-${Date.now()}`;
 
     const seoTitle = `${cleanTitle} — Verified Export Inspection Image & Bulk B2B Supply | Trade Heaven`;
-    const rawDesc = `Official verified B2B export product image for ${cleanTitle} (${category}) supplied by ${supplier} (${origin}). Available for bulk wholesale export on Trade Heaven with FOB/CIF shipping and 100% Trade Escrow.`;
+    const rawDesc = `Official verified B2B export product image for ${cleanTitle} (${category}) supplied by ${supplier} (${origin}). Available for bulk wholesale export on Trade Heaven with FOB/CIF shipping and Verification-Backed Trade Assurance.`;
     const metaDescription = truncateAtWord(rawDesc, 158);
 
     const altText = generateProductAlt({
@@ -1520,7 +1520,7 @@ class AutoSeoEngineService {
       '@id': `${cfg.websiteUrl}/#knowledge-panel-business`,
       name: cfg.businessName,
       legalName: cfg.legalName,
-      description: `${cfg.businessName} (${cfg.legalName}) — ${cfg.categoryLabel}. Global B2B wholesale marketplace connecting verified manufacturers, exporters, and institutional buyers across 190+ countries with 100% escrow protection.`,
+      description: `${cfg.businessName} (${cfg.legalName}) — ${cfg.categoryLabel}. Global B2B wholesale facilitation and supplier verification platform connecting verified manufacturers, exporters, and institutional buyers across 190+ countries for direct bank-to-bank settlement (SWIFT MT103, DLC, SBLC, CAD).`,
       url: cfg.websiteUrl,
       telephone: cfg.telephone,
       email: cfg.email,

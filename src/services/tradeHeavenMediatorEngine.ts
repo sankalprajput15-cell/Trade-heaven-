@@ -252,7 +252,7 @@ export class TradeHeavenMediatorEngine {
       }
 
       if (BigInt(wallet.available_balance) < BigInt(totalAmountPaise)) {
-        throw new Error("Insufficient available wallet funds to lock in escrow.");
+        throw new Error("Insufficient available wallet funds to allocate under Trade Assurance.");
       }
 
       // Move from available to locked
@@ -267,7 +267,7 @@ export class TradeHeavenMediatorEngine {
 
       await client.query(
         `INSERT INTO ledger_entries (reference_id, source_wallet_id, amount, transaction_type, notes)
-         VALUES ($1, $2, $3, 'ORDER_LOCK_ESCROW', 'Funds locked in Trade Heaven escrow');`,
+         VALUES ($1, $2, $3, 'ORDER_LOCK_ESCROW', 'Trade Assurance commitment verified');`,
         [orderId, wallet.id, totalAmountPaise]
       );
 
@@ -673,7 +673,7 @@ export class TradeHeavenSqlPoolAdapter {
         destination_wallet_id: null,
         amount: '92000000',
         transaction_type: 'ORDER_LOCK_ESCROW',
-        notes: 'Funds locked in Trade Heaven escrow',
+        notes: 'Trade Assurance commitment verified',
         created_at: new Date(Date.now() - 3600 * 1000 * 18).toISOString()
       },
       {
@@ -922,7 +922,7 @@ export class TradeHeavenSqlPoolAdapter {
 
     if (params.operation === 'REMOVE' && currentVal < delta) {
       throw new Error(
-        `Insufficient ${field === 'locked_balance' ? 'locked escrow' : 'available'} balance to remove requested funds from ${wallet.company_name || wallet.entity_id}.`
+        `Insufficient ${field === 'locked_balance' ? 'locked Trade Assurance' : 'available'} balance to remove requested funds from ${wallet.company_name || wallet.entity_id}.`
       );
     }
 
@@ -1171,7 +1171,7 @@ export class TradeHeavenSqlPoolAdapter {
               destination_wallet_id: null,
               amount: String(Math.round(Number(amount))),
               transaction_type: 'ORDER_LOCK_ESCROW',
-              notes: 'Funds locked in Trade Heaven escrow',
+              notes: 'Trade Assurance commitment verified',
               created_at: now
             };
             this.ledgerEntries.unshift(entry);

@@ -177,7 +177,7 @@ const VIEW_HERO_CATALOG: Record<string, ViewHeroConfig> = {
   },
   TRUST_SAFETY: {
     baseImage: '/assets/uploads/country_hero_europe_trade_1795254805670.jpg',
-    alt: 'Encrypted Escrow Protection and Verified Supplier Due Diligence',
+    alt: 'Verification-Backed Trade Assurance and Verified Supplier Due Diligence',
     themeColor: '#064e3b'
   },
   INSIGHTS: {

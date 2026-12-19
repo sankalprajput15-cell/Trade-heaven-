@@ -444,7 +444,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
   const [quoteUnitPrice, setQuoteUnitPrice] = useState('');
   const [quoteIncoterm, setQuoteIncoterm] = useState('CIF');
   const [quoteLeadTime, setQuoteLeadTime] = useState('15');
-  const [quotePaymentTerms, setQuotePaymentTerms] = useState('Trade Protection Escrow / 30% T/T Advance + 70% B/L');
+  const [quotePaymentTerms, setQuotePaymentTerms] = useState('Bank-to-Bank SWIFT MT103 / T/T (30% Advance + 70% B/L)');
   const [quoteNotes, setQuoteNotes] = useState('');
 
   const showToast = (msg: string) => {
@@ -856,7 +856,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
         preferredIncoterm: 'CIF',
         inquiryDate: '2026-11-01 18:40 UTC',
         status: 'OFFER_SENT',
-        buyerMessage: 'Proforma offer received and currently with our treasury department for Trade Protection Escrow lock.',
+        buyerMessage: 'Proforma offer received and currently with our treasury department for Trade Assurance verification & bank-to-bank MT103 scheduling.',
         urgency: 'NORMAL'
       }
     ];
@@ -933,7 +933,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
           budgetRangeUsd: '$460,000 - $520,000 USD',
           targetIncoterm: 'FOB',
           destinationPort: 'Port of Veracruz / Tampico',
-          paymentTerms: 'Irrevocable Confirmed L/C at Sight / Trade Heaven Escrow',
+          paymentTerms: 'Documentary Letter of Credit (DLC / L/C at Sight) / Trade Assurance',
           deadlineDate: '2026-11-09',
           daysRemaining: 5,
           status: 'AWAITING_QUOTE',
@@ -955,7 +955,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
           budgetRangeUsd: '$880,000 - $1,050,000 USD',
           targetIncoterm: 'CIF',
           destinationPort: 'Port of Sydney (AUSYD) / Port Botany',
-          paymentTerms: 'Trade Heaven Swiss Escrow Vault (100% Funded)',
+          paymentTerms: 'Verification-Backed Trade Assurance / Bank-to-Bank SWIFT MT103',
           deadlineDate: '2026-11-18',
           daysRemaining: 14,
           status: 'AWAITING_QUOTE',
@@ -1002,7 +1002,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
           budgetRangeUsd: '$150M+ USD Monthly Allocation',
           targetIncoterm: 'FOB',
           destinationPort: 'Houston Ship Channel / Colonial Pipeline Injection',
-          paymentTerms: 'SBLC MT760 / Trade Heaven Loss-Only Escrow Certificate',
+          paymentTerms: 'Documentary Letter of Credit (DLC / SBLC MT760) / Trade Assurance Certificate',
           deadlineDate: '2026-11-14',
           daysRemaining: 10,
           status: 'AWAITING_QUOTE',
@@ -1028,7 +1028,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
         budgetRangeUsd: '$140,000 - $180,000 USD',
         targetIncoterm: 'FOB',
         destinationPort: 'Port of Cleveland / Baltimore',
-        paymentTerms: 'Trade Protection Escrow / 30% T/T Advance + 70% B/L',
+        paymentTerms: 'Bank-to-Bank SWIFT MT103 / T/T (30% Advance + 70% B/L)',
         deadlineDate: '2026-11-12',
         daysRemaining: 8,
         status: 'AWAITING_QUOTE',
@@ -1311,7 +1311,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
     setQuoteIncoterm(inquiry.preferredIncoterm || 'CIF');
     setQuoteLeadTime('12');
     setQuoteNotes(
-      `Official Proforma Quote for ${inquiry.buyerCompany}. Guaranteed export clearance, SGS pre-shipment audit, and direct Swiss Escrow loss-only protection.`
+      `Official Proforma Quote for ${inquiry.buyerCompany}. Guaranteed export clearance, SGS pre-shipment audit, and Verification-Backed Trade Assurance with bank-to-bank settlement.`
     );
   };
 
@@ -1417,7 +1417,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
 
               <p className="text-xs sm:text-sm text-slate-600 max-w-3xl leading-relaxed">
                 Dedicated management portal for active wholesale listings, real-time incoming buyer inquiries,
-                and high-priority global RFQ tenders protected by Trade Heaven&apos;s Loss-Only Underwriting Escrow.
+                and high-priority global RFQ tenders protected by Verification-Backed Trade Assurance and inspection-triggered bank settlement.
               </p>
             </div>
 

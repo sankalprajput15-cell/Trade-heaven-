@@ -285,8 +285,8 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
         e.reference_id,
         e.source_wallet_id || 'EXTERNAL_GATEWAY',
         src ? `"${src.company_name}"` : 'Gateway / External',
-        e.destination_wallet_id || 'ESCROW_VAULT_OR_BANK',
-        dst ? `"${dst.company_name}"` : 'Escrow Hold / Bank Rail',
+        e.destination_wallet_id || 'ASSURANCE_DESK_OR_BANK',
+        dst ? `"${dst.company_name}"` : 'Trade Assurance Hold / Bank Rail',
         `"${native.nativeAmount}"`,
         `"${native.secondary}"`,
         `"${(e.notes || '').replace(/"/g, '""')}"`
@@ -316,8 +316,8 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
         };
       case 'ORDER_LOCK_ESCROW':
         return {
-          label: 'ORDER_LOCK_ESCROW',
-          categoryLabel: 'Escrow Hold',
+          label: 'ASSURANCE_HOLD',
+          categoryLabel: 'Assurance Hold',
           textClass: 'text-amber-700',
           amountClass: 'text-amber-700',
           prefix: '',
@@ -325,8 +325,8 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
         };
       case 'ESCROW_RELEASE':
         return {
-          label: 'ESCROW_RELEASE',
-          categoryLabel: 'Escrow Payout',
+          label: 'SETTLEMENT_RELEASE',
+          categoryLabel: 'Assurance Payout',
           textClass: 'text-blue-700',
           amountClass: 'text-blue-600',
           prefix: '',
@@ -441,7 +441,7 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
             Real-time database feed of buyer gateway deposits (<code className="text-slate-800 font-mono">WALLET_TOPUP</code>),
-            escrow locks and mediated supplier settlements (<code className="text-slate-800 font-mono">ORDER_LOCK_ESCROW</code>, <code className="text-slate-800 font-mono">ESCROW_RELEASE</code>, <code className="text-slate-800 font-mono">PLATFORM_FEE</code>),
+            Trade Assurance commitments and mediated supplier settlements (<code className="text-slate-800 font-mono">ASSURANCE_HOLD</code>, <code className="text-slate-800 font-mono">SETTLEMENT_RELEASE</code>, <code className="text-slate-800 font-mono">PLATFORM_FEE</code>),
             and bank withdrawals (<code className="text-slate-800 font-mono">SUPPLIER_PAYOUT</code>).
           </p>
         </div>
@@ -464,7 +464,7 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
               className="h-9 px-3.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
             >
               <Layers className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Escrow Console</span>
+              <span>Mediation Console</span>
             </button>
           )}
           <button
@@ -529,7 +529,7 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
           }`}
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Escrow Locked &amp; Settled</span>
+            <span>Assurance Locked &amp; Settled</span>
             <Lock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="mt-2 text-xl sm:text-2xl font-bold text-slate-900 font-mono tabular-nums">
@@ -602,7 +602,7 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
             [
               { id: 'ALL', label: `All Entries (${metrics.totalCount})` },
               { id: 'DEPOSIT', label: `Deposits (${metrics.depositCount})` },
-              { id: 'ESCROW', label: `Escrow & Fees (${metrics.escrowCount})` },
+              { id: 'ESCROW', label: `Trade Assurance & Fees (${metrics.escrowCount})` },
               { id: 'WITHDRAWAL', label: `Withdrawals (${metrics.withdrawalCount})` }
             ] as Array<{ id: CategoryFilter; label: string }>
           ).map(tab => {
@@ -637,8 +637,8 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
           >
             <option value="ALL">All SQL Types</option>
             <option value="WALLET_TOPUP">WALLET_TOPUP (Deposit)</option>
-            <option value="ORDER_LOCK_ESCROW">ORDER_LOCK_ESCROW (Escrow Hold)</option>
-            <option value="ESCROW_RELEASE">ESCROW_RELEASE (Settlement)</option>
+            <option value="ORDER_LOCK_ESCROW">ASSURANCE_HOLD (Assurance Hold)</option>
+            <option value="ESCROW_RELEASE">SETTLEMENT_RELEASE (Settlement)</option>
             <option value="PLATFORM_FEE">PLATFORM_FEE (Commission)</option>
             <option value="SUPPLIER_PAYOUT">SUPPLIER_PAYOUT (Withdrawal)</option>
             <option value="ADMIN_WALLET_CREDIT">ADMIN_WALLET_CREDIT (Treasury Credit)</option>
@@ -709,7 +709,7 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
             </div>
             <div className="text-sm font-bold text-slate-800">No matching ledger transactions found</div>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Clear your search query or reset the transaction type filter to view all deposit, escrow, and withdrawal entries.
+              Clear your search query or reset the transaction type filter to view all deposit, Trade Assurance, and withdrawal entries.
             </p>
             <button
               type="button"
@@ -748,11 +748,11 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
                       ? { label: 'Payment Gateway Webhook', sub: 'Virtual Account / RTGS Rail' }
                       : entry.transaction_type === 'ADMIN_WALLET_CREDIT'
                       ? { label: 'Admin Treasury Adjustment', sub: 'Platform Credit Rail' }
-                      : { label: 'Escrow Mediation Lock', sub: 'Locked Balance Pool' };
+                      : { label: 'Trade Assurance Mediation Lock', sub: 'Locked Balance Pool' };
 
                   const destFallback =
                     entry.transaction_type === 'ORDER_LOCK_ESCROW'
-                      ? { label: 'Trade Heaven Escrow Vault', sub: 'wallets.locked_balance' }
+                      ? { label: 'Trade Heaven Assurance Pool', sub: 'wallets.locked_balance' }
                       : entry.transaction_type === 'SUPPLIER_PAYOUT'
                       ? { label: 'External Beneficiary Bank', sub: 'IMPS / NEFT / SWIFT Rail' }
                       : entry.transaction_type === 'ADMIN_WALLET_DEBIT'
@@ -942,10 +942,10 @@ export const TransactionLedgerView: React.FC<TransactionLedgerViewProps> = ({
                 {renderWalletCell(
                   selectedEntry.destination_wallet_id,
                   selectedEntry.transaction_type === 'ORDER_LOCK_ESCROW'
-                    ? 'Escrow Locked Balance'
+                    ? 'Trade Assurance Locked Balance'
                     : 'External Bank Payout Rail',
                   selectedEntry.transaction_type === 'ORDER_LOCK_ESCROW'
-                    ? 'Held in Trade Heaven Mediation'
+                    ? 'Verified in Trade Heaven Mediation'
                     : 'Beneficiary Corporate Bank Account'
                 )}
               </div>

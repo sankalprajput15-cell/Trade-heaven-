@@ -150,11 +150,11 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
   return (
     <article
       onClick={openProductModal}
-      className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-4 sm:p-5 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between gap-3.5 shadow-2xs min-w-0 w-full cursor-pointer group"
+      className="h-full bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-4 sm:p-5 hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between gap-3.5 shadow-2xs min-w-0 w-full cursor-pointer group"
     >
-      <div className="space-y-3 min-w-0">
+      <div className="flex-1 flex flex-col gap-3 min-w-0">
         {/* Top Row: Supplier Tier, KYC Status, Business Type & Trust Score */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 min-h-[28px]">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {getTierBadge(product.supplierTier)}
             {isVerifiedKyc && (
@@ -216,7 +216,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         </div>
 
         {/* Offered Product Title, HS Code & Structured Trade Specifications */}
-        <div className="bg-slate-50/90 border border-slate-200/90 rounded-xl p-3 space-y-2.5 min-w-0">
+        <div className="flex-1 flex flex-col bg-slate-50/90 border border-slate-200/90 rounded-xl p-3 sm:p-3.5 space-y-2.5 min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h4 className="font-bold text-xs sm:text-sm text-blue-950 group-hover:text-blue-700 transition-colors leading-snug line-clamp-2 flex-1 min-w-0">
               {product.title}
@@ -235,13 +235,21 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
           )}
 
           {keySpecs.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-2 border-t border-slate-200/70 text-[11px]">
-              {keySpecs.map((spec, idx) => (
-                <div key={`${spec.name}-${idx}`} className="flex items-baseline justify-between gap-2 min-w-0">
-                  <span className="text-slate-500 shrink-0">{spec.name}:</span>
-                  <span className="font-semibold text-slate-800 truncate text-right">{spec.value}</span>
-                </div>
-              ))}
+            <div className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/70 text-[11px]">
+              {keySpecs.map((spec, idx) => {
+                const isOddLast = keySpecs.length % 2 === 1 && idx === keySpecs.length - 1;
+                return (
+                  <div
+                    key={`${spec.name}-${idx}`}
+                    className={`flex items-baseline justify-between gap-2 min-w-0 bg-white border border-slate-200/80 rounded-lg px-2.5 py-1.5 ${
+                      isOddLast ? 'col-span-2' : ''
+                    }`}
+                  >
+                    <span className="text-slate-500 shrink-0">{spec.name}</span>
+                    <span className="font-semibold text-slate-900 truncate text-right">{spec.value}</span>
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -271,21 +279,21 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         </div>
 
         {/* Pricing Tiers, MOQ + Realistic Unit, Lead Time & Incoterms */}
-        <div className="bg-emerald-50/40 border border-emerald-200/70 rounded-xl p-3 space-y-2 min-w-0">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
+        <div className="mt-auto bg-emerald-50/40 border border-emerald-200/70 rounded-xl p-3 sm:p-3.5 space-y-2 min-w-0">
+          <div className="grid grid-cols-2 gap-3 items-start">
+            <div className="min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 FOB Volume Pricing
               </div>
-              <div className="text-sm sm:text-base font-black text-emerald-800 font-mono">
+              <div className="text-sm sm:text-base font-black text-emerald-800 font-mono truncate">
                 {displayPrice}
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right min-w-0">
               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                 Minimum Order (MOQ)
               </div>
-              <div className="text-xs sm:text-sm font-extrabold text-slate-900">
+              <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                 {productMoq.toLocaleString()} {productUnit}
               </div>
             </div>
@@ -312,7 +320,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
             <div className="flex items-center gap-3 shrink-0">
               {tradeAssuranceUsd && tradeAssuranceUsd > 0 && (
                 <span className="text-blue-800 font-semibold">
-                  Escrow Limit ${(tradeAssuranceUsd / 1000).toFixed(0)}k
+                  Assurance Limit ${(tradeAssuranceUsd / 1000).toFixed(0)}k
                 </span>
               )}
               <span>
@@ -325,13 +333,13 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
 
       {/* Action Buttons */}
       <div
-        className="flex flex-wrap items-center gap-2 pt-1"
+        className="grid grid-cols-2 sm:flex sm:items-center gap-2 pt-0.5"
         onClick={e => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={() => onContactSupplier(product)}
-          className="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer"
+          className="col-span-2 sm:col-span-1 sm:flex-1 h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 border border-blue-700 text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
         >
           <MessageSquare className="w-3.5 h-3.5 shrink-0" />
           <span>Inquire Supplier</span>
@@ -339,7 +347,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         <button
           type="button"
           onClick={() => onOpenStorefront(product.supplierId)}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs transition-colors cursor-pointer"
+          className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
         >
           <Building2 className="w-3.5 h-3.5 shrink-0" />
           <span>Storefront</span>
@@ -347,7 +355,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         <button
           type="button"
           onClick={openProductModal}
-          className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs transition-colors cursor-pointer"
+          className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
         >
           <FileText className="w-3.5 h-3.5 shrink-0" />
           <span>Full Specs</span>

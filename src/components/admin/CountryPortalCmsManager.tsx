@@ -155,7 +155,7 @@ export const CountryPortalCmsManager: React.FC<CountryPortalCmsManagerProps> = (
     annualVolume: '$5.0M / yr',
     targetProducts: '',
     orderFrequency: 'Monthly FCL',
-    preferredIncoterms: 'CIF / FOB · Escrow'
+    preferredIncoterms: 'CIF / FOB · SWIFT MT103 / DLC'
   });
 
   const [newOffer, setNewOffer] = useState({
@@ -219,7 +219,7 @@ export const CountryPortalCmsManager: React.FC<CountryPortalCmsManagerProps> = (
       seoSections: [
         { title: 'Cross-Border B2B Trade Hub', body: '' },
         { title: 'Verified Suppliers & Direct Buyers', body: '' },
-        { title: 'Gateway Logistics & Escrow Protection', body: '' },
+        { title: 'Gateway Logistics & Trade Assurance Protection', body: '' },
         { title: 'Start Sourcing on Trade Heaven', body: '' }
       ]
     });
@@ -418,7 +418,7 @@ export const CountryPortalCmsManager: React.FC<CountryPortalCmsManagerProps> = (
       annualVolume: '$5.0M / yr',
       targetProducts: '',
       orderFrequency: 'Monthly FCL',
-      preferredIncoterms: 'CIF / FOB · Escrow'
+      preferredIncoterms: 'CIF / FOB · SWIFT MT103 / DLC'
     });
     showToast('success', 'Verified Buyer added to draft. Click "Save Country Portal" to publish.');
   };

@@ -604,7 +604,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     heroHeadline: "Close Trade Deals With",
     heroHeadlineGradient: "Verified Global Buyers & Bulk RFQs",
-    heroSubheadline: "Connect your factory directly with 125,000+ verified international importers, secure instant escrow protection, and scale your export revenue with zero friction.",
+    heroSubheadline: "Connect your factory directly with 125,000+ verified international importers, secure verification-backed Trade Assurance, and scale your export revenue with zero friction.",
     heroTrustEyebrow: "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
     heroBgImage: "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
     heroSlides: DEFAULT_HERO_BANNER_SLIDES,
@@ -872,16 +872,16 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     vipConsultingButtonText: "Schedule VIP Consultation"
   },
   escrowPolicy: {
-    title: "100% Trade Assurance & Custodial trade protection Protection",
-    subtitle: "Every cross-border transaction is safeguarded by strict multi-stage custodial protocols, third-party SGS factory inspections, and ocean Bill of Lading verification.",
-    bankRailNotice: "Funds deposited in segregated institutional custodial bank accounts cleared by State Bank Of India.",
-    guaranteeNotice: "100% Refund Guarantee if products fail verified third-party laboratory specifications or if shipping containers fail to dispatch by agreed contractual deadline.",
+    title: "100% Verification-Backed Trade Assurance & Bank-to-Bank Settlement",
+    subtitle: "Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after agreed SGS/Intertek/BV inspection and document verification.",
+    bankRailNotice: "Cargo payments settle directly between buyer and supplier through verified Tier-1 banking rails (SWIFT MT103, DLC, SBLC, or Documentary Collection).",
+    guaranteeNotice: "Verification-Backed Trade Assurance coverage terms, inspection triggers (SGS / Intertek / BV), and claim procedures are specified in writing on each issued certificate.",
     milestones: [
       {
         step: "01",
-        title: "Proforma Invoice & Trade Protection Deposit",
-        description: "Buyer and supplier finalize Incoterms FOB/CIF contract. Buyer locks deposit in Trade Heaven custodial trade protection",
-        tag: "Funds Safeguarded"
+        title: "Proforma Invoice & Bank-to-Bank Instrument Setup",
+        description: "Buyer and supplier finalize Incoterms FOB/CIF contract and agree on an approved bank-to-bank payment instrument (SWIFT MT103, DLC, SBLC, or CAD).",
+        tag: "Terms Verified"
       },
       {
         step: "02",
@@ -892,17 +892,17 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       {
         step: "03",
         title: "Container Loading & Bill of Lading",
-        description: "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and uploaded to platform.",
-        tag: "Transit Locked"
+        description: "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and verified alongside pre-shipment inspection records.",
+        tag: "Transit Verified"
       },
       {
         step: "04",
-        title: "Customs Clearance & Funds Release",
-        description: "Buyer confirms container arrival and receipt of commercial documents. trade protection automatically releases balance to supplier.",
+        title: "Customs Clearance & Direct Bank Settlement",
+        description: "Upon verified SGS/Intertek/BV inspection and compliant shipping documents, the issuing bank settles payment directly to the supplier per contract.",
         tag: "Final Settlement"
       }
     ],
-    refundTermsSnippet: "In the event of contractual non-performance or shipment cancellation before container lading, 100% of trade protection principal is remitted back to buyer within 48 banking hours."
+    refundTermsSnippet: "Coverage caps, claim triggers for documented non-shipment or verified inspection deviation, and dispute timelines are governed strictly by the written Trade Assurance Certificate."
   },
   clientAdminPage: {
     title: "Client Billing & Treasury Operations",

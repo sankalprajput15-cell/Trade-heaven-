@@ -812,7 +812,7 @@ export const MAPPED_CATALOG_DERIVED_RFQS: RfqRequirement[] = MAPPED_CATALOG_DATA
     targetPriceUsd: parsePrice(item.active_rfq_sample.target_price),
     preferredIncoterm: (item.active_rfq_sample.incoterm as Incoterm) || 'CIF',
     destinationPort: item.active_rfq_sample.buyer_region || dest.port,
-    paymentTerms: 'Confirmed Irrevocable L/C at Sight or Escrow Trade Assurance',
+    paymentTerms: 'Confirmed Irrevocable L/C at Sight or Verification-Backed Trade Assurance',
     detailedRequirements: `${item.active_rfq_sample.specs_summary}. Immediate procurement for verified wholesale delivery under ${item.active_rfq_sample.incoterm} terms. Total live buying inquiries: ${item.total_active_inquiries}.`,
     detailedDescription: `${item.active_rfq_sample.specs_summary}. Immediate procurement for verified wholesale delivery under ${item.active_rfq_sample.incoterm} terms. Total live buying inquiries: ${item.total_active_inquiries}.`,
     urgency: item.total_active_inquiries > 200 ? 'URGENT' : 'LONG_TERM_CONTRACT',

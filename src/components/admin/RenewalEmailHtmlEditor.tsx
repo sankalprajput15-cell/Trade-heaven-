@@ -107,7 +107,7 @@ const DEFAULT_SECTIONS_ORDER: RenewalSectionConfig[] = [
   {
     id: 'BENEFITS_LIST',
     label: '04. Included Plan Benefits & Deliverables',
-    description: 'Bullet list highlighting ad campaign impressions, buyer RFQ quotas, and escrow perks.',
+    description: 'Bullet list highlighting ad campaign impressions, buyer RFQ quotas, and Trade Assurance perks.',
     enabled: true
   },
   {
@@ -155,7 +155,7 @@ const RENEWAL_PRESETS: RenewalPresetTemplate[] = [
         'Uninterrupted Verified Supplier Badge and priority catalog ranking for 12 months',
         'Direct access to verified global buyer RFQs and up to 20–60+ buyer inquiries per month',
         '2x Sponsored Marketplace Showcase Ad Banners across targeted commodity categories',
-        'Dedicated International Export Manager support and regulated escrow contract protection'
+        'Dedicated International Export Manager support and Verification-Backed Trade Assurance protection'
       ],
       policyNoticeHeading: 'Service Continuity & Compliance Terms:',
       policyNoticeCopy:
@@ -292,7 +292,7 @@ const RENEWAL_PRESETS: RenewalPresetTemplate[] = [
   {
     id: 'preset-vip-upgrade-renewal',
     name: 'VIP Business Plan Renewal & Golden Lead Access ($5,490/yr)',
-    summary: 'High-tier VIP annual renewal template with 100% Advance Payment Golden Lead access and direct escrow payout perks.',
+    summary: 'High-tier VIP annual renewal template with 100% Advance Payment Golden Lead access and direct bank-to-bank settlement perks.',
     copy: {
       presetId: 'preset-vip-upgrade-renewal',
       subjectTemplate:
@@ -306,16 +306,16 @@ const RENEWAL_PRESETS: RenewalPresetTemplate[] = [
       introParagraph1:
         'Your {{companyName}} supplier profile is eligible for our flagship {{planName}} annual renewal at the preferential {{discountLabel}} rate of ${{renewalAmountUsd}} USD/year (Standard Rate: ${{standardPriceUsd}} USD/year · Promo Code: {{promoCode}}).',
       introParagraph2:
-        'VIP Membership unlocks exclusive access to 100% Advance Payment Golden Leads, direct on-site escrow fund transfers, and 4x Sponsored Homepage Spotlight campaigns.',
+        'VIP Membership unlocks exclusive access to 100% Advance Payment Golden Leads, direct bank-to-bank settlement support, and 4x Sponsored Homepage Spotlight campaigns.',
       ledgerSectionTitle: 'VIP MEMBERSHIP RENEWAL SUMMARY ({{invoiceRef}})',
       benefitsSectionTitle: 'Exclusive VIP Institutional Privileges:',
       benefitItems: [
         'Unlock 100% Advance Payment Golden Buyer Leads across North America, Europe & APAC',
-        'Direct-to-Site Escrow Fund Receiving & Automated Corporate Bank Wire Payouts',
+        'Inspection-Triggered Bank Settlement (SGS / Intertek / BV) & Automated Wire Coordination',
         '4x Sponsored Homepage & Category Top-Feed Advertising Campaigns',
         '60+ Verified Institutional Buyer Orders / Month with Dedicated Key Account Director'
       ],
-      policyNoticeHeading: 'Institutional Escrow & Renewal Policy:',
+      policyNoticeHeading: 'Institutional Trade Assurance & Renewal Policy:',
       policyNoticeCopy:
         'Governed by the Trade Heaven Return & Refund Policy (30-Day Eligibility Window from Plan Start Date; Partial Payments Non-Refundable).',
       ctaButtonText: 'Renew VIP Membership (${{renewalAmountUsd}} USD/yr) →',

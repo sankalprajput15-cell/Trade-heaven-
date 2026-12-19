@@ -58,7 +58,7 @@ const TRADITIONAL_VS_TRADEHEAVEN: TraditionalComparisonItem[] = [
       'Bank Letters of Credit (L/C) involve heavy paperwork, high bank issuance fees, and weeks of document handling, making them impractical for fast-moving wholesale and mid-sized B2B orders.',
     traditionalImpact: 'Slow order turnaround and complex cross-border dispute resolution.',
     tradeHeavenSolution:
-      'Clients can choose Direct On-Site Settlement for trusted repeat partners or Mediated Order Escrow, where Trade Heaven holds the funds safely and releases payment as soon as Bill of Lading (B/L) and inspection milestones are confirmed.',
+      'Trade Heaven is a trade facilitation and verification platform—not a bank or custodial holder—helping clients coordinate direct bank-to-bank settlement (SWIFT MT103 / T/T, DLC / SBLC, or CAD) with Inspection-Triggered Bank Settlement as soon as Bill of Lading (B/L) and inspection milestones are confirmed.',
     clientBenefit: 'Flexible protection tailored to your relationship with each supplier'
   },
   {
@@ -182,7 +182,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                 How Direct-to-Site Transfers &amp; Trade Heaven Mediation Simplify Global Trade
               </h1>
               <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl">
-                Sending money across borders shouldn’t mean waiting a week for international bank wires or worrying about unverified shipments. Trade Heaven helps buyers and suppliers settle payments directly on the platform—combining a private personal wallet, screenshot-verified top-ups, and optional mediated escrow protection.
+                Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder—helping buyers and suppliers verify trade documentation, track Inspection-Triggered Bank Settlement milestones, and coordinate approved bank-to-bank transfers (SWIFT MT103, DLC, SBLC, or CAD).
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -192,7 +192,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                   className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <Wallet className="w-4 h-4" />
-                  <span>Go to Wallet Top-Up &amp; Supplier Transfer</span>
+                  <span>Go to Settlement &amp; Billing Portal</span>
                 </button>
                 <button
                   type="button"
@@ -200,7 +200,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                   className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs sm:text-sm flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Explore 4-Stage Escrow Protection</span>
+                  <span>Explore 4-Stage Trade Assurance</span>
                 </button>
               </div>
             </div>
@@ -229,21 +229,21 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
 
                 <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                   <div className="font-bold text-white flex items-center justify-between">
-                    <span>2. Direct or Escrow-Protected Transfers</span>
+                    <span>2. Direct or Inspection-Triggered Bank Settlement</span>
                     <span className="text-emerald-400 font-medium">Buyer &amp; Supplier Choice</span>
                   </div>
                   <p className="text-slate-400">
-                    Send funds immediately to trusted partners or lock the order amount in Trade Heaven Escrow until shipping and quality inspection documents are verified.
+                    Coordinate direct bank-to-bank transfers (SWIFT MT103, DLC / SBLC, or CAD) with Verification-Backed Trade Assurance until shipping and SGS/Intertek/BV inspection documents are verified.
                   </p>
                 </div>
 
                 <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 space-y-1">
                   <div className="font-bold text-white flex items-center justify-between">
-                    <span>3. Smooth Bank Withdrawals for Suppliers</span>
+                    <span>3. Smooth Bank Settlements for Suppliers</span>
                     <span className="text-emerald-400 font-medium">SWIFT / RTGS / IMPS</span>
                   </div>
                   <p className="text-slate-400">
-                    Once funds are settled or released from escrow, suppliers can withdraw their balance directly to their verified business bank account with full remittance documentation.
+                    Once inspection and shipping milestones are verified, cargo payments settle directly to verified supplier business bank accounts with full remittance documentation.
                   </p>
                 </div>
               </div>
@@ -403,10 +403,10 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     STEP 03 · PICK SETTLEMENT METHOD
                   </div>
                   <h3 className="text-base font-bold text-slate-900">
-                    Direct Transfer or Escrow Hold
+                    Direct Transfer or Inspection-Triggered Settlement
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Choose <strong>Direct On-Site Settlement</strong> for immediate credit to a trusted partner, or choose <strong>Mediated Order Escrow</strong> so Trade Heaven holds the funds safely while your order is produced and shipped.
+                    Choose <strong>Direct Bank Settlement</strong> for trusted repeat partners, or <strong>Inspection-Triggered Bank Settlement (SGS / Intertek / BV)</strong> via SWIFT MT103, DLC / SBLC, or CAD while your order is produced and inspected.
                   </p>
                 </div>
                 <button
@@ -414,7 +414,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                   onClick={() => onNavigate('WALLET_TOPUP')}
                   className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>Start a Supplier Transfer</span>
+                  <span>Start Settlement Verification</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -428,7 +428,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     Confirm Shipment &amp; Keep Receipts
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Once shipping documents (Bill of Lading, packing list, or inspection certificate) are verified, release the escrow funds with one click. Every transaction is recorded in your personal ledger.
+                    Once shipping documents (Bill of Lading, packing list, or inspection certificate) are verified, confirm milestone approval for direct bank-to-bank settlement. Every transaction is recorded in your audit ledger.
                   </p>
                 </div>
                 <button
@@ -436,7 +436,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                   onClick={() => onNavigate('MEDIATOR_ENGINE')}
                   className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>View 4-Stage Escrow Flow</span>
+                  <span>View 4-Stage Assurance Flow</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -452,7 +452,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     Provide Storefront or Invoice Link
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Share your company storefront or Proforma Invoice reference with your buyer so they can initiate a direct transfer or fund an escrow order directly on Trade Heaven.
+                    Share your company storefront or Proforma Invoice reference with your buyer so they can coordinate a direct bank-to-bank transfer or Trade Assurance protected order.
                   </p>
                 </div>
                 <button
@@ -468,13 +468,13 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
               <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between space-y-4">
                 <div className="space-y-2.5">
                   <div className="text-xs font-mono font-bold text-slate-500">
-                    STEP 02 · INSTANT FUNDING CONFIRMATION
+                    STEP 02 · INSTANT VERIFICATION CONFIRMATION
                   </div>
                   <h3 className="text-base font-bold text-slate-900">
                     Begin Production with Confidence
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    As soon as the buyer locks funds in Trade Heaven Escrow or sends a direct settlement, you receive immediate notification—eliminating the 3–7 day wait for international bank wires to clear.
+                    As soon as the buyer&apos;s bank instrument (MT103 / DLC / SBLC / CAD) and Trade Assurance milestone readiness are verified, you receive immediate confirmation.
                   </p>
                 </div>
                 <button
@@ -482,7 +482,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                   onClick={() => onNavigate('MEDIATOR_ENGINE')}
                   className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>Check Active Escrow Orders</span>
+                  <span>Check Active Assured Orders</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -496,7 +496,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     Upload Bill of Lading &amp; Certificates
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    For escrow-backed orders, upload your Bill of Lading (`B/L`), commercial invoice, and quality inspection certificate so Trade Heaven and the buyer can release the locked payment into your available balance.
+                    For Trade Assurance orders, upload your Bill of Lading (`B/L`), commercial invoice, and SGS/Intertek/BV quality inspection certificate so bank-to-bank settlement triggers cleanly.
                   </p>
                 </div>
                 <button
@@ -534,13 +534,13 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
           )}
         </section>
 
-        {/* Section 4: Interactive Trade Settlement & Escrow Estimator */}
+        {/* Section 4: Interactive Trade Settlement & Assurance Estimator */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 lg:p-10 space-y-6">
           <div className="border-b border-slate-200 pb-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
                 <SlidersHorizontal className="w-3.5 h-3.5 text-slate-700" />
-                <span>Interactive Settlement &amp; Escrow Estimator</span>
+                <span>Interactive Settlement &amp; Trade Assurance Estimator</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
                 Plan Your Supplier Transfer &amp; Mediation Protection
@@ -599,7 +599,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     }`}
                   >
                     <Lock className="w-3.5 h-3.5" />
-                    <span>Mediated Order Escrow (2.5%)</span>
+                    <span>Inspection-Triggered Settlement (2.5%)</span>
                   </button>
                   <button
                     type="button"
@@ -640,7 +640,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     <div>
                       <div className="text-xs font-bold text-emerald-950">
                         {simMode === 'ESCROW_HOLD'
-                          ? 'MEDIATED ESCROW PROTECTION SUMMARY'
+                          ? 'VERIFICATION-BACKED TRADE ASSURANCE SUMMARY'
                           : 'DIRECT ON-SITE SETTLEMENT SUMMARY'}
                       </div>
                       <div className="text-[11px] text-emerald-800 flex items-center gap-1 mt-0.5">
@@ -685,7 +685,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     onClick={() => onNavigate('WALLET_TOPUP')}
                     className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                   >
-                    <span>Proceed to Wallet &amp; Transfer Portal</span>
+                    <span>Proceed to Billing &amp; Settlement Portal</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </button>
                   <button
@@ -693,7 +693,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     onClick={() => onNavigate('MEDIATOR_ENGINE')}
                     className="px-3.5 py-2.5 rounded-xl bg-white hover:bg-emerald-100/50 border border-emerald-300 text-emerald-950 text-xs font-semibold cursor-pointer"
                   >
-                    Open 4-Stage Escrow Desk
+                    Open 4-Stage Trade Assurance Desk
                   </button>
                 </div>
               </div>

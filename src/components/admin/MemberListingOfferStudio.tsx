@@ -368,7 +368,7 @@ export const MemberListingOfferStudio: React.FC<{
               >
                 <option value="Card Payment">Card Payment</option>
                 <option value="SBLC Only">SBLC Only</option>
-                <option value="Advance Payment / Escrow">Advance Payment / Escrow</option>
+                <option value="Advance Payment / Trade Assurance">Advance Payment / Trade Assurance</option>
                 <option value="Bank Wire (T/T)">Bank Wire (T/T)</option>
                 <option value="Irrevocable DLC">Irrevocable DLC</option>
               </select>

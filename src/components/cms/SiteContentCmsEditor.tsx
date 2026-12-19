@@ -646,7 +646,7 @@ export const SiteContentCmsEditor: React.FC<{ currentUser?: any }> = ({ currentU
           { id: 'STATS_METRICS', label: '📊 Key Trade Metrics', icon: DollarSign },
           { id: 'CATEGORIES', label: '🏭 Industrial Sectors', icon: Package },
           { id: 'H2H_ADVANTAGE', label: '🤝 H2H & IEM Advantage', icon: Briefcase },
-          { id: 'ESCROW_SECURITY', label: '🛡️ Trade Assurance & trade protection', icon: ShieldCheck },
+          { id: 'ESCROW_SECURITY', label: '🛡️ Trade Assurance & Settlement Security', icon: ShieldCheck },
           { id: 'MEMBERSHIP_PLANS', label: '💎 Pricing & Plans', icon: Award },
           { id: 'TESTIMONIALS', label: '⭐ Buyer Reviews', icon: Star },
           { id: 'CONTACT_WHATSAPP', label: '📞 WhatsApp & Support', icon: Phone },

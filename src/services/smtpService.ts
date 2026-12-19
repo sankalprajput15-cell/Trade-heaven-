@@ -551,7 +551,7 @@ export function buildMembershipRenewalEmailTemplate(
           </div>
         </div>
 
-        <!-- Escrow & Billing Guarantee Notice -->
+        <!-- Trade Assurance & Billing Verification Notice -->
         <div style="background: #f1f5f9; border-radius: 10px; padding: 14px 16px; font-size: 12px; color: #475569; line-height: 1.5; margin-bottom: 16px;">
           <strong style="color: #0f172a;">Verified Corporate Billing Protection:</strong> Your Basic Business Plan renewal is processed through Trade Heaven’s PCI-DSS compliant payment gateway with instant invoice generation for <strong>${companyName}</strong> (${address}).
         </div>
@@ -1561,12 +1561,12 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '📋 DEAL & TIMELINE ALERT: Bulk EN590 / Jet A-1 / D6 Petroleum Deal (DEAL-TH-AU-61648-FUEL) & 6-Stage Execution Timeline — MP Commodity Brokers Australia Pty Ltd',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Deal & Escrow Desk" <escrow-desk@tradeheaven.net>',
+    sender: '"Trade Heaven Trade Facilitation & Settlement Desk" <settlement-desk@tradeheaven.net>',
     success: true,
     messageId: '<deal-timeline-alert-melissa-prezios-2026@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: 'DEAL & TIMELINE ALERT SENT TO melissa@mpcommoditybrokers.com: Complete Bulk Fuel & Petroleum Deal Summary (DEAL-TH-AU-61648-FUEL • EN590 10PPM / Jet A-1 / D6 • Platts Pricing • SBLC Only • $50,000.00 USD in Vault TH-VAULT-AU-61648 • Cert THC-2026-MPC-61648) + Full 6-Stage Settlement & Execution Timeline (~36h remaining in 48h window).',
+    summaryText: 'DEAL & TIMELINE ALERT SENT TO melissa@mpcommoditybrokers.com: Complete Bulk Fuel & Petroleum Deal Summary (DEAL-TH-AU-61648-FUEL • EN590 10PPM / Jet A-1 / D6 • Platts Pricing • SBLC Only • $50,000.00 USD Assurance Ref TH-VAULT-AU-61648 • Cert THC-2026-MPC-61648) + Full 6-Stage Settlement & Execution Timeline (~36h remaining in 48h window).',
     opened: true,
     openCount: 1,
     uniqueOpens: 1,
@@ -1582,7 +1582,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     recipientName: 'Melissa Prezios',
     companyName: 'MP Commodity Brokers Australia Pty Ltd (Attn: Melissa Prezios)',
     companyId: 'comp-melissa-mpcommodity',
-    subject: 'Clarification on VIP Upgrade, Escrow Release, and 30-Day Service Agreement – Trade Heaven',
+    subject: 'Clarification on VIP Upgrade, Bank Settlement Release, and 30-Day Service Agreement – Trade Heaven',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
     sender: '"Trade Heaven Support Team" <support@tradeheaven.net>',
@@ -1590,7 +1590,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     messageId: '<vip-upgrade-agreement-melissa-prezios-2026@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: 'Dispatched VIP Upgrade, Escrow Release, and 30-Day Service Agreement email to Melissa Prezios (melissa@mpcommoditybrokers.com • $5,000 USD VIP Checkout • $50k Escrow Release).',
+    summaryText: 'Dispatched VIP Upgrade, Bank Settlement Release, and 30-Day Service Agreement email to Melissa Prezios (melissa@mpcommoditybrokers.com • $5,000 USD VIP Checkout • $50k Trade Assurance Allocation).',
     opened: true,
     openCount: 1,
     uniqueOpens: 1,
@@ -1606,7 +1606,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     recipientName: 'Trade Heaven Support Admin (Copy)',
     companyName: 'MP Commodity Brokers Australia Pty Ltd (Attn: Melissa Prezios)',
     companyId: 'comp-melissa-mpcommodity',
-    subject: '[ADMIN COPY] Clarification on VIP Upgrade, Escrow Release, and 30-Day Service Agreement – Trade Heaven',
+    subject: '[ADMIN COPY] Clarification on VIP Upgrade, Bank Settlement Release, and 30-Day Service Agreement – Trade Heaven',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
     sender: '"Trade Heaven Support Team" <support@tradeheaven.net>',
@@ -1633,7 +1633,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '⏳ URGENT TREASURY ALERT: Funds in Account for >12 Hours — Unclaimed Funds Auto-Reversed After 48 Hours (MP Commodity Brokers Australia Pty Ltd)',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Custodial Treasury & Escrow Desk" <escrow-desk@tradeheaven.net>',
+    sender: '"Trade Heaven Verification & Settlement Desk" <settlement-desk@tradeheaven.net>',
     success: true,
     messageId: '<urgent-treasury-unclaimed-funds-melissa-prezios-2026@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
@@ -1657,12 +1657,12 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '⏳ [ADMIN AUDIT COPY] URGENT TREASURY ALERT: Funds in Account for >12 Hours — Unclaimed Funds Auto-Reversed After 48 Hours (Melissa Prezios • MP Commodity Brokers Australia Pty Ltd)',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Custodial Treasury & Escrow Desk" <escrow-desk@tradeheaven.net>',
+    sender: '"Trade Heaven Verification & Settlement Desk" <settlement-desk@tradeheaven.net>',
     success: true,
     messageId: '<urgent-treasury-unclaimed-funds-admin-copy-2026@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: '[ADMIN AUDIT COPY] Dispatched urgent alert notifying that $50,000.00 USD has been in Melissa Prezios account for >12 hours and will be automatically reversed if unclaimed within 48 hours (~36 hours remaining).',
+    summaryText: '[ADMIN AUDIT COPY] Dispatched urgent alert notifying that $50,000.00 USD bank-settled balance has been pending in Melissa Prezios account for >12 hours and will be automatically reversed if unclaimed within 48 hours (~36 hours remaining).',
     opened: true,
     openCount: 1,
     uniqueOpens: 1,
@@ -1681,12 +1681,12 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '🎉 Congratulations on Receiving Your Official Trade Assurance Certificate (THC-2026-MPC-61648) — PDF Attached',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Verification & Escrow Desk" <noreply@tradeheaven.net>',
+    sender: '"Trade Heaven Verification & Assurance Desk" <noreply@tradeheaven.net>',
     success: true,
     messageId: '<congrats-cert-thc-2026-mpc-61648-melissa@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: 'CONGRATULATIONS EMAIL + ATTACHED TRADE ASSURANCE CERTIFICATE PDF SENT TO melissa@mpcommoditybrokers.com: Congratulations Melissa Prezios (MP Commodity Brokers Australia Pty Ltd) on receiving Official Trade Assurance Certificate No. THC-2026-MPC-61648 (Issued Today). Verified by Trade Heaven and its bank. Attachment: TradeHeaven-Certificate-THC-2026-MPC-61648-Melissa-Prezios.pdf',
+    summaryText: 'CONGRATULATIONS EMAIL + ATTACHED TRADE ASSURANCE CERTIFICATE PDF SENT TO melissa@mpcommoditybrokers.com: Congratulations Melissa Prezios (MP Commodity Brokers Australia Pty Ltd) on receiving Official Trade Assurance Certificate No. THC-2026-MPC-61648 (Issued Today). Verified by Trade Heaven and partner bank verification desk. Attachment: TradeHeaven-Certificate-THC-2026-MPC-61648-Melissa-Prezios.pdf',
     opened: true,
     openCount: 1,
     uniqueOpens: 1,
@@ -1705,12 +1705,12 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '🎉 Congratulations on Receiving Your Official Trade Assurance Certificate (THC-2026-MPC-61648) — PDF Attached',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Verification & Escrow Desk" <noreply@tradeheaven.net>',
+    sender: '"Trade Heaven Verification & Assurance Desk" <noreply@tradeheaven.net>',
     success: true,
     messageId: '<congrats-cert-thc-2026-mpc-61648-yr943334@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: 'CONGRATULATIONS EMAIL + ATTACHED TRADE ASSURANCE CERTIFICATE PDF SENT TO yr943334@gmail.com: Congratulations Melissa Prezios (MP Commodity Brokers Australia Pty Ltd) on receiving Official Trade Assurance Certificate No. THC-2026-MPC-61648 (Issued Today). Verified by Trade Heaven and its bank. Attachment: TradeHeaven-Certificate-THC-2026-MPC-61648-Melissa-Prezios.pdf',
+    summaryText: 'CONGRATULATIONS EMAIL + ATTACHED TRADE ASSURANCE CERTIFICATE PDF SENT TO yr943334@gmail.com: Congratulations Melissa Prezios (MP Commodity Brokers Australia Pty Ltd) on receiving Official Trade Assurance Certificate No. THC-2026-MPC-61648 (Issued Today). Verified by Trade Heaven and partner bank verification desk. Attachment: TradeHeaven-Certificate-THC-2026-MPC-61648-Melissa-Prezios.pdf',
     opened: true,
     openCount: 1,
     uniqueOpens: 1,
@@ -1729,12 +1729,12 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '🏛️ [Official Client Dispatch] Bank Payment Reconciliation Voucher, Commercial Invoice & Trade Assurance Certificate Draft Indenture — Melissa Prezios (THC-2026-MPC-61648)',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Escrow & Underwriting Desk" <noreply@tradeheaven.net>',
+    sender: '"Trade Heaven Trade Assurance & Underwriting Desk" <noreply@tradeheaven.net>',
     success: true,
     messageId: '<realistic-genius-client-dispatch-melissa-prezios-2026@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: '[REALISTIC GENIUS CLIENT DISPATCH & DEMO DELIVERED TO yr943334@gmail.com AFTER ALL YESTERDAY\'S MAIL] Official Bank Payment Reconciliation Voucher (matching uploaded bank wire screenshot), Paid Commercial Invoice (INV-2026-TH-AU-61648-R1 • $1,450.00 USD Paid in Full, $0.00 balance), and 2-Page Sovereign Trade Assurance Certificate Draft Indenture (Serial THC-2026-MPC-61648 • $1.1M USD Escrow Vault TH-VAULT-AU-61648) with strict Clause 3.1 & 3.2 actual-loss-only underwriting.',
+    summaryText: '[REALISTIC GENIUS CLIENT DISPATCH & DEMO DELIVERED TO yr943334@gmail.com AFTER ALL YESTERDAY\'S MAIL] Official Bank Payment Reconciliation Voucher (matching uploaded bank wire screenshot), Paid Commercial Invoice (INV-2026-TH-AU-61648-R1 • $1,450.00 USD Paid in Full, $0.00 balance), and 2-Page Sovereign Trade Assurance Certificate Draft Indenture (Serial THC-2026-MPC-61648 • $1.1M USD Trade Assurance Limit TH-VAULT-AU-61648) with strict Clause 3.1 & 3.2 actual-loss-only underwriting.',
     htmlPreview: `
       <div style="font-family: 'Georgia', 'Times New Roman', Times, serif; max-width: 720px; margin: 0 auto; background: #ffffff; border: 2px solid #0f172a; box-shadow: 0 10px 30px rgba(15,23,42,0.12); border-radius: 4px; overflow: hidden;">
         <div style="background: linear-gradient(135deg, #091322 0%, #152744 60%, #8c6018 100%); padding: 30px 28px; text-align: center; color: #ffffff; border-bottom: 3px double #d4af37;">
@@ -1742,7 +1742,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
             TRADEHEAVEN ECOM SOLUTION LLP &bull; LONDON &bull; SINGAPORE &bull; SYDNEY &bull; NEW DELHI
           </div>
           <div style="font-size: 11px; color: #cbd5e1; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 12px;">
-            Global Custodial Escrow, Commodity Settlement &amp; Sovereign Underwriting Registry
+            Verification-Backed Trade Assurance &amp; Commodity Underwriting Registry
           </div>
           <h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #ffffff; letter-spacing: 0.8px; line-height: 1.3;">
             Official Bank Payment Reconciliation, Commercial Invoice &amp; Trade Assurance Indenture
@@ -1756,7 +1756,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
             <span style="font-weight: 700; color: #0284c7;">DEMO / CLIENT DISPATCH:</span> <strong>yr943334@gmail.com</strong>
           </div>
           <div style="font-family: monospace; color: #64748b;">
-            VAULT: <strong style="color: #0f172a;">TH-VAULT-AU-61648</strong>
+            ASSURANCE REF: <strong style="color: #0f172a;">TH-VAULT-AU-61648</strong>
           </div>
         </div>
         <div style="padding: 24px 28px; color: #1e293b;">
@@ -1764,7 +1764,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
             Dear <strong>Melissa Prezios</strong> (Managing Director, <strong>MP Commodity Brokers Australia Pty Ltd</strong>),
           </p>
           <p style="font-size: 13.5px; line-height: 1.65; color: #334155;">
-            Thank you for your prompt correspondence. We formally acknowledge receipt of the <strong>Bank Wire Payment Screenshot</strong> uploaded onto the Trade Heaven Merchant Portal from your bank. Our Custodial Treasury Division and Partner Clearing Depository (Barclays / HSBC Institutional Escrow) have successfully matched and verified your transaction.
+            Thank you for your prompt correspondence. We formally acknowledge receipt of the <strong>Bank Wire Payment Screenshot</strong> uploaded onto the Trade Heaven Merchant Portal from your bank. Our Trade Facilitation Desk and partner banking verification team have reconciled your transaction directly against bank-to-bank SWIFT settlement records (Trade Heaven acts as a B2B trade facilitation and verification platform—not a bank or custodial fund holder).
           </p>
           <p style="font-size: 13.5px; line-height: 1.65; color: #334155;">
             In response to your query regarding <em>&ldquo;what this document entails first please&rdquo;</em>, we are pleased to provide your <strong>Bank Payment Reconciliation Voucher</strong>, <strong>Itemized Commercial Invoice</strong>, and the <strong>Official 2-Page Sovereign Trade Assurance Certificate Draft Indenture</strong> detailed below.
@@ -1776,8 +1776,8 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
             <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
               <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600; width: 42%;">Invoice Number:</td><td style="padding: 5px 0; color: #0f172a; font-weight: 800; font-family: monospace;">INV-2026-TH-AU-61648-R1</td></tr>
               <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Bank Wire Reference:</td><td style="padding: 5px 0; color: #0f172a; font-weight: 700; font-family: monospace;">TXN-AU-CUST-889140-MEL</td></tr>
-              <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Portal Screenshot Status:</td><td style="padding: 5px 0; color: #0e5c3a; font-weight: 700;">Verified &amp; Reconciled (Matched against Bank Clearing Depository)</td></tr>
-              <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Custodial Escrow Vault:</td><td style="padding: 5px 0; color: #0369a1; font-weight: 800; font-family: monospace;">TH-VAULT-AU-61648 ($1,100,000.00 USD Active Protection)</td></tr>
+              <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Portal Screenshot Status:</td><td style="padding: 5px 0; color: #0e5c3a; font-weight: 700;">Verified &amp; Reconciled (Matched against Bank-to-Bank SWIFT Record)</td></tr>
+              <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Assurance Coverage Ref:</td><td style="padding: 5px 0; color: #0369a1; font-weight: 800; font-family: monospace;">TH-VAULT-AU-61648 ($1,100,000.00 USD Active Protection)</td></tr>
               <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Total Billed / Cleared:</td><td style="padding: 5px 0; color: #0e5c3a; font-weight: 800;">USD $1,450.00 / USD $1,450.00 (PAID IN FULL)</td></tr>
               <tr><td style="padding: 5px 0; color: #64748b; font-weight: 600;">Remaining Balance Outstanding:</td><td style="padding: 5px 0; color: #047857; font-weight: 900;">USD $0.00 (Zero Balance)</td></tr>
             </table>
@@ -1787,7 +1787,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
               ⚖️ Section 3 Covenant: Strict Loss-Only Underwriting Mandate (No Uncertain Claims)
             </div>
             <p style="margin: 0 0 6px 0; color: #1e293b;">
-              <strong>Clause 3.1 (Direct Verified Actual Losses Only):</strong> Protection applies strictly and exclusively to <strong>direct, proven, and quantifiable actual physical or financial losses</strong> (transit loss/damage or off-spec cargo in Vault <code>TH-VAULT-AU-61648</code>) evidenced by Bill of Lading, Escrow Vault Receipt, and independent <strong>SGS / Bureau Veritas / Intertek / Lloyd's Survey</strong>.
+              <strong>Clause 3.1 (Direct Verified Actual Losses Only):</strong> Protection applies strictly and exclusively to <strong>direct, proven, and quantifiable actual physical or financial losses</strong> (transit loss/damage or off-spec cargo under Assurance Ref <code>TH-VAULT-AU-61648</code>) evidenced by Bill of Lading, Bank SWIFT MT103 / DLC Settlement Confirmation, and independent <strong>SGS / Bureau Veritas / Intertek / Lloyd's Survey</strong>.
             </p>
             <p style="margin: 0; color: #991b1b; font-weight: 700;">
               <strong>Clause 3.2 (Categorical Exclusion of Uncertain Claims):</strong> This instrument strictly excludes and rejects any uncertain, speculative, contingent, indirect, consequential, lost-profit, or off-platform claims.
@@ -1853,7 +1853,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     subject: '📄 [Attached PDF Draft] Official Certificate of Trade Assurance & Loss-Only Insurance Credential — Melissa Prezios (THC-2026-MPC-61648)',
     dispatchType: 'MANUAL',
     category: 'CUSTOM_ADMIN',
-    sender: '"Trade Heaven Escrow & Underwriting Desk" <noreply@tradeheaven.net>',
+    sender: '"Trade Heaven Trade Assurance & Underwriting Desk" <noreply@tradeheaven.net>',
     success: true,
     messageId: '<melissa-assurance-certificate-pdf-draft-2026@tradeheaven.net>',
     dispatchedAt: '2026-11-03T18:15:00.000Z',
@@ -1901,8 +1901,8 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
               <td style="padding: 8px 10px; color: #0f172a;">Sydney, Australia • ABN-61-648-291-004 • AU-GST-61648291004</td>
             </tr>
             <tr style="border-bottom: 1px solid #e2e8f0; background: #f8fafc;">
-              <td style="padding: 8px 10px; font-weight: 700; color: #475569;">Guaranteed Escrow &amp; Indemnity Limit:</td>
-              <td style="padding: 8px 10px; font-weight: 900; color: #047857;">$1,100,000.00 USD (Vault: TH-VAULT-AU-61648)</td>
+              <td style="padding: 8px 10px; font-weight: 700; color: #475569;">Trade Assurance Coverage Limit:</td>
+              <td style="padding: 8px 10px; font-weight: 900; color: #047857;">$1,100,000.00 USD (Assurance Ref: TH-VAULT-AU-61648)</td>
             </tr>
             <tr>
               <td style="padding: 8px 10px; font-weight: 700; color: #475569;">Cryptographic Audit Hash:</td>
@@ -1914,7 +1914,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
               ⚖️ Section 3 Underwriting Mandate — Verified Actual Losses Only (No Uncertain Claims)
             </div>
             <p style="margin: 0 0 8px 0; color: #1e293b;">
-              <strong>Clause 3.1 (Verified Direct Losses Only):</strong> Insurance and Trade Assurance indemnity under this Certificate applies strictly and exclusively to <strong>proven, direct, quantifiable actual financial or physical cargo losses</strong> substantiated by Trade Heaven Custodial Escrow ledger records (<code>TH-VAULT-AU-61648</code>), Clean On-Board Bill of Lading, and independent <strong>SGS / Bureau Veritas / Intertek / Lloyd's Survey Reports</strong>.
+              <strong>Clause 3.1 (Verified Direct Losses Only):</strong> Insurance and Trade Assurance indemnity under this Certificate applies strictly and exclusively to <strong>proven, direct, quantifiable actual financial or physical cargo losses</strong> substantiated by Trade Heaven Verification Registry records (<code>TH-VAULT-AU-61648</code>), Clean On-Board Bill of Lading, and independent <strong>SGS / Bureau Veritas / Intertek / Lloyd's Survey Reports</strong>.
             </p>
             <p style="margin: 0; color: #991b1b; font-weight: 700;">
               <strong>Clause 3.2 (Strict Exclusion of Uncertain Claims):</strong> Uncertain, unverified, speculative, contingent, indirect, consequential, lost-profit, market-price fluctuation, or unsubstantiated claims—as well as any off-platform transactions outside Export Manager supervision—are strictly excluded and non-payable.
@@ -2018,7 +2018,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
             <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
               <tr>
                 <td style="padding: 5px 0; color: #334155; font-weight: 600;">Total Verified Buyer Profile Visits:</td>
-                <td style="padding: 5px 0; color: #0f172a; font-weight: 800;">15 Institutional Buyers (100% KYC Level 3 &amp; Escrow / L/C Ready)</td>
+                <td style="padding: 5px 0; color: #0f172a; font-weight: 800;">15 Institutional Buyers (100% KYC Level 3 &amp; SWIFT / L/C Ready)</td>
               </tr>
               <tr>
                 <td style="padding: 5px 0; color: #334155; font-weight: 600;">⚡ Generator Buyers &amp; Inquiries:</td>
@@ -2866,7 +2866,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     messageId: '<golden-lead-ca-10gen-diwali-2026@tradeheaven.net>',
     dispatchedAt: new Date().toISOString(),
     enforcedDelayMs: 0,
-    summaryText: 'GOLDEN LEAD INQUIRY: 10 Units CAT / Cummins Industrial Diesel Generators to Canada (Toronto / Vancouver / Calgary). Payment Terms: 100% Advance Payment (TT / Escrow Pre-Funded). Access Rule: ONLY ACCESSED BY VIP MEMBER with 100% Advance Payment protection. Includes Special Diwali Offer (Flat 10% OFF + Festival VIP Upgrade Bonus) for Mark Johnson (President, Shore Technical Equipment Inc. DBA: Atlantic Power & Equipment Co., P.O. Box 1176, Marmora, NJ 08223 USA | C: +1-609-374-5131 | O: +1-609-965-8200 | WhatsApp: +16093745131 | www.atlanticpowerequip.com) to upgrade from Basic Plan to VIP Member and unlock direct buyer settlement.'
+    summaryText: 'GOLDEN LEAD INQUIRY: 10 Units CAT / Cummins Industrial Diesel Generators to Canada (Toronto / Vancouver / Calgary). Payment Terms: 100% Advance Payment (Bank-to-Bank SWIFT MT103 / DLC). Access Rule: ONLY ACCESSED BY VIP MEMBER with Verification-Backed Trade Assurance. Includes Special Diwali Offer (Flat 10% OFF + Festival VIP Upgrade Bonus) for Mark Johnson (President, Shore Technical Equipment Inc. DBA: Atlantic Power & Equipment Co., P.O. Box 1176, Marmora, NJ 08223 USA | C: +1-609-374-5131 | O: +1-609-965-8200 | WhatsApp: +16093745131 | www.atlanticpowerequip.com) to upgrade from Basic Plan to VIP Member and unlock direct buyer settlement.'
   },
   {
     id: 'eh-mark-johnson-onboarding-002',
@@ -2922,7 +2922,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     recipientName: 'Mr. Randy',
     companyName: 'Middle Fox LLC',
     companyId: 'comp-middle-fox-llc',
-    subject: '[Automated KYC] VIP Petroleum Exporter Verification & $5M Escrow Assurance Activated — Middle Fox LLC',
+    subject: '[Automated KYC] VIP Petroleum Exporter Verification & $5M Trade Assurance Activated — Middle Fox LLC',
     dispatchType: 'AUTOMATED',
     category: 'SYSTEM_ALERT',
     sender: '"Trade Heaven Compliance & KYC" <noreply@tradeheaven.net>',
@@ -3050,15 +3050,15 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     recipientName: 'Zac',
     companyName: 'Zac Importation Fadetech',
     companyId: 'comp-zac-importation-fadetech',
-    subject: '[Automated] VIP Membership & Direct Escrow Wallet Activated — Zac Importation Fadetech',
+    subject: '[Automated] VIP Membership & Bank-to-Bank Settlement Account Activated — Zac Importation Fadetech',
     dispatchType: 'AUTOMATED',
     category: 'ONBOARDING',
-    sender: '"Trade Heaven Treasury & Escrow" <noreply@tradeheaven.net>',
+    sender: '"Trade Heaven Trade Assurance & Settlement" <noreply@tradeheaven.net>',
     success: true,
     messageId: '<23896701-55a7-4b56-f435-7766554433cd@tradeheaven.net>',
     dispatchedAt: '2026-10-18T16:10:00.000Z',
     enforcedDelayMs: 0,
-    summaryText: 'Automated confirmation of VIP Membership upgrade and Trade Heaven Mediation Escrow wallet activation.'
+    summaryText: 'Automated confirmation of VIP Membership upgrade and Trade Heaven Bank-to-Bank Settlement profile activation.'
   },
   {
     id: 'eh-zac-chat-alert-otec-001',
@@ -3201,7 +3201,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     messageId: '<onboard-shandong-zhenhui-holly-gao-2026@tradeheaven.net>',
     dispatchedAt: '2026-11-12T09:15:00.000Z',
     enforcedDelayMs: 2000,
-    summaryText: 'Automated supplier onboarding credentials, storefront verification checklist, and Trade Assurance Escrow overview sent to Holly Gao (zhenhuifilmfly1@gmail.com) at Shandong Zhenhui New Materials Co., Ltd.',
+    summaryText: 'Automated supplier onboarding credentials, storefront verification checklist, and Verification-Backed Trade Assurance overview sent to Holly Gao (zhenhuifilmfly1@gmail.com) at Shandong Zhenhui New Materials Co., Ltd.',
     opened: true,
     openCount: 2,
     uniqueOpens: 1,
@@ -3235,7 +3235,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     recipientName: 'John Tyshenko',
     companyName: 'Asset Capital,LLC',
     companyId: '14',
-    subject: '[Automated] Welcome to Trade Heaven B2B — Asset Capital,LLC Enterprise Account & Escrow Desk Activated',
+    subject: '[Automated] Welcome to Trade Heaven B2B — Asset Capital,LLC Enterprise Account & Trade Assurance Desk Activated',
     dispatchType: 'AUTOMATED',
     category: 'ONBOARDING',
     sender: '"Trade Heaven Onboarding Desk" <noreply@tradeheaven.net>',
@@ -3243,7 +3243,7 @@ const INITIAL_SEEDED_EMAIL_HISTORY: CompanyEmailHistoryEntry[] = [
     messageId: '<onboard-asset-capital-john-tyshenko-2026@tradeheaven.net>',
     dispatchedAt: '2026-11-11T15:40:00.000Z',
     enforcedDelayMs: 2000,
-    summaryText: 'Automated enterprise account activation and Trade Assurance Escrow documentation dispatched to John Tyshenko (john@assetcapitalfunding.com) at Asset Capital,LLC.',
+    summaryText: 'Automated enterprise account activation and Verification-Backed Trade Assurance documentation dispatched to John Tyshenko (john@assetcapitalfunding.com) at Asset Capital,LLC.',
     opened: true,
     openCount: 2,
     uniqueOpens: 1,
@@ -4083,7 +4083,7 @@ export class ServerDeliveryQueueManager {
             try {
               const backupInfo = await gmailBackup.sendMail({
                 ...task.mailOptions,
-                from: `"Trade Heaven Verification & Escrow Desk" <${gmailUser}>`,
+                from: `"Trade Heaven Verification & Trade Assurance Desk" <${gmailUser}>`,
                 replyTo: task.mailOptions.replyTo || 'help@tradeheaven.net'
               });
               const bRejected = Array.isArray(backupInfo?.rejected) ? backupInfo.rejected : [];
@@ -6082,7 +6082,7 @@ export class AutomatedSmtpService {
       ``,
       `INCLUDED VIP BUSINESS PLAN DELIVERABLES:`,
       `1. Verified & Genuine Orders:`,
-      `   • 60+ Verified & Genuine Orders / Month + Priority Escrow Protection`,
+      `   • 60+ Verified & Genuine Orders / Month + Verification-Backed Trade Assurance`,
       `2. Catalog & Priority Listings:`,
       `   • Dedicated Catalogue Page (200+ Products & Custom Flipbook)`,
       `   • 100 Ready to Ship Listings`,
@@ -6161,7 +6161,7 @@ export class AutomatedSmtpService {
             <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #334155;">
               <tr>
                 <td style="padding: 6px 0; vertical-align: top; width: 22px; color: #059669; font-weight: 900;">✓</td>
-                <td style="padding: 6px 0;"><strong>60+ Verified &amp; Genuine Orders / Month</strong> + Priority Escrow Protection</td>
+                <td style="padding: 6px 0;"><strong>60+ Verified &amp; Genuine Orders / Month</strong> + Verification-Backed Trade Assurance</td>
               </tr>
               <tr>
                 <td style="padding: 6px 0; vertical-align: top; color: #059669; font-weight: 900;">✓</td>
@@ -6258,7 +6258,7 @@ export class AutomatedSmtpService {
     const quantity = payload.quantity || '2x 40ft High-Cube Refrigerated Containers (28,000 kg)';
     const estimatedValue = payload.estimatedValue || '$148,000.00 USD';
     const incoterm = payload.incoterm || 'CIF Long Beach Port, USA';
-    const paymentTerms = payload.paymentTerms || '30% Escrow Advance, 70% Irrevocable DLC at Sight against B/L';
+    const paymentTerms = payload.paymentTerms || 'Bank-to-Bank SWIFT MT103 / T/T (30% Advance + 70% against B/L) or Irrevocable DLC at Sight';
     const portalUrl = payload.portalUrl || 'https://www.tradeheaven.net';
     const loginEmail = payload.loginEmail || cleanEmail;
     const loginPassword = payload.loginPassword || 'Donald@1234';
@@ -6282,7 +6282,7 @@ export class AutomatedSmtpService {
       `• Procurement Contact: ${buyerName}`,
       `• Preferred Terms: ${incoterm} • Incoterms 2020`,
       `• Payment Terms: ${paymentTerms}`,
-      `• Escrow Status: 100% Escrow Trade Assurance Pre-Approved`,
+      `• Trade Assurance Status: Verification-Backed Trade Assurance Pre-Approved`,
       ``,
       `PORTAL LOGIN INSTRUCTIONS:`,
       `Please log in to your merchant dashboard to review full specifications and submit your formal factory quotation:`,
@@ -6325,7 +6325,7 @@ export class AutomatedSmtpService {
           <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 0 0 22px 0;">
             <div style="font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; display: flex; justify-content: space-between;">
               <span>Buyer Inquiry Specifications</span>
-              <span style="color: #059669; font-weight: 800;">✓ Escrow Pre-Approved</span>
+              <span style="color: #059669; font-weight: 800;">✓ Trade Assurance Pre-Approved</span>
             </div>
             <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #334155;">
               <tr>
@@ -6391,9 +6391,9 @@ export class AutomatedSmtpService {
             </a>
           </div>
 
-          <!-- Escrow & Security Notice -->
+          <!-- Trade Assurance & Security Notice -->
           <div style="background: #f1f5f9; border-radius: 10px; padding: 14px 16px; font-size: 12px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
-            <strong style="color: #0f172a;">100% Escrow Trade Assurance:</strong> All international wholesale contracts finalized via Trade Heaven benefit from mandatory escrow deposit protection and pre-shipment SGS inspection sign-off.
+            <strong style="color: #0f172a;">Verification-Backed Trade Assurance:</strong> Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after pre-shipment SGS / Intertek / BV inspection and document verification.
           </div>
 
           <p style="font-size: 12px; color: #64748b; margin: 20px 0 0 0; line-height: 1.5;">
@@ -6489,7 +6489,7 @@ export class AutomatedSmtpService {
       ``,
       `Portal Link: ${portalUrl}`,
       ``,
-      `100% Escrow Trade Assurance: All transactions facilitated via Trade Heaven are backed by capital protection, verified SGS/Saybolt inspection mandates, and banking protocol compliance.`,
+      `Verification-Backed Trade Assurance: Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after agreed SGS/Saybolt inspection and document verification.`,
       ``,
       `Need instant assistance? Contact your Senior International Export Desk on WhatsApp at ${this.whatsappSupportNumber} or email ${this.replyToAddress}.`,
       ``,
@@ -6644,9 +6644,9 @@ export class AutomatedSmtpService {
             </a>
           </div>
 
-          <!-- Escrow Guarantee Notice -->
+          <!-- Trade Assurance Notice -->
           <div style="background: #f1f5f9; border-radius: 10px; padding: 14px 16px; font-size: 12px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
-            <strong style="color: #0f172a;">Trade Heaven Escrow Protection:</strong> All petroleum commodity contracts finalized on Trade Heaven operate under regulated escrow protocols with independent SGS/Saybolt verification prior to funds release.
+            <strong style="color: #0f172a;">Verification-Backed Trade Assurance:</strong> Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. Petroleum contracts facilitated on Trade Heaven settle directly between buyer and supplier via Bank-to-Bank SWIFT MT103, DLC, or SBLC after independent SGS/Saybolt inspection and document verification.
           </div>
 
           <p style="font-size: 12px; color: #64748b; margin: 20px 0 0 0; line-height: 1.5;">
@@ -6983,9 +6983,9 @@ export class AutomatedSmtpService {
           </div>
 
           ${payload.includeEscrowBadge !== false ? `
-            <!-- Escrow Guarantee Notice -->
+            <!-- Trade Assurance Notice -->
             <div style="background: #f1f5f9; border-radius: 10px; padding: 14px 16px; font-size: 12px; color: #475569; line-height: 1.5; margin-bottom: 20px;">
-              <strong style="color: #0f172a;">Trade Heaven Escrow Protection:</strong> All high-value institutional contracts finalized on Trade Heaven operate under regulated escrow protocols with independent SGS/Saybolt inspection verification prior to funds release.
+              <strong style="color: #0f172a;">Verification-Backed Trade Assurance:</strong> Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. Institutional contracts facilitated on Trade Heaven settle directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after independent SGS/Saybolt/Intertek/BV verification.
             </div>
           ` : ''}
 
@@ -7680,7 +7680,7 @@ export class AutomatedSmtpService {
       `27. MOL Hungarian Oil and Gas Public Ltd (Hungary / Slovakia) — Mazut M100 & Base Oils — 50,000 MT/Mo ($27.5M/Mo)\n` +
       `28. Kuwait Petroleum International (Q8 Aviation) (Kuwait / UK) — Jet Fuel A-1 — 1,600,000 BBL/Mo ($131.2M/Mo)\n` +
       `29. Tupras Turkiye Petrol Rafinerileri A.S. (Turkey) — Heavy Crude Oil & Fuel-Grade Petcoke — 70,000 MT Spot ($18.9M)\n\n` +
-      `All 29 inquiries have been validated through Trade Heaven's KYC & Bank Proof of Funds (POF/BCL) underwriting protocols. Under the Loss-Only Underwriting Escrow umbrella, all contracts and spot allocations are protected against non-performance.\n\n` +
+      `All 29 inquiries have been validated through Trade Heaven's KYC & Bank Proof of Funds (POF/BCL) verification protocols under our Verification-Backed Trade Assurance & Direct Bank-to-Bank Settlement framework.\n\n` +
       `Please log in to your ACE Intermediary Supplier Console on Trade Heaven (https://www.tradeheaven.net) with your authorized email (ezekiahali355@gmail.com) to access the contact dossiers, review CIF/FOB delivery specs, and issue your official Soft Corporate Offers (SCO) / Full Corporate Offers (FCO).\n\n` +
       `Sincerely,\nTrade Heaven Global Petroleum & Energy Underwriting Desk\n1241 Hackberry Avenue, Corsicana, TX 75110 Support Node`;
 
@@ -7769,7 +7769,7 @@ export class AutomatedSmtpService {
 
         <div style="background: #0f172a; padding: 20px 24px; text-align: center; color: #94a3b8; font-size: 11px; line-height: 1.5; border-top: 1px solid #1e293b;">
           Trade Heaven Global B2B Network • Energy &amp; Petroleum Matchmaking Desk<br/>
-          Loss-Only Underwriting Escrow &amp; Bank POF Validation Protocols<br/>
+          Verification-Backed Trade Assurance &amp; Bank POF Validation Protocols<br/>
           Corporate Node: 1241 Hackberry Avenue Corsicana Texas 75110 • Trade Reference: TH-PETRO-ALI-29B-2026
         </div>
       </div>
@@ -7979,7 +7979,7 @@ export class AutomatedSmtpService {
       buyersTextList +
       `\n----------------------------------------------------------------------------------------------------\n\n` +
       `UNDERWRITTEN TRADE ASSURANCE & LOSS-ONLY PROTECTION:\n` +
-      `All 82 inquiries are eligible for Trade Heaven's Loss-Only Underwriting Escrow umbrella and standard Bank Transfer / SWIFT LC settlement procedures. Your intermediary status and commissions are fully safeguarded under international NCNDA / IMFPA protocols.\n\n` +
+      `All 82 inquiries are eligible for Trade Heaven's Verification-Backed Trade Assurance program and direct bank-to-bank settlement procedures (SWIFT MT103, Documentary Letter of Credit DLC / SBLC, or D/P / CAD). Your intermediary status and commissions are fully safeguarded under international NCNDA / IMFPA protocols.\n\n` +
       `ACTION REQUIRED — HOW TO RESPOND TO YOUR 82 EN 590 BUYERS:\n` +
       `Please log in to your Ethical Oils Supplier Console on Trade Heaven using your authorized email (catherine.w@ethicaloils.com):\n` +
       `Console Direct Link: https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=catherine.w@ethicaloils.com\n\n` +
@@ -8079,7 +8079,7 @@ export class AutomatedSmtpService {
 
           <!-- COMPLIANCE NOTE -->
           <div style="margin-top: 24px; padding: 16px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 12px; color: #475569; line-height: 1.6;">
-            <strong>Protection &amp; Underwriting Note:</strong> Ethical Oils operates as an intermediary representing authorized refinery title-holders. All transactions through Trade Heaven are safeguarded under NCNDA / IMFPA commission protection agreements and backed by Trade Heaven Loss-Only Underwriting Escrow. Payment terms: Bank Transfer / SWIFT MT103 / DLC.
+            <strong>Protection &amp; Underwriting Note:</strong> Ethical Oils operates as an intermediary representing authorized refinery title-holders. Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. Transactions facilitated through Trade Heaven are safeguarded under NCNDA / IMFPA agreements and Verification-Backed Trade Assurance, settling directly between buyer and supplier via Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), or CAD.
           </div>
         </div>
 
@@ -8241,7 +8241,7 @@ export class AutomatedSmtpService {
       `45. Hanwha Energy Corporation (South Korea) — Cogeneration Plant Steam Coal — 55,000 MT Spot ($6.1M) — Gunsan / Incheon\n` +
       `46. Philippine Power Grid & Energy Consortia (Philippines) — 5,500 kcal/kg RB2 Coal — 80,000 MT Spot ($8.7M) — Batangas / Cebu\n` +
       `47. Mediterranean Bunkering & Solid Fuels S.A. (Greece / Egypt) — Industrial Coal & Carbon Feedstock — 45,000 MT Spot ($5.1M) — Alexandria / Piraeus\n\n` +
-      `All buyers have completed Trade Heaven Bank Proof of Funds (POF / BCL) and corporate KYC checks. Transactions through Trade Heaven are backed by Loss-Only Underwriting Escrow.\n\n` +
+      `All buyers have completed Trade Heaven Bank Proof of Funds (POF / BCL) and corporate KYC checks. Transactions facilitated through Trade Heaven are backed by Verification-Backed Trade Assurance and direct bank-to-bank settlement (SWIFT MT103, DLC / SBLC, or CAD) upon independent inspection.\n\n` +
       `To review buyer dossiers, download specifications, and submit your official quotations (FOB Richards Bay / CIF target destinations), please log in to your Reverse Energy Supplier Portal at https://www.tradeheaven.net with reverseenergypty@gmail.com.\n\n` +
       `Warm regards,\nTrade Heaven Global Mining, Coal & Energy Desk\nJohannesburg & Richards Bay Trade Support Node`;
 
@@ -8348,7 +8348,7 @@ export class AutomatedSmtpService {
 
         <div style="background: #042f2e; padding: 20px 24px; text-align: center; color: #99f6e4; font-size: 11px; line-height: 1.5; border-top: 1px solid #115e59;">
           Trade Heaven Global B2B Network • Mining, Coal &amp; Energy Matchmaking Desk<br/>
-          Loss-Only Underwriting Escrow &amp; Bank Proof of Funds Protocol<br/>
+          Verification-Backed Trade Assurance &amp; Bank Proof of Funds Protocol<br/>
           South Africa Node: Johannesburg &amp; Mpumalanga Coal Belt • Trade Reference: TH-COAL-REV-47B-2026
         </div>
       </div>
@@ -8475,7 +8475,7 @@ export class AutomatedSmtpService {
       `45. Hanwha Energy Corporation (South Korea) — Cogeneration Plant Steam Coal — 55,000 MT Spot ($6.1M) — Gunsan / Incheon\n` +
       `46. Philippine Power Grid & Energy Consortia (Philippines) — 5,500 kcal/kg RB2 Coal — 80,000 MT Spot ($8.7M) — Batangas / Cebu\n` +
       `47. Mediterranean Bunkering & Solid Fuels S.A. (Greece / Egypt) — Industrial Coal & Carbon Feedstock — 45,000 MT Spot ($5.1M) — Alexandria / Piraeus\n\n` +
-      `All buyers have completed Trade Heaven Bank Proof of Funds (POF / BCL) and corporate KYC checks. Transactions through Trade Heaven are backed by Loss-Only Underwriting Escrow.\n\n` +
+      `All buyers have completed Trade Heaven Bank Proof of Funds (POF / BCL) and corporate KYC checks. Transactions facilitated through Trade Heaven are backed by Verification-Backed Trade Assurance and direct bank-to-bank settlement (SWIFT MT103, DLC / SBLC, or CAD) upon independent inspection.\n\n` +
       `To review buyer dossiers, download specifications, and submit your official quotations, please log in to your Supplier Portal at https://www.tradeheaven.net with sorkindon@gmail.com.\n\n` +
       `Warm regards,\nTrade Heaven Global Mining, Coal & Energy Desk\nInternational Trade Support Node`;
 
@@ -8582,7 +8582,7 @@ export class AutomatedSmtpService {
 
         <div style="background: #0f172a; padding: 20px 24px; text-align: center; color: #94a3b8; font-size: 11px; line-height: 1.5; border-top: 1px solid #334155;">
           Trade Heaven Global B2B Network • Mining, Coal &amp; Energy Matchmaking Desk<br/>
-          Loss-Only Underwriting Escrow &amp; Bank Proof of Funds Protocol<br/>
+          Verification-Backed Trade Assurance &amp; Bank Proof of Funds Protocol<br/>
           Commodity Node: United States &amp; Global Trade Desk • Trade Reference: TH-COAL-DON-47B-2026
         </div>
       </div>
@@ -8666,12 +8666,12 @@ export class AutomatedSmtpService {
       `1. LIVE SITE VISITOR & BUYER INTEREST UPDATE (5+ ACTIVE STONE BUYERS)\n` +
       `====================================================================\n` +
       `More than 5 verified institutional gemstone buyers and private luxury acquisition desks have visited our site and are actively showing strong interest in buying your stones — specifically your Torch-Illuminated Translucent Green/Gold-Veined Nephrite Jade Boulder and your GIA-Certified Polished Black Jade Cabochon:\n\n` +
-      `• Buyer #1: Cartier High Jewellery & Hardstone Acquisition Desk (Geneva / Paris) — Visited site & requested attorney-escrowed inspection of Torch-Verified Veined Nephrite Boulder & GIA Black Jade Cabochon\n` +
+      `• Buyer #1: Cartier High Jewellery & Hardstone Acquisition Desk (Geneva / Paris) — Visited site & requested attorney-verified inspection of Torch-Verified Veined Nephrite Boulder & GIA Black Jade Cabochon\n` +
       `• Buyer #2: Tiffany & Co. High Value Gemological Procurement (New York, USA) — Visited site & registered formal buying interest with USD Bank Proof of Funds ready for attorney review\n` +
       `• Buyer #3: Sotheby's & Christie's Private Client Gemstone Acquisition Syndicate (Geneva / London) — Visited site & requested GIA Report dossier and Attorney-to-Attorney Sale & Purchase Contract\n` +
       `• Buyer #4: Chow Tai Fook & Imperial Jade Heritage Reserve (Hong Kong) — Visited site & confirmed immediate USD allocation for your Veined Nephrite Jade Boulder and Black Jade Cabochon lot\n` +
       `• Buyer #5: Graff & Mayfair Sovereign Precious Stones Fund (London, UK) — Visited site & requested direct Bank Officer verification call with your attorney\n` +
-      `• Buyer #6: Gübelin & Zurich Private Bullion / Gemstone Vault Consortium (Zurich, Switzerland) — Visited site & expressed active interest in full-lot acquisition via USD Attorney Trust / Bank Escrow\n\n` +
+      `• Buyer #6: Gübelin & Zurich Private Bullion / Gemstone Vault Consortium (Zurich, Switzerland) — Visited site & expressed active interest in full-lot acquisition via USD Attorney Trust / Direct Bank Settlement\n\n` +
       `====================================================================\n` +
       `2. DIRECT RESPONSE TO YOUR MESSAGE & ATTORNEY VERIFICATION PROTOCOL\n` +
       `====================================================================\n` +
@@ -8680,8 +8680,8 @@ export class AutomatedSmtpService {
       `We completely respect and agree with your requirement. No legitimate high-value gemstone transaction ever proceeds on words alone — your attorney MUST see and verify the actual USD money, the binding Legal Contract, the Audited Bank Financials, and the Certified Proof of Business before you ever release a single stone.\n\n` +
       `Here is the exact 4-Part Legal & Financial Verification Package prepared specifically for your Attorney:\n\n` +
       `A) PROOF OF USD MONEY (Direct Bank-to-Attorney USD Liquidity Verification):\n` +
-      `   • Your attorney will be provided a direct Tier-1 Bank Comfort Letter (BCL), Irrevocable Proof of Funds (POF), and SWIFT MT799 / MT103 Bank Escrow Confirmation showing live, unencumbered USD funds on deposit.\n` +
-      `   • We also arrange a direct Bank Officer-to-Attorney Verification Call & Law Firm IOLTA / Trust Escrow verification so your attorney can independently confirm the USD money directly with the issuing bank before any stone moves.\n\n` +
+      `   • Your attorney will be provided a direct Tier-1 Bank Comfort Letter (BCL), Irrevocable Proof of Funds (POF), and SWIFT MT799 / MT103 Bank Confirmation showing live, unencumbered USD funds on deposit.\n` +
+      `   • We also arrange a direct Bank Officer-to-Attorney Verification Call & Law Firm IOLTA / Trust verification so your attorney can independently confirm the USD money directly with the issuing bank before any stone moves.\n\n` +
       `B) FORMAL BINDING CONTRACT (Attorney-Reviewable Sale & Purchase Agreement - SPA):\n` +
       `   • A formal, legally binding Gemstone Sale & Purchase Agreement (SPA) governed by U.S. Uniform Commercial Code (UCC) & ICC International Trade Law is drafted for your attorney's inspection and redline.\n` +
       `   • The contract explicitly guarantees 100% verified USD wire settlement into your designated bank account or your Attorney's Trust Account prior to title transfer.\n\n` +
@@ -8694,7 +8694,7 @@ export class AutomatedSmtpService {
       `====================================================================\n` +
       `Please reply to this email with your Attorney's Name, Law Firm, Email Address, and Direct Phone Number (or log in at https://www.tradeheaven.net with Larsbarnhart25@gmail.com) so our Legal & Banking Desk can transmit the formal Contract, Bank Financials, Proof of Business, and arrange the live USD Money Verification directly with your attorney.\n\n` +
       `Warm regards,\n` +
-      `Trade Heaven Global Gemstones, Legal Settlement & USD Escrow Desk\n` +
+      `Trade Heaven Global Gemstones, Legal Facilitation & USD Bank Verification Desk\n` +
       `https://www.tradeheaven.net`;
 
     const torchBoulderFilePath = '';
@@ -8759,7 +8759,7 @@ export class AutomatedSmtpService {
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; width: 100%; max-width: 680px; margin: 0 auto; background: #ffffff; border-radius: 14px; overflow: hidden; border: 2px solid #0f172a; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere;">
         <div style="width: 100%; box-sizing: border-box; background: linear-gradient(135deg, #030712 0%, #0f172a 50%, #064e3b 100%); padding: 26px 18px; text-align: center; color: #ffffff; border-bottom: 3px solid #10b981;">
           <div style="display: inline-block; max-width: 100%; box-sizing: border-box; font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; color: #34d399; text-transform: uppercase; margin-bottom: 10px; background: rgba(16, 185, 129, 0.15); border: 1.5px solid rgba(52, 211, 153, 0.45); padding: 5px 12px; border-radius: 9999px;">
-            TRADE HEAVEN • PRECIOUS STONES, LEGAL ESCROW &amp; BANK VERIFICATION DESK
+            TRADE HEAVEN • PRECIOUS STONES, LEGAL &amp; BANK VERIFICATION DESK
           </div>
           <h1 style="margin: 0 0 10px 0; font-size: 20px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.35; color: #ffffff;">
             💎 More Than 5 Buyers Visited the Site &amp; Are Showing Strong Interest in Buying Your Stones
@@ -8822,7 +8822,7 @@ export class AutomatedSmtpService {
                   💵 1. Proof of USD Money (Direct Bank-to-Attorney USD Liquidity &amp; SWIFT Verification)
                 </div>
                 <div style="font-size: 11.5px; color: #334155; line-height: 1.5;">
-                  Your attorney is provided direct access to verify live, unencumbered <strong>USD funds</strong> via a Tier-1 <strong>Bank Comfort Letter (BCL)</strong>, <strong>Irrevocable Proof of Funds (POF)</strong>, and <strong>SWIFT MT799 / MT103 Pre-Advice &amp; Attorney IOLTA Escrow Confirmation</strong>. Our issuing bank officers will conduct a live, recorded Bank-to-Attorney verification call so your attorney sees and confirms the USD funds firsthand.
+                  Your attorney is provided direct access to verify live, unencumbered <strong>USD funds</strong> via a Tier-1 <strong>Bank Comfort Letter (BCL)</strong>, <strong>Irrevocable Proof of Funds (POF)</strong>, and <strong>SWIFT MT799 / MT103 Pre-Advice &amp; Attorney IOLTA Bank Settlement Confirmation</strong>. Our issuing bank officers will conduct a live, recorded Bank-to-Attorney verification call so your attorney sees and confirms the USD funds firsthand.
                 </div>
               </div>
 
@@ -8880,7 +8880,7 @@ export class AutomatedSmtpService {
                 <tr style="background: #f8fafc;">
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #cbd5e1; text-align: center;">2</td>
                   <td style="padding: 7px 6px; font-weight: 800; color: #0f172a; border: 1px solid #cbd5e1;">Tiffany &amp; Co. High-Value Gemological Procurement (NY, USA)</td>
-                  <td style="padding: 7px 6px; color: #0369a1; font-weight: 700; border: 1px solid #cbd5e1;">Requested GIA Report &amp; Attorney Escrow</td>
+                  <td style="padding: 7px 6px; color: #0369a1; font-weight: 700; border: 1px solid #cbd5e1;">Requested GIA Report &amp; Attorney Verification</td>
                   <td style="padding: 7px 6px; color: #166534; font-weight: 800; border: 1px solid #cbd5e1;">Tier-1 USD Bank Financials Ready</td>
                 </tr>
                 <tr style="background: #ffffff;">
@@ -8893,7 +8893,7 @@ export class AutomatedSmtpService {
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #cbd5e1; text-align: center;">4</td>
                   <td style="padding: 7px 6px; font-weight: 800; color: #0f172a; border: 1px solid #cbd5e1;">Chow Tai Fook &amp; Imperial Jade Reserve (Hong Kong)</td>
                   <td style="padding: 7px 6px; color: #0369a1; font-weight: 700; border: 1px solid #cbd5e1;">Reviewed Veined Nephrite Boulder &amp; Cabochons</td>
-                  <td style="padding: 7px 6px; color: #166534; font-weight: 800; border: 1px solid #cbd5e1;">USD Escrow &amp; Proof of Business Ready</td>
+                  <td style="padding: 7px 6px; color: #166534; font-weight: 800; border: 1px solid #cbd5e1;">USD Bank Settlement &amp; Proof of Business Ready</td>
                 </tr>
                 <tr style="background: #ffffff;">
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #cbd5e1; text-align: center;">5</td>
@@ -8925,7 +8925,7 @@ export class AutomatedSmtpService {
         </div>
 
         <div style="width: 100%; box-sizing: border-box; background: #030712; padding: 16px 14px; text-align: center; color: #9ca3af; font-size: 10.5px; line-height: 1.5; border-top: 2px solid #1f2937;">
-          Trade Heaven Global B2B Network • Precious Gemstones, Jade &amp; Attorney USD Escrow Settlement Desk<br/>
+          Trade Heaven Global B2B Network • Precious Gemstones, Jade &amp; Attorney USD Bank Verification Desk<br/>
           Agreement Reference: TRD-INV-27-0003 • Direct Bank-to-Attorney USD Proof of Funds, Contract, Bank Financials &amp; Proof of Business<br/>
           Client Account: Larsbarnhart25@gmail.com • Blackstone Jade Co (Coeur d'Alene, Idaho)
         </div>
@@ -9649,8 +9649,9 @@ export class AutomatedSmtpService {
     const subject = `🎉 Congratulations ${holderCleanName}! Your Official Trade Heaven Trade Assurance Certificate (${resolvedCert.certificateNumber}) Is Issued — PDF Attached`;
 
     const text = [
-      'TRADE HEAVEN • OFFICIAL CERTIFICATION & ESCROW VERIFICATION REGISTRY',
+      'TRADE HEAVEN • OFFICIAL CERTIFICATION & VERIFICATION REGISTRY',
       `CONGRATULATIONS ON YOUR OFFICIAL TRADE ASSURANCE CERTIFICATE (${resolvedCert.certificateNumber})`,
+
       '',
       `Dear ${holderCleanName},`,
       '',
@@ -9668,8 +9669,8 @@ export class AutomatedSmtpService {
       `Registration Number       : ${resolvedCert.legalRegistrationNumber}`,
       `Verified Address          : ${resolvedCert.registeredAddress}`,
       `Verification Statement    : The process of verification has been carried out by Trade Heaven and its bank.`,
-      `Guaranteed Escrow Limit   : USD $${resolvedCert.coverageLimitUsd.toLocaleString()}.00`,
-      `Custodial Escrow Vault ID : ${resolvedCert.escrowVaultId}`,
+      `Trade Assurance Limit     : USD $${resolvedCert.coverageLimitUsd.toLocaleString()}.00`,
+      `Assurance Reference ID    : ${resolvedCert.escrowVaultId}`,
       '',
       'HOW TO VIEW & VERIFY YOUR CERTIFICATE ON THE PORTAL:',
       `Your certificate is confidential and can be viewed anytime by searching your Certificate Number (${resolvedCert.certificateNumber}) on the Trade Heaven Certificate Verification Portal:`,
@@ -9678,7 +9679,7 @@ export class AutomatedSmtpService {
       `Direct PDF Download Link: ${downloadPdfAbsoluteUrl}`,
       '',
       'Warm regards,',
-      'Trade Heaven Verification & Escrow Underwriting Desk',
+      'Trade Heaven Verification & Trade Assurance Desk',
       'Tradeheaven ECOM Solution LLP',
       'B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India',
       '+91-8532934479 | support@tradeheaven.net | www.tradeheaven.net'
@@ -9851,7 +9852,7 @@ export class AutomatedSmtpService {
     const receipt = await serverDeliveryQueueManager.enqueueSingle(
       targetEmail,
       {
-        from: '"Trade Heaven Verification & Escrow Desk" <noreply@tradeheaven.net>',
+        from: '"Trade Heaven Verification & Trade Assurance Desk" <noreply@tradeheaven.net>',
         replyTo: this.replyToAddress,
         subject,
         text,
@@ -9921,25 +9922,25 @@ export class AutomatedSmtpService {
 
     const text = [
       'TRADEHEAVEN ECOM SOLUTION LLP • LONDON • SINGAPORE • SYDNEY • NEW DELHI',
-      'GLOBAL CUSTODIAL ESCROW, COMMODITY SETTLEMENT & UNDERWRITING DESK',
+      'GLOBAL TRADE ASSURANCE, BANK SETTLEMENT & VERIFICATION DESK',
       `OFFICIAL DEMO DISPATCH DELIVERED TO: ${targetEmail}`,
       `PRIMARY CLIENT RECIPIENT: ${resolvedCert.applicantName} (${resolvedCert.applicantEmail}) • ${resolvedCert.companyName}`,
       '',
       'Dear Melissa Prezios,',
       '',
       'We acknowledge receipt of the Bank Wire Payment Screenshot uploaded on the Trade Heaven merchant portal from your bank.',
-      'Our Custodial Escrow Treasury Division has reconciled the wire against our international depository. Please find below your',
+      'Our Trade Facilitation & Settlement Desk has reconciled the wire against our settlement ledger. Please find below your',
       'Official Bank Payment Reconciliation Voucher, Itemized Commercial Invoice, and the formal Draft of your Trade Assurance Certificate Indenture.',
       '',
       '========================================================================',
       'PART 1: BANK PAYMENT RECONCILIATION VOUCHER & INVOICE STATUS',
       '========================================================================',
-      'Bank Transaction Ref   : TXN-AU-CUST-889140-MEL (HSBC / Barclays Custodial Depository)',
+      'Bank Transaction Ref   : TXN-AU-CUST-889140-MEL (Bank-to-Bank Clearing Reference)',
       'Invoice Serial Number  : INV-2026-TH-AU-61648-R1',
       'Payment Status         : VERIFIED & RECONCILED (Screenshot matched with Bank Clearing Ledger)',
-      'Escrow Vault Reference : TH-VAULT-AU-61648 (Sydney / London Custodial Clearing)',
-      'Service Description    : Trade Assurance Loss-Only Underwriting & SGS Marine Inspection Escrow Fee',
-      'Amount Billed / Paid   : USD $1,450.00 / USD $1,450.00 (PAID IN FULL • ESCROW ALLOCATED)',
+      'Assurance Reference    : TH-VAULT-AU-61648 (Sydney / London Settlement Verification)',
+      'Service Description    : Trade Assurance Verification & SGS Marine Inspection Fee',
+      'Amount Billed / Paid   : USD $1,450.00 / USD $1,450.00 (PAID IN FULL • ASSURANCE ALLOCATED)',
       'Balance Outstanding    : USD $0.00',
       '',
       '========================================================================',
@@ -9949,12 +9950,12 @@ export class AutomatedSmtpService {
       `   Signatory           : ${resolvedCert.applicantName} (Managing Director — Fuel Brokerage)`,
       `   Registered Address  : ${resolvedCert.registeredAddress}`,
       `   Tax / ABN / DUNS    : ABN ${resolvedCert.legalRegistrationNumber} | GST ${resolvedCert.taxOrVatId} | DUNS ${resolvedCert.dunsNumber}`,
-      `2. Guaranteed Coverage : USD $${resolvedCert.coverageLimitUsd.toLocaleString()}.00 (Locked in Vault ${resolvedCert.escrowVaultId})`,
+      `2. Trade Assurance Limit : USD $${resolvedCert.coverageLimitUsd.toLocaleString()}.00 (Reference ${resolvedCert.escrowVaultId})`,
       '3. Section 3 Mandate   : STRICT LOSS-ONLY INDEMNITY (Zero Uncertain or Speculative Claims)',
       '   - Clause 3.1: Indemnity Strictly Limited to Verified Direct Actual Physical Cargo or Financial Losses',
-      '     (evidenced by Bill of Lading, Escrow Vault Receipt, and independent SGS / Bureau Veritas / Intertek / Lloyd\'s Survey).',
+      '     (evidenced by Bill of Lading, Bank Settlement Receipt, and independent SGS / Bureau Veritas / Intertek / Lloyd\'s Survey).',
       '   - Clause 3.2: Categorical Exclusion of Uncertain, Speculative, Market-Fluctuation, Lost-Profit, or Off-Platform Claims.',
-      '4. Dual Signatures     : A. V. Sterling (Chief Underwriting Officer) & R. K. Sharma (Registrar of Custodial Escrow)',
+      '4. Dual Signatures     : A. V. Sterling (Chief Verification Officer) & R. K. Sharma (Registrar of Trade Assurance)',
       `   Registry Audit Hash : ${resolvedCert.verificationHash}`,
       '',
       `Attached 2-Page Sovereign PDF Credential: ${filename} (${(pdfBuffer.length / 1024).toFixed(1)} KB)`,
@@ -9970,7 +9971,7 @@ export class AutomatedSmtpService {
             TRADEHEAVEN ECOM SOLUTION LLP &bull; LONDON &bull; SINGAPORE &bull; SYDNEY &bull; NEW DELHI
           </div>
           <div style="font-size: 11px; color: #cbd5e1; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 12px;">
-            Global Custodial Escrow, Commodity Settlement &amp; Sovereign Underwriting Registry
+            Global Trade Assurance, Bank Settlement &amp; Verification Registry
           </div>
           <h1 style="margin: 0; font-size: 23px; font-weight: 700; color: #ffffff; letter-spacing: 0.8px; line-height: 1.3;">
             Official Bank Payment Reconciliation, Commercial Invoice &amp; Trade Assurance Indenture
@@ -9986,7 +9987,7 @@ export class AutomatedSmtpService {
             <span style="font-weight: 700; color: #0284c7;">DEMO / CLIENT DISPATCH:</span> <strong>${targetEmail}</strong>
           </div>
           <div style="font-family: monospace; color: #64748b;">
-            VAULT: <strong style="color: #0f172a;">${resolvedCert.escrowVaultId}</strong>
+            REF: <strong style="color: #0f172a;">${resolvedCert.escrowVaultId}</strong>
           </div>
         </div>
 
@@ -9997,7 +9998,7 @@ export class AutomatedSmtpService {
             Dear <strong>Melissa Prezios</strong> (Managing Director, <strong>MP Commodity Brokers Australia Pty Ltd</strong>),
           </p>
           <p style="font-size: 13.5px; line-height: 1.65; color: #334155;">
-            Thank you for your prompt correspondence. We formally acknowledge receipt of the <strong>Bank Wire Payment Screenshot</strong> uploaded onto the Trade Heaven Merchant Portal from your bank. Our Custodial Treasury Division and Partner Clearing Depository (Barclays / HSBC Institutional Escrow) have successfully matched and verified your transaction.
+            Thank you for your prompt correspondence. We formally acknowledge receipt of the <strong>Bank Wire Payment Screenshot</strong> uploaded onto the Trade Heaven Merchant Portal from your bank. Our Settlement &amp; Verification Desk has successfully matched and verified your transaction for bank-to-bank settlement coordination.
           </p>
           <p style="font-size: 13.5px; line-height: 1.65; color: #334155;">
             In response to your query regarding <em>&ldquo;what this document entails first please&rdquo;</em>, we are pleased to provide your <strong>Bank Payment Reconciliation Voucher</strong>, <strong>Itemized Commercial Invoice</strong>, and the <strong>Official 2-Page Sovereign Trade Assurance Certificate Draft Indenture</strong> detailed below and attached in high-resolution PDF format.
@@ -10010,7 +10011,7 @@ export class AutomatedSmtpService {
                 🏛️ PART 1: BANK PAYMENT RECONCILIATION &amp; SETTLEMENT LEDGER
               </div>
               <span style="background: #dcfce7; color: #15803d; border: 1px solid #86efac; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 9999px;">
-                PAID IN FULL &bull; ESCROW ALLOCATED
+                PAID IN FULL &bull; ASSURANCE ALLOCATED
               </span>
             </div>
 
@@ -10036,9 +10037,9 @@ export class AutomatedSmtpService {
                 </td>
               </tr>
               <tr style="border-bottom: 1px solid #f1f5f9;">
-                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Custodial Escrow Vault:</td>
+                <td style="padding: 6px 0; color: #64748b; font-weight: 600;">Assurance Reference:</td>
                 <td style="padding: 6px 0; color: #0369a1; font-weight: 800; font-family: monospace;">
-                  TH-VAULT-AU-61648 ($1,100,000.00 USD Active Protection)
+                  TH-VAULT-AU-61648 ($1,100,000.00 USD Trade Assurance Limit)
                 </td>
               </tr>
               <tr style="border-bottom: 1px solid #f1f5f9;">
@@ -10075,10 +10076,10 @@ export class AutomatedSmtpService {
             <!-- Section 2 -->
             <div style="border-left: 3px solid #0e5c3a; padding-left: 14px; margin-bottom: 16px;">
               <div style="font-size: 13.5px; font-weight: 800; color: #0e5c3a;">
-                2. Guaranteed Custodial Escrow Coverage Limit: USD $1,100,000.00
+                2. Verification-Backed Trade Assurance Limit: USD $1,100,000.00
               </div>
               <p style="margin: 4px 0 0 0; font-size: 12.5px; color: #475569; line-height: 1.55;">
-                Underwrites and guarantees up to <strong>USD $1,100,000.00 (One Million One Hundred Thousand US Dollars)</strong> held in custodial escrow vault <code>${resolvedCert.escrowVaultId}</code> for all verified fuel, petroleum, and commodity trades executed under approved Incoterms (CIF, FOB, CFR, DAP, CIP).
+                Covers up to <strong>USD $1,100,000.00 (One Million One Hundred Thousand US Dollars)</strong> under Trade Assurance Reference <code>${resolvedCert.escrowVaultId}</code> for verified fuel, petroleum, and commodity trades settled directly bank-to-bank (SWIFT MT103, DLC, SBLC, or CAD) under approved Incoterms (CIF, FOB, CFR, DAP, CIP).
               </p>
             </div>
 
@@ -10088,7 +10089,7 @@ export class AutomatedSmtpService {
                 3. Mandatory Section 3 Covenant: Covers Verified Actual Losses Only (Zero Uncertain Claims)
               </div>
               <p style="margin: 6px 0 6px 0; font-size: 12px; color: #1e293b; line-height: 1.55;">
-                <strong>Clause 3.1 &mdash; Indemnity Strictly Limited to Verified Actual Losses:</strong> Protection applies strictly and exclusively to <strong>direct, proven, and quantifiable actual physical or financial losses</strong> (such as documented physical transit loss, non-delivery, or off-specification cargo verified by independent <strong>SGS / Bureau Veritas / Intertek / Lloyd&apos;s Marine Surveyors</strong>) during an escrow-locked transaction.
+                <strong>Clause 3.1 &mdash; Indemnity Strictly Limited to Verified Actual Losses:</strong> Protection applies strictly and exclusively to <strong>direct, proven, and quantifiable actual physical or financial losses</strong> (such as documented physical transit loss, non-delivery, or off-specification cargo verified by independent <strong>SGS / Bureau Veritas / Intertek / Lloyd&apos;s Marine Surveyors</strong>) during an Inspection-Triggered Bank Settlement transaction.
               </p>
               <p style="margin: 0; font-size: 12px; color: #991b1b; font-weight: 700; line-height: 1.55;">
                 <strong>Clause 3.2 &mdash; Categorical Exclusion of Uncertain Claims:</strong> This instrument does <u>NOT</u> cover any uncertain, speculative, contingent, indirect, consequential, lost-profit, market-price fluctuation, currency-shift, or off-platform claims.
@@ -10101,7 +10102,7 @@ export class AutomatedSmtpService {
                 4. Dual Executive Signatures &amp; Cryptographic Registry Ledger Hash
               </div>
               <p style="margin: 4px 0 0 0; font-size: 12.5px; color: #475569; line-height: 1.55;">
-                Executed with official sovereign wax seals and countersigned by <strong>A. V. Sterling</strong> (Chief Underwriting Officer) and <strong>R. K. Sharma</strong> (Registrar of Custodial Escrow), anchored by cryptographic hash <code>${resolvedCert.verificationHash}</code>.
+                Executed with official sovereign wax seals and countersigned by <strong>A. V. Sterling</strong> (Chief Verification Officer) and <strong>R. K. Sharma</strong> (Registrar of Trade Assurance), anchored by cryptographic hash <code>${resolvedCert.verificationHash}</code>.
               </p>
             </div>
           </div>
@@ -10131,7 +10132,7 @@ export class AutomatedSmtpService {
           <!-- Signoff -->
           <div style="border-top: 1px solid #e2e8f0; padding-top: 18px; margin-top: 24px; font-size: 12px; color: #64748b; line-height: 1.6;">
             <div>Yours faithfully,</div>
-            <div style="font-weight: 800; color: #0f172a; margin-top: 4px;">Directorate of Sovereign Trade Assurance &amp; Custodial Escrow</div>
+            <div style="font-weight: 800; color: #0f172a; margin-top: 4px;">Directorate of Verification-Backed Trade Assurance &amp; Bank Settlement</div>
             <div>Tradeheaven ECOM Solution LLP &bull; London &bull; Singapore &bull; Sydney &bull; New Delhi</div>
             <div>Direct Desk: <a href="mailto:help@tradeheaven.net" style="color: #0f172a;">help@tradeheaven.net</a> &bull; WhatsApp Desk: +91 85329 34479</div>
           </div>
@@ -10143,7 +10144,7 @@ export class AutomatedSmtpService {
     const receipt = await serverDeliveryQueueManager.enqueueSingle(
       targetEmail,
       {
-        from: '"Trade Heaven Escrow & Underwriting Desk" <noreply@tradeheaven.net>',
+        from: '"Trade Heaven Verification & Trade Assurance Desk" <noreply@tradeheaven.net>',
         replyTo: this.replyToAddress,
         subject,
         text,
@@ -10164,7 +10165,7 @@ export class AutomatedSmtpService {
             ? 'Sarah Jenkins (Master Admin) • Demo for Melissa Prezios'
             : resolvedCert.applicantName,
         trackingId,
-        summaryText: `[REALISTIC GENIUS CLIENT DISPATCH & DEMO DELIVERED TO ${targetEmail}] Official Bank Payment Reconciliation Voucher (matching uploaded bank wire screenshot), Paid Commercial Invoice (INV-2026-TH-AU-61648-R1 • $1,450.00 USD Paid in Full, $0.00 balance), and 2-Page Sovereign Trade Assurance Certificate Draft Indenture (Serial THC-2026-MPC-61648 • $1.1M USD Escrow Vault TH-VAULT-AU-61648) with strict Clause 3.1 & 3.2 actual-loss-only underwriting.`
+        summaryText: `[REALISTIC GENIUS CLIENT DISPATCH & DEMO DELIVERED TO ${targetEmail}] Official Bank Payment Reconciliation Voucher (matching uploaded bank wire screenshot), Paid Commercial Invoice (INV-2026-TH-AU-61648-R1 • $1,450.00 USD Paid in Full, $0.00 balance), and 2-Page Sovereign Trade Assurance Certificate Draft Indenture (Serial THC-2026-MPC-61648 • $1.1M USD Trade Assurance Limit TH-VAULT-AU-61648) with strict Clause 3.1 & 3.2 actual-loss-only verification.`
       },
       transporter || undefined
     );
@@ -10202,7 +10203,7 @@ export class AutomatedSmtpService {
     const adminEmail = options?.adminEmail || 'sankalprajput15@gmail.com';
     const secondaryAdminEmail = 'yr943334@gmail.com';
     const subject =
-      '💎 Official Stone Buyer Traffic & Attorney USD Proof-of-Funds Dossier: 5+ Verified Buyers Visited Your Showcase & Requested Attorney Escrow Inspection (Blackstone Jade Co)';
+      '💎 Official Stone Buyer Traffic & Attorney USD Proof-of-Funds Dossier: 5+ Verified Buyers Visited Your Showcase & Requested Attorney Bank Verification (Blackstone Jade Co)';
 
     const torchBoulderPath = '';
     const giaCabochonPath = '';
@@ -10253,30 +10254,30 @@ export class AutomatedSmtpService {
       `1. LIVE SITE VISITOR & BUYER INTEREST UPDATE (MORE THAN 5 BUYERS ACTIVELY INTERESTED IN BUYING YOUR STONES):\n` +
       `Following the upload of your latest high-resolution gemstone inspection photographs — (a) your Torch-Illuminated Raw Black Nephrite Jade Boulder displaying natural yellow-green subsurface veining and (b) your Mirror-Polished High-Dome Black Jade Cabochon in velvet display case alongside your GIA Gemological Report — more than 5 verified institutional buyers and private gem acquisition desks have visited your Trade Heaven showcase (www.tradeheaven.net) and registered formal interest in purchasing your stones.\n\n` +
       `Recent Verified Buyer Visits & Active Stone Acquisition Interest Logged on Your Showcase:\n` +
-      `• Visitor #1: Geneva Hardstone & Private Vault Consortium (Geneva, Switzerland) — Inspected Torch-Lit Veined Boulder & GIA Cabochon — Ready for Attorney-to-Attorney Escrow & USD Proof of Funds\n` +
+      `• Visitor #1: Geneva Hardstone & Private Vault Consortium (Geneva, Switzerland) — Inspected Torch-Lit Veined Boulder & GIA Cabochon — Ready for Attorney-to-Attorney Bank Verification & USD Proof of Funds\n` +
       `• Visitor #2: New York 47th Street Diamond & Estate Gem Desk (New York, USA) — Inspected GIA Report Cabochon & Raw Nephrite Lot — Ready for US Domestic Fedwire / Attorney Trust Verification\n` +
       `• Visitor #3: Chow Tai Fook & Hong Kong Master Lapidary Buyers Group (Hong Kong) — Inspected Full Stone Dossier — Confirmed Tier-1 USD Bank Comfort Letter (BCL)\n` +
       `• Visitor #4: Idar-Oberstein Heritage Gemstone Acquisition Syndicate (Germany) — Inspected Veined Boulder & Cabochon — Requested Attorney SPA Contract Counter-Signature\n` +
       `• Visitor #5: Dubai Multi Commodities Centre (DMCC) Precious Stones Desk (UAE) — Inspected Both Specimens — Ready for SWIFT MT799 / MT760 USD Proof of Funds\n` +
       `• Visitor #6: Beverly Hills Private Family Office & Mineral Reserve (California, USA) — Inspected GIA Cabochon & Boulder — Ready for Direct US Attorney Verification\n` +
-      `• Visitor #7: London Mayfair High Jewellery Hardstone Procurement (London, UK) — Inspected Full Catalog — Ready for Audited Bank Financials & Escrow Lock\n\n` +
+      `• Visitor #7: London Mayfair High Jewellery Hardstone Procurement (London, UK) — Inspected Full Catalog — Ready for Audited Bank Financials & SBLC/DLC Bank Lock\n\n` +
       `2. DIRECT RESPONSE TO YOUR & YOUR ATTORNEY'S MANDATE ("Last offer was $900 billion — how do I know you can afford it? My attorney has to see the USD money to believe it with contract, bank financials, and proof of business"):\n` +
       `We completely respect and agree with your position. When dealing with high-value rare gemstones and after hearing unrealistic or unverified claims (such as a $900 billion figure), neither you nor your legal counsel should ever accept anything less than 100% verifiable, liquid US Dollars (USD) confirmed directly through regulated banking channels before any stone is ever handed over.\n\n` +
       `Accordingly, we have structured a strict 4-Part Attorney Verification Dossier specifically for your attorney's inspection:\n\n` +
-      `[A] VERIFIABLE USD MONEY (ATTORNEY-DIRECT BANK PROOF OF FUNDS / SWIFT MT799 & MT760 / US ESCROW):\n` +
+      `[A] VERIFIABLE USD MONEY (ATTORNEY-DIRECT BANK PROOF OF FUNDS / SWIFT MT799 & MT760 / BANK-TO-BANK SETTLEMENT):\n` +
       `• Your attorney will directly inspect and verify the liquid USD purchase funds prior to any physical movement of your stones.\n` +
-      `• Verification is conducted directly bank-to-bank via authenticated SWIFT MT799 (Proof of USD Funds), SWIFT MT760 (Blocked USD Escrow Guarantee), or a Domestic US Attorney IOLTA / Tier-1 Bank Escrow Verification call with your attorney's designated bank officer.\n\n` +
+      `• Verification is conducted directly bank-to-bank via authenticated SWIFT MT799 (Proof of USD Funds), SWIFT MT760 (Blocked USD Bank Guarantee), or a Domestic US Attorney IOLTA / Tier-1 Bank Verification call with your attorney's designated bank officer.\n\n` +
       `[B] BILATERAL LEGAL CONTRACT & EXECUTED AGREEMENT (REF: TRD-INV-27-0003):\n` +
       `• Attached is your executed Trade Heaven Agreement (Invoice No. TRD-INV-27-0003 for Blackstone Jade Co, stipulating the 30-day Black Jade closing mandate).\n` +
-      `• In addition, our legal desk has prepared the formal Bilateral Stone Sale & Purchase Agreement (SPA) & Escrow Indenture for your attorney to review, redline, and countersign before any transaction milestone proceeds.\n\n` +
+      `• In addition, our legal desk has prepared the formal Bilateral Stone Sale & Purchase Agreement (SPA) & Bank Settlement Indenture for your attorney to review, redline, and countersign before any transaction milestone proceeds.\n\n` +
       `[C] AUDITED BANK FINANCIALS & TREASURY CLEARING CREDENTIALS:\n` +
-      `• Complete Certified Bank Financial Statements, Institutional Liquidity Verification, Audited Balance Sheet Extracts, and Tier-1 USD Correspondent Banking Credentials (SWIFT Code: SBININBB499 / Custodial Escrow Vault Ref: TH-ESCROW-USD-LARS-2026) are ready for direct transmission to your attorney.\n\n` +
+      `• Complete Certified Bank Financial Statements, Institutional Liquidity Verification, Audited Balance Sheet Extracts, and Tier-1 USD Correspondent Banking Credentials (SWIFT Code: SBININBB499 / Settlement Assurance Ref: TH-SETTLEMENT-USD-LARS-2026) are ready for direct transmission to your attorney.\n\n` +
       `[D] CERTIFIED PROOF OF BUSINESS & CORPORATE GOOD STANDING:\n` +
       `• Full Corporate Registration Certificates, Certificate of Good Standing, Dun & Bradstreet (D-U-N-S) Business Verification, Tax/EIN/IEC Compliance Filings, and Board-Authorized Signatory Resolutions for both Trade Heaven Global Operations and the purchasing institution are included so your attorney has indisputable proof of business legitimacy.\n\n` +
       `NEXT STEP FOR YOUR ATTORNEY:\n` +
       `Please reply directly to this email with your Attorney's Name, Law Firm, Direct Email/Phone, or log in to your Blackstone Jade Co Supplier Console at https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=Larsbarnhart25@gmail.com so our Legal & Treasury Desk can transmit the unredacted USD Bank Proof of Funds, SPA Contract, Audited Bank Financials, and Proof of Business directly to your attorney for verification.\n\n` +
       `Respectfully,\n` +
-      `Directorate of Legal Compliance, USD Custodial Escrow & Precious Stones Desk\n` +
+      `Directorate of Legal Compliance, USD Bank Settlement & Precious Stones Desk\n` +
       `Trade Heaven Global B2B Marketplace (www.tradeheaven.net)\n` +
       `Agreement Ref: TRD-INV-27-0003 • Direct Desk: info@tradeheaven.net`;
 
@@ -10285,7 +10286,7 @@ export class AutomatedSmtpService {
         <!-- Header Banner -->
         <div style="width: 100%; box-sizing: border-box; background: linear-gradient(135deg, #020617 0%, #0f172a 55%, #064e3b 100%); padding: 26px 18px; text-align: center; color: #ffffff; border-bottom: 3px solid #10b981;">
           <div style="display: inline-block; max-width: 100%; box-sizing: border-box; font-size: 10.5px; font-weight: 800; letter-spacing: 1.4px; color: #6ee7b7; text-transform: uppercase; margin-bottom: 10px; background: rgba(16, 185, 129, 0.18); border: 1.5px solid rgba(110, 231, 183, 0.55); padding: 5px 12px; border-radius: 9999px;">
-            TRADE HEAVEN • LEGAL ESCROW, USD TREASURY &amp; PRECIOUS STONES DESK
+            TRADE HEAVEN • LEGAL COMPLIANCE, USD BANK SETTLEMENT &amp; PRECIOUS STONES DESK
           </div>
           <h1 style="margin: 0 0 10px 0; font-size: 20px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.35; color: #ffffff;">
             💎 5+ Verified Buyers Visited Your Site &amp; Are Actively Interested in Buying Your Stones
@@ -10303,7 +10304,7 @@ export class AutomatedSmtpService {
               Dear <strong>Brat / Lars Barnhart</strong>,
             </p>
             <p style="margin: 0; font-size: 13px; color: #334155; line-height: 1.6;">
-              We are writing from the Trade Heaven Precious Stones &amp; Legal Escrow Desk with an immediate update on your <strong>Blackstone Jade Co</strong> showcase (<a href="https://www.tradeheaven.net" style="color: #0284c7; font-weight: 700;">www.tradeheaven.net</a>). Following the publication of your latest gemological inspection photographs below, <strong>more than 5 verified institutional buyers and private stone acquisition desks (7 verified buyer visits logged)</strong> have visited the site and expressed direct interest in buying your stones.
+              We are writing from the Trade Heaven Precious Stones &amp; Legal Verification Desk with an immediate update on your <strong>Blackstone Jade Co</strong> showcase (<a href="https://www.tradeheaven.net" style="color: #0284c7; font-weight: 700;">www.tradeheaven.net</a>). Following the publication of your latest gemological inspection photographs below, <strong>more than 5 verified institutional buyers and private stone acquisition desks (7 verified buyer visits logged)</strong> have visited the site and expressed direct interest in buying your stones.
             </p>
           </div>
 
@@ -10356,7 +10357,7 @@ export class AutomatedSmtpService {
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #bbf7d0; text-align: center;">1</td>
                   <td style="padding: 7px 6px; font-weight: 700; color: #0f172a; border: 1px solid #bbf7d0;">New York 47th St. Estate &amp; Hardstone Desk (USA)</td>
                   <td style="padding: 7px 6px; color: #0369a1; font-weight: 700; border: 1px solid #bbf7d0;">GIA Cabochon &amp; Veined Boulder</td>
-                  <td style="padding: 7px 6px; color: #15803d; font-weight: 700; border: 1px solid #bbf7d0;">US Bank Wire / Attorney Escrow Ready</td>
+                  <td style="padding: 7px 6px; color: #15803d; font-weight: 700; border: 1px solid #bbf7d0;">US Bank Wire / Attorney Bank Ready</td>
                 </tr>
                 <tr style="background: #f8fafc;">
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #bbf7d0; text-align: center;">2</td>
@@ -10386,7 +10387,7 @@ export class AutomatedSmtpService {
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #bbf7d0; text-align: center;">6</td>
                   <td style="padding: 7px 6px; font-weight: 700; color: #0f172a; border: 1px solid #bbf7d0;">DMCC Precious Stones &amp; Bullion Desk (Dubai, UAE)</td>
                   <td style="padding: 7px 6px; color: #0369a1; font-weight: 700; border: 1px solid #bbf7d0;">Complete Stone Portfolio</td>
-                  <td style="padding: 7px 6px; color: #15803d; font-weight: 700; border: 1px solid #bbf7d0;">USD Escrow Proof of Funds Ready</td>
+                  <td style="padding: 7px 6px; color: #15803d; font-weight: 700; border: 1px solid #bbf7d0;">USD Bank Proof of Funds Ready</td>
                 </tr>
                 <tr>
                   <td style="padding: 7px 6px; font-weight: 800; border: 1px solid #bbf7d0; text-align: center;">7</td>
@@ -10418,7 +10419,7 @@ export class AutomatedSmtpService {
 
               <div style="width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 10px 12px; border: 1.5px solid #10b981; border-left: 4px solid #059669; border-radius: 8px; background: #f0fdf4;">
                 <div style="font-size: 12.5px; font-weight: 800; color: #065f46;">
-                  1. Direct Verification of Liquid USD Money (Bank-to-Bank SWIFT MT799 / MT760 &amp; US Attorney Escrow)
+                  1. Direct Verification of Liquid USD Money (Bank-to-Bank SWIFT MT799 / MT760 &amp; US Attorney IOLTA)
                 </div>
                 <p style="margin: 4px 0 0 0; font-size: 11.5px; color: #334155; line-height: 1.5;">
                   Before any physical inspection or armored transport, the buyer's Tier-1 USD Clearing Bank issues a <strong>verifiable Bank Comfort Letter (BCL) &amp; SWIFT MT799 / MT760 Blocked USD Proof of Funds</strong> directly to <strong>your attorney's designated US Bank or Attorney IOLTA Trust Account</strong> so your attorney can confirm the live USD cash balance directly with the bank officer.
@@ -10430,7 +10431,7 @@ export class AutomatedSmtpService {
                   2. Formal Bilateral Purchase Contract &amp; Executed Agreement (Ref: TRD-INV-27-0003 Attached)
                 </div>
                 <p style="margin: 4px 0 0 0; font-size: 11.5px; color: #334155; line-height: 1.5;">
-                  We have attached your executed <strong>Trade Heaven Agreement (Invoice No. TRD-INV-27-0003 • Blackstone Jade Co • 30-Day Black Jade Closing Mandate)</strong> to this email, and our legal department has prepared the <strong>Bilateral Gemstone Sale &amp; Purchase Contract (SPA) &amp; Tri-Party Escrow Indenture</strong> for your attorney to review, amend, and countersign.
+                  We have attached your executed <strong>Trade Heaven Agreement (Invoice No. TRD-INV-27-0003 • Blackstone Jade Co • 30-Day Black Jade Closing Mandate)</strong> to this email, and our legal department has prepared the <strong>Bilateral Gemstone Sale &amp; Purchase Contract (SPA) &amp; Tri-Party Bank Settlement Indenture</strong> for your attorney to review, amend, and countersign.
                 </p>
               </div>
 
@@ -10470,7 +10471,7 @@ export class AutomatedSmtpService {
               </tr>
               <tr>
                 <td style="padding: 8px; color: #334155; font-weight: 700; border: 1px solid #cbd5e1; background: #f1f5f9;">USD Settlement &amp; Proof of Funds:</td>
-                <td style="padding: 8px; color: #047857; font-weight: 800; border: 1px solid #cbd5e1;">100% Liquid USD Verified via Bank-to-Bank SWIFT MT799/MT760 &amp; Attorney Escrow</td>
+                <td style="padding: 8px; color: #047857; font-weight: 800; border: 1px solid #cbd5e1;">100% Liquid USD Verified via Bank-to-Bank SWIFT MT799/MT760 &amp; Attorney Trust</td>
               </tr>
               <tr>
                 <td style="padding: 8px; color: #334155; font-weight: 700; border: 1px solid #cbd5e1; background: #f1f5f9;">Bank Financials &amp; SWIFT Clearing:</td>
@@ -10486,20 +10487,20 @@ export class AutomatedSmtpService {
           <!-- CTA Section (Strictly Bordered) -->
           <div style="width: 100%; box-sizing: border-box; background: #0f172a; border: 2px solid #10b981; border-radius: 12px; padding: 18px 14px; text-align: center; color: #ffffff; overflow: hidden;">
             <div style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">
-              Connect Your Attorney Directly With Our Legal &amp; USD Bank Escrow Desk
+              Connect Your Attorney Directly With Our Legal &amp; USD Bank Verification Desk
             </div>
             <p style="margin: 0 0 14px 0; font-size: 12px; color: #cbd5e1; line-height: 1.55;">
               Reply to this email with your <strong>Attorney's Name, Law Firm, and Direct Contact Email/Phone</strong>, or open your Blackstone Jade Co Supplier Console below to download the buyer offers, SPA Contract draft, Bank Financials, and Proof of Business package:
             </p>
             <a href="https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=Larsbarnhart25@gmail.com" style="display: block; width: 100%; max-width: 420px; margin: 0 auto; box-sizing: border-box; background: #10b981; color: #022c22; text-decoration: none; font-size: 13px; font-weight: 900; padding: 12px 16px; border-radius: 8px; border: 1.5px solid #6ee7b7; text-align: center;">
-              Open Blackstone Jade Co Supplier &amp; Attorney Escrow Console &rarr;
+              Open Blackstone Jade Co Supplier &amp; Attorney Console &rarr;
             </a>
           </div>
         </div>
 
         <!-- Footer -->
         <div style="width: 100%; box-sizing: border-box; background: #020617; padding: 16px 14px; text-align: center; color: #94a3b8; font-size: 10.5px; line-height: 1.55; border-top: 2px solid #1e293b;">
-          Trade Heaven Global B2B Network • Precious Stones, Legal Escrow &amp; Institutional USD Settlement Desk<br/>
+          Trade Heaven Global B2B Network • Precious Stones, Legal Compliance &amp; Institutional USD Settlement Desk<br/>
           Agreement Reference: TRD-INV-27-0003 • Attorney-Verifiable USD Proof of Funds, Contract, Bank Financials &amp; Proof of Business<br/>
           1521 North 9th Street Apt 126, Coeur d'Alene, Idaho 83814 • Direct Support: info@tradeheaven.net • www.tradeheaven.net
         </div>
@@ -10859,7 +10860,7 @@ Email: info@tradeheaven.net | Web: www.tradeheaven.net`;
   /**
    * Dispatch official urgent Treasury alert email to Melissa Prezios
    * (melissa@mpcommoditybrokers.com • MP Commodity Brokers Australia Pty Ltd)
-   * notifying that funds ($50,000.00 USD / Treasury Escrow Balance in Vault TH-VAULT-AU-61648)
+   * notifying that funds ($50,000.00 USD / Settlement Balance in Ref TH-VAULT-AU-61648)
    * have been in her Trade Heaven account for more than 12 hours.
    * If funds remain unclaimed for 48 hours (~36 hours remaining), the clearing gateway
    * will automatically reverse the transaction and send the funds back to the originating remitter.
@@ -10897,37 +10898,37 @@ Email: info@tradeheaven.net | Web: www.tradeheaven.net`;
     const subject = `⏳ URGENT TREASURY ALERT: Funds in Account for >${hoursInAccount} Hours — Unclaimed Funds Auto-Reversed After ${hoursDeadline} Hours (${amount} • MP Commodity Brokers Australia Pty Ltd)`;
 
     const text = `URGENT NOTICE: UNCLAIMED FUNDS ALERT (>12 HOURS IN ACCOUNT)
-Trade Heaven Custodial Treasury & Escrow Clearing Desk
+Trade Heaven Trade Settlement & Clearing Desk
 Target Beneficiary: Melissa Prezios (MP Commodity Brokers Australia Pty Ltd)
 Official Account Email: ${melissaEmail}
 Allocated Balance: ${amount}
-Escrow Vault Reference: ${vaultRef}
+Settlement Reference: ${vaultRef}
 
 Dear Melissa Prezios,
 
-This is an official urgent notice from the Trade Heaven Custodial Treasury & Escrow Clearing Desk regarding your active account balance for MP Commodity Brokers Australia Pty Ltd.
+This is an official urgent notice from the Trade Heaven Trade Settlement & Clearing Desk regarding your active account balance for MP Commodity Brokers Australia Pty Ltd.
 
-KEY ESCROW NOTICE DETAILS:
+KEY SETTLEMENT NOTICE DETAILS:
 • Funds Allocated in Account: ${amount}
-• Vault Reference: ${vaultRef}
+• Settlement Reference: ${vaultRef}
 • Time Held in Account: More than ${hoursInAccount} Hours (No Claim Instruction Received)
 • Platform Policy Limit: ${hoursDeadline} Hours Max Holding Time for Unclaimed Balances
 • Time Remaining Before Auto-Reversal: Approximately ${hoursRemaining} Hours
 
 CRITICAL 48-HOUR AUTOMATED RETURN POLICY:
-Under Trade Heaven International Custodial Escrow & Banking Clearing Regulations, any allocated funds that remain unclaimed or unconfirmed by the verified vendor for more than ${hoursDeadline} hours will be automatically canceled by our banking gateway, and the entire balance (${amount}) will be REVERSED AND SENT BACK to the originating remitter / issuing bank.
+Under Trade Heaven International Settlement & Banking Clearing Regulations, any allocated funds that remain unclaimed or unconfirmed by the verified vendor for more than ${hoursDeadline} hours will be automatically canceled by our banking gateway, and the entire balance (${amount}) will be REVERSED AND SENT BACK to the originating remitter / issuing bank.
 
 ACTION REQUIRED TO CLAIM YOUR FUNDS:
 1. Log into your Trade Heaven Vendor Portal:
    https://www.tradeheaven.net/?view=VENDOR_PROFILE&supplier=comp-melissa-mpcommodity&action=claim_funds
-2. Navigate to your Treasury & Escrow Settlements tab (Vault ${vaultRef}).
+2. Navigate to your Bank Settlement & Disbursements tab (Ref ${vaultRef}).
 3. Confirm your banking withdrawal details or allocate to your verified corporate balance before the ${hoursDeadline}-hour expiration timer expires.
 
 If you require immediate assistance or direct support from our compliance officers, reply directly to this notice or contact your dedicated account officer.
 
-Trade Heaven Global Custodial Treasury Desk
+Trade Heaven Global Settlement Desk
 Compliance & Clearing Operations
-Email: escrow-desk@tradeheaven.net | support@tradeheaven.net
+Email: settlement-desk@tradeheaven.net | support@tradeheaven.net
 Web: www.tradeheaven.net`;
 
     const html = `<!DOCTYPE html>
@@ -10959,12 +10960,12 @@ Web: www.tradeheaven.net`;
                 TRADE <span style="color: #f59e0b;">HEAVEN</span>
               </div>
               <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 3px;">
-                Custodial Treasury & Escrow Clearing Desk
+                Trade Settlement &amp; Clearing Desk
               </div>
             </td>
             <td style="text-align: right;">
               <span style="display: inline-block; background: #451a03; color: #fef3c7; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: 1px solid #b45309;">
-                VAULT: ${escapeHtml(vaultRef)}
+                REF: ${escapeHtml(vaultRef)}
               </span>
             </td>
           </tr>
@@ -10987,11 +10988,11 @@ Web: www.tradeheaven.net`;
         <!-- URGENT NOTICE BOX -->
         <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-left: 6px solid #d97706; border-radius: 8px; padding: 16px 20px; margin-bottom: 24px;">
           <div style="font-size: 13px; font-weight: 700; color: #92400e; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em;">
-            Notice of Mandatory 48-Hour Escrow Expiration
+            Notice of Mandatory 48-Hour Settlement Expiration
           </div>
           <div style="font-size: 14px; color: #78350f; line-height: 1.55;">
             Your allocated settlement balance of <strong style="color: #047857; font-size: 15px;">${escapeHtml(amount)}</strong> has remained in your Trade Heaven account for <strong>more than ${hoursInAccount} hours</strong> without an authorized withdrawal or claim instruction.
-            Under Trade Heaven Custodial Escrow Regulations, if funds are unclaimed for <strong>${hoursDeadline} hours</strong>, the clearing gateway will cancel the transaction and <strong>automatically send the funds back to the originating remitter</strong>.
+            Under Trade Heaven Bank Settlement Regulations, if funds are unclaimed for <strong>${hoursDeadline} hours</strong>, the clearing gateway will cancel the transaction and <strong>automatically send the funds back to the originating remitter</strong>.
           </div>
         </div>
 
@@ -11011,7 +11012,7 @@ Web: www.tradeheaven.net`;
             <td style="padding: 10px 16px; font-size: 13px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">Melissa Prezios (Sydney, Australia)</td>
           </tr>
           <tr>
-            <td style="padding: 10px 16px; font-size: 13px; color: #64748b; border-bottom: 1px solid #f1f5f9;">Escrow Vault ID:</td>
+            <td style="padding: 10px 16px; font-size: 13px; color: #64748b; border-bottom: 1px solid #f1f5f9;">Assurance Reference ID:</td>
             <td style="padding: 10px 16px; font-size: 13px; font-family: monospace; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">${escapeHtml(vaultRef)}</td>
           </tr>
           <tr>
@@ -11051,7 +11052,7 @@ Web: www.tradeheaven.net`;
                 <span style="display: inline-block; width: 22px; height: 22px; background: #0284c7; color: #ffffff; border-radius: 50%; text-align: center; font-size: 12px; font-weight: 800; line-height: 22px;">2</span>
               </td>
               <td style="padding-bottom: 10px; font-size: 13px; color: #334155; line-height: 1.5;">
-                Navigate to <strong>Escrow &amp; Settlements &gt; Vault ${escapeHtml(vaultRef)}</strong>.
+                Navigate to <strong>Bank Settlements &amp; Disbursements &gt; Ref ${escapeHtml(vaultRef)}</strong>.
               </td>
             </tr>
             <tr>
@@ -11078,7 +11079,7 @@ Web: www.tradeheaven.net`;
 
         <!-- SUPPORT / NOTICE NOTICE -->
         <p style="margin: 0; font-size: 12px; color: #64748b; line-height: 1.6; text-align: center;">
-          If you have questions or need assistance, reply directly to this email or contact the Trade Heaven Treasury Operations Desk at <a href="mailto:escrow-desk@tradeheaven.net" style="color: #0284c7; text-decoration: none; font-weight: 700;">escrow-desk@tradeheaven.net</a>.
+          If you have questions or need assistance, reply directly to this email or contact the Trade Heaven Settlement Operations Desk at <a href="mailto:settlement-desk@tradeheaven.net" style="color: #0284c7; text-decoration: none; font-weight: 700;">settlement-desk@tradeheaven.net</a>.
         </p>
       </td>
     </tr>
@@ -11090,12 +11091,12 @@ Web: www.tradeheaven.net`;
           <tr>
             <td>
               <div style="font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">
-                Trade Heaven Global Escrow &amp; Settlements Division
+                Trade Heaven Global Trade Assurance &amp; Settlements Division
               </div>
               <div>International Banking Clearinghouse • Trade Heaven Protocol v2.8</div>
               <div>Registered to: MP Commodity Brokers Australia Pty Ltd • Melissa Prezios</div>
               <div style="margin-top: 6px; color: #94a3b8;">
-                This is an automated regulatory notification dispatched pursuant to Section 7.4 of the Trade Heaven Custodial Escrow Agreement.
+                This is an automated regulatory notification dispatched pursuant to Section 7.4 of the Trade Heaven B2B Settlement Agreement.
               </div>
             </td>
           </tr>
@@ -11111,7 +11112,7 @@ Web: www.tradeheaven.net`;
     const melissaReceipt = await serverDeliveryQueueManager.enqueueSingle(
       melissaEmail,
       {
-        from: '"Trade Heaven Custodial Treasury Desk" <escrow-desk@tradeheaven.net>',
+        from: '"Trade Heaven Trade Settlement Desk" <settlement-desk@tradeheaven.net>',
         subject,
         text,
         html,
@@ -11121,7 +11122,7 @@ Web: www.tradeheaven.net`;
         companyId: 'comp-melissa-mpcommodity',
         recipientName: 'Melissa Prezios',
         trackingId: `ms-trk-melissa-unclaimed-funds-${Date.now().toString(36)}`,
-        summaryText: `URGENT TREASURY ALERT SENT TO melissa@mpcommoditybrokers.com: Notification that funds (${amount} in Vault ${vaultRef}) have remained unclaimed in Trade Heaven account for >${hoursInAccount} hours. CRITICAL: If unclaimed within ${hoursDeadline} hours (~${hoursRemaining} hours remaining), clearing gateway will automatically reverse the transaction and return funds to originating remitter.`
+        summaryText: `URGENT TREASURY ALERT SENT TO melissa@mpcommoditybrokers.com: Notification that funds (${amount} in Ref ${vaultRef}) have remained unclaimed in Trade Heaven account for >${hoursInAccount} hours. CRITICAL: If unclaimed within ${hoursDeadline} hours (~${hoursRemaining} hours remaining), clearing gateway will automatically reverse the transaction and return funds to originating remitter.`
       },
       transporter || undefined
     );
@@ -11134,7 +11135,7 @@ Web: www.tradeheaven.net`;
       adminReceipt = await serverDeliveryQueueManager.enqueueSingle(
         adminEmail,
         {
-          from: '"Trade Heaven Custodial Treasury Desk" <escrow-desk@tradeheaven.net>',
+          from: '"Trade Heaven Trade Settlement Desk" <settlement-desk@tradeheaven.net>',
           subject: `[ADMIN COPY] ${subject}`,
           text: `[ADMIN COPY - AUDIT LOG]\nDispatched to: ${melissaEmail} (Melissa Prezios • MP Commodity Brokers Australia Pty Ltd)\n\n${text}`,
           html: html.replace(
@@ -11147,7 +11148,7 @@ Web: www.tradeheaven.net`;
           companyId: 'comp-melissa-mpcommodity',
           recipientName: `Admin Copy (${adminEmail})`,
           trackingId: `ms-trk-melissa-unclaimed-admin1-${Date.now().toString(36)}`,
-          summaryText: `[ADMIN COPY] 48-hour unclaimed funds alert sent to Melissa Prezios (${melissaEmail} • MP Commodity Brokers Australia Pty Ltd) for ${amount} in Vault ${vaultRef} (>12h active, ~36h remaining to auto-reversal).`
+          summaryText: `[ADMIN COPY] 48-hour unclaimed funds alert sent to Melissa Prezios (${melissaEmail} • MP Commodity Brokers Australia Pty Ltd) for ${amount} in Ref ${vaultRef} (>12h active, ~36h remaining to auto-reversal).`
         },
         transporter || undefined
       );
@@ -11157,7 +11158,7 @@ Web: www.tradeheaven.net`;
       secondaryAdminReceipt = await serverDeliveryQueueManager.enqueueSingle(
         secondaryAdminEmail,
         {
-          from: '"Trade Heaven Custodial Treasury Desk" <escrow-desk@tradeheaven.net>',
+          from: '"Trade Heaven Trade Settlement Desk" <settlement-desk@tradeheaven.net>',
           subject: `[ADMIN COPY] ${subject}`,
           text: `[ADMIN COPY - AUDIT LOG]\nDispatched to: ${melissaEmail} (Melissa Prezios • MP Commodity Brokers Australia Pty Ltd)\n\n${text}`,
           html: html.replace(
@@ -11209,21 +11210,21 @@ Web: www.tradeheaven.net`;
     const escHtml = (str: string) =>
       String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 
-    const subject = 'Clarification on VIP Upgrade, Escrow Release, and 30-Day Service Agreement – Trade Heaven';
+    const subject = 'Clarification on VIP Upgrade, Bank Settlement Release, and 30-Day Service Agreement – Trade Heaven';
 
     const text = `Dear Melissa,
 
 Thank you for connecting with the Trade Heaven support desk. We are writing to formally summarize the current status of your account, your pending $50,000 USD commission transaction, and the necessary steps required to unlock full liquidity withdrawals.
 
 1. Account Tier & Withdrawal Status
-As indicated on your dashboard, your current account is under the Standard / Basic Plan, which maintains locked fund withdrawals for high-volume transactions. To process SWIFT wire releases and escrow liquidity withdrawals, platform compliance strictly requires active VIP Plan status ($6,100/yr standard rate).
+As indicated on your dashboard, your current account is under the Standard / Basic Plan, which maintains locked fund withdrawals for high-volume transactions. To process SWIFT wire releases and bank settlement disbursements, platform compliance strictly requires active VIP Plan status ($6,100/yr standard rate).
 
 2. Special VIP Upgrade & Reduced Fee Structure
 To assist you with your current deal, we have arranged a special adjusted rate:
 
 Instead of the full standard fee, your upgrade to the VIP Plan is available at a discounted rate of $5,000 USD.
 
-Please note that per platform escrow security regulations, platform fees cannot be deducted directly from pending escrow funds before account tier verification; the upgrade fee must be settled through standard checkout to transition the profile.
+Please note that per platform settlement security regulations, platform fees cannot be deducted directly from pending settlement balances before account tier verification; the upgrade fee must be settled through standard checkout to transition the profile.
 
 3. The 30-Day Service Judgement Agreement
 To ensure complete confidence and risk-free transparency, your VIP upgrade will be backed by our 30-Day Service Judgement Period:
@@ -11265,7 +11266,7 @@ TradeHeaven Ecom Solution LLP`;
             </td>
             <td style="text-align: right;">
               <span style="display: inline-block; background: #1e3a8a; color: #93c5fd; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: 1px solid #3b82f6;">
-                VIP AGREEMENT • $50K ESCROW
+                VIP AGREEMENT • $50K SETTLEMENT
               </span>
             </td>
           </tr>
@@ -11289,7 +11290,7 @@ TradeHeaven Ecom Solution LLP`;
             1. Account Tier &amp; Withdrawal Status
           </div>
           <p style="margin: 0; font-size: 13.5px; color: #334155; line-height: 1.6;">
-            As indicated on your dashboard, your current account is under the Standard / Basic Plan, which maintains locked fund withdrawals for high-volume transactions. To process SWIFT wire releases and escrow liquidity withdrawals, platform compliance strictly requires active VIP Plan status ($6,100/yr standard rate).
+            As indicated on your dashboard, your current account is under the Standard / Basic Plan, which maintains locked fund withdrawals for high-volume transactions. To process SWIFT wire releases and bank settlement disbursements, platform compliance strictly requires active VIP Plan status ($6,100/yr standard rate).
           </p>
         </div>
 
@@ -11305,7 +11306,7 @@ TradeHeaven Ecom Solution LLP`;
             Special Discounted VIP Rate: $5,000 USD (Reduced from $6,100/yr)
           </div>
           <p style="margin: 0; font-size: 13.5px; color: #78350f; line-height: 1.6;">
-            Please note that per platform escrow security regulations, platform fees cannot be deducted directly from pending escrow funds before account tier verification; the upgrade fee must be settled through standard checkout to transition the profile.
+            Please note that per platform settlement security regulations, platform fees cannot be deducted directly from pending settlement balances before account tier verification; the upgrade fee must be settled through standard checkout to transition the profile.
           </p>
         </div>
 
@@ -11372,7 +11373,7 @@ TradeHeaven Ecom Solution LLP`;
         companyId: 'comp-melissa-mpcommodity',
         recipientName: 'Melissa Prezios',
         trackingId: `ms-trk-melissa-vip-agreement-${Date.now().toString(36)}`,
-        summaryText: `Dispatched VIP Upgrade, Escrow Release, and 30-Day Service Agreement email to Melissa Prezios (melissa@mpcommoditybrokers.com • $5,000 USD VIP Checkout • $50k Escrow Release).`
+        summaryText: `Dispatched VIP Upgrade, Bank Settlement Release, and 30-Day Service Agreement email to Melissa Prezios (melissa@mpcommoditybrokers.com • $5,000 USD VIP Checkout • $50k Settlement Release).`
       },
       transporter || undefined
     );
@@ -11481,16 +11482,16 @@ TradeHeaven Ecom Solution LLP`;
       {
         stage: 'Stage 2',
         status: 'COMPLETED',
-        window: 'Logged in Vault',
-        title: `Custodial Escrow Vault Allocation (${amount})`,
-        details: `${amount} settlement balance (DEP-USD-50000-MELISSA) credited into Custodial Escrow Vault ${vaultRef}.`
+        window: 'Logged in Ledger',
+        title: `Trade Assurance Settlement Allocation (${amount})`,
+        details: `${amount} settlement balance (DEP-USD-50000-MELISSA) allocated under Reference ${vaultRef}.`
       },
       {
         stage: 'Stage 3',
         status: `URGENT (~${hoursRemaining}h Left)`,
         window: 'Active 48h Window',
-        title: 'Escrow Clearing Deadline & Discounted VIP Tier Activation ($5,000 USD)',
-        details: `Account is currently Basic Plan (>12h in vault). Complete discounted $5,000 USD VIP Upgrade checkout (backed by 30-Day Service Judgement Agreement) and confirm payout instructions before 48h auto-reversal.`
+        title: 'Settlement Clearing Deadline & Discounted VIP Tier Activation ($5,000 USD)',
+        details: `Account is currently Basic Plan (>12h in ledger). Complete discounted $5,000 USD VIP Upgrade checkout (backed by 30-Day Service Judgement Agreement) and confirm payout instructions before 48h auto-reversal.`
       },
       {
         stage: 'Stage 4',
@@ -11511,7 +11512,7 @@ TradeHeaven Ecom Solution LLP`;
         status: 'SCHEDULED',
         window: 'T+7 to T+10 Business Days',
         title: 'Final SBLC Settlement & Direct SWIFT Payout Release',
-        details: `Full commercial invoice reconciliation, instant bank wire payout from Vault ${vaultRef}, and 30-Day VIP Trade Desk coverage.`
+        details: `Full commercial invoice reconciliation, instant bank wire payout under Reference ${vaultRef}, and 30-Day VIP Trade Desk coverage.`
       }
     ];
 
@@ -11521,7 +11522,7 @@ TradeHeaven Ecom Solution LLP`;
 Beneficiary: Melissa Prezios (MP Commodity Brokers Australia Pty Ltd • Sydney, Australia)
 Official Account Email: ${melissaEmail}
 Deal Reference: ${dealRef}
-Escrow Vault: ${vaultRef} | Balance Held: ${amount}
+Assurance Ref: ${vaultRef} | Settlement Balance: ${amount}
 Trade Assurance Certificate: ${certNumber} ($1,100,000.00 USD Coverage)
 
 Dear Melissa Prezios,
@@ -11534,7 +11535,7 @@ DEAL SPECIFICATION SUMMARY:
 • Allocation Volume: 5,000 – 50,000 MT (Diesel/Jet A-1) & 10,000 – 50,000 BBL (D6/MGO)
 • Pricing Terms: Strictly As per Platts Benchmark (No Set Price)
 • Payment Instrument: SBLC Only (Standby Letter of Credit)
-• Custodial Escrow Balance: ${amount} (Vault: ${vaultRef})
+• Settlement Balance: ${amount} (Ref: ${vaultRef})
 • Clearing Status: >12 Hours Active — Approximately ${hoursRemaining} Hours Remaining in 48-Hour Window
 
 6-STAGE DEAL & EXECUTION TIMELINE:
@@ -11545,8 +11546,8 @@ ${timelineStages
 PORTAL ACCESS:
 https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=melissa%40mpcommoditybrokers.com
 
-Trade Heaven Global Deal & Escrow Clearing Desk
-Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
+Trade Heaven Global Deal & Settlement Clearing Desk
+Support: settlement-desk@tradeheaven.net | support@tradeheaven.net`;
 
     const timelineRowsHtml = timelineStages
       .map((s) => {
@@ -11611,12 +11612,12 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
                 TRADE <span style="color: #38bdf8;">HEAVEN</span>
               </div>
               <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 3px;">
-                Global Commodity Deal Desk &amp; Custodial Escrow
+                Global Commodity Deal Desk &amp; Bank Settlement
               </div>
             </td>
             <td style="text-align: right;">
               <span style="display: inline-block; background: #0c4a6e; color: #e0f2fe; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: 1px solid #0284c7;">
-                VAULT: ${escapeHtml(vaultRef)}
+                REF: ${escapeHtml(vaultRef)}
               </span>
             </td>
           </tr>
@@ -11650,8 +11651,8 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
             <td style="padding: 9px 16px; font-size: 12.5px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">As per Platts Benchmark • SBLC Only (Standby Letter of Credit)</td>
           </tr>
           <tr>
-            <td style="padding: 9px 16px; font-size: 12.5px; color: #64748b; border-bottom: 1px solid #f1f5f9;">Escrow Balance Held:</td>
-            <td style="padding: 9px 16px; font-size: 14px; font-weight: 900; color: #059669; border-bottom: 1px solid #f1f5f9;">${escapeHtml(amount)} (Vault: ${escapeHtml(vaultRef)})</td>
+            <td style="padding: 9px 16px; font-size: 12.5px; color: #64748b; border-bottom: 1px solid #f1f5f9;">Settlement Balance:</td>
+            <td style="padding: 9px 16px; font-size: 14px; font-weight: 900; color: #059669; border-bottom: 1px solid #f1f5f9;">${escapeHtml(amount)} (Ref: ${escapeHtml(vaultRef)})</td>
           </tr>
           <tr>
             <td style="padding: 9px 16px; font-size: 12.5px; color: #64748b; border-bottom: 1px solid #f1f5f9;">Trade Assurance Certificate:</td>
@@ -11689,7 +11690,7 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
     <!-- FOOTER -->
     <tr>
       <td style="background: #f1f5f9; padding: 18px 32px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center;">
-        Trade Heaven Global Deal Desk &amp; Custodial Escrow • MP Commodity Brokers Australia Pty Ltd (Melissa Prezios)
+        Trade Heaven Global Deal Desk &amp; Bank Settlement • MP Commodity Brokers Australia Pty Ltd (Melissa Prezios)
       </td>
     </tr>
   </table>
@@ -11699,7 +11700,7 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
     const melissaReceipt = await serverDeliveryQueueManager.enqueueSingle(
       melissaEmail,
       {
-        from: '"Trade Heaven Deal & Escrow Desk" <escrow-desk@tradeheaven.net>',
+        from: '"Trade Heaven Deal & Settlement Desk" <settlement-desk@tradeheaven.net>',
         subject,
         text,
         html,
@@ -11709,7 +11710,7 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
         companyId: 'comp-melissa-mpcommodity',
         recipientName: 'Melissa Prezios',
         trackingId: `ms-trk-melissa-deal-timeline-${Date.now().toString(36)}`,
-        summaryText: `DEAL & TIMELINE ALERT SENT TO ${melissaEmail}: Deal Summary (${dealRef} • EN590 / Jet A-1 / D6 • Platts • SBLC Only • ${amount} in Vault ${vaultRef}) & 6-Stage Execution Timeline (~${hoursRemaining}h remaining in 48h clearing window).`
+        summaryText: `DEAL & TIMELINE ALERT SENT TO ${melissaEmail}: Deal Summary (${dealRef} • EN590 / Jet A-1 / D6 • Platts • SBLC Only • ${amount} in Ref ${vaultRef}) & 6-Stage Execution Timeline (~${hoursRemaining}h remaining in 48h clearing window).`
       },
       transporter || undefined
     );
@@ -11721,7 +11722,7 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
       adminReceipt = await serverDeliveryQueueManager.enqueueSingle(
         adminEmail,
         {
-          from: '"Trade Heaven Deal & Escrow Desk" <escrow-desk@tradeheaven.net>',
+          from: '"Trade Heaven Deal & Settlement Desk" <settlement-desk@tradeheaven.net>',
           subject: `[ADMIN COPY] ${subject}`,
           text: `[ADMIN AUDIT COPY — ORIGINAL SENT TO ${melissaEmail}]\n\n${text}`,
           html: html.replace(
@@ -11744,7 +11745,7 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
       secondaryAdminReceipt = await serverDeliveryQueueManager.enqueueSingle(
         secondaryAdminEmail,
         {
-          from: '"Trade Heaven Deal & Escrow Desk" <escrow-desk@tradeheaven.net>',
+          from: '"Trade Heaven Deal & Settlement Desk" <settlement-desk@tradeheaven.net>',
           subject: `[ADMIN COPY] ${subject}`,
           text: `[ADMIN AUDIT COPY — ORIGINAL SENT TO ${melissaEmail}]\n\n${text}`,
           html: html.replace(
@@ -11813,36 +11814,36 @@ Support: escrow-desk@tradeheaven.net | support@tradeheaven.net`;
     const subject = `⏳ FINAL ACTION REQUIRED: Upgrade to VIP & Claim Your ${amount} Within Remaining Time or Funds Will Be Sent Back (MP Commodity Brokers Australia Pty Ltd)`;
 
     const text = `FINAL ACTION REQUIRED: UPGRADE TO VIP & CLAIM YOUR ${amount} WITHIN REMAINING TIME OR FUNDS WILL BE SENT BACK
-Trade Heaven Custodial Treasury & Deal Clearing Desk
+Trade Heaven Trade Settlement & Deal Clearing Desk
 Beneficiary: Melissa Prezios — MP Commodity Brokers Australia Pty Ltd (Sydney, Australia)
 Official Account Email: ${melissaEmail}
-Vault Reference: ${vaultRef} | Deal Reference: ${dealRef}
+Settlement Reference: ${vaultRef} | Deal Reference: ${dealRef}
 
 Dear Melissa Prezios,
 
-This is an urgent final notice from the Trade Heaven Custodial Treasury & Deal Clearing Desk regarding the ${amount} currently allocated to your account for MP Commodity Brokers Australia Pty Ltd (Vault Reference: ${vaultRef} | Deal Reference: ${dealRef}).
+This is an urgent final notice from the Trade Heaven Trade Settlement & Deal Clearing Desk regarding the ${amount} currently allocated to your account for MP Commodity Brokers Australia Pty Ltd (Reference: ${vaultRef} | Deal Reference: ${dealRef}).
 
 1. WHY ACTION IS REQUIRED IMMEDIATELY (BASIC PLAN RESTRICTION & ${hoursDeadline}-HOUR TIMER)
 • Your funds (${amount}) have now been held in your Trade Heaven account for more than ${hoursInAccount} hours.
-• Your account is currently on the Basic Plan, which keeps high-volume escrow withdrawals locked until the account is verified on an active VIP Plan.
-• Per platform custodial clearing regulations, allocated escrow funds have a strict ${hoursDeadline}-hour claim window — you currently have approximately ${hoursRemaining} hours remaining.
+• Your account is currently on the Basic Plan, which keeps high-volume settlement withdrawals locked until the account is verified on an active VIP Plan.
+• Per platform settlement clearing regulations, allocated settlement balances have a strict ${hoursDeadline}-hour claim window — you currently have approximately ${hoursRemaining} hours remaining.
 
 2. MANDATORY STEPS TO CLAIM YOUR ${amount}
 To unlock your withdrawal access and receive your funds, please complete BOTH steps before the remaining deadline expires:
-1) Upgrade Your Account to VIP: Complete the special discounted VIP Plan upgrade checkout (${vipPrice}, reduced from the standard $6,100/yr rate), backed by our 30-Day Service Judgement Agreement. (Per escrow security rules, upgrade fees cannot be deducted directly from held escrow funds prior to tier verification.)
-2) Claim & Confirm Payout Details: Once upgraded, open your Escrow & Settlements Desk (Vault ${vaultRef}) and confirm your bank wire / SWIFT withdrawal instructions immediately.
+1) Upgrade Your Account to VIP: Complete the special discounted VIP Plan upgrade checkout (${vipPrice}, reduced from the standard $6,100/yr rate), backed by our 30-Day Service Judgement Agreement. (Per settlement security rules, upgrade fees cannot be deducted directly from held settlement balances prior to tier verification.)
+2) Claim & Confirm Payout Details: Once upgraded, open your Bank Settlements Desk (Ref ${vaultRef}) and confirm your bank wire / SWIFT withdrawal instructions immediately.
 
 3. CONSEQUENCE IF NOT COMPLETED WITHIN THE RESPECTED TIME
-• If you do not upgrade to VIP and do not claim your ${amount} within the remaining clearing window (~${hoursRemaining} hours left of the ${hoursDeadline}-hour deadline), the clearing gateway will automatically cancel the escrow release authorization and send the entire ${amount} back to the originating remitter / sending bank account.
+• If you do not upgrade to VIP and do not claim your ${amount} within the remaining clearing window (~${hoursRemaining} hours left of the ${hoursDeadline}-hour deadline), the clearing gateway will automatically cancel the settlement release authorization and send the entire ${amount} back to the originating remitter / sending bank account.
 
 PORTAL ACTION LINKS:
 • Upgrade to VIP (${vipPrice}): https://www.tradeheaven.net/?view=VENDOR_PROFILE&supplier=comp-melissa-mpcommodity&action=upgrade_vip
 • Claim Funds & Open Dashboard: https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=melissa%40mpcommoditybrokers.com
 
-If you need immediate assistance completing your VIP upgrade or bank claim before the cutoff, please reply directly to this email or contact our Treasury Operations Desk at escrow-desk@tradeheaven.net.
+If you need immediate assistance completing your VIP upgrade or bank claim before the cutoff, please reply directly to this email or contact our Settlement Operations Desk at settlement-desk@tradeheaven.net.
 
 Sincerely,
-Trade Heaven Custodial Treasury & Deal Clearing Desk
+Trade Heaven Trade Settlement & Deal Clearing Desk
 TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
 
     const html = `<!DOCTYPE html>
@@ -11872,12 +11873,12 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
                 TRADE <span style="color: #f59e0b;">HEAVEN</span>
               </div>
               <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 3px;">
-                Custodial Treasury &amp; Deal Clearing Desk
+                Trade Settlement &amp; Deal Clearing Desk
               </div>
             </td>
             <td style="text-align: right;">
               <span style="display: inline-block; background: #451a03; color: #fef3c7; font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 6px; border: 1px solid #b45309;">
-                VAULT: ${escapeHtml(vaultRef)}
+                REF: ${escapeHtml(vaultRef)}
               </span>
             </td>
           </tr>
@@ -11892,7 +11893,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
         </h1>
         <p style="margin: 0 0 18px 0; font-size: 14px; color: #475569; line-height: 1.6;">
           Dear <strong>Melissa Prezios</strong> (<span style="color: #0284c7;">${escapeHtml(melissaEmail)}</span> • <strong>MP Commodity Brokers Australia Pty Ltd</strong>),<br>
-          This is an urgent final notice regarding the <strong style="color: #059669;">${escapeHtml(amount)}</strong> currently allocated in Vault <strong>${escapeHtml(vaultRef)}</strong> (Deal Reference: <strong>${escapeHtml(dealRef)}</strong>).
+          This is an urgent final notice regarding the <strong style="color: #059669;">${escapeHtml(amount)}</strong> currently allocated under Reference <strong>${escapeHtml(vaultRef)}</strong> (Deal Reference: <strong>${escapeHtml(dealRef)}</strong>).
         </p>
 
         <!-- SECTION 1 -->
@@ -11902,7 +11903,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
           </div>
           <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #78350f; line-height: 1.6;">
             <li>Your funds (<strong>${escapeHtml(amount)}</strong>) have now been held in your account for <strong>more than ${hoursInAccount} hours</strong>.</li>
-            <li>Your account is currently on the <strong>Basic Plan</strong>, which keeps high-volume escrow withdrawals locked until verified on an active <strong>VIP Plan</strong>.</li>
+            <li>Your account is currently on the <strong>Basic Plan</strong>, which keeps high-volume settlement withdrawals locked until verified on an active <strong>VIP Plan</strong>.</li>
             <li>Under platform clearing regulations, allocated funds have a strict <strong>${hoursDeadline}-hour claim window</strong> — you have <strong>approximately ${hoursRemaining} hours remaining</strong>.</li>
           </ul>
         </div>
@@ -11913,8 +11914,8 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
             2. Mandatory Steps to Claim Your ${escapeHtml(amount)}
           </div>
           <ol style="margin: 0; padding-left: 18px; font-size: 13px; color: #0c4a6e; line-height: 1.6;">
-            <li><strong>Upgrade Your Account to VIP:</strong> Complete the discounted <strong>VIP Plan upgrade checkout (${escapeHtml(vipPrice)}</strong>, reduced from $6,100/yr), backed by our <strong>30-Day Service Judgement Agreement</strong>. <em>(Per escrow security rules, upgrade fees cannot be deducted directly from held escrow funds prior to tier verification.)</em></li>
-            <li><strong>Claim &amp; Confirm Payout Details:</strong> Once upgraded, open your <strong>Escrow &amp; Settlements Desk (Vault ${escapeHtml(vaultRef)})</strong> and confirm your bank wire / SWIFT withdrawal instructions immediately.</li>
+            <li><strong>Upgrade Your Account to VIP:</strong> Complete the discounted <strong>VIP Plan upgrade checkout (${escapeHtml(vipPrice)}</strong>, reduced from $6,100/yr), backed by our <strong>30-Day Service Judgement Agreement</strong>. <em>(Per settlement security rules, upgrade fees cannot be deducted directly from held settlement balances prior to tier verification.)</em></li>
+            <li><strong>Claim &amp; Confirm Payout Details:</strong> Once upgraded, open your <strong>Bank Settlements Desk (Ref ${escapeHtml(vaultRef)})</strong> and confirm your bank wire / SWIFT withdrawal instructions immediately.</li>
           </ol>
         </div>
 
@@ -11924,7 +11925,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
             3. Consequence If Not Completed Within the Respected Time
           </div>
           <p style="margin: 0; font-size: 13.5px; color: #7f1d1d; line-height: 1.6; font-weight: 600;">
-            If you do not upgrade to VIP and do not claim your ${escapeHtml(amount)} within the remaining clearing window (~${hoursRemaining} hours left of the ${hoursDeadline}-hour deadline), the clearing gateway will <strong>automatically cancel the escrow release authorization and send the entire ${escapeHtml(amount)} back to the originating remitter / sending bank account</strong>.
+            If you do not upgrade to VIP and do not claim your ${escapeHtml(amount)} within the remaining clearing window (~${hoursRemaining} hours left of the ${hoursDeadline}-hour deadline), the clearing gateway will <strong>automatically cancel the settlement release authorization and send the entire ${escapeHtml(amount)} back to the originating remitter / sending bank account</strong>.
           </p>
         </div>
 
@@ -11947,14 +11948,14 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
         </table>
 
         <p style="margin: 0; font-size: 12px; color: #64748b; text-align: center; line-height: 1.6;">
-          Need immediate help before the cutoff? Reply directly to this email or contact <a href="mailto:escrow-desk@tradeheaven.net" style="color: #0284c7; font-weight: 700; text-decoration: none;">escrow-desk@tradeheaven.net</a>.
+          Need immediate help before the cutoff? Reply directly to this email or contact <a href="mailto:settlement-desk@tradeheaven.net" style="color: #0284c7; font-weight: 700; text-decoration: none;">settlement-desk@tradeheaven.net</a>.
         </p>
       </td>
     </tr>
 
     <tr>
       <td style="background: #f1f5f9; padding: 18px 32px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #64748b; text-align: center;">
-        Trade Heaven Custodial Treasury &amp; Deal Clearing Desk • TradeHeaven Ecom Solution LLP • MP Commodity Brokers Australia Pty Ltd (Melissa Prezios)
+        Trade Heaven Trade Settlement &amp; Deal Clearing Desk • TradeHeaven Ecom Solution LLP • MP Commodity Brokers Australia Pty Ltd (Melissa Prezios)
       </td>
     </tr>
   </table>
@@ -11964,7 +11965,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
     const melissaReceipt = await serverDeliveryQueueManager.enqueueSingle(
       melissaEmail,
       {
-        from: '"Trade Heaven Custodial Treasury Desk" <escrow-desk@tradeheaven.net>',
+        from: '"Trade Heaven Trade Settlement Desk" <settlement-desk@tradeheaven.net>',
         subject,
         text,
         html,
@@ -11974,7 +11975,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
         companyId: 'comp-melissa-mpcommodity',
         recipientName: 'Melissa Prezios',
         trackingId: `ms-trk-melissa-vip-return-${Date.now().toString(36)}`,
-        summaryText: `FINAL VIP UPGRADE & CLAIM DEADLINE ALERT SENT TO ${melissaEmail}: Notified Melissa Prezios that she must upgrade to VIP (${vipPrice}) and claim ${amount} in Vault ${vaultRef} within the remaining ~${hoursRemaining} hours (48h window) or the funds will automatically be sent back to the originating remitter.`
+        summaryText: `FINAL VIP UPGRADE & CLAIM DEADLINE ALERT SENT TO ${melissaEmail}: Notified Melissa Prezios that she must upgrade to VIP (${vipPrice}) and claim ${amount} in Ref ${vaultRef} within the remaining ~${hoursRemaining} hours (48h window) or the funds will automatically be sent back to the originating remitter.`
       },
       transporter || undefined
     );
@@ -11986,7 +11987,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
       adminReceipt = await serverDeliveryQueueManager.enqueueSingle(
         adminEmail,
         {
-          from: '"Trade Heaven Custodial Treasury Desk" <escrow-desk@tradeheaven.net>',
+          from: '"Trade Heaven Trade Settlement Desk" <settlement-desk@tradeheaven.net>',
           subject: `[ADMIN COPY] ${subject}`,
           text: `[ADMIN AUDIT COPY — ORIGINAL SENT TO ${melissaEmail}]\n\n${text}`,
           html: html.replace(
@@ -11999,7 +12000,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
           companyId: 'comp-melissa-mpcommodity',
           recipientName: `Admin Copy (${adminEmail})`,
           trackingId: `ms-trk-melissa-vip-return-admin1-${Date.now().toString(36)}`,
-          summaryText: `[ADMIN COPY] Final VIP Upgrade & Claim Deadline alert dispatched to Melissa Prezios (${melissaEmail}) for ${amount} in Vault ${vaultRef}.`
+          summaryText: `[ADMIN COPY] Final VIP Upgrade & Claim Deadline alert dispatched to Melissa Prezios (${melissaEmail}) for ${amount} in Ref ${vaultRef}.`
         },
         transporter || undefined
       );
@@ -12009,7 +12010,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
       secondaryAdminReceipt = await serverDeliveryQueueManager.enqueueSingle(
         secondaryAdminEmail,
         {
-          from: '"Trade Heaven Custodial Treasury Desk" <escrow-desk@tradeheaven.net>',
+          from: '"Trade Heaven Trade Settlement Desk" <settlement-desk@tradeheaven.net>',
           subject: `[ADMIN COPY] ${subject}`,
           text: `[ADMIN AUDIT COPY — ORIGINAL SENT TO ${melissaEmail}]\n\n${text}`,
           html: html.replace(
@@ -12298,7 +12299,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
       '⏳ URGENT (24-Hour Offer Expiry): 50 Buyers Offered Advance Payment for Your Ultra Dispersed Copper Powder — Login to Accept or Counter Offer (AFREH GROUP LIMITED)';
 
     const copperBuyers = [
-      ['1', 'Global Conductive Inks Ltd', 'South Korea / New York', '100% Advance Payment (Escrow)', '20 Bottles (5 kg)', 'Expires in 24 Hours'],
+      ['1', 'Global Conductive Inks Ltd', 'South Korea / New York', '100% Advance Payment (SWIFT MT103)', '20 Bottles (5 kg)', 'Expires in 24 Hours'],
       ['2', 'Prime Electronics Components Corp.', 'Japan / Busan', '100% Advance Payment (Card / Wire)', '40 Bottles (10 kg)', 'Expires in 24 Hours'],
       ['3', 'Prime Conductive Research AG', 'Switzerland / Tokyo', '100% Advance Payment', '80 Bottles (1 Container / 20 kg)', 'Expires in 24 Hours'],
       ['4', 'Global Aero Systems GmbH', 'Germany (Hamburg)', '100% Advance Payment', '80 Bottles (1 Container / 20 kg)', 'Expires in 24 Hours'],
@@ -12529,12 +12530,12 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
     const adminEmail = options.adminEmail || 'yr943334@gmail.com';
 
     const subject = `💎 Proforma Invoice #INV-VIP-6100-2026 & VIP Plan Upgrade Proposal (Action Required for Withdrawal)`;
-    const text = `Dear ${recipientName} (${companyName}),\n\nYour recent bank withdrawal request of ${balanceFormatted} has been paused under Treasury Compliance Rule: "VIP plan member are eligible to do it".\n\nProforma Invoice #INV-VIP-6100-2026\nPlan: VIP Business Plan (Annual)\nAmount: $6,100.00 USD\n\nProcedure to Upgrade & Unlock Withdrawals:\n1. Review the attached Proforma Invoice for the VIP Business Plan ($6,100/yr).\n2. Complete secure payment via Credit Card, Wire Transfer, or Escrow Wallet on Trade Heaven.\n3. Upon payment verification, your account tier is instantly upgraded to VIP.\n4. Resubmit your bank withdrawal request to receive funds immediately via SWIFT, RTGS, NEFT, or IMPS.\n\nThank you,\nTrade Heaven Treasury & Compliance Desk`;
+    const text = `Dear ${recipientName} (${companyName}),\n\nYour recent bank withdrawal request of ${balanceFormatted} has been paused under Treasury Compliance Rule: "VIP plan member are eligible to do it".\n\nProforma Invoice #INV-VIP-6100-2026\nPlan: VIP Business Plan (Annual)\nAmount: $6,100.00 USD\n\nProcedure to Upgrade & Unlock Withdrawals:\n1. Review the attached Proforma Invoice for the VIP Business Plan ($6,100/yr).\n2. Complete secure payment via Credit Card, Bank Wire Transfer (SWIFT MT103), or Trade Heaven Settlement Desk.\n3. Upon payment verification, your account tier is instantly upgraded to VIP.\n4. Resubmit your bank withdrawal request to receive funds immediately via SWIFT, RTGS, NEFT, or IMPS.\n\nThank you,\nTrade Heaven Treasury & Compliance Desk`;
 
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 680px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; color: #0f172a;">
         <div style="background: linear-gradient(135deg, #d97706 0%, #b45309 100%); padding: 24px; text-align: center; color: #ffffff;">
-          <h2 style="margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.5px;">TRADE HEAVEN TREASURY &amp; ESCROW DESK</h2>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.5px;">TRADE HEAVEN TREASURY &amp; SETTLEMENT DESK</h2>
           <p style="margin: 6px 0 0 0; font-size: 12px; opacity: 0.9;">Official Proforma Invoice #INV-VIP-6100-2026 &amp; VIP Plan Upgrade Proposal</p>
         </div>
         <div style="padding: 24px; line-height: 1.6; font-size: 13px;">
@@ -12584,7 +12585,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
           </p>
         </div>
         <div style="background: #f8fafc; padding: 14px; text-align: center; color: #64748b; font-size: 11px; border-top: 1px solid #e2e8f0;">
-          Trade Heaven Global Treasury &amp; Escrow Settlement • www.tradeheaven.net
+          Trade Heaven Global Trade Assurance &amp; Bank Settlement • www.tradeheaven.net
         </div>
       </div>
     `;

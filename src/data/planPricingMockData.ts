@@ -370,7 +370,7 @@ export const INITIAL_SAAS_PLANS: SaaSPlan[] = [
     featureKeys: ['function_calling_json', 'web_search_grounding', 'access_gemini_2_5_pro', 'access_flash_thinking'],
     featuresList: [
       '**Verified & Genuine Orders:**',
-      '60+ Verified & Genuine Orders / Month + Priority Escrow Protection',
+      '60+ Verified & Genuine Orders / Month + Priority Verification-Backed Trade Assurance',
       '**Catalog & Listings:**',
       'Dedicated Catalogue Page (200+ Products & Custom Flipbook)',
       '100 Ready to Ship Listings',

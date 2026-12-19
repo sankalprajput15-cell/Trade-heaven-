@@ -15,13 +15,13 @@ export const TrustAndSafety: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 text-blue-700 font-semibold text-sm mb-4">
             <ShieldCheck className="w-5 h-5" />
-            <span>Official Security &amp; Escrow Mediation Center</span>
+            <span>Official Security &amp; Trade Assurance Mediation Center</span>
           </div>
           <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 mb-6 font-display tracking-tight">
             Secure, Verified, and Transparent Global Trade
           </h1>
           <p className="text-lg text-slate-600 leading-relaxed">
-            At Trade Heaven, our mission is to eliminate the risks of cross-border commerce. We are strictly a physical goods B2B marketplace, dedicated to connecting legitimate manufacturers with serious global buyers through ACID-compliant escrow mediation.
+            At Trade Heaven, our mission is to eliminate the risks of cross-border commerce. We are a B2B trade facilitation and verification platform—not a bank or custodial fund holder—connecting legitimate manufacturers with serious global buyers via Verification-Backed Trade Assurance and bank-to-bank settlement.
           </p>
         </div>
 
@@ -63,9 +63,9 @@ export const TrustAndSafety: React.FC = () => {
             <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-xl flex items-center justify-center mb-6">
               <Lock className="w-7 h-7" />
             </div>
-            <h3 className="text-xl font-bold text-slate-900 mb-3">Transparent &amp; Secure Escrow</h3>
+            <h3 className="text-xl font-bold text-slate-900 mb-3">Inspection-Triggered Bank Settlement</h3>
             <p className="text-slate-600 leading-relaxed">
-              Funds deposited by buyers are held in row-locked escrow wallets until delivery and inspection milestones are confirmed, then settled atomically to verified supplier bank accounts.
+              Trade Heaven operates strictly as a verification and trade facilitation platform—not a bank or custodial holder. All cargo payments settle directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC, SBLC, or CAD) after SGS, Intertek, or Bureau Veritas inspection and document verification.
             </p>
           </div>
         </div>
@@ -81,7 +81,7 @@ export const TrustAndSafety: React.FC = () => {
               Protected Against Stuck Payments &amp; Trade Mishaps
             </h2>
             <p className="text-emerald-100/90 text-sm md:text-base leading-relaxed">
-              In case of any transactional mishap—such as a <strong>payment stuck in clearing</strong>, correspondent bank hold, or settlement bottleneck—where either the <strong>Supplier or the Buyer holds active Trade Assurance</strong>, losses are actively tried to be covered with the direct assistance of <strong>Trade Heaven</strong>, and <strong>Full Assurance is of Trade Heaven</strong> up to the certified escrow protection limit.
+              In case of any transactional mishap—such as a <strong>payment stuck in clearing</strong>, correspondent bank hold, or settlement bottleneck—where either the <strong>Supplier or the Buyer holds active Trade Assurance</strong>, losses are actively reviewed for recovery with the direct assistance of <strong>Trade Heaven</strong>, and <strong>Full Assurance is of Trade Heaven</strong> up to the certified Trade Assurance coverage limit.
             </p>
           </div>
           <div className="shrink-0 bg-emerald-900/70 border border-emerald-700/80 rounded-2xl p-5 text-left space-y-1.5">

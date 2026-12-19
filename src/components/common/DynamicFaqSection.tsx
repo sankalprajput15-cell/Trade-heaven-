@@ -69,7 +69,7 @@ export const DynamicFaqSection: React.FC<Props> = ({ onOpenContactModal, classNa
             Frequently Asked Questions
           </h2>
           <p className="text-xs sm:text-sm text-slate-500 max-w-xl">
-            Key answers on global trade procedures, escrow protection, and supplier verification.
+            Key answers on global trade procedures, Verification-Backed Trade Assurance, and supplier verification.
           </p>
         </div>
 

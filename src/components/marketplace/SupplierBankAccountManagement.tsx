@@ -562,7 +562,7 @@ export const SupplierBankAccountManagement: React.FC<SupplierBankAccountManageme
               <span className="text-white font-medium">Bank Name</span>,{' '}
               <span className="text-white font-medium">Account Number / IBAN</span>, and{' '}
               <span className="text-white font-medium">SWIFT / IFSC Code</span>) to receive Trade
-              Heaven escrow settlements and direct fund withdrawals.
+              Heaven Trade Assurance settlements and direct fund withdrawals.
             </p>
           </div>
 
@@ -1015,7 +1015,7 @@ export const SupplierBankAccountManagement: React.FC<SupplierBankAccountManageme
                   </span>
                 </div>
                 <p className="text-[11px] text-amber-800 leading-snug">
-                  Your available balance of <strong className="font-mono text-emerald-800 font-bold">{nativeAvailFormatted.nativeAmount}</strong> is securely protected in Trade Heaven Treasury escrow. Direct bank payouts and automated SWIFT/ACH fund withdrawals are strictly reserved for verified VIP Plan members.
+                  Your available balance of <strong className="font-mono text-emerald-800 font-bold">{nativeAvailFormatted.nativeAmount}</strong> is tracked inside your Trade Heaven billing ledger. Direct bank payouts and automated SWIFT/ACH fund withdrawals are strictly reserved for verified VIP Plan members.
                 </p>
                 <button
                   type="button"
@@ -1105,7 +1105,7 @@ export const SupplierBankAccountManagement: React.FC<SupplierBankAccountManageme
                   type="text"
                   value={withdrawReference}
                   onChange={(e) => setWithdrawReference(e.target.value)}
-                  placeholder="e.g., Escrow Contract #ESC-1042 Release"
+                  placeholder="e.g., Trade Assurance Contract #THA-1042 Settlement"
                   className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
                 />
               </div>

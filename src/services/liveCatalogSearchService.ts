@@ -702,7 +702,7 @@ export function buildInstantSearchBundleForKeyword(
         { name: 'Minimum Order (MOQ)', value: `${realisticSpec.moq.toLocaleString()} ${realisticSpec.unit}` },
         { name: 'Supply Capacity', value: `${(realisticSpec.moq * 25).toLocaleString()} ${realisticSpec.unit} / Month` },
         { name: 'Quality Inspection', value: 'SGS / Bureau Veritas / ISO 9001 COA Included' },
-        { name: 'Payment Terms', value: 'Irrevocable L/C at Sight, T/T (30/70), Trade Escrow' },
+        { name: 'Payment Terms', value: 'Irrevocable L/C (DLC / SBLC), Bank-to-Bank SWIFT MT103 / T/T, Documentary Collection (D/P / CAD)' },
         { name: 'Supplier Membership', value: memberLabel }
       ],
       packagingDetails: variant.pack,

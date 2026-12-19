@@ -281,7 +281,7 @@ export const SupplierBankWithdrawalPanel: React.FC<SupplierBankWithdrawalPanelPr
         ifscOrSwift: 'HDFC0000241',
         rail: 'RTGS',
         orderReference: 'ORD-ESC-2026-7710',
-        requestNote: 'Escrow settlement withdrawal request approved by Trade Heaven Treasury',
+        requestNote: 'Trade Assurance settlement withdrawal request approved by Trade Heaven Treasury',
         status: 'SETTLED',
         requestedAt: new Date(Date.now() - 86400000 * 2).toISOString()
       }
@@ -534,7 +534,7 @@ export const SupplierBankWithdrawalPanel: React.FC<SupplierBankWithdrawalPanelPr
           <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/80 space-y-1">
             <div className="font-bold text-blue-400">Step 2: Request Trade Heaven Payout</div>
             <p className="text-slate-300 text-[11px] leading-relaxed">
-              Select your verified bank account, enter the withdrawal amount &amp; escrow order reference, and submit to Trade Heaven.
+              Select your verified bank account, enter the withdrawal amount &amp; Trade Assurance order reference, and submit to Trade Heaven.
             </p>
           </div>
           <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/80 space-y-1">
@@ -822,7 +822,7 @@ export const SupplierBankWithdrawalPanel: React.FC<SupplierBankWithdrawalPanelPr
                 </span>
               </div>
               <p className="text-[11px] text-amber-800 leading-snug">
-                Your available balance of <strong className="font-mono text-emerald-800 font-bold">{nativeAvailFormatted.nativeAmount}</strong> is securely protected in Trade Heaven Treasury escrow. Direct bank payouts and automated SWIFT/ACH fund withdrawals are strictly reserved for verified VIP Plan members.
+                Your available balance of <strong className="font-mono text-emerald-800 font-bold">{nativeAvailFormatted.nativeAmount}</strong> is tracked in your Trade Heaven billing account. Direct bank payouts and automated SWIFT/ACH fund withdrawals are strictly reserved for verified VIP Plan members.
               </p>
               <button
                 type="button"
@@ -878,7 +878,7 @@ export const SupplierBankWithdrawalPanel: React.FC<SupplierBankWithdrawalPanelPr
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Escrow Order / Invoice Reference
+                  Trade Assurance Order / Invoice Reference
                 </label>
                 <input
                   type="text"

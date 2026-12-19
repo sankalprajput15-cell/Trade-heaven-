@@ -208,7 +208,7 @@ const RAW_DEMO_POSTS: Omit<B2BBlogPost, 'schema_json_ld'>[] = [
   </tbody>
 </table>
 
-<h2>Five-Step Supplier Vetting Checklist Before Opening an L/C or Escrow</h2>
+<h2>Five-Step Supplier Vetting Checklist Before Opening an L/C or Bank Settlement</h2>
 <ul>
   <li><strong>Confirm Active FDA Food Facility Registration (FFR):</strong> Verify the 11-digit registration ID and biennial renewal status before signing any proforma invoice.</li>
   <li><strong>Lock Down FSVP Qualified Individual Records:</strong> Document hazard analyses, allergen controls, and third-party audit reports under 21 CFR 1.500–1.514.</li>

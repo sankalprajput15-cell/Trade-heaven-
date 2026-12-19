@@ -1104,7 +1104,7 @@ export const PremiumServicesView: React.FC<Props> = ({
                   <option value="Payment Link Request">Customized Secure Payment Link Generation</option>
                   <option value="Customized Membership Price Request">Customized Corporate Membership Tier</option>
                   <option value="Custom Token/API Quota Request">Custom Token Quota / API Rate Limits</option>
-                  <option value="Custom Sourcing Escrow Setup">Custom Sourcing Escrow Setup &amp; Contract Auditing</option>
+                  <option value="Custom Sourcing & Trade Assurance Setup">Custom Sourcing &amp; Trade Assurance Contract Auditing</option>
                 </select>
               </div>
 

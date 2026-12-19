@@ -218,7 +218,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
       supplierCompany: 'TRADEHEAVEN ECOM SOLUTION LLP',
       clientEmail: currentUser?.email || 'procurement@tradeheaven.net',
       incoterm: 'CIF / FOB (Incoterms 2020)',
-      paymentMethod: '30% Custodial Escrow Advance + 70% Verified B/L',
+      paymentMethod: '30% SWIFT MT103 Advance + 70% Verified B/L / Inspection',
       status: 'OFFICIAL TEMPLATE',
       items: [
         {
@@ -851,7 +851,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
               <div className="text-[11px] text-amber-300">{MELISSA_DEAL_AND_TIMELINE.volumeAllocation}</div>
             </div>
             <div className="bg-white/5 border border-white/15 rounded-xl p-2.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Escrow &amp; Trade Assurance</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Verification-Backed Trade Assurance</div>
               <div className="font-bold text-emerald-300 mt-0.5">
                 {MELISSA_DEAL_AND_TIMELINE.escrowBalanceUsd} ({MELISSA_DEAL_AND_TIMELINE.vaultReference})
               </div>
@@ -1244,7 +1244,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
               {userBalance.hasLocked && (
                 <span className="text-amber-700 font-bold flex items-center gap-1">
                   <ShieldCheck className="w-2.5 h-2.5" />
-                  {userBalance.locked} Escrowed
+                  {userBalance.locked} Pending Inspection
                 </span>
               )}
             </div>
@@ -1340,7 +1340,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
               },
               {
                 id: 'MEDIATION_WALLET',
-                label: 'Escrow Mediation Engine',
+                label: 'Trade Assurance Engine',
                 icon: Layers
               },
               {
@@ -1644,7 +1644,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
                         orderId: tp.id,
                         issuedAt: tp.createdAt,
                         title: tp.productTitle,
-                        description: `Custodial Escrow Contract between ${tp.buyerCompany} and ${tp.supplierCompany}`,
+                        description: `Verification-Backed Trade Assurance Contract between ${tp.buyerCompany} and ${tp.supplierCompany}`,
                         type: 'PROFORMA_INVOICE',
                         amountUsd: tp.totalAmountUsd,
                         convertedAmountFormatted: `${formatPrice(tp.totalAmountUsd)} (${curr.code})`,
@@ -1653,7 +1653,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
                         companyName: tp.buyerCompany,
                         supplierCompany: tp.supplierCompany,
                         incoterm: `${tp.incoterm} (Incoterms 2020)`,
-                        paymentMethod: 'Custodial Escrow Vault',
+                        paymentMethod: 'Bank-to-Bank SWIFT MT103 / DLC / CAD',
                         status: tp.status,
                         items: [
                           {
@@ -2546,7 +2546,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
 
                   <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
                     <span className="font-bold block">🛡️ Trade Heaven Assurance &amp; trade protection Included</span>
-                    <span>The buyer has opted into Trade Heaven&apos;s Swiss trade protection system. Sourcing funds are escrowed before manufacture, fully securing your cash flows.</span>
+                    <span>The buyer has opted into Verification-Backed Trade Assurance (Inspection-Triggered Bank Settlement via SWIFT MT103 / DLC / CAD). Trade Heaven is a verification platform—not a bank or custodial holder—and payments settle directly bank-to-bank upon verified inspection.</span>
                   </div>
 
                   <div className="text-center pt-2">

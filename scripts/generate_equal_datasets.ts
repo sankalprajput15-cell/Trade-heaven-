@@ -1649,7 +1649,7 @@ const buyers = rawEnterprises.map((item, idx) => {
     importFrequency: idx % 2 === 0 ? 'Bi-Weekly FCL Shipments' : 'Monthly Recurring Air / LCL Orders',
     targetCategories: [item.category, item.subCategory, 'Building Materials & Supplies', 'Commercial Supplies'],
     preferredIncoterms: [item.incoterm, 'CIF', 'FOB', 'DDP'],
-    preferredPaymentTerms: ['Trade Assurance Escrow', 'Letter of Credit (L/C at sight)', 'T/T 30% Deposit + 70% B/L'],
+    preferredPaymentTerms: ['Verification-Backed Trade Assurance', 'Letter of Credit (L/C at sight)', 'T/T 30% Deposit + 70% B/L'],
     activeRfqsCount: 1,
     completedImportsCount: 30 + (idx * 4) % 180,
     tradeAssuranceEscrowSecuredUsd: 250000 + idx * 15000,

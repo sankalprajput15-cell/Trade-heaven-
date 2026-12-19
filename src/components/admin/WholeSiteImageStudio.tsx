@@ -646,7 +646,7 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       { id: 'site-post-rfq-banner', title: 'Post Buying Request Banner', category: 'Page Banner', fieldPath: 'postBuyingRequest.bannerImage', locationLabel: 'Post Buy Requirement Page → Header Banner', routeView: 'POST_BUY_REQUIREMENT', liveHref: '/?view=POST_BUY_REQUIREMENT' },
       { id: 'site-post-offer-banner', title: 'Post Sell Offer Banner', category: 'Page Banner', fieldPath: 'postSellOffer.bannerImage', locationLabel: 'Post Sell Offer Page → Header Banner', routeView: 'POST_SELL_OFFER', liveHref: '/?view=POST_SELL_OFFER' },
       { id: 'site-membership-banner', title: 'Premium Membership Banner', category: 'Page Banner', fieldPath: 'membership.bannerImage', locationLabel: 'Premium Membership Page → Header Banner', routeView: 'PREMIUM_MEMBERSHIP', liveHref: '/?view=PREMIUM_MEMBERSHIP' },
-      { id: 'site-escrow-banner', title: 'Escrow & Trade Assurance Banner', category: 'Page Banner', fieldPath: 'escrow.bannerImage', locationLabel: 'Escrow & Mediator Page → Header Banner', routeView: 'MEDIATOR_ENGINE', liveHref: '/?view=MEDIATOR_ENGINE' }
+      { id: 'site-escrow-banner', title: 'Trade Assurance & Settlement Banner', category: 'Page Banner', fieldPath: 'escrow.bannerImage', locationLabel: 'Trade Assurance & Mediator Page → Header Banner', routeView: 'MEDIATOR_ENGINE', liveHref: '/?view=MEDIATOR_ENGINE' }
     ];
 
     for (const slot of coreSiteAssetSlots) {

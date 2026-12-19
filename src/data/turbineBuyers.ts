@@ -30,7 +30,7 @@ export const GLOBAL_TURBINE_BUYER_PROFILES: DetailedBuyerProfile[] = [
       'Energy Storage LiFePO4'
     ],
     preferredIncoterms: ['CIF', 'FOB', 'DAP'],
-    preferredPaymentTerms: ['100% Irrevocable L/C at Sight', 'Bank Escrow via TH Trade Assurance'],
+    preferredPaymentTerms: ['100% Irrevocable L/C at Sight', 'Verification-Backed Trade Assurance'],
     activeRfqsCount: 3,
     completedImportsCount: 340,
     tradeAssuranceEscrowSecuredUsd: 4500000,
@@ -74,7 +74,7 @@ export const GLOBAL_TURBINE_BUYER_PROFILES: DetailedBuyerProfile[] = [
       'Turbine Flow Meters'
     ],
     preferredIncoterms: ['CIF', 'FOB', 'CIP'],
-    preferredPaymentTerms: ['Confirmed L/C at Sight', 'TH Escrow Milestone Payment'],
+    preferredPaymentTerms: ['Confirmed L/C at Sight', 'Inspection-Triggered Bank Settlement'],
     activeRfqsCount: 4,
     completedImportsCount: 520,
     tradeAssuranceEscrowSecuredUsd: 8000000,

@@ -33,7 +33,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -91,7 +91,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -149,7 +149,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -207,7 +207,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -265,7 +265,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -323,7 +323,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -381,7 +381,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -439,7 +439,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -497,7 +497,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -555,7 +555,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -613,7 +613,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -671,7 +671,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -729,7 +729,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -787,7 +787,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -845,7 +845,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -903,7 +903,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -961,7 +961,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1019,7 +1019,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1077,7 +1077,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1135,7 +1135,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1193,7 +1193,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1251,7 +1251,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1309,7 +1309,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1367,7 +1367,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1425,7 +1425,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1483,7 +1483,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1541,7 +1541,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1599,7 +1599,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1657,7 +1657,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1715,7 +1715,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1773,7 +1773,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1831,7 +1831,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1889,7 +1889,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1947,7 +1947,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2005,7 +2005,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2063,7 +2063,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2121,7 +2121,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2179,7 +2179,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2237,7 +2237,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2295,7 +2295,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2353,7 +2353,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2411,7 +2411,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2469,7 +2469,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2527,7 +2527,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2585,7 +2585,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2643,7 +2643,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2701,7 +2701,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2759,7 +2759,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2817,7 +2817,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2875,7 +2875,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2933,7 +2933,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2991,7 +2991,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3049,7 +3049,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3107,7 +3107,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3165,7 +3165,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3223,7 +3223,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3281,7 +3281,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3339,7 +3339,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3397,7 +3397,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3455,7 +3455,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -3512,7 +3512,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3569,7 +3569,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3626,7 +3626,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3683,7 +3683,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3740,7 +3740,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3797,7 +3797,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3854,7 +3854,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3911,7 +3911,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -3968,7 +3968,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4025,7 +4025,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4082,7 +4082,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4139,7 +4139,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4196,7 +4196,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4253,7 +4253,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4310,7 +4310,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4367,7 +4367,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4424,7 +4424,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4481,7 +4481,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4538,7 +4538,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4595,7 +4595,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4652,7 +4652,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4709,7 +4709,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4766,7 +4766,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4823,7 +4823,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4880,7 +4880,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4937,7 +4937,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -4994,7 +4994,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5051,7 +5051,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5108,7 +5108,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5165,7 +5165,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5222,7 +5222,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5279,7 +5279,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5336,7 +5336,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5393,7 +5393,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5450,7 +5450,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5507,7 +5507,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5564,7 +5564,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5621,7 +5621,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5678,7 +5678,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5735,7 +5735,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "FOB"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5792,7 +5792,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
     "DDP"
   ],
   "preferredPaymentTerms": [
-    "Trade Assurance Escrow",
+    "Verification-Backed Trade Assurance",
     "Letter of Credit (L/C at sight)",
     "T/T 30% Deposit + 70% B/L"
   ],
@@ -5816,7 +5816,7 @@ export const GLOBAL_US_ENTERPRISES_BUYER_PROFILES: BuyerProfile[] = [
   "contactPhone": "+1-805-714-8918",
   "whatsapp": "+18057148918",
   "isContactMasked": false,
-  "description": "Girlsenberries is an elite US-based merchant exporter and international trade corporation specializing in cross-border commodity supply, agricultural produce, and wholesale distribution under Swiss Escrow Trade Protection.",
+  "description": "Girlsenberries is an elite US-based merchant exporter and international trade corporation specializing in cross-border commodity supply, agricultural produce, and wholesale distribution under Verification-Backed Trade Assurance.",
   "logoUrl": ""
 }
 ];

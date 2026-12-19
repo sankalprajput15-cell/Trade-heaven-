@@ -262,7 +262,7 @@ const DEFAULT_MARKETING_TEMPLATES: AutomatedMarketingTemplateItem[] = [
     highlights: [
       'Unlock 60+ Verified International Buyer Orders/Month with Advance Payment terms',
       '4x Marketplace Spotlight Banner Ads + Dedicated International Export Manager (IEM)',
-      'Enable Direct On-Site Buyer Funds Receiving & Mediation Escrow Wallet',
+      'Enable Verified Bank-to-Bank Trade Assurance & Settlement Coordination',
       'Save $610 USD immediately with Diwali Code DIWALI10 + prior deposit credit'
     ],
     ctaLabel: 'Upgrade to Full VIP Plan & Unlock 100% Advance Buyers →'

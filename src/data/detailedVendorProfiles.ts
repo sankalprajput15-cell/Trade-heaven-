@@ -844,7 +844,7 @@ export const DETAILED_VENDOR_PROFILES: Record<string, DetailedVendorProfile> = {
     bannerUrl: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
     tagline: 'Verified Intermediary for EN590 10ppm Diesel, Jet A-1, AGO, D6, D2, BLCO, ESPO, LPG & Used Rails',
     description: 'Ethical Oils (Avondale, Queensland, Australia) operates as an authorized intermediary representing verified direct refinery title-holders. Specializing in EN590 10ppm Ultra-Low Sulfur Diesel, Jet Fuel A-1, Automotive Gas Oil, Virgin Fuel Oil D6, Gas Oil D2, BLCO, ESPO, LPG, and R50/R65 Used Steel Rails. Payment Terms: Bank Transfer. Pricing varies according to origin.',
-    acceptedPaymentTerms: ['Bank Transfer', 'Wire Transfer', 'Trade Escrow Protection'],
+    acceptedPaymentTerms: ['Bank Transfer', 'Wire Transfer', 'Verification-Backed Trade Assurance'],
     supportedIncotermsList: ['FOB', 'CIF', 'CFR', 'TTO'],
     portsOfDispatch: ['Port of Brisbane, Australia', 'Port of Sydney, Australia', 'Global Refinery Ports'],
     marketDistribution: [
@@ -927,7 +927,7 @@ export const DETAILED_VENDOR_PROFILES: Record<string, DetailedVendorProfile> = {
     bannerUrl: '/assets/uploads/trade-heaven-stainless-steel-heavy-coils-b0ba5ae36fb9.webp',
     tagline: 'Ultra Dispersed Copper Powder (99.9991% Cu) • Argon Stabilised • TU 1793-001-74350164-2005 • IGAS Research Goslar / Germany',
     description: 'AFREH GROUP LIMITED (31 The Ridgeway, Braeside, Chatham, Kent, England) — Basic Plan Member (Card Payment Verified). Direct holder of an 80 kg lot of Ultra Dispersed Copper Powder (99.9991% Cu purity) stabilised in Argon so there are no chemical reactions, produced in accordance with TU 1793-001-74350164-2005, and refreshed through Institute IGAS, Goslar / Germany (last report completed in 2019). Packed in 250g plastic bottles packed in four plastic containers (80 bottles per container). Surface area: 1.52 m²/g; main particle size not more than 7.0 micron (0.444).',
-    acceptedPaymentTerms: ['Card Payment', 'Advance Payment (Escrow)', 'Trade Protection Certificate'],
+    acceptedPaymentTerms: ['Card Payment', 'Advance Bank Transfer (T/T)', 'Trade Protection Certificate'],
     supportedIncotermsList: ['EXW', 'FOB', 'CIF', 'DDP'],
     portsOfDispatch: ['Goslar / Hamburg Bonded Warehouse, Germany', 'London Gateway / Chatham, Kent, UK'],
     marketDistribution: [
@@ -1155,7 +1155,7 @@ export const DETAILED_VENDOR_PROFILES: Record<string, DetailedVendorProfile> = {
     description:
       'Middle Fox LLC (headquartered in Billings, Montana 59101, United States, led by Mr. Randy) is a KYC Level 3 & SGS-audited petroleum and refined energy commodities supplier on Trade Heaven. Specializing in Tank-to-Tank (TTT), Tank-to-Vessel (TTV), FOB Houston/Rotterdam, and CIF global deliveries of Ultra-Low Sulfur Diesel EN 590 (10 PPM), Aviation Kerosene Jet Fuel A-1, D6 Virgin Fuel Oil, Light Sweet Crude / ESPO, Marine Gasoil (MGO DMA), Mazut M100, LNG/LPG, Automotive Gasoil (AGO), Petcoke, and Virgin Base Oils.',
     acceptedPaymentTerms: [
-      'Trade Heaven Escrow Protection',
+      'Verification-Backed Trade Assurance',
       'Irrevocable SBLC (MT760)',
       'Documentary Letter of Credit (DLC at Sight)',
       'MT103 Tank-to-Tank (TTT) after SGS Dip Test'
@@ -1253,7 +1253,7 @@ export const DETAILED_VENDOR_PROFILES: Record<string, DetailedVendorProfile> = {
     description:
       'Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.), headquartered in Marmora, NJ 08223 USA and led by President Mark Johnson, is a premier US supplier and global exporter of heavy-duty industrial diesel & gas generator sets (Caterpillar, Cummins, MTU, Perkins) and high-capacity hydraulic mobile, rough-terrain, crawler, and port cranes.',
     acceptedPaymentTerms: [
-      'Trade Heaven Escrow Protection',
+      'Verification-Backed Trade Assurance',
       'Irrevocable DLC / L/C at Sight',
       'SBLC (MT760)',
       '30% T/T Deposit + 70% Against B/L & SGS Inspection'
@@ -1369,7 +1369,7 @@ export const RANDY_10_PETROLEUM_BUYER_VISITS: RandyPetroleumBuyerVisitInquiry[] 
     quantityRequested: '2,000,000 Barrels / Month × 12 Months',
     estimatedContractValue: '$164,000,000 USD / Month',
     deliveryTerms: 'FOB Houston / CIF Port of Fujairah',
-    paymentTerms: 'DLC at Sight / Trade Heaven Escrow + Saybolt Q&Q',
+    paymentTerms: 'DLC at Sight / Inspection-Triggered Bank Settlement + Saybolt Q&Q',
     buyerMessage: 'Reviewed Mr. Randy’s Middle Fox LLC petroleum catalog and inquired to buy 2M Barrels/month of Jet Fuel A-1 under annual lift contract.',
     urgency: 'URGENT'
   },
@@ -1417,7 +1417,7 @@ export const RANDY_10_PETROLEUM_BUYER_VISITS: RandyPetroleumBuyerVisitInquiry[] 
     quantityRequested: '50,000 MT Spot + Monthly Rollover',
     estimatedContractValue: '$39,500,000 USD',
     deliveryTerms: 'CIF Port of Piraeus / Tank-to-Vessel (TTV)',
-    paymentTerms: 'SBLC / Trade Heaven Escrow Settlement',
+    paymentTerms: 'SBLC / Inspection-Triggered Bank Settlement',
     buyerMessage: 'Visited profile and inquired to buy 50,000 MT Marine Gasoil (MGO) for Mediterranean bunkering fleet.',
     urgency: 'HIGH'
   },
@@ -1497,7 +1497,7 @@ export const RANDY_10_PETROLEUM_BUYER_VISITS: RandyPetroleumBuyerVisitInquiry[] 
     quantityRequested: '25,000 MT / Month (Bulk Vessel / Flexitanks)',
     estimatedContractValue: '$23,750,000 USD / Month',
     deliveryTerms: 'CIF Port of Antwerp, Belgium',
-    paymentTerms: 'Trade Heaven Escrow / Irrevocable L/C at Sight',
+    paymentTerms: 'Verification-Backed Trade Assurance / Irrevocable L/C at Sight',
     buyerMessage: 'Visited Middle Fox LLC profile and inquired to buy 25,000 MT/month of Virgin Base Oil SN 500 & SN 150.',
     urgency: 'HIGH'
   }
@@ -1538,7 +1538,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '8 Units (16 MW Total Backup Power)',
     estimatedContractValue: '$4,960,000 USD',
     deliveryTerms: 'CIF Jebel Ali / Dammam Port (from Port of Newark, NJ)',
-    paymentTerms: 'Irrevocable L/C at Sight / Trade Heaven Escrow',
+    paymentTerms: 'Irrevocable L/C at Sight / Verification-Backed Trade Assurance',
     buyerMessage: 'Visited Mark Johnson’s Atlantic Power & Equipment profile and inquired to buy 8 units of 2,000 kW CAT 3516B containerized diesel generators for Tier-IV data center deployment.',
     urgency: 'URGENT'
   },
@@ -1572,7 +1572,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '12 Units',
     estimatedContractValue: '$2,160,000 USD',
     deliveryTerms: 'CIF Apapa Port, Lagos',
-    paymentTerms: 'Confirmed Irrevocable DLC / Trade Heaven Escrow',
+    paymentTerms: 'Confirmed Irrevocable DLC / Verification-Backed Trade Assurance',
     buyerMessage: 'Visited Mark Johnson’s profile and submitted urgent RFQ to buy 12 units of 1,000 kVA silent diesel generators for industrial estate micro-grids.',
     urgency: 'URGENT'
   },
@@ -1589,7 +1589,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '4 Units',
     estimatedContractValue: '$3,400,000 USD',
     deliveryTerms: 'EXW Marmora, NJ / DDP Monterrey, Mexico',
-    paymentTerms: 'Trade Heaven Escrow / Domestic Wire upon Inspection',
+    paymentTerms: 'Verification-Backed Trade Assurance / Domestic Wire upon Inspection',
     buyerMessage: 'Visited Atlantic Power & Equipment profile and inquired to purchase 4× CAT G3520C 2,500 kW natural gas generators.',
     urgency: 'URGENT'
   },
@@ -1623,7 +1623,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '15 Units',
     estimatedContractValue: '$2,175,000 USD',
     deliveryTerms: 'CIF Kingston / Nassau Port',
-    paymentTerms: 'Trade Heaven Escrow / 40% T/T + 60% Prior to Shipment',
+    paymentTerms: 'Verification-Backed Trade Assurance / 40% T/T + 60% Prior to Shipment',
     buyerMessage: 'Visited Atlantic Power & Equipment Co. profile and inquired to buy 15 mobile 500 kW trailer-mounted generators for hurricane-resilient utility fleet.',
     urgency: 'HIGH'
   },
@@ -1657,7 +1657,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '6 Units',
     estimatedContractValue: '$2,340,000 USD',
     deliveryTerms: 'CIF Port of Brisbane, Australia',
-    paymentTerms: 'Trade Heaven Escrow / DLC at Sight',
+    paymentTerms: 'Verification-Backed Trade Assurance / DLC at Sight',
     buyerMessage: 'Visited profile and inquired to buy 6× 1,250 kW CAT 3512C diesel generators for remote mining power stations.',
     urgency: 'HIGH'
   },
@@ -1674,7 +1674,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '8 Units',
     estimatedContractValue: '$1,480,000 USD',
     deliveryTerms: 'CIF Port of Mombasa, Kenya',
-    paymentTerms: 'Confirmed L/C / Trade Heaven Escrow',
+    paymentTerms: 'Confirmed L/C / Verification-Backed Trade Assurance',
     buyerMessage: 'Visited Mark Johnson’s profile and inquired to purchase 8× 800 kW Perkins generators for port reefer container yards.',
     urgency: 'HIGH'
   },
@@ -1712,7 +1712,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '2 Units',
     estimatedContractValue: '$3,900,000 USD',
     deliveryTerms: 'CIF Jebel Ali Port, Dubai (from US East Coast)',
-    paymentTerms: 'Irrevocable DLC at Sight / Trade Heaven Escrow + SGS Load Test',
+    paymentTerms: 'Irrevocable DLC at Sight / Verification-Backed Trade Assurance + SGS Load Test',
     buyerMessage: 'Visited Mark Johnson’s profile and inquired to buy 2 units of 300-Ton Liebherr All-Terrain Mobile Cranes for petrochemical plant erection.',
     urgency: 'URGENT'
   },
@@ -1729,7 +1729,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '2 Units',
     estimatedContractValue: '$2,680,000 USD',
     deliveryTerms: 'FOB / EXW Marmora, NJ or Delivered to Seattle, WA',
-    paymentTerms: 'Trade Heaven Escrow / Wire Transfer upon Yard Inspection',
+    paymentTerms: 'Verification-Backed Trade Assurance / Wire Transfer upon Yard Inspection',
     buyerMessage: 'Visited Atlantic Power & Equipment Co. profile and inquired to buy 2× Manitowoc 999 Lattice-Boom Crawler Cranes for bridge construction.',
     urgency: 'URGENT'
   },
@@ -1763,7 +1763,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '3 Units Total (2× Tadano 220T + 1× Link-Belt 110T)',
     estimatedContractValue: '$2,740,000 USD',
     deliveryTerms: 'CIF Port of Cartagena, Colombia',
-    paymentTerms: 'Trade Heaven Escrow / 30% Deposit + 70% Against B/L',
+    paymentTerms: 'Verification-Backed Trade Assurance / 30% Deposit + 70% Against B/L',
     buyerMessage: 'Visited Shore Technical Equipment Inc. profile and inquired to buy 3 hydraulic mobile & truck cranes for highway infrastructure projects.',
     urgency: 'HIGH'
   },
@@ -1780,7 +1780,7 @@ export const MARK_JOHNSON_15_BUYER_VISITS: MarkJohnsonBuyerVisitInquiry[] = [
     quantityRequested: '2 Units',
     estimatedContractValue: '$2,590,000 USD',
     deliveryTerms: 'CIF Port of Oslo / Esbjerg',
-    paymentTerms: 'Irrevocable DLC / Trade Heaven Escrow',
+    paymentTerms: 'Irrevocable DLC / Verification-Backed Trade Assurance',
     buyerMessage: 'Visited Mark Johnson’s profile and inquired to buy 2× 250-Ton heavy mobile cranes for port wind-turbine component handling.',
     urgency: 'HIGH'
   }
@@ -1829,12 +1829,12 @@ export const MELISSA_DEAL_AND_TIMELINE = {
     {
       id: 'mel-stage-2',
       stageNumber: 2,
-      phaseLabel: 'Stage 2 • Escrow Credit',
-      title: 'Custodial Escrow Vault Allocation ($50,000.00 USD)',
+      phaseLabel: 'Stage 2 • Settlement Allocation',
+      title: 'Trade Assurance Settlement Credit Allocation ($50,000.00 USD)',
       windowLabel: 'Completed (Vault: TH-VAULT-AU-61648)',
       status: 'COMPLETED',
       details:
-        '$50,000.00 USD commission/settlement allocation (DEP-USD-50000-MELISSA) credited into Trade Heaven Custodial Escrow Vault TH-VAULT-AU-61648.'
+        '$50,000.00 USD commission/settlement allocation (DEP-USD-50000-MELISSA) credited under Trade Heaven Settlement Reference TH-VAULT-AU-61648.'
     },
     {
       id: 'mel-stage-3',

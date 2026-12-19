@@ -73,7 +73,7 @@ export const DEFAULT_SUPPLIER_SEGMENT_BRANDING: Record<
   GLOBAL_B2B: {
     segmentId: 'GLOBAL_B2B',
     segmentName: 'Global B2B & Multi-Sector Exporters',
-    tagline: 'Verified International Trade & Swiss Escrow Protection Network',
+    tagline: 'Verified International Trade & Verification-Backed Trade Assurance Network',
     accentColor: '#2563eb',
     showHeaderImage: true,
     headerImageUrl:
@@ -450,7 +450,7 @@ const SAMPLE_CLIENT_PRESETS: Array<{
       planName: 'VIP Business Plan',
       planId: 'vip-business-plan',
       offerDetails:
-        'Flat 10% Diwali Maha Utsav Discount ($5,490 USD/yr vs. $6,100/yr) + 60 Verified Buyers/mo & Direct Escrow Settlement',
+        'Flat 10% Diwali Maha Utsav Discount ($5,490 USD/yr vs. $6,100/yr) + 60 Verified Buyers/mo & Bank-to-Bank Trade Assurance',
       offerPrice: '$5,490',
       standardPrice: '$6,100',
       discountPercent: '10% OFF',

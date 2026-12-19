@@ -159,7 +159,7 @@ export const VipWithdrawalRequiredModal: React.FC<VipWithdrawalRequiredModalProp
                 <ul className="space-y-1 text-[11px] text-rose-800/90 pl-1">
                   <li>&bull; Fund Bank Withdrawals: <strong>Blocked</strong></li>
                   <li>&bull; Direct Payouts: <strong>Not Eligible</strong></li>
-                  <li>&bull; Safe Escrow Holding: Active</li>
+                  <li>&bull; Verification-Backed Trade Assurance: Active</li>
                 </ul>
               </div>
 
@@ -180,7 +180,7 @@ export const VipWithdrawalRequiredModal: React.FC<VipWithdrawalRequiredModalProp
 
           {/* Treasury Protection Statement */}
           <div className="bg-slate-100 rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed border border-slate-200">
-            <strong>Trade Heaven Treasury Rule:</strong> To safeguard international escrow balances and comply with SBLC and trade assurance provisions, payouts are authorized solely for active VIP Plan members. Once upgraded to VIP,{' '}
+            <strong>Trade Heaven Treasury Rule:</strong> To safeguard international settlement balances and comply with Documentary Letter of Credit (DLC / SBLC) and Trade Assurance verification provisions, payouts are authorized solely for active VIP Plan members. Once upgraded to VIP,{' '}
             {balanceFormatted && balanceFormatted !== '$0.00 USD' && balanceFormatted !== '$0.00' ? (
               <>the full <strong>{balanceFormatted}</strong></>
             ) : (

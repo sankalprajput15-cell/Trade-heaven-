@@ -110,7 +110,7 @@ export const UpgradeRequiredModal: React.FC<UpgradeRequiredModalProps> = ({
             </button>
           </div>
           <p className="text-xs text-amber-100/90 mt-2 leading-relaxed">
-            VIP plan member are eligible to do it. Bank payouts, SWIFT wire releases, and escrow liquidity withdrawals are exclusively enabled for <strong className="text-white">VIP Plan ($6,100/yr)</strong> members.
+            VIP plan member are eligible to do it. Bank payouts, SWIFT wire releases, and trade settlement withdrawals are exclusively enabled for <strong className="text-white">VIP Plan ($6,100/yr)</strong> members.
           </p>
         </div>
 

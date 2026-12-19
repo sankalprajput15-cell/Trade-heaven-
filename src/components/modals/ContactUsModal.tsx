@@ -182,7 +182,7 @@ export const ContactUsModal: React.FC<Props> = ({
                 {[
                   { id: 'BUYER', label: 'Buyer Sourcing' },
                   { id: 'SUPPLIER', label: 'Supplier Upgrade' },
-                  { id: 'ESCROW_DISPUTE', label: 'trade protection / Dispute' },
+                  { id: 'ESCROW_DISPUTE', label: 'Trade Protection / Dispute' },
                   { id: 'IEM_SERVICES', label: 'IEM Manager' }
                 ].map(item => (
                   <button

@@ -8,7 +8,7 @@ export const GLOBAL_COAL_PRODUCTS: any[] = [
     supplierCountry: 'Australia',
     supplierTier: 'GOLD',
     title: 'Australian High-CV Thermal Export Coal (GAR 6000 - 6500 kcal/kg)',
-    description: 'Premium Australian high-calorific thermal export coal sourced from Newcastle / Gladstone basins. Low ash (<9%), low sulfur (<0.5%), high GCV suitable for power utilities, cement kilns, and industrial boilers under Trade Protection Escrow.',
+    description: 'Premium Australian high-calorific thermal export coal sourced from Newcastle / Gladstone basins. Low ash (<9%), low sulfur (<0.5%), high GCV suitable for power utilities, cement kilns, and industrial boilers under Verification-Backed Trade Assurance.',
     category: 'Energy & Minerals',
     subCategory: 'Coal & Solid Fuels',
     priceRangeUsd: '$120 - $145',
@@ -22,7 +22,7 @@ export const GLOBAL_COAL_PRODUCTS: any[] = [
       { name: 'Volatile Matter', value: '30% - 35%' },
       { name: 'Sulfur Content', value: '< 0.5% max' },
       { name: 'Origin', value: 'Newcastle, NSW Australia' },
-      { name: 'Payment Terms', value: 'Irrevocable L/C at Sight / Trade Protection Escrow' }
+      { name: 'Payment Terms', value: 'Irrevocable L/C at Sight / Inspection-Triggered Bank Settlement' }
     ]
   },
   {

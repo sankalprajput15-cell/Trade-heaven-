@@ -154,7 +154,7 @@ export const AboutTradeHeavenView: React.FC<Props> = ({ onNavigate, onOpenCreate
             </div>
             <h3 className="font-bold text-base text-slate-900">Efficient and Secure Transactions</h3>
             <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              We streamline online wholesale business processes, making them manageable and efficient, ensuring your transactions are secure, safe, and smooth with multi-currency escrow protection.
+              We streamline online wholesale business processes, making them manageable and efficient, ensuring your transactions are secure, safe, and smooth with Verification-Backed Trade Assurance and bank-to-bank settlement coordination.
             </p>
           </div>
 

@@ -172,7 +172,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         props: {
           eyebrow: 'Global B2B Trade Desk',
           headline: 'Direct Factory Sourcing With 100% Trade Assurance',
-          subheadline: 'Connect directly with audited international manufacturers, compare container-load FOB pricing, and settle securely under escrow protection.',
+          subheadline: 'Connect directly with audited international manufacturers, compare container-load FOB pricing, and settle directly bank-to-bank with Verification-Backed Trade Assurance.',
           backgroundImageUrl: '',
           overlayOpacity: 75,
           minHeightPx: 360,
@@ -251,7 +251,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
           columns: 3,
           items: [
             { title: 'Verified Exporters', description: 'Every factory completes compliance screening, registration checks, and capacity review.', tag: 'Trust' },
-            { title: 'Escrow Protection', description: 'Funds stay safeguarded until pre-shipment inspection and Bill of Lading milestones.', tag: 'Security' },
+            { title: 'Verification-Backed Trade Assurance', description: 'Bank-to-bank settlements (SWIFT MT103, DLC, SBLC, or CAD) aligned to pre-shipment SGS / Intertek inspection and Bill of Lading milestones.', tag: 'Security' },
             { title: 'Global Logistics', description: 'Door-to-port and CIF/FOB container scheduling across 180+ trading corridors.', tag: 'Freight' }
           ]
         },
@@ -265,7 +265,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
           columns: 4,
           items: [
             { value: '180+', label: 'Countries Covered', sublabel: 'Active import & export corridors' },
-            { value: '100%', label: 'Escrow Safeguarded', sublabel: 'Milestone-verified settlements' },
+            { value: '100%', label: 'Inspection-Verified', sublabel: 'Bank-to-bank settlement milestones' },
             { value: '24 hrs', label: 'Supplier Response', sublabel: 'Direct manufacturer quotes' },
             { value: 'SGS / TÜV', label: 'Audit Standards', sublabel: 'Pre-shipment quality checks' }
           ]
@@ -305,7 +305,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
               price: '$1,499',
               cadence: 'per year',
               highlighted: false,
-              features: ['Verified Factory Badge', '50 Product Listings', 'Direct Buyer RFQ Access', 'Standard Escrow Support'],
+              features: ['Verified Factory Badge', '50 Product Listings', 'Direct Buyer RFQ Access', 'Standard Trade Assurance Support'],
               ctaLabel: 'Select Plan',
               ctaAction: 'SITE_VIEW',
               ctaTarget: 'PREMIUM_MEMBERSHIP'
@@ -344,7 +344,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
           heading: 'Frequently Asked Questions',
           items: [
             { q: 'How does Trade Heaven verify suppliers before listing?', a: 'Every exporter undergoes business registration review, ownership validation, and optional SGS/TÜV capacity verification.' },
-            { q: 'Can international buyers pay via LC or Escrow?', a: 'Yes. High-volume orders support LC at sight, TT milestones, and 100% escrow protection through our Trade Assurance desk.' }
+            { q: 'What bank-to-bank settlement methods do international buyers use?', a: 'Buyers and suppliers settle directly via Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), and Documentary Collection (D/P / CAD) backed by Verification-Backed Trade Assurance.' }
           ]
         },
         style: baseStyle
@@ -369,7 +369,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
               role: 'Managing Director',
               company: 'Gulf Petro & Industrial Supplies',
               country: 'United Arab Emirates',
-              quote: 'Having transparent documentation, inspection reports, and escrow milestones inside one portal made cross-border fulfillment seamless.',
+              quote: 'Having transparent documentation, inspection reports, and bank-to-bank settlement milestones inside one portal made cross-border fulfillment seamless.',
               rating: 5
             }
           ]

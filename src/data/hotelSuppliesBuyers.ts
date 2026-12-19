@@ -33,7 +33,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -90,7 +90,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -147,7 +147,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -204,7 +204,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -261,7 +261,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -318,7 +318,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -375,7 +375,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -432,7 +432,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -489,7 +489,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -546,7 +546,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -603,7 +603,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -660,7 +660,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -717,7 +717,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -774,7 +774,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -831,7 +831,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -888,7 +888,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -945,7 +945,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1002,7 +1002,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1059,7 +1059,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1116,7 +1116,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1173,7 +1173,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1230,7 +1230,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1287,7 +1287,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1344,7 +1344,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1401,7 +1401,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1458,7 +1458,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1515,7 +1515,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1572,7 +1572,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1629,7 +1629,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1686,7 +1686,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1743,7 +1743,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1800,7 +1800,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1857,7 +1857,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1914,7 +1914,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -1971,7 +1971,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2028,7 +2028,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2085,7 +2085,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2142,7 +2142,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2199,7 +2199,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],
@@ -2256,7 +2256,7 @@ export const GLOBAL_HOTEL_SUPPLIES_BUYER_PROFILES: BuyerProfile[] = [
       "DDP"
     ],
     "preferredPaymentTerms": [
-      "Trade Assurance Escrow",
+      "Verification-Backed Trade Assurance",
       "Letter of Credit (L/C at sight)",
       "T/T 30% Deposit + 70% B/L"
     ],

@@ -75,7 +75,7 @@ const SECTION_CATALOG: Record<
   },
   announcementBanner: {
     title: 'Storefront Announcement Banner',
-    subtitle: 'Top promotional and escrow compliance announcement strip',
+    subtitle: 'Top promotional and Trade Assurance compliance announcement strip',
     badge: 'Promo Strip',
     visibilityKey: 'announcementBanner'
   },

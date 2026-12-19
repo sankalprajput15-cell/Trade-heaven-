@@ -410,16 +410,16 @@ export const PaymentCheckoutModal: React.FC<Props> = ({
                 ? 'Payment Link Request Submitted!' 
                 : paymentMethod === 'REQUEST_INFO' 
                 ? 'Information Request Submitted!' 
-                : 'Escrow Lock & Settlement Logged!'}
+                : 'Trade Assurance Commitment & Settlement Logged!'}
             </h3>
             <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
               {paymentMethod === 'SWIFT'
                 ? `Your SWIFT Wire settlement for ${resolvedTitle} (${formatPrice(convertedPrice)}) has been logged. Beneficiary: TRADEHEAVEN ECOM SOLUTION LLP • The Currency Cloud Limited (IBAN: GB81TCCL04140453340868 • SWIFT: TCCLGB3L). Mandatory Remark: DO NOT CONVERT TO GBP.`
                 : paymentMethod === 'REQUEST_LINK' 
                 ? `Your request for ${resolvedTitle} (${formatPrice(convertedPrice)}) has been sent to Treasury. Check your email (${clientEmail}) for your custom secure payment link.`
-                : paymentMethod === 'REQUEST_INFO'
+                : paymentMethod === 'REQUEST_INFO' 
                 ? `Your inquiry regarding ${resolvedTitle} (${formatPrice(convertedPrice)}) has been logged. Our Treasury Operations team will contact you at ${clientEmail} with complete payment information.`
-                : 'Your funds have been locked in Trade Heaven Mediated Escrow (ORDER_LOCK_ESCROW).'}
+                : 'Your Verification-Backed Trade Assurance commitment has been logged (ORDER_LOCK_ESCROW).'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <ExportToPDF
@@ -828,7 +828,7 @@ export const PaymentCheckoutModal: React.FC<Props> = ({
                     <span>Payment &amp; Settlement Information Request</span>
                   </div>
                   <p className="text-[11px] text-amber-800 leading-relaxed">
-                    Request custom settlement terms, alternate bank routing details, LC/Escrow agreements, or direct assistance from Trade Heaven Treasury Operations.
+                    Request custom bank-to-bank settlement terms (SWIFT MT103 / T/T, DLC / SBLC, or CAD), alternate bank routing details, or direct verification assistance from Trade Heaven Treasury Operations.
                   </p>
                 </div>
 

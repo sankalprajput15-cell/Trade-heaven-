@@ -637,10 +637,10 @@ export const AuthModal: React.FC<Props> = ({
               <div className="min-w-0">
                 <div className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
                   <Wallet className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Wallet Funds Top-Up &amp; Escrow</span>
+                  <span>Wallet Funds Top-Up &amp; Settlement</span>
                 </div>
                 <p className="text-[11px] text-emerald-800 mt-0.5">
-                  Add funds to buyer wallet (`creditBuyerDeposit`), lock escrow, or withdraw to bank.
+                  Add buyer wallet funds (`creditBuyerDeposit`), record Trade Assurance commitment, or withdraw to bank.
                 </p>
               </div>
               <button

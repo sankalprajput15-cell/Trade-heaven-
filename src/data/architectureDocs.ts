@@ -27,7 +27,7 @@ export const ARCHITECTURE_PILLARS: ArchitecturePillar[] = [
     sections: [
       {
         title: '1.1 Production-Grade Technology Stack',
-        description: 'Selected enterprise stack optimized for extreme read throughput, faceted multi-attribute search, strict transactional integrity for escrows, and real-time cross-border negotiation.',
+        description: 'Selected enterprise stack optimized for extreme read throughput, faceted multi-attribute search, strict transactional integrity for trade assurance settlements, and real-time cross-border negotiation.',
         keyPoints: [
           'Frontend: Next.js 15 / React 19 SPA with Tailwind CSS v4, Motion animations, Lucide icons, and TanStack Query for server-state synchronization.',
           'API Gateway & Edge: Cloudflare Enterprise + Kong API Gateway for rate limiting, SSL termination, geo-routing, and DDoS mitigation.',

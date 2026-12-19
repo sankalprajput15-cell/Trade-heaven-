@@ -35,13 +35,13 @@ export interface TradeAssuranceBrochureProps {
 
 const CORE_PLATFORM_FEATURES_AND_BENEFITS = [
   {
-    feature: 'ACID Custodial Escrow Payment Protection',
+    feature: 'Verification-Backed Trade Assurance',
     howItWorks:
-      'Order funds are held in a segregated Custodial Escrow Vault until shipping, quality, and customs milestones are verified.',
+      'Trade Heaven is a B2B verification platform—not a bank or custodial holder. Cargo payments settle bank-to-bank (SWIFT MT103, DLC/SBLC, or CAD) after inspection and shipping verification.',
     buyerBenefit:
-      '100% capital safety — money is never released before cargo inspection and valid Bill of Lading.',
+      '100% capital safety — bank-to-bank settlement is triggered only upon SGS/BV inspection and valid Bill of Lading.',
     supplierBenefit:
-      'Eliminates buyer payment default — verified funds are locked in escrow before production begins.'
+      'Eliminates buyer payment default — verified bank instruments (MT103 / DLC / SBLC) are confirmed before production.'
   },
   {
     feature: 'Full Assurance of Trade Heaven (Stuck-Payment Coverage)',
@@ -71,11 +71,11 @@ const CORE_PLATFORM_FEATURES_AND_BENEFITS = [
       'Proves manufacturing capacity and ISO quality compliance to win large-volume B2B contracts.'
   },
   {
-    feature: 'Multi-Rail Global B2B Trade Settlement',
+    feature: 'Multi-Rail Global B2B Bank-to-Bank Settlement',
     howItWorks:
-      'Supports SWIFT T/T Wire Escrow, Irrevocable Letters of Credit (MT700 DLC / SBLC), and multi-currency clearing.',
+      'Supports Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), and Documentary Collection (D/P / CAD).',
     buyerBenefit:
-      'Flexible payment terms aligned with corporate treasury rules and Incoterms 2020 (FOB, CIF, DDP).',
+      'Flexible bank-to-bank payment terms aligned with corporate treasury rules and Incoterms 2020 (FOB, CIF, DDP).',
     supplierBenefit:
       'Faster cross-border settlement with bank-grade documentation and zero chargeback exposure.'
   },
@@ -92,36 +92,36 @@ const CORE_PLATFORM_FEATURES_AND_BENEFITS = [
 
 const ESCROW_SECURITY_FEATURES_DATA = [
   {
-    code: 'ESC-01',
-    feature: 'Segregated Custodial Escrow Lock',
+    code: 'TBA-01',
+    feature: 'Pre-Shipment Verification & KYB Dossier',
     mechanism:
-      'Buyer order funds are locked in a dedicated custodial escrow account prior to manufacturing or cargo dispatch.',
+      'Trade Heaven validates supplier KYB, export licensing, and buyer banking readiness before direct bank-to-bank settlement begins.',
     clientBenefit:
-      'Protects 100% of buyer principal while giving suppliers verified proof of funds before production.'
+      'Protects both parties by verifying counterparty standing and confirmed bank instruments prior to production.'
   },
   {
-    code: 'ESC-02',
-    feature: 'Milestone-Gated Settlement Release',
+    code: 'TBA-02',
+    feature: 'Inspection-Triggered Bank Settlement',
     mechanism:
-      'Escrow funds are disbursed only after verified Bill of Lading (B/L), commercial invoice, and pre-shipment quality approval.',
+      'Cargo payments settle directly between buyer and supplier banks only after verified Bill of Lading (B/L), commercial invoice, and SGS/Intertek/BV inspection approval.',
     clientBenefit:
-      'Eliminates premature wire risk for buyers and guarantees prompt, automatic payout for suppliers once shipped.'
+      'Eliminates premature wire risk for buyers and guarantees timely bank-to-bank settlement for suppliers once shipped.'
   },
   {
-    code: 'ESC-03',
-    feature: 'Multi-Rail B2B Treasury Support',
+    code: 'TBA-03',
+    feature: 'Multi-Rail Bank-to-Bank Settlement Support',
     mechanism:
-      'Supports SWIFT Wire Escrow, Irrevocable Letter of Credit (MT700 DLC / SBLC), and multi-currency B2B clearing.',
+      'Supports Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), and Documentary Collection (D/P / CAD).',
     clientBenefit:
-      'Allows clients in 190+ countries to transact seamlessly in their preferred trade finance format.'
+      'Allows clients in 190+ countries to settle directly via approved institutional banking instruments.'
   },
   {
-    code: 'ESC-04',
-    feature: 'Stuck-Payment & Mishap Loss Coverage',
+    code: 'TBA-04',
+    feature: 'Stuck-Payment & Clearing Resolution Desk',
     mechanism:
-      'In case of any mishap like a payment stuck in clearing where Supplier or Buyer has Trade Assurance, losses are tried to be covered with the help of Trade Heaven.',
+      'In case of any clearing delay or correspondent bottleneck where Supplier or Buyer holds active Trade Assurance, recovery is coordinated with Trade Heaven.',
     clientBenefit:
-      'Full Assurance is of Trade Heaven — clients are protected against intermediary bank holds and settlement disruptions.'
+      'Full Assurance is of Trade Heaven — clients receive dedicated intervention across correspondent bank holds and settlement disruptions.'
   }
 ];
 
@@ -179,7 +179,7 @@ const CLIENT_PROTECTION_GUARANTEES_DATA = [
     scope:
       'Triggered if inspected or delivered cargo deviates from contracted chemical, mechanical, or dimensional specifications.',
     clientBenefit:
-      'Immediate escrow freeze, replacement dispatch, or full refund protection for the client.'
+      'Immediate settlement hold notification, replacement dispatch, or verified claim protection for the client.'
   },
   {
     code: 'BPG-03',
@@ -375,13 +375,13 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
 
   currentY = (doc as any).lastAutoTable.finalY + 7;
 
-  // SECTION 2: ESCROW SECURITY FEATURES & CLIENT BENEFITS
+  // SECTION 2: BANK-TO-BANK SETTLEMENT & ASSURANCE FEATURES
   doc.setFillColor(6, 78, 59);
   doc.roundedRect(14, currentY, pageWidth - 28, 8.5, 1.5, 1.5, 'F');
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.text('2. ESCROW PAYMENT SECURITY FEATURES & CLIENT PROTECTION', 18, currentY + 5.8);
+  doc.text('2. INSPECTION-TRIGGERED BANK SETTLEMENT & CLIENT PROTECTION', 18, currentY + 5.8);
 
   currentY += 11;
 
@@ -407,7 +407,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
       2: { cellWidth: 62 },
       3: { cellWidth: 62, fontStyle: 'bold' }
     },
-    head: [['Code', 'Escrow Feature', 'Operational Mechanism', 'Direct Client Benefit']],
+    head: [['Code', 'Assurance Feature', 'Operational Mechanism', 'Direct Client Benefit']],
     body: ESCROW_SECURITY_FEATURES_DATA.map(row => [
       row.code,
       row.feature,
@@ -541,7 +541,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
     head: [
       [
         'Protection Tier',
-        'Escrow Coverage Limit',
+        'Trade Assurance Limit',
         'Verification & Audit Scope',
         'Key Client Benefit'
       ]
@@ -551,13 +551,13 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
         'Standard Trade Assurance',
         '$150,000 USD',
         'Corporate KYC & Tax/VAT Verification',
-        'Ideal for regular cross-border orders with full custodial escrow protection'
+        'Ideal for regular cross-border orders with Verification-Backed Trade Assurance'
       ],
       [
         'Gold Audited Trade Assurance',
         '$500,000 USD',
         'SGS / TÜV Rheinland / Corporate Audit',
-        'Priority escrow clearing, pre-shipment assay & stuck-payment protection'
+        'Priority bank-to-bank coordination, pre-shipment assay & clearing support'
       ],
       [
         'VIP Sovereign Trade Assurance',
@@ -681,7 +681,7 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
             Features of Trade Heaven &amp; How It Benefits Clients (PDF)
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 max-w-3xl">
-            Download the clean, dedicated PDF brochure outlining the core features of Trade Heaven and how it benefits both <strong>Buyers/Importers</strong> and <strong>Suppliers/Exporters</strong> through Custodial Escrow Security, SGS/TÜV Factory Audits, and Full Assurance of Trade Heaven mishap coverage.
+            Download the clean, dedicated PDF brochure outlining the core features of Trade Heaven and how it benefits both <strong>Buyers/Importers</strong> and <strong>Suppliers/Exporters</strong> through Verification-Backed Trade Assurance, SGS/TÜV Factory Audits, and direct bank-to-bank settlement coordination.
           </p>
         </div>
 
@@ -738,7 +738,7 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
             }`}
           >
             <Lock className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Escrow Security Benefits</span>
+            <span>Bank Settlement Benefits</span>
           </button>
 
           <button
@@ -788,9 +788,9 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
             <span className="text-xs font-bold text-emerald-700">100% Capital Security</span>
             <Lock className="w-4 h-4 text-emerald-600" />
           </div>
-          <h3 className="text-base font-black text-slate-900">Escrow Security Features</h3>
+          <h3 className="text-base font-black text-slate-900">Inspection-Triggered Bank Settlement</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Segregated custodial escrow locks buyer funds prior to production and releases settlement to suppliers immediately upon verified Bill of Lading and inspection clearance.
+            Trade Heaven is a verification platform—not a bank or custodial holder. Cargo payments settle directly bank-to-bank (SWIFT MT103, DLC/SBLC, or CAD) upon verified Bill of Lading and inspection clearance.
           </p>
           <ul className="space-y-1.5 text-xs text-slate-700 pt-1">
             {ESCROW_SECURITY_FEATURES_DATA.slice(0, 3).map(item => (
@@ -888,7 +888,7 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
               <thead>
                 <tr className="bg-slate-900 text-white">
                   <th className="py-3 px-4 font-bold">Code</th>
-                  <th className="py-3 px-4 font-bold">Escrow Security Feature</th>
+                  <th className="py-3 px-4 font-bold">Assurance &amp; Settlement Feature</th>
                   <th className="py-3 px-4 font-bold">Operational Mechanism</th>
                   <th className="py-3 px-4 font-bold">How It Benefits Clients</th>
                 </tr>

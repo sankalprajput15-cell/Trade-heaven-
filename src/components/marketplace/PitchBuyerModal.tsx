@@ -247,7 +247,7 @@ export const PitchBuyerModal: React.FC<Props> = ({
                     (Note: Free leads are unvetted community inquiries—deals &amp; buyer legitimacy are not guaranteed).
                   </span>
                   <p className="text-[11px] text-amber-900/90 font-normal">
-                    Always conduct due diligence and request Letters of Credit (L/C) or Trade Assurance escrow before dispatching containerized cargo.
+                    Always conduct due diligence and request Documentary Letters of Credit (DLC / SBLC) or Verification-Backed Trade Assurance before dispatching containerized cargo.
                   </p>
                 </div>
               </div>

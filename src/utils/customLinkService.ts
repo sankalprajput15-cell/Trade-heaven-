@@ -321,7 +321,7 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
       : 'Company Overview';
 
     title = `${companyName} (${country}) — ${tabLabel} | Trade Heaven`;
-    summary = `Verified ${businessType} profile on Trade Heaven with audited credentials, factory capacity & escrow trade protection.`;
+    summary = `Verified ${businessType} profile on Trade Heaven with audited credentials, factory capacity & Verification-Backed Trade Assurance.`;
   } 
   // 2. Product Detail
   else if (target.type === 'PRODUCT' && target.productId) {
@@ -332,7 +332,7 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
 
     searchParams.set('product', product?.id || target.productId);
     title = `${prodTitle} by ${supplier} | Trade Heaven`;
-    summary = `Wholesale FOB export pricing (${price}), factory direct specifications & 100% escrow trade assurance protection.`;
+    summary = `Wholesale FOB export pricing (${price}), factory direct specifications & Verification-Backed Trade Assurance.`;
   }
   // 3. RFQ / Buy Lead Tender
   else if (target.type === 'RFQ' && target.rfqId) {
@@ -697,7 +697,7 @@ export async function generateTradeShowBadgePng(params: {
 
         ctx.fillStyle = '#10b981';
         ctx.font = 'bold 16px Inter, system-ui, sans-serif';
-        ctx.fillText('✓ Verified Counterparty • 100% Escrow Protected Trade', canvas.width / 2, 968);
+        ctx.fillText('✓ Verified Counterparty • Verification-Backed Trade Assurance', canvas.width / 2, 968);
 
         resolve(canvas.toDataURL('image/png'));
       };

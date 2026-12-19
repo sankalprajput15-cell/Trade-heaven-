@@ -264,7 +264,7 @@ export const VendorProfilePage: React.FC<Props> = ({
         );
       } else {
         setDirectPaySuccess(
-          `${supplierCountryCurrency.flag} ${formattedLocal} (${supplierCountryCurrency.currency}) locked in Escrow for ${profile.companyName} (Ref: ${orderId}).`
+          `${supplierCountryCurrency.flag} ${formattedLocal} (${supplierCountryCurrency.currency}) committed under Verification-Backed Trade Assurance for ${profile.companyName} (Ref: ${orderId}).`
         );
       }
       setDirectPayRef(`VIP-PO-${Math.floor(10000 + Math.random() * 90000)}`);
@@ -1520,7 +1520,7 @@ export const VendorProfilePage: React.FC<Props> = ({
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Hold in Escrow
+                    Hold in Trade Assurance
                   </button>
                 </div>
 
@@ -1564,7 +1564,7 @@ export const VendorProfilePage: React.FC<Props> = ({
                       ? 'Processing Transfer...'
                       : directPayMode === 'DIRECT_VIP'
                       ? `Send Direct Funds to ${profile.companyName.split(' ')[0]}`
-                      : 'Lock Order Funds in Escrow'}
+                      : 'Lock Order under Trade Assurance'}
                   </span>
                 </button>
               </form>

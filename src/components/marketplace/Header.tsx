@@ -569,7 +569,7 @@ export const Header: React.FC<Props> = ({
 
       <div className="w-full px-2 sm:px-4 lg:px-6 xl:px-8 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 min-w-0">
         {/* Zone 1: Brand Identity & Primary Navigation */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 shrink-0 min-w-0">
+        <div className="order-1 flex items-center gap-1.5 sm:gap-2.5 lg:gap-3 shrink-0 min-w-0">
           <button
             type="button"
             onClick={() => handleNavClick('HOMEPAGE')}
@@ -623,7 +623,7 @@ export const Header: React.FC<Props> = ({
         </div>
 
         {/* Zone 2: Global Search Bar with Manual Products / Suppliers / Buyers / RFQ Selector & Direct Search Button */}
-        <div className="relative flex-1 min-w-[200px] sm:min-w-[260px] md:min-w-[320px] max-w-md lg:max-w-xl xl:max-w-2xl mx-1 sm:mx-2 lg:mx-3">
+        <div className="order-3 lg:order-2 relative w-full lg:w-auto lg:flex-1 min-w-0 lg:min-w-[260px] lg:max-w-xl xl:max-w-2xl lg:mx-3 pt-1 lg:pt-0">
           <form
             onSubmit={handleSearchSubmit}
             className="flex items-center w-full min-w-0 h-9 sm:h-10 rounded-xl bg-white border border-slate-300 focus-within:border-blue-600 focus-within:ring-2 focus-within:ring-blue-500/20 shadow-2xs transition-colors"
@@ -755,7 +755,7 @@ export const Header: React.FC<Props> = ({
         </div>
 
         {/* Zone 3: Wallet Balance, Primary CTA & Account Menu */}
-        <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 ml-auto">
+        <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 ml-auto">
           {/* Authenticated & Paid Registered Buyers/Suppliers Wallet Balance */}
           {isPaidAndRegisteredMember && currentUser && (
             <React.Suspense fallback={null}>

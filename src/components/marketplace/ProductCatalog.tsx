@@ -1097,20 +1097,20 @@ export const ProductCatalog: React.FC<Props> = ({
       )}
 
       {/* Search & Top Controls */}
-      <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 shadow-2xs min-w-0">
+      <div className="bg-white border border-slate-200 rounded-xl sm:rounded-2xl p-3 sm:p-4 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 shadow-2xs min-w-0">
         <form
           onSubmit={handleCatalogSearchSubmit}
           className="relative flex-1 w-full min-w-0 flex items-center gap-2"
         >
           <div className="relative flex-1 min-w-0">
-            <Search className="absolute left-3 top-2.5 sm:top-3 w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400 pointer-events-none" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
             <input
               id="catalog-search-input"
               type="text"
-              placeholder="Search products, categories, or suppliers and press Search..."
+              placeholder="Search products, categories, or suppliers..."
               value={draftSearchTerm}
               onChange={e => setDraftSearchTerm(e.target.value)}
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg sm:rounded-xl pl-9 sm:pl-10 pr-8 py-1.5 sm:py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
+              className="w-full h-10 bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-8 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 font-medium"
               autoComplete="off"
             />
             {(draftSearchTerm || searchTerm) && (
@@ -1121,7 +1121,7 @@ export const ProductCatalog: React.FC<Props> = ({
                   setDraftSearchTerm('');
                   setSearchTerm('');
                 }}
-                className="absolute right-2.5 top-2 sm:top-2.5 p-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition-colors cursor-pointer"
                 title="Clear search"
               >
                 <X className="w-3.5 h-3.5" />
@@ -1130,72 +1130,76 @@ export const ProductCatalog: React.FC<Props> = ({
           </div>
           <button
             type="submit"
-            className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-2xs"
+            className="h-10 px-4 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white border border-blue-700 font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
           >
             <Search className="w-3.5 h-3.5 shrink-0" />
             <span>Search</span>
           </button>
         </form>
-        <div className="flex items-center justify-between w-full sm:w-auto gap-2.5 shrink-0 min-w-0">
-          {/* Mobile Filter Toggle Button */}
-          <button
-            onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-            className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 bg-blue-50 text-blue-700 font-bold text-xs rounded-lg border border-blue-200 cursor-pointer shrink-0"
-          >
-            <Filter className="w-3.5 h-3.5" />
-            <span>Filters</span>
-          </button>
-          <div className="text-[11px] sm:text-xs text-slate-600 font-mono shrink-0">
-            {(isLoading && cachedProducts.length === 0) || (cachedProducts.length === 0 && products.length === 0 && !isUsingCache) ? (
-              <span className="inline-block w-20 h-3 bg-slate-200 rounded animate-pulse align-middle" />
-            ) : (
-              <><strong className="text-blue-600 font-bold">∞ Endless</strong> Suppliers</>
-            )}
+        <div className="flex flex-wrap items-center justify-between xl:justify-end w-full xl:w-auto gap-2.5 shrink-0 min-w-0 pt-2 xl:pt-0 border-t xl:border-t-0 border-slate-100">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {/* Mobile Filter Toggle Button */}
+            <button
+              onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
+              className="lg:hidden h-9 flex items-center gap-1.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 cursor-pointer shrink-0 transition-colors"
+            >
+              <Filter className="w-3.5 h-3.5 shrink-0" />
+              <span>Filters</span>
+            </button>
+            <div className="text-xs text-slate-600 font-mono shrink-0 whitespace-nowrap">
+              {(isLoading && cachedProducts.length === 0) || (cachedProducts.length === 0 && products.length === 0 && !isUsingCache) ? (
+                <span className="inline-block w-20 h-3 bg-slate-200 rounded animate-pulse align-middle" />
+              ) : (
+                <><strong className="text-blue-600 font-bold">∞ Endless</strong> Suppliers</>
+              )}
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              const cleanSearch = sanitizeSearchKeyword(searchTerm);
-              window.dispatchEvent(
-                new CustomEvent('tradeheaven_open_share', {
-                  detail: {
-                    type: cleanSearch ? 'SEARCH' : activeCategory !== 'ALL' ? 'CATEGORY' : 'PAGE',
-                    view: 'PRODUCT_DIRECTORY',
-                    search: cleanSearch || undefined,
-                    category: activeCategory !== 'ALL' ? activeCategory : undefined,
-                    title: cleanSearch
-                      ? `"${cleanSearch}" Wholesale Products | Trade Heaven`
-                      : activeCategory !== 'ALL'
-                        ? `${activeCategory} Wholesale Products | Trade Heaven`
-                        : 'Global Product Catalog & Wholesale Directory | Trade Heaven',
-                    subtitle: cleanSearch
-                      ? `Explore verified wholesale catalog products for "${cleanSearch}" on Trade Heaven.`
-                      : 'Browse verified factory-direct wholesale products across global industrial sectors.'
-                  }
-                })
-              );
-            }}
-            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-lg border border-blue-200 transition-colors cursor-pointer shrink-0"
-            title={sanitizeSearchKeyword(searchTerm) ? `Share "${sanitizeSearchKeyword(searchTerm)}" Search Link` : 'Share Catalog Link'}
-          >
-            <Share2 className="w-3.5 h-3.5 text-blue-600" />
-            <span>{sanitizeSearchKeyword(searchTerm) ? 'Share Search' : 'Share'}</span>
-          </button>
-          <div className="flex items-center bg-slate-100 p-0.5 sm:p-1 rounded-lg border border-slate-200 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
-              onClick={() => setViewMode('GRID')}
-              className={`p-1 sm:p-1.5 rounded cursor-pointer ${viewMode === 'GRID' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`}
-              title="Grid View"
+              type="button"
+              onClick={() => {
+                const cleanSearch = sanitizeSearchKeyword(searchTerm);
+                window.dispatchEvent(
+                  new CustomEvent('tradeheaven_open_share', {
+                    detail: {
+                      type: cleanSearch ? 'SEARCH' : activeCategory !== 'ALL' ? 'CATEGORY' : 'PAGE',
+                      view: 'PRODUCT_DIRECTORY',
+                      search: cleanSearch || undefined,
+                      category: activeCategory !== 'ALL' ? activeCategory : undefined,
+                      title: cleanSearch
+                        ? `"${cleanSearch}" Wholesale Products | Trade Heaven`
+                        : activeCategory !== 'ALL'
+                          ? `${activeCategory} Wholesale Products | Trade Heaven`
+                          : 'Global Product Catalog & Wholesale Directory | Trade Heaven',
+                      subtitle: cleanSearch
+                        ? `Explore verified wholesale catalog products for "${cleanSearch}" on Trade Heaven.`
+                        : 'Browse verified factory-direct wholesale products across global industrial sectors.'
+                    }
+                  })
+                );
+              }}
+              className="h-9 flex items-center gap-1.5 px-3 bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs rounded-xl border border-blue-200 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+              title={sanitizeSearchKeyword(searchTerm) ? `Share "${sanitizeSearchKeyword(searchTerm)}" Search Link` : 'Share Catalog Link'}
             >
-              <Grid className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              <Share2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+              <span>{sanitizeSearchKeyword(searchTerm) ? 'Share Search' : 'Share'}</span>
             </button>
-            <button
-              onClick={() => setViewMode('LIST')}
-              className={`p-1 sm:p-1.5 rounded cursor-pointer ${viewMode === 'LIST' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`}
-              title="List View"
-            >
-              <List className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-            </button>
+            <div className="h-9 flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shrink-0">
+              <button
+                onClick={() => setViewMode('GRID')}
+                className={`h-7 w-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${viewMode === 'GRID' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`}
+                title="Grid View"
+              >
+                <Grid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => setViewMode('LIST')}
+                className={`h-7 w-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${viewMode === 'LIST' ? 'bg-blue-600 text-white shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`}
+                title="List View"
+              >
+                <List className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>

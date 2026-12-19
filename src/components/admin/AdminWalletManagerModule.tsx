@@ -363,7 +363,7 @@ export const AdminWalletManagerModule: React.FC = () => {
       </div>
     </div>
     <div style="background:#f1f5f9;padding:16px 28px;font-size:11px;color:#64748b;border-top:1px solid #e2e8f0;">
-      Trade Heaven Global B2B Treasury &amp; Escrow Mediation Desk &bull; support@tradeheaven.net
+      Trade Heaven Global B2B Treasury &amp; Trade Assurance Desk &bull; support@tradeheaven.net
     </div>
   </div>
 </body>
@@ -389,7 +389,7 @@ export const AdminWalletManagerModule: React.FC = () => {
     const prevFmt = formatBalanceInNativeCurrency(params.prevPaise, currencyTarget, { includeCode: true }).primary;
     const deltaFmt = formatBalanceInNativeCurrency(params.deltaPaise, currencyTarget, { includeCode: true }).primary;
     const nextFmt = formatBalanceInNativeCurrency(params.nextPaise, currencyTarget, { includeCode: true }).primary;
-    const targetLabel = balanceTarget === 'LOCKED' ? 'Locked Escrow Balance' : 'Available Wallet Balance';
+    const targetLabel = balanceTarget === 'LOCKED' ? 'Locked Trade Assurance Balance' : 'Available Wallet Balance';
 
     const subject =
       params.op === 'ADD'
@@ -572,7 +572,7 @@ export const AdminWalletManagerModule: React.FC = () => {
           operation === 'ADD'
             ? `Added +${adjustmentFormatted} to ${targetCompany}`
             : `Removed -${adjustmentFormatted} from ${targetCompany}`,
-        message: `Updated ${balanceTarget === 'LOCKED' ? 'Locked Escrow' : 'Available'} Balance: ${newBalDisplay} (Ref: ${result.ledgerEntry.reference_id}).`,
+        message: `Updated ${balanceTarget === 'LOCKED' ? 'Locked Assurance' : 'Available'} Balance: ${newBalDisplay} (Ref: ${result.ledgerEntry.reference_id}).`,
         emailStatus: emailMsg
       });
       setReferenceId(`TH-WAL-${Date.now().toString().slice(-6)}`);
@@ -772,7 +772,7 @@ export const AdminWalletManagerModule: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[10px] font-bold uppercase text-slate-400">
-                    Locked in Escrow
+                    Locked in Assurance
                   </div>
                   <div className="font-black text-amber-700 text-sm mt-0.5 tabular-nums">
                     {activeWallet
@@ -890,7 +890,7 @@ export const AdminWalletManagerModule: React.FC = () => {
                 className="w-full px-3 py-2.5 text-xs font-bold rounded-xl border border-slate-300 bg-slate-50 text-slate-900"
               >
                 <option value="AVAILABLE">Available</option>
-                <option value="LOCKED">Locked Escrow</option>
+                <option value="LOCKED">Locked Assurance</option>
               </select>
             </div>
           </div>
@@ -1270,7 +1270,7 @@ export const AdminWalletManagerModule: React.FC = () => {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <h3 className="text-xs font-black uppercase tracking-wider text-slate-800">
-              Recent Wallet Credits, Debits &amp; Escrow Ledger ({adminLedgerEntries.length})
+              Recent Wallet Credits, Debits &amp; Assurance Ledger ({adminLedgerEntries.length})
             </h3>
           </div>
         </div>

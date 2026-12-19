@@ -170,7 +170,7 @@ export const LeadAccessValueModal: React.FC<Props> = ({
                 </div>
                 <div className="font-black text-slate-900 text-sm">D&amp;B Audited Importers</div>
                 <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                  Every tender features pre-audited enterprise credentials, annual import volume, and Trade Assurance escrow protection.
+                  Every tender features pre-audited enterprise credentials, annual import volume, and Verification-Backed Trade Assurance.
                 </p>
               </div>
 

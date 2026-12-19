@@ -621,7 +621,7 @@ const PAYMENT_TERMS_LIST = [
   '100% Irrevocable L/C at Sight (MT700)',
   '30% T/T Advance + 70% Against B/L Copy',
   'Documentary Letter of Credit (DLC) + SGS Inspection',
-  'Trade Heaven 100% Escrow Trade Protection',
+  'Verification-Backed Trade Assurance',
   'SBLC MT760 / 100% TT Against SGS Dip Test'
 ];
 

@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ActiveView, Product } from '../../types';
 import { SEO } from './SEO';
+import { TRADE_ASSURANCE_FAQ_JSONLD } from '../services/TradeAssuranceProgramPage';
 import { autoSeoEngine } from '../../services/autoSeoEngine';
 import { useSiteContent } from '../../context/SiteContentContext';
 
@@ -76,7 +77,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     const cleanDesc = targetProduct.description 
       ? targetProduct.description.slice(0, 160).trim()
       : `Buy ${targetProduct.title} in bulk directly from verified international factories.`;
-    const fullDesc = autoRec?.metaDescription || `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqDisplay}. FOB Price: ${priceDisplay}. 100% Escrow Trade Protection on Trade Heaven.`;
+    const fullDesc = autoRec?.metaDescription || `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqDisplay}. FOB Price: ${priceDisplay}. Verification-Backed Trade Assurance on Trade Heaven.`;
 
     const productOgImage = (targetProduct.images && targetProduct.images.length > 0 && targetProduct.images[0])
       ? targetProduct.images[0]
@@ -116,8 +117,8 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     case 'MARKETPLACE_HOME':
       return <SEO 
         title="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub" 
-        description="Trade Heaven is the premier global B2B marketplace. Source wholesale products, find verified manufacturers, and securely trade across borders with 100% escrow protection."
-        keywords="Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, supply chain sourcing network, escrow protected trade transactions, bulk purchase import export, verified global vendors"
+        description="Trade Heaven is the premier global B2B marketplace. Source wholesale products, find verified manufacturers, and trade across borders with Verification-Backed Trade Assurance and bank-to-bank settlement."
+        keywords="Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, supply chain sourcing network, verification-backed trade assurance, bulk purchase import export, verified global vendors"
       />;
     case 'PRODUCT_DIRECTORY':
       return <SEO 
@@ -179,15 +180,15 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     case 'ABOUT_US':
       return <SEO 
         title="About Trade Heaven | Global B2B Trade Engine"
-        description="Learn how Trade Heaven is digitizing cross-border trade with secure escrow, verified factory audits, and transparent supply chain tools."
+        description="Learn how Trade Heaven facilitates cross-border trade with verified factory audits, Inspection-Triggered Bank Settlement, and transparent supply chain tools."
         keywords="about Trade Heaven, Tradeheaven ECOM Solution LLP, global trade facilitation platform, international B2B mission, cross-border commerce vision, world trade network, trusted B2B trade marketplace, international export ecosystem"
         canonicalUrl="https://tradeheaven.net/?view=ABOUT_US"
       />;
     case 'TRUST_SAFETY':
       return <SEO 
-        title="Trust & Safety | Escrow Protection | Trade Heaven"
-        description="Discover our 100% escrow protection, SGS factory audits, and secure payment rails protecting buyers and sellers in global trade."
-        keywords="B2B escrow protection, secure cross border payments, factory audit verification, fraud prevention in international trade, dispute resolution for exporters, supplier credit background check, trade assurance guarantee, secure letter of credit handling, cargo inspection SGS compliance, safe international trade, Trade Heaven trust safety"
+        title="Trust & Safety | Verification-Backed Trade Assurance | Trade Heaven"
+        description="Discover our Verification-Backed Trade Assurance, SGS factory audits, and Inspection-Triggered Bank Settlement protecting buyers and sellers in global trade."
+        keywords="B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, fraud prevention in international trade, dispute resolution for exporters, supplier credit background check, trade assurance guarantee, letter of credit handling, cargo inspection SGS compliance, safe international trade, Trade Heaven trust safety"
         canonicalUrl="https://tradeheaven.net/?view=TRUST_SAFETY"
       />;
     case 'SEO_BLOG':
@@ -237,15 +238,23 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       return <SEO 
         title="Return & Refund Policy | Investigation & Dispute Terms | Trade Heaven"
         description="Review Trade Heaven's investigation-based refund conditions, service continuation terms, and dispute mediation rules."
-        keywords="Trade Heaven refund policy, escrow dispute resolution terms, supplier cancellation policy, investigation-based refund conditions, inspection failure claims, trade assurance refund terms"
+        keywords="Trade Heaven refund policy, trade dispute resolution terms, supplier cancellation policy, investigation-based refund conditions, inspection failure claims, trade assurance refund terms"
         canonicalUrl="https://tradeheaven.net/?view=REFUND_POLICY"
       />;
     case 'TRADE_ASSURANCE_CERTIFICATE':
       return <SEO 
         title="Trade Assurance Certificate Registry & Verification | Trade Heaven"
-        description="Request an official Trade Heaven Trade Assurance Certificate ($150k–$2M USD escrow coverage) by paying annual audit fees, or verify any certificate serial number online."
-        keywords="Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number, THC-2026 certificate lookup, apply for trade assurance certificate, B2B escrow protection certificate, SGS factory audit certificate, TradeHeaven certificate verification, supplier compliance credential"
+        description="Request an official Trade Heaven Trade Assurance Certificate ($150k–$2M USD Verification-Backed Trade Assurance coverage) or verify any certificate serial number online."
+        keywords="Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number, THC-2026 certificate lookup, apply for trade assurance certificate, B2B trade assurance certificate, SGS factory audit certificate, TradeHeaven certificate verification, supplier compliance credential"
         canonicalUrl="https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE"
+      />;
+    case 'TRADE_ASSURANCE_PROGRAM':
+      return <SEO 
+        title="Trade Heaven Trade Assurance Certificate — Program & Pricing"
+        description="Modular, transaction-specific Trade Assurance Certificates for B2B buyers and suppliers. View pricing factors, itemized quote rules, verification, and FAQs."
+        keywords="Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, modular trade protection, SGS Intertek inspection, Incoterms bank-to-bank settlement coverage, verify Trade Heaven certificate"
+        canonicalUrl="https://tradeheaven.net/trade-assurance"
+        jsonLd={TRADE_ASSURANCE_FAQ_JSONLD}
       />;
     case 'B2B_TRUST_CERTIFICATE':
       return <SEO 

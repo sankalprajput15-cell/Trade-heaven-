@@ -120,7 +120,7 @@ const INITIAL_NEGOTIATION_ROOMS: NegotiationThread[] = [
         senderRole: 'SUPPLIER',
         senderName: 'Elena Zhao',
         senderCompany: 'ApexPower Energy Tech Co., Ltd.',
-        content: 'Wonderful! The signed Proforma Invoice PI-TH-8891-2026 has been issued and attached. Trade Protection Swiss Escrow deposit link is ready.',
+        content: 'Wonderful! The signed Proforma Invoice PI-TH-8891-2026 has been issued and attached. Verification-Backed Trade Assurance & bank-to-bank SWIFT MT103 / DLC settlement coordinates are ready.',
         timestamp: '12:35 PM',
         attachment: {
           type: 'PROFORMA_INVOICE',
@@ -171,7 +171,7 @@ const INITIAL_NEGOTIATION_ROOMS: NegotiationThread[] = [
         senderRole: 'BUYER',
         senderName: 'Dr. Henrik Weber',
         senderCompany: 'Bavaria Aerospace Components AG',
-        content: 'Can you guarantee delivery of the first 4 units within 45 days of Swiss Escrow deposit confirmation?',
+        content: 'Can you guarantee delivery of the first 4 units within 45 days of Trade Assurance & SWIFT MT103 / DLC confirmation?',
         timestamp: '10:05 AM'
       }
     ]
@@ -470,7 +470,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
 
     setThreads(updatedThreads);
     setReplyText('');
-    setLastDeliveredNotice(`✓ Message delivered to ${activeThread.supplierName || 'Elena Zhao'} (${activeThread.supplierCompany}) & archived in Escrow ledger.`);
+    setLastDeliveredNotice(`✓ Message delivered to ${activeThread.supplierName || 'Elena Zhao'} (${activeThread.supplierCompany}) & archived in Trade Assurance audit log.`);
 
     // Sync to backend inquiry database in the background
     bigrockApi.submitInquiry({
@@ -585,15 +585,15 @@ export const TradeNegotiationChat: React.FC<Props> = ({
       
       const lower = buyerText.toLowerCase();
       if (lower.includes('discount') || lower.includes('price') || lower.includes('cheaper')) {
-        replyContent = `We appreciate your volume inquiry. For orders above MOQ, we can offer an optimized tiered rate with Swiss Escrow trade protection included.`;
+        replyContent = `We appreciate your volume inquiry. For orders above MOQ, we can offer an optimized tiered rate with Verification-Backed Trade Assurance included.`;
       } else if (lower.includes('cif') || lower.includes('fob') || lower.includes('shipping') || lower.includes('port')) {
         replyContent = `Confirmed. We work with Maersk, MSC, and COSCO for ocean container freight with full marine insurance coverage to your destination port.`;
       } else if (lower.includes('lead time') || lower.includes('production') || lower.includes('days') || lower.includes('delivery')) {
-        replyContent = `Current factory production cycle is estimated at 20-25 business days upon receipt of the 30% Swiss Escrow deposit confirmation.`;
+        replyContent = `Current factory production cycle is estimated at 20-25 business days upon receipt of the 30% SWIFT MT103 / Documentary Letter of Credit confirmation.`;
       } else if (lower.includes('certificate') || lower.includes('test') || lower.includes('inspection') || lower.includes('sgs')) {
         replyContent = `Full ISO9001, CE, and Mill Test Certificates (MTC) will be provided alongside third-party pre-shipment inspection by SGS/TÜV.`;
       } else if (lower.includes('lock') || lower.includes('agree') || lower.includes('proforma') || lower.includes('escrow')) {
-        replyContent = `Excellent! We have updated the official Proforma Invoice. Please proceed with the Trade Protection Swiss Escrow deposit to lock container production.`;
+        replyContent = `Excellent! We have updated the official Proforma Invoice. Please proceed with Bank-to-Bank SWIFT MT103 / DLC settlement terms under Trade Assurance verification to lock container production.`;
       }
 
       const supMsg: NegotiationMessage = {
@@ -670,7 +670,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
       senderRole: 'SUPPLIER',
       senderName: activeThread.supplierName || 'Elena Zhao',
       senderCompany: activeThread.supplierCompany || 'Verified Manufacturer',
-      content: `Commercial terms have been officially accepted! Proforma Invoice PI-TH-${activeThread.id.slice(-4)}-2026 is generated and sealed. Swiss Escrow custody is ready for deposit funding.`,
+      content: `Commercial terms have been officially accepted! Proforma Invoice PI-TH-${activeThread.id.slice(-4)}-2026 is generated and sealed. Verification-Backed Trade Assurance is ready for bank-to-bank settlement.`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       attachment: {
         type: 'PROFORMA_INVOICE',
@@ -746,8 +746,8 @@ export const TradeNegotiationChat: React.FC<Props> = ({
     { label: '💸 5% Volume Discount', text: 'Can you offer a 5% volume discount if we increase the order volume to 2x capacity?' },
     { label: '🚢 Confirm CIF Terms', text: 'Please confirm CIF shipping terms with comprehensive marine insurance to our destination port.' },
     { label: '📜 Request Mill Test / SGS', text: 'Please provide the latest Mill Test Certificate (MTC) and third-party SGS inspection audit report.' },
-    { label: '⏱️ Production Lead Time', text: 'What is the guaranteed production lead time upon Swiss Escrow deposit confirmation?' },
-    { label: '🔒 Ready for Escrow', text: 'Terms look agreed. Please generate the final Proforma Invoice so we can lock Swiss Escrow deposit.' }
+    { label: '⏱️ Production Lead Time', text: 'What is the guaranteed production lead time upon Bank-to-Bank SWIFT MT103 / DLC confirmation?' },
+    { label: '🔒 Ready for Bank Settlement', text: 'Terms look agreed. Please generate the final Proforma Invoice so we can proceed with Trade Assurance & Bank-to-Bank settlement.' }
   ];
 
   return (
@@ -759,13 +759,13 @@ export const TradeNegotiationChat: React.FC<Props> = ({
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-black border border-blue-200">
               <Lock className="w-3.5 h-3.5" />
-              <span>Encrypted B2B Commercial Negotiation &amp; Swiss Escrow Desk</span>
+              <span>Encrypted B2B Commercial Negotiation &amp; Trade Assurance Desk</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
               Trade Negotiation Hub &amp; Proforma Desk
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 max-w-2xl font-normal leading-relaxed">
-              Negotiate tiered volume pricing, Incoterms (FOB/CIF/DDP), and delivery milestones directly with verified factory export directors. Issue legally binding Proforma Invoices backed by 100% Swiss Escrow capital protection.
+              Negotiate tiered volume pricing, Incoterms (FOB/CIF/DDP), and delivery milestones directly with verified factory export directors. Trade Heaven is a B2B trade facilitation and verification platform—all cargo payments settle directly between buyer and supplier via Bank-to-Bank SWIFT MT103, DLC/SBLC, or CAD after SGS/Intertek/BV inspection.
             </p>
           </div>
 
@@ -802,7 +802,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
               { key: 'ALL', label: `All (${threads.length})` },
               { key: 'IN_PROGRESS', label: `Active (${threads.filter(t => t.status === 'IN_PROGRESS').length})` },
               { key: 'AGREED', label: `Agreed / P/I (${threads.filter(t => t.status === 'AGREED').length})` },
-              { key: 'FUNDS_LOCKED', label: `Escrow Funded (${threads.filter(t => t.escrowStatus === 'FUNDS_LOCKED').length})` }
+              { key: 'FUNDS_LOCKED', label: `Assurance Confirmed (${threads.filter(t => t.escrowStatus === 'FUNDS_LOCKED').length})` }
             ].map(tab => (
               <button
                 key={tab.key}
@@ -901,7 +901,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
 
                         {thread.escrowStatus === 'FUNDS_LOCKED' && (
                           <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 flex items-center gap-0.5">
-                            <ShieldCheck className="w-2.5 h-2.5" /> Escrow Locked
+                            <ShieldCheck className="w-2.5 h-2.5" /> Assurance Active
                           </span>
                         )}
 
@@ -1310,7 +1310,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
                   </div>
                   <div className="flex items-center gap-1 text-[10px] text-slate-500 font-mono bg-slate-100 px-2 py-0.5 rounded-md">
                     <Lock className="w-3 h-3 text-emerald-600" />
-                    <span>Swiss Escrow Mediated</span>
+                    <span>Verification-Backed Assurance</span>
                   </div>
                 </div>
 
@@ -1417,11 +1417,11 @@ export const TradeNegotiationChat: React.FC<Props> = ({
                   </div>
                 </form>
 
-                {/* Final Trade Protection & Escrow Action Footer */}
+                {/* Final Trade Protection & Settlement Action Footer */}
                 <div className="pt-3 border-t border-slate-100 flex flex-col md:flex-row items-center justify-between gap-3">
                   <div className="text-[11px] text-slate-500 flex items-center gap-1.5 text-center md:text-left">
                     <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>Swiss Escrow protects your deposit until verified delivery &amp; quality compliance.</span>
+                    <span>Verification-Backed Trade Assurance secures inspection-triggered bank-to-bank settlement (SGS / Intertek / BV).</span>
                   </div>
 
                   <div className="flex items-center gap-2 w-full md:w-auto">
@@ -1440,7 +1440,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
                       className="flex-1 md:flex-none px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                     >
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Lock Escrow Deposit</span>
+                      <span>Initiate Trade Assurance Settlement</span>
                     </button>
                   </div>
                 </div>

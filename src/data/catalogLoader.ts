@@ -142,7 +142,7 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
     tradeCapabilities: {
       acceptedDeliveryTerms: ['FOB', 'CIF', 'EXW', 'DDP'],
       acceptedPaymentCurrency: ['USD', 'EUR', 'GBP'],
-      acceptedPaymentType: ['T/T', 'L/C', 'Escrow'],
+      acceptedPaymentType: ['T/T', 'L/C', 'SWIFT MT103'],
       languagesSpoken: ['English'],
       exportMarkets: [
         { region: 'North America', percentage: 35 },

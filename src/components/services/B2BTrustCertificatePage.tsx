@@ -267,7 +267,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
       num: '05',
       title: 'Performance & Verified Buyer Satisfaction',
       tag: 'VERIFIED B/L · G2 & BUYER SIGNALS',
-      body: 'Validates real-world B2B contract execution through authenticated post-settlement buyer reviews, on-time container dispatch rates (>96%), and zero-dispute escrow history.'
+      body: 'Validates real-world B2B contract execution through authenticated post-settlement buyer reviews, on-time container dispatch rates (>96%), and zero-dispute bank-to-bank settlement history.'
     }
   ];
 
@@ -337,7 +337,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
     '• Accelerates enterprise buyer procurement and KYC onboarding from weeks to minutes.',
     '• Priority top-tier placement across Trade Heaven directory & global RFQ matching.',
     '• High-resolution QR-verifiable PDF certificate for Proforma Invoices & tenders.',
-    '• Full eligibility for Trade Heaven ACID Escrow & Direct-Loss Assurance coverage.'
+    '• Full eligibility for Verification-Backed Trade Assurance & Direct-Loss Assurance coverage.'
   ];
   const buyBenefits = [
     '• Eliminates shell intermediaries by matching legal entity & corporate bank account.',

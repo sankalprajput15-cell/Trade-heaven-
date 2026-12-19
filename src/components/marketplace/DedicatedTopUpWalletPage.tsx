@@ -328,7 +328,7 @@ export const DedicatedTopUpWalletPage: React.FC<Props> = ({
               }`}
             >
               <Layers className={`w-4 h-4 ${activeTab === 'ESCROW' ? 'text-white' : 'text-slate-400'}`} />
-              <span>Full Escrow &amp; Mediation Engine</span>
+              <span>Trade Assurance &amp; Mediation Engine</span>
             </button>
           </div>
         </div>

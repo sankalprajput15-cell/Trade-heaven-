@@ -369,7 +369,7 @@ const OFFER_SPEC_PROFILES = [
     badge: 'Direct Factory Bulk',
     gradeSuffix: 'Export Grade A — Factory Direct',
     packaging: 'Seaworthy export palletized / 20ft & 40ft FCL container load',
-    payment: 'Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow',
+    payment: 'Bank-to-Bank SWIFT MT103 / T/T, Irrevocable DLC / SBLC, Documentary Collection (D/P / CAD)',
     leadBase: 7
   },
   {
@@ -390,7 +390,7 @@ const OFFER_SPEC_PROFILES = [
     badge: 'Spot Warehouse Stock',
     gradeSuffix: 'Ready Bonded Port Allocation — Fast Dispatch',
     packaging: 'Pre-inspected bonded port warehouse stock ready for immediate loading',
-    payment: 'Spot T/T, Irrevocable L/C, Escrow Protection',
+    payment: 'Bank-to-Bank SWIFT MT103 / T/T, Irrevocable DLC, Documentary Collection (D/P / CAD)',
     leadBase: 5
   },
   {
@@ -418,7 +418,7 @@ const OFFER_SPEC_PROFILES = [
     badge: 'Premium Export Purity',
     gradeSuffix: 'Ultra-Refined High-Purity International Grade',
     packaging: 'Export-grade inner liner protection with ISPM-15 fumigated pallets',
-    payment: 'Confirmed L/C, SBLC, or T/T Escrow',
+    payment: 'Confirmed DLC / SBLC, Bank-to-Bank SWIFT MT103 / T/T',
     leadBase: 11
   },
   {
@@ -432,7 +432,7 @@ const OFFER_SPEC_PROFILES = [
     badge: 'Flexible Trial Lot',
     gradeSuffix: 'Trial Shipment + Long-Term Supply Contract',
     packaging: 'LCL / single-container trial lot with full export customs clearance',
-    payment: 'Trade Heaven Protected Escrow / T/T',
+    payment: 'Inspection-Triggered Bank Settlement (SWIFT MT103 / T/T / CAD)',
     leadBase: 6
   }
 ];

@@ -2623,7 +2623,7 @@ switch ($action) {
                             "buyerCompany" => $r['buyer_company'] ?? $r['buyer_name'],
                             "buyerVerified" => true,
                             "targetDeliveryDate" => date("Y-m-d", strtotime("+45 days")),
-                            "paymentTerms" => !empty($r['payment_terms']) ? $r['payment_terms'] : "Trade Assurance Escrow (Swiss Vault)",
+                            "paymentTerms" => !empty($r['payment_terms']) ? $r['payment_terms'] : "Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC)",
                             "urgency" => "STANDARD",
                             "quotesCount" => 0,
                             "postedDate" => isset($r['created_at']) ? substr($r['created_at'], 0, 10) : date("Y-m-d"),
@@ -2691,7 +2691,7 @@ switch ($action) {
         $targetPrice = (string)($input['targetPrice'] ?? $input['target_price'] ?? $input['target_price_usd'] ?? $input['targetPriceUsd'] ?? '0');
         $incoterms = trim($input['incoterms'] ?? $input['incoterm'] ?? $input['preferred_incoterm'] ?? $input['preferredIncoterm'] ?? 'FOB');
         $destinationPort = trim($input['destinationPort'] ?? $input['destination_port'] ?? 'Port of Hamburg');
-        $payment_terms = trim($input['payment_terms'] ?? $input['paymentTerms'] ?? 'Trade Assurance Escrow (Swiss Vault)');
+        $payment_terms = trim($input['payment_terms'] ?? $input['paymentTerms'] ?? 'Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC)');
         $specifications = trim($input['specifications'] ?? $input['requirements'] ?? $input['detailed_requirements'] ?? $input['detailedRequirements'] ?? $input['message'] ?? 'Standard export specifications.');
         $buyer_name = trim($input['buyer_name'] ?? $input['buyerName'] ?? $input['name'] ?? 'Procurement Officer');
         $buyer_country = trim($input['buyer_country'] ?? $input['buyerCountry'] ?? $input['country'] ?? 'United States');
@@ -6144,7 +6144,7 @@ switch ($action) {
                 'highlights' => [
                     'Unlock 60+ Verified International Buyer Orders/Month with Advance Payment terms',
                     '4x Marketplace Spotlight Banner Ads + Dedicated International Export Manager (IEM)',
-                    'Enable Direct On-Site Buyer Funds Receiving & Mediation Escrow Wallet',
+                    'Priority Verification-Backed Trade Assurance & Inspection-Triggered Bank Settlement Desk',
                     'Save $610 USD immediately with Diwali Code DIWALI10 + prior deposit credit'
                 ],
                 'ctaLabel' => 'Upgrade to Full VIP Plan & Unlock 100% Advance Buyers →'
@@ -11789,7 +11789,7 @@ switch ($action) {
 <p>Before issuing an Irrevocable Corporate Purchase Order (ICPO) or opening documentary bank credit, demand verifiable past performance records, factory export licenses, and direct manufacturer engagement. Avoid non-circumvention chains requiring upfront cash retainers before verifiable allocation proof is exchanged.</p>
 
 <h2>Source Direct Suppliers &amp; Live Buy Leads on Trade Heaven</h2>
-<p>Procurement teams looking to benchmark pricing or request quotes for <strong>{$safeKw}</strong> can inspect verified buyer tenders and factory allocations directly on <a href="https://tradeheaven.net/open-orders">Trade Heaven Open Buy Orders</a> with escrow-backed Trade Assurance and dedicated account mediation.</p>
+<p>Procurement teams looking to benchmark pricing or request quotes for <strong>{$safeKw}</strong> can inspect verified buyer tenders and factory allocations directly on <a href="https://tradeheaven.net/open-orders">Trade Heaven Open Buy Orders</a> with Verification-Backed Trade Assurance and inspection-triggered bank settlement.</p>
 HTML;
                 }
 
@@ -11966,7 +11966,7 @@ HTML;
                         $regions = ['USA', 'Canada', 'Europe', 'Global'];
                         $commodities = [
                             ['EN590 10ppm Ultra Low Sulfur Diesel', 'fuel logistics and dip testing'],
-                            ['Grade A LME Copper Cathodes 99.99%', 'assay verification and escrow settlement'],
+                            ['Grade A LME Copper Cathodes 99.99%', 'assay verification and bank-to-bank DLC settlement'],
                             ['Prilled & Granular Urea 46% Nitrogen', 'CFIA and port terminal inspection'],
                             ['ICUMSA 45 Refined White Cane Sugar', 'SGS Q&Q and DLC MT700 protocol'],
                             ['A356 & ADC12 Recycled Aluminum Ingots', 'customs tariff and alloy compliance'],

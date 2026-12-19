@@ -92,7 +92,7 @@
     "isoStandards": [
       "ISO 9001:2015",
       "EN 10204 3.1",
-      "ACID Escrow Verified"
+      "ACID Assurance Verified"
     ],
     "escrowVaultId": "TH-VAULT-DE-81042",
     "verificationHash": "0x9A41F8E2C11D4098B32E6A71C904D812",
@@ -262,7 +262,7 @@
     "isoStandards": [
       "ISO 9001:2015",
       "ASTM D-Series Assay",
-      "ACID Escrow Verified"
+      "ACID Assurance Verified"
     ],
     "escrowVaultId": "TH-VAULT-SG-37418",
     "verificationHash": "0x8F12A9D4B63C7104E29184A5C03B3741",

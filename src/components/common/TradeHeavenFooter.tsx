@@ -264,6 +264,19 @@ export const TradeHeavenFooter: React.FC<Props> = ({
                 </button>
               </li>
               <li>
+                <a
+                  href="/trade-assurance"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('TRADE_ASSURANCE_PROGRAM');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-blue-600 transition-colors text-left cursor-pointer font-semibold text-blue-700 inline-block"
+                >
+                  Trade Assurance Program &amp; Pricing
+                </a>
+              </li>
+              <li>
                 <button onClick={() => onNavigate('TRADE_ASSURANCE_CERTIFICATE')} className="hover:text-blue-600 transition-colors text-left cursor-pointer font-semibold text-emerald-700">
                   Trade Assurance Certificate &amp; Lookup
                 </button>

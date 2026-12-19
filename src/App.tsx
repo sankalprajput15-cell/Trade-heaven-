@@ -167,6 +167,7 @@ const BuyerSupplierDashboard = lazyWithRetry(() => import('./components/marketpl
 const VerifiedSupplierDedicatedDashboard = lazyWithRetry(() => import('./components/vendor/VerifiedSupplierDedicatedDashboard'), 'VerifiedSupplierDedicatedDashboard');
 const SupplierMessagesInbox = lazyWithRetry(() => import('./components/vendor/SupplierMessagesInbox'), 'SupplierMessagesInbox');
 const TradeAssuranceCertificateView = lazyWithRetry(() => import('./components/services/TradeAssuranceCertificateView'), 'TradeAssuranceCertificateView');
+import { TradeAssuranceProgramPage } from './components/services/TradeAssuranceProgramPage';
 const B2BTrustCertificatePage = lazyWithRetry(() => import('./components/services/B2BTrustCertificatePage'), 'B2BTrustCertificatePage');
 const CustomPageRenderer = lazyWithRetry(() => import('./components/cms/CustomPageRenderer'), 'CustomPageRenderer');
 
@@ -535,6 +536,9 @@ const MainApp: React.FC = () => {
       const lowerPathSeg = pathSeg.toLowerCase();
       if (lowerPathSeg === 'blog' || lowerPathSeg.startsWith('blog/')) {
         return 'SEO_BLOG';
+      }
+      if (lowerPathSeg === 'trade-assurance') {
+        return 'TRADE_ASSURANCE_PROGRAM';
       }
       if (pathSeg && !pathSeg.includes('/') && findCountryByUrlSegment(pathSeg)) {
         return 'COUNTRY_HUB';
@@ -978,6 +982,8 @@ const MainApp: React.FC = () => {
       } else if (cleanPath === 'blog' || cleanPath.startsWith('blog/')) {
         setActiveView('SEO_BLOG');
         setSelectedBlogSlug(pathSlugMatch?.[1] ? decodeURIComponent(pathSlugMatch[1]) : null);
+      } else if (cleanPath === 'trade-assurance') {
+        setActiveView('TRADE_ASSURANCE_PROGRAM');
       } else if (params.get('article') || params.get('post')) {
         setActiveView('INSIGHTS');
       } else if (buyerIdParam) {
@@ -1067,8 +1073,17 @@ const MainApp: React.FC = () => {
         url.searchParams.delete('view');
         url.searchParams.delete('slug');
         url.searchParams.delete('page');
+      } else if (activeView === 'TRADE_ASSURANCE_PROGRAM') {
+        url.pathname = '/trade-assurance';
+        url.searchParams.delete('view');
+        url.searchParams.delete('slug');
+        url.searchParams.delete('page');
       } else {
-        if (url.pathname.toLowerCase().startsWith('/blog') || url.pathname.toLowerCase().startsWith('/p/')) {
+        if (
+          url.pathname.toLowerCase().startsWith('/blog') ||
+          url.pathname.toLowerCase().startsWith('/p/') ||
+          url.pathname.toLowerCase().replace(/\/+$/, '') === '/trade-assurance'
+        ) {
           url.pathname = '/';
         }
         if (activeView === 'HOMEPAGE') {
@@ -2068,7 +2083,7 @@ const MainApp: React.FC = () => {
 
     let title = 'Trade Heaven | Global B2B Wholesale Marketplace';
     let description = 'Connect with verified global suppliers, compare live RFQs, and secure wholesale deals with Trade Heaven\'s secure B2B platform.';
-    let keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, escrow protected trade transactions, bulk purchase import export, verified global vendors';
+    let keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, verification-backed trade assurance, bulk purchase import export, verified global vendors';
     let canonical = 'https://tradeheaven.net';
     let ogType = 'website';
     let ogImage = '';
@@ -2093,7 +2108,7 @@ const MainApp: React.FC = () => {
         : `Buy ${targetProduct.title} wholesale at direct manufacturing rates.`;
       
       title = `${targetProduct.title} - Wholesale ${targetProduct.category} | Trade Heaven`;
-      description = `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqText}. FOB: ${priceText}. 100% Escrow Trade Protection on Trade Heaven.`;
+      description = `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqText}. FOB: ${priceText}. Verification-Backed Trade Assurance on Trade Heaven.`;
       keywords = [
         targetProduct.title,
         `wholesale ${targetProduct.category}`,
@@ -2143,7 +2158,7 @@ const MainApp: React.FC = () => {
         case 'MARKETPLACE_HOME':
           title = 'Trade Heaven | Secure Global B2B Wholesale Marketplace';
           description = 'Discover verified factory inventory, connect with global suppliers, and trade securely with Trade Heaven.';
-          keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, supply chain sourcing network, escrow protected trade transactions, bulk purchase import export, verified global vendors';
+          keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, supply chain sourcing network, verification-backed trade assurance, bulk purchase import export, verified global vendors';
           canonical = 'https://tradeheaven.net';
           break;
         case 'PRODUCT_DIRECTORY':
@@ -2190,8 +2205,8 @@ const MainApp: React.FC = () => {
           break;
         case 'TRUST_SAFETY':
           title = 'Trust & Safety Center | Trade Heaven';
-          description = 'Learn how Trade Heaven ensures secure international B2B transactions through supplier verification and escrow protection.';
-          keywords = 'B2B escrow protection, secure cross border payments, factory audit verification, fraud prevention in international trade, dispute resolution for exporters, supplier credit background check, trade assurance guarantee, secure letter of credit handling, cargo inspection SGS compliance, safe international trade, Trade Heaven trust safety';
+          description = 'Learn how Trade Heaven supports secure international B2B transactions through supplier verification and Verification-Backed Trade Assurance.';
+          keywords = 'B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, fraud prevention in international trade, dispute resolution for exporters, supplier credit background check, trade assurance guarantee, letter of credit handling, cargo inspection SGS compliance, safe international trade, Trade Heaven trust safety';
           canonical = 'https://tradeheaven.net/?view=TRUST_SAFETY';
           break;
         case 'INSIGHTS':
@@ -2216,8 +2231,8 @@ const MainApp: React.FC = () => {
           break;
         case 'NEGOTIATION_ROOM':
           title = 'B2B Trade Negotiation Room | Trade Heaven';
-          description = 'Negotiate wholesale trade terms, draft proforma invoices, and establish secure escrow payment milestones.';
-          keywords = 'B2B price negotiation, counter offer supplier room, formal proforma invoice generator, purchase contract drafting, escrow payment milestone tracking, international trade negotiation platform, wholesale order contract terms, trade milestone release, secure supplier messaging, Trade Heaven';
+          description = 'Negotiate wholesale trade terms, draft proforma invoices, and establish Inspection-Triggered Bank Settlement milestones.';
+          keywords = 'B2B price negotiation, counter offer supplier room, formal proforma invoice generator, purchase contract drafting, bank-to-bank payment milestone tracking, international trade negotiation platform, wholesale order contract terms, trade milestone verification, secure supplier messaging, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=NEGOTIATION_ROOM';
           break;
         case 'COUNTRY_HUB': {
@@ -2264,7 +2279,7 @@ const MainApp: React.FC = () => {
         case 'REFUND_POLICY':
           title = 'Return & Refund Policy | Dispute Terms | Trade Heaven';
           description = 'Review Trade Heaven\'s investigation-based refund conditions, inspection failure terms, and dispute mediation rules.';
-          keywords = 'Trade Heaven refund policy, escrow dispute resolution terms, supplier cancellation policy, investigation-based refund conditions, inspection failure claims, trade assurance refund terms';
+          keywords = 'Trade Heaven refund policy, trade dispute resolution terms, supplier cancellation policy, investigation-based refund conditions, inspection failure claims, trade assurance refund terms';
           canonical = 'https://tradeheaven.net/?view=REFUND_POLICY';
           break;
         case 'VENDOR_PROFILE':
@@ -2281,9 +2296,15 @@ const MainApp: React.FC = () => {
           break;
         case 'TRADE_ASSURANCE_CERTIFICATE':
           title = 'Trade Assurance Certificate Registry & Verification | Trade Heaven';
-          description = 'Apply for an official Trade Heaven Trade Assurance Certificate ($150k–$2M USD escrow protection) by paying verification fees, or search and verify any certificate serial number online.';
-          keywords = 'Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number, THC-2026 certificate lookup, apply for trade assurance certificate, B2B escrow protection certificate, SGS factory audit certificate, TradeHeaven certificate verification';
+          description = 'Apply for an official Trade Heaven Trade Assurance Certificate ($150k–$2M USD Verification-Backed Trade Assurance) or search and verify any certificate serial number online.';
+          keywords = 'Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number, THC-2026 certificate lookup, apply for trade assurance certificate, B2B trade assurance certificate, SGS factory audit certificate, TradeHeaven certificate verification';
           canonical = 'https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE';
+          break;
+        case 'TRADE_ASSURANCE_PROGRAM':
+          title = 'Trade Heaven Trade Assurance Certificate — Program & Pricing';
+          description = 'Modular, transaction-specific Trade Assurance Certificates for B2B buyers and suppliers. View pricing factors, itemized quote rules, verification, and FAQs.';
+          keywords = 'Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, modular trade protection, SGS Intertek inspection, Incoterms bank-to-bank settlement coverage, verify Trade Heaven certificate';
+          canonical = 'https://tradeheaven.net/trade-assurance';
           break;
         case 'B2B_TRUST_CERTIFICATE':
           title = 'B2B Trust Certificate (7-Day Audit) | Trade Heaven';
@@ -2955,6 +2976,10 @@ const MainApp: React.FC = () => {
     }
     if (target === 'B2B_TRUST_CERTIFICATE' || target === 'TRUST_CERTIFICATE') {
       setActiveView('B2B_TRUST_CERTIFICATE');
+      return;
+    }
+    if (target === 'TRADE_ASSURANCE_PROGRAM') {
+      setActiveView('TRADE_ASSURANCE_PROGRAM');
       return;
     }
     if (target === 'TRADE_ASSURANCE_CERTIFICATE' || target === 'TRADE_ASSURANCE' || target === 'TRADE_PROTECTION' || target === 'VERIFY_CERTIFICATE' || target === 'CERTIFICATE') {
@@ -3866,6 +3891,13 @@ const MainApp: React.FC = () => {
                   />
                 );
 
+              case 'TRADE_ASSURANCE_PROGRAM':
+                return (
+                  <TradeAssuranceProgramPage
+                    onNavigate={handleNavigate}
+                  />
+                );
+
               case 'B2B_TRUST_CERTIFICATE':
                 return (
                   <B2BTrustCertificatePage
@@ -4353,7 +4385,7 @@ const MainApp: React.FC = () => {
                   Account Status Updated for {renewalSuccessToast.companyName}!
                 </h4>
                 <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                  Your membership renewal payment (<span className="font-mono text-emerald-300 font-bold">{renewalSuccessToast.orderId}</span>) succeeded. Your account status is now updated and you can immediately access your new VIP benefits, priority Golden Leads, and zero-fee escrow deals.
+                  Your membership renewal payment (<span className="font-mono text-emerald-300 font-bold">{renewalSuccessToast.orderId}</span>) succeeded. Your account status is now updated and you can immediately access your new VIP benefits, priority Golden Leads, and Verification-Backed Trade Assurance support.
                 </p>
                 <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-[11px] text-slate-400 truncate">

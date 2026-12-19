@@ -76,7 +76,7 @@ const GATEWAY_OPTIONS: GatewayOption[] = [
   {
     id: 'CASHFREE_B2B',
     name: 'Cashfree B2B AutoCollect',
-    subtitle: 'Dedicated Virtual IFSC & Escrow Collection Rail',
+    subtitle: 'Dedicated Virtual IFSC & Trade Assurance Settlement Rail',
     prefix: 'GW-CF',
     railLabel: 'Virtual Account AutoCollect',
     settlementTime: 'Instant (24x7 RTGS)',
@@ -350,7 +350,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
       } else {
         setSupplierTransferFeedback({
           type: 'success',
-          message: `${formattedTransferNative} (${recipientCurrency.country}) locked in Escrow for ${recipientName} (Order: ${orderRef}). Release anytime upon shipment confirmation.`
+          message: `${formattedTransferNative} (${recipientCurrency.country}) reserved under Inspection-Triggered Trade Assurance for ${recipientName} (Order: ${orderRef}). Confirm anytime upon shipment verification.`
         });
       }
 
@@ -621,7 +621,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
 
                   <div className="bg-slate-800/70 rounded-xl p-2.5 border border-slate-700/60">
                     <div className="text-[10px] text-slate-400 font-semibold flex items-center justify-between">
-                      <span className="flex items-center gap-1"><Lock className="w-3 h-3 text-amber-400" /> In Escrow</span>
+                      <span className="flex items-center gap-1"><Lock className="w-3 h-3 text-amber-400" /> Pending Inspection</span>
                       <span className="text-[9px] font-mono text-amber-400">{buyerCurrency.currencyCode}</span>
                     </div>
                     <div className="text-base sm:text-lg font-black text-amber-300 font-mono mt-0.5 truncate">
@@ -1273,7 +1273,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                       </span>
                     </div>
                     <div className="text-[11px] text-slate-400 font-mono">
-                      Merchant: Trade Heaven Escrow Mediation Trust
+                      Merchant: Trade Heaven Verification &amp; Billing Desk
                     </div>
                   </div>
                 </div>
@@ -1586,7 +1586,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                     className="py-3.5 px-5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>Lock Funds in Order Escrow (Stage 2) →</span>
+                    <span>Reserve Order Milestone Hold (Stage 2) →</span>
                   </button>
                 )}
               </div>
@@ -1642,7 +1642,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                     </span>
                   </div>
                   <div>
-                    <span className="text-[10px] text-slate-400 block">Locked in Escrow</span>
+                    <span className="text-[10px] text-slate-400 block">Pending Verification</span>
                     <span className="font-mono font-bold text-amber-600 block text-sm">
                       {formatBalanceInNativeCurrency(selectedWallet.locked_balance, selectedWallet).primary}
                     </span>
@@ -1675,7 +1675,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                 </h3>
               </div>
               <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider">
-                VIP Direct &amp; Escrow
+                VIP Direct &amp; Trade Assurance
               </span>
             </div>
 
@@ -1719,7 +1719,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Lock in Order Escrow
+                  Inspection-Triggered Milestone Hold
                 </button>
               </div>
 
@@ -1833,7 +1833,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                     ? 'Processing Supplier Transfer...'
                     : supplierTransferMode === 'DIRECT_VIP'
                     ? 'Send Direct Funds Transfer to Supplier'
-                    : 'Lock Funds in Escrow for Supplier'}
+                    : 'Lock Trade Assurance Commitment for Supplier'}
                 </span>
               </button>
 
@@ -1844,7 +1844,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
                   className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ShieldCheck className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Open Full 4-Stage Escrow &amp; Settlement Engine →</span>
+                  <span>Open Full 4-Stage Trade Assurance &amp; Settlement Engine →</span>
                 </button>
               )}
             </form>

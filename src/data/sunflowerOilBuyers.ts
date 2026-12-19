@@ -84,7 +84,7 @@ export const GLOBAL_SUNFLOWER_OIL_BUYER_PROFILES: DetailedBuyerProfile[] = [
       'Solar Equipment'
     ],
     preferredIncoterms: ['CIF', 'DDP', 'CFR'],
-    preferredPaymentTerms: ['Letter of Credit (L/C)', 'Trade Assurance Escrow', 'T/T'],
+    preferredPaymentTerms: ['Letter of Credit (L/C)', 'Inspection-Triggered Bank Settlement', 'T/T'],
     activeRfqsCount: 6,
     completedImportsCount: 780,
     tradeAssuranceEscrowSecuredUsd: 3000000,

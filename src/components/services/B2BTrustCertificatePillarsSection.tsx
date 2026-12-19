@@ -52,16 +52,16 @@ const TRUST_PILLARS: CredentialCriterion[] = [
     id: 'SOC2_SECURITY',
     number: '02.',
     pillarTitle: 'Security & Data Protection',
-    standardsSubtitle: 'SOC 2 Type I & II · ISO/IEC 27001 · ACID Escrow Controls',
+    standardsSubtitle: 'SOC 2 Type I & II · ISO/IEC 27001 · Verification & Audit Controls',
     summary:
-      'Proves that an independent security auditor tested and confirmed strict information security, trade document confidentiality, and financial escrow controls.',
+      'Proves that an independent security auditor tested and confirmed strict information security, trade document confidentiality, and verification compliance controls.',
     whatItProves:
       'Guarantees that sensitive Proforma Invoices, Letters of Credit (MT700), customs manifests, and corporate banking coordinates are protected against tampering, leakage, or wire-redirect fraud.',
     auditingAuthority: 'AICPA Accredited SOC 2 Auditors · ISO 27001 Certifying Bodies · Trade Heaven Security Desk',
     requiredDocuments: [
       'SOC 2 Type II Attestation Report covering Security, Availability, and Confidentiality Trust Services Criteria',
       'ISO/IEC 27001 Information Security Management System (ISMS) Statement of Applicability',
-      'Row-Locked Custodial Escrow Ledger & TLS 1.3 / AES-256 Encryption Verification',
+      'Verified Trade Compliance Ledger & TLS 1.3 / AES-256 Encryption Verification',
       'Verified Corporate Beneficiary Bank Account Comfort Letter (matching legal entity name)'
     ],
     verificationCriteria: [
@@ -112,7 +112,7 @@ const TRUST_PILLARS: CredentialCriterion[] = [
     ],
     verificationCriteria: [
       'Unannounced or scheduled physical plant inspection conducted independent of supplier self-declarations',
-      'Direct verification of warehouse stock levels and loading dock operations prior to Escrow milestone release',
+      'Direct verification of warehouse stock levels and loading dock operations prior to Inspection-Triggered Bank Settlement milestone approval',
       'Publicly searchable Certificate Serial Number enabling instant due-diligence by buyer compliance teams'
     ],
     procurementImpact: 'Cuts enterprise vendor onboarding and compliance review cycles from weeks down to minutes.'
@@ -123,12 +123,12 @@ const TRUST_PILLARS: CredentialCriterion[] = [
     pillarTitle: 'Performance & Customer Satisfaction',
     standardsSubtitle: 'Verified Buyer Reviews · G2 & Google Trust Signals · Fulfillment Score',
     summary:
-      'Validates real-world B2B execution through peer validation, verified transaction reviews, on-time shipment metrics, and zero-dispute escrow settlement history.',
+      'Validates real-world B2B execution through peer validation, verified transaction reviews, on-time shipment metrics, and zero-dispute bank-to-bank settlement history.',
     whatItProves:
       'Shows how the supplier or trade partner actually performs under live container contracts—measuring responsiveness, packaging accuracy, and post-shipment support.',
-    auditingAuthority: 'Trade Heaven Verified Escrow Ledger · Google Business Reviews · Verified Buyer Directory',
+    auditingAuthority: 'Trade Heaven Verified Trade Ledger · Google Business Reviews · Verified Buyer Directory',
     requiredDocuments: [
-      'Authenticated Post-Settlement Buyer Reviews linked to completed Escrow / Bill of Lading transactions',
+      'Authenticated Post-Settlement Buyer Reviews linked to completed Bill of Lading & Bank-to-Bank transactions',
       'Verified On-Time Container Dispatch & Customs Clearance Fulfillment Rate (>96% threshold)',
       'External Reputation Signals (Google Business Profile Rating, G2 / Industry Directory Standing)',
       'Dispute Resolution & Trade Heaven Mediation Compliance Record'
@@ -428,7 +428,7 @@ export const B2BTrustCertificatePillarsSection: React.FC<B2BTrustCertificatePill
           <ul className="space-y-2 text-xs sm:text-sm text-slate-300">
             <li>• Live searchable serial number verifying ISO 9001, SOC 2 / ISO 27001, and country-specific government tax &amp; legal standing (GST/IEC in India; EIN, VAT/EORI, ABN, TRN, or USCC globally)</li>
             <li>• On-site factory and pre-shipment assay conducted by SGS, Bureau Veritas, or TÜV Rheinland</li>
-            <li>• Binding Escrow Protection backed by ACID Escrow Vaults</li>
+            <li>• Verification-Backed Trade Assurance with Inspection-Triggered Bank Settlement</li>
             <li>• Instant comfort letter &amp; cryptographic hash for fast-track vendor procurement approval</li>
           </ul>
         </div>

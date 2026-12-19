@@ -33,8 +33,8 @@ interface SEOProps {
 
 export const SEO: React.FC<SEOProps> = ({
   title = 'Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub',
-  description = 'Trade Heaven is the premier global B2B marketplace. Source wholesale products, find verified manufacturers, and securely trade across borders with 100% escrow protection.',
-  keywords = 'B2B marketplace, wholesale sourcing, manufacturers, global trade, import export, Trade Heaven, RFQ, escrow protection',
+  description = 'Trade Heaven is the premier global B2B marketplace. Source wholesale products, find verified manufacturers, and trade across borders with Verification-Backed Trade Assurance and bank-to-bank settlement.',
+  keywords = 'B2B marketplace, wholesale sourcing, manufacturers, global trade, import export, Trade Heaven, RFQ, verification-backed trade assurance',
   canonicalUrl = 'https://tradeheaven.net',
   ogImage = 'https://tradeheaven.net/og-image.png',
   ogImageAlt,

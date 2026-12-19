@@ -95,7 +95,7 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
     auditingBody: 'Trade Heaven KYC & Corporate Registry Desk',
     deliverables: [
       'Official searchable Certificate Serial Number (THC-2026-XXXX)',
-      'Up to $150,000 USD Escrow Order Protection Coverage Limit',
+      'Up to $150,000 USD Verification-Backed Trade Assurance Limit',
       'Country-Specific Sovereign Govt. Document Verification (GST/IEC in India; EIN, VAT/EORI, ABN, TRN, or USCC globally)',
       'Verified Trade Assurance Badge on Storefront & Product Listings',
       'Downloadable & Printable Official Compliance Credential'
@@ -113,7 +113,7 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
     recommended: true,
     deliverables: [
       'Official searchable Certificate Serial Number (THC-2026-XXXX)',
-      'Up to $500,000 USD Escrow Order Protection Coverage Limit',
+      'Up to $500,000 USD Verification-Backed Trade Assurance Limit',
       'Factory Production Line, ISO 9001 & Quality Control Audit Verification',
       'Pre-Shipment Inspection & Lab Testing Clearance Integration',
       'Priority Placement in Global Verified Suppliers Directory',
@@ -131,9 +131,9 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
     auditingBody: 'SGS / TÜV Rheinland / Intertek On-Site',
     deliverables: [
       'Official searchable Certificate Serial Number (THC-2026-XXXX)',
-      'Up to $2,000,000 USD Escrow Order Protection Coverage Limit',
+      'Up to $2,000,000 USD Verification-Backed Trade Assurance Limit',
       'On-Site Physical Factory / Warehouse / Tank Storage Inspection',
-      'MT700 Documentary Letter of Credit (DLC) & Escrow Settlement Clearance',
+      'Bank-to-Bank SWIFT MT103, Documentary Letter of Credit (MT700 DLC / SBLC) & CAD Clearance',
       'Dedicated Senior Trade Mediation Officer & 24/7 Dispute Arbitration',
       'Global AI & Search Engine Indexed Corporate Trust Dossier'
     ]
@@ -240,7 +240,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
   const [brochureRecipientCompany, setBrochureRecipientCompany] = useState('');
   const [brochureRecipientRole, setBrochureRecipientRole] = useState<'SUPPLIER' | 'BUYER' | 'BOTH'>('BOTH');
   const [brochureCustomMessage, setBrochureCustomMessage] = useState(
-    'Please find enclosed the official Trade Heaven Trade Assurance Certificate Working Brochure detailing our 5-stage Custodial Escrow workflow, SGS/TÜV pre-shipment inspection protocol, and Full Assurance of Trade Heaven mishap & stuck-payment protection.'
+    'Please find enclosed the official Trade Heaven Trade Assurance Certificate Working Brochure detailing our 5-stage Inspection-Triggered Bank Settlement workflow, SGS/TÜV pre-shipment inspection protocol, and Verification-Backed Trade Assurance protection.'
   );
   const [autoDownloadPdfOnSend, setAutoDownloadPdfOnSend] = useState(true);
   const [isSendingBrochureEmail, setIsSendingBrochureEmail] = useState(false);
@@ -334,7 +334,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           subject: `🎉 Congratulations on Receiving Your Official Trade Assurance Certificate (${certToUse?.certificateNumber || 'THC-2026-MPC-61648'}) — PDF Attached`,
           dispatchType: 'MANUAL',
           category: 'CUSTOM_ADMIN',
-          sender: '"Trade Heaven Verification & Escrow Desk" <noreply@tradeheaven.net>',
+          sender: '"Trade Heaven Verification & Compliance Desk" <noreply@tradeheaven.net>',
           success: true,
           messageId: `<cert-pdf-${Date.now()}-${idx}@tradeheaven.net>`,
           dispatchedAt: nowIso,
@@ -397,8 +397,8 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
         {
           '@type': 'Service',
           '@id': 'https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE#service',
-          name: 'Trade Heaven Trade Assurance Certificate & Escrow Verification Registry',
-          serviceType: 'B2B Trade Protection, Factory Audit Certification & Escrow Payment Guarantee',
+          name: 'Trade Heaven Trade Assurance Certificate & Verification Registry',
+          serviceType: 'B2B Trade Protection, Factory Audit Certification & Verification-Backed Trade Assurance',
           provider: {
             '@type': 'Organization',
             name: 'Trade Heaven (Tradeheaven ECOM Solution LLP)',
@@ -410,7 +410,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           offers: CERTIFICATE_PLANS.map(plan => ({
             '@type': 'Offer',
             name: plan.name,
-            description: `${plan.audience}. Includes up to $${plan.coverageLimitUsd.toLocaleString()} USD escrow protection limit and searchable certificate number. Request Certificate — Fees will be told by Customer Executive`,
+            description: `${plan.audience}. Includes up to $${plan.coverageLimitUsd.toLocaleString()} USD Verification-Backed Trade Assurance limit and searchable certificate number. Request Certificate — Fees will be told by Customer Executive`,
             availability: 'https://schema.org/InStock',
             url: 'https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE'
           }))
@@ -455,7 +455,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               name: 'What is a Trade Assurance Certificate on Trade Heaven?',
               acceptedAnswer: {
                 '@type': 'Answer',
-                text: 'A Trade Assurance Certificate on Trade Heaven is an official B2B financial guarantee and KYC/audit credential issued to verified exporters, manufacturers, and buyers. Each certificate carries a unique serial number (e.g., THC-2026-KRX-81042) and specifies a guaranteed USD Escrow Order Protection Limit ($150,000 to $2,000,000 USD) that protects international payments, pre-shipment quality compliance (SGS/TÜV/BV), and on-time cargo dispatch.'
+                text: 'A Trade Assurance Certificate on Trade Heaven is an official B2B verification and audit credential issued to verified exporters, manufacturers, and buyers. Each certificate carries a unique serial number (e.g., THC-2026-KRX-81042) and specifies a USD Trade Assurance Limit ($150,000 to $2,000,000 USD) supporting Inspection-Triggered Bank Settlement, pre-shipment quality compliance (SGS/TÜV/BV), and on-time cargo dispatch.'
               }
             },
             {
@@ -471,7 +471,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               name: 'How do I verify a Trade Heaven Trade Assurance Certificate number?',
               acceptedAnswer: {
                 '@type': 'Answer',
-                text: 'Enter the Certificate Serial Number (such as THC-2026-KRX-81042 or THC-2026-ATL-90214), company name, or legal registration number into the Trade Heaven Certificate Lookup search bar. The registry displays the real-time verification status, USD escrow limit, auditing body, validity dates, and cryptographic verification hash.'
+                text: 'Enter the Certificate Serial Number (such as THC-2026-KRX-81042 or THC-2026-ATL-90214), company name, or legal registration number into the Trade Heaven Certificate Lookup search bar. The registry displays the real-time verification status, USD Trade Assurance limit, auditing body, validity dates, and cryptographic verification hash.'
               }
             }
           ]
@@ -593,11 +593,11 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
       `D-U-N-S Number            : ${cert.dunsNumber || 'Verified on File'}`,
       '',
       '--------------------------------------------------------------------',
-      'FINANCIAL ESCROW & TRADE PROTECTION CLEARANCE',
+      'VERIFICATION-BACKED TRADE ASSURANCE CLEARANCE',
       '--------------------------------------------------------------------',
       `Certification Tier        : ${cert.tierTitle}`,
-      `Guaranteed Escrow Limit   : $${cert.coverageLimitUsd.toLocaleString()} USD (${formatPrice(cert.coverageLimitUsd)})`,
-      `Custodial Escrow Vault ID : ${cert.escrowVaultId}`,
+      `Trade Assurance Limit     : $${cert.coverageLimitUsd.toLocaleString()} USD (${formatPrice(cert.coverageLimitUsd)})`,
+      `Assurance Reference ID    : ${cert.escrowVaultId}`,
       `Auditing & KYC Authority  : ${cert.auditingBody}`,
       `Compliance Standards      : ${cert.isoStandards.join(', ')}`,
       `Supported Incoterms 2020  : ${cert.supportedIncoterms.join(', ')}`,
@@ -610,8 +610,8 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
       '--------------------------------------------------------------------',
       '1. VERIFIED DIRECT LOSSES ONLY: Insurance and Trade Assurance indemnity',
       '   strictly covers proven, quantifiable, direct actual financial or',
-      '   physical cargo losses only (verified via Trade Heaven Custodial',
-      '   Escrow ledger, Bill of Lading, and official SGS / Bureau Veritas /',
+      '   physical cargo losses only (verified via Trade Heaven Verification',
+      '   Registry, Bill of Lading, and official SGS / Bureau Veritas /',
       '   Marine Surveyor inspection reports).',
       '2. NO UNCERTAIN OR SPECULATIVE CLAIMS: Uncertain, unsubstantiated,',
       '   contingent, speculative, indirect, consequential, anticipated-profit,',
@@ -702,9 +702,9 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               <ol style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.65; color: #334155;">
                 <li><strong>Corporate KYC, Tax/VAT & Factory Audit:</strong> Legal Registration, Tax/VAT ID, DUNS & ISO/SGS records are verified and assigned a searchable Serial Number (<code>THC-2026-XXXX</code>).</li>
                 <li><strong>Contract & Proforma Invoice Linking:</strong> Buyer and Supplier link their Purchase Order under Incoterms 2020 (FOB, CIF, CFR, DDP).</li>
-                <li><strong>ACID Custodial Escrow Fund Lock:</strong> Buyer locks order funds in the certificate’s designated Custodial Escrow Vault before production begins.</li>
+                <li><strong>Bank-to-Bank Settlement Structure:</strong> Trade Heaven acts strictly as a verification platform (not a bank or custodial holder). Buyer and Supplier confirm payment directly via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or CAD).</li>
                 <li><strong>SGS / TÜV Pre-Shipment Assay & Bill of Lading Check:</strong> Independent quality & quantity verification prior to cargo dispatch.</li>
-                <li><strong>Automated Milestone Release & Full Mishap Protection:</strong> 100% settlement is released to the Supplier upon verified shipment while protecting the Buyer against off-spec or delayed cargo.</li>
+                <li><strong>Inspection-Triggered Bank Settlement & Full Mishap Protection:</strong> Direct bank-to-bank payment is released upon verified shipment while protecting the Buyer against off-spec or delayed cargo.</li>
               </ol>
             </div>
 
@@ -725,8 +725,8 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                     </div>
                     <div><strong>Serial Number:</strong> <code>${activeCert.certificateNumber}</code> (${activeCert.status === 'ACTIVE_VERIFIED' ? 'ACTIVE & VERIFIED' : activeCert.status})</div>
                     <div><strong>Certified Entity:</strong> ${activeCert.companyName} (${activeCert.country})</div>
-                    <div><strong>Escrow Protection Limit:</strong> $${activeCert.coverageLimitUsd.toLocaleString()} USD (${activeCert.tierTitle})</div>
-                    <div><strong>Escrow Vault ID:</strong> <code>${activeCert.escrowVaultId}</code></div>
+                    <div><strong>Trade Assurance Limit:</strong> $${activeCert.coverageLimitUsd.toLocaleString()} USD (${activeCert.tierTitle})</div>
+                    <div><strong>Assurance Reference ID:</strong> <code>${activeCert.escrowVaultId}</code></div>
                   </div>`
                 : ''
             }
@@ -850,7 +850,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
     {
       question: 'What is a Trade Heaven Trade Assurance Certificate?',
       answer:
-        'A Trade Assurance Certificate on Trade Heaven is an official B2B financial guarantee and corporate verification credential. It certifies that the holder has passed Corporate KYC, Legal Registration, Tax/VAT verification, and (for Gold/VIP tiers) third-party factory or commodity inspection. It assigns a binding USD Escrow Order Protection Limit ($150,000 to $2,000,000 USD) protecting buyers and suppliers against payment default, delayed shipment, or off-spec cargo.'
+        'A Trade Assurance Certificate on Trade Heaven is an official verification and corporate compliance credential. It certifies that the holder has passed Corporate KYC, Legal Registration, Tax/VAT verification, and (for Gold/VIP tiers) third-party factory or commodity inspection. It assigns a binding USD Trade Assurance Limit ($150,000 to $2,000,000 USD) supporting Inspection-Triggered Bank Settlement against payment default, delayed shipment, or off-spec cargo.'
     },
     {
       question: 'How do I search and verify a company’s Trade Assurance Certificate number?',
@@ -860,12 +860,12 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
     {
       question: 'How much does it cost to request a Trade Assurance Certificate from Trade Heaven?',
       answer:
-        'Customers can request any of our three certification tiers online: (1) Standard Trade Assurance Certificate ($150,000 USD escrow protection limit); (2) Gold Audited Trade Assurance Certificate ($500,000 USD limit); or (3) VIP Sovereign Trade Assurance & On-Site Plant Audit ($2,000,000 USD limit). Once you submit your request, our Customer Executive will contact you and inform you of the applicable certification fees.'
+        'Customers can request any of our three certification tiers online: (1) Standard Trade Assurance Certificate ($150,000 USD Trade Assurance limit); (2) Gold Audited Trade Assurance Certificate ($500,000 USD limit); or (3) VIP Sovereign Trade Assurance & On-Site Plant Audit ($2,000,000 USD limit). Once you submit your request, our Customer Executive will contact you and inform you of the applicable certification fees.'
     },
     {
       question: 'How does the certificate protect payments during an international B2B order?',
       answer:
-        'When a buyer transacts with a certified supplier on Trade Heaven, order funds are locked in an ACID-compliant Custodial Escrow Vault (referenced by the certificate’s Escrow Vault ID). Funds are only released to the supplier after Bill of Lading, SGS/TÜV pre-shipment quality inspection, and customs dispatch milestones are verified.'
+        'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, Documentary Letter of Credit DLC / SBLC, or Documentary Collection D/P / CAD) triggered after Bill of Lading, SGS/TÜV pre-shipment quality inspection, and customs dispatch milestones are verified.'
     },
     {
       question: 'Can banks, customs brokers, and AI procurement assistants verify these certificates?',
@@ -895,9 +895,9 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center gap-2 text-xs font-semibold text-amber-300 tracking-wide">
               <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Official Trade Heaven Certification &amp; Escrow Verification Registry</span>
+              <span>Official Trade Heaven Certification &amp; Verification Registry</span>
               <span aria-hidden="true">·</span>
-              <span>ISO / SGS / ACID Escrow Backed</span>
+              <span>ISO / SGS / Intertek Backed</span>
             </div>
 
             <h1
@@ -909,13 +909,13 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              Verify any supplier or buyer&apos;s official <strong>Trade Heaven Trade Assurance Certificate</strong> by serial number, or apply for your company&apos;s certified escrow coverage limit ($150,000 to $2,000,000 USD) with instant registry indexing.
+              Verify any supplier or buyer&apos;s official <strong>Trade Heaven Trade Assurance Certificate</strong> by serial number, or apply for your company&apos;s Verification-Backed Trade Assurance limit ($150,000 to $2,000,000 USD) with instant registry indexing. Trade Heaven is a verification platform—not a bank or custodial holder—supporting direct bank-to-bank settlement (SWIFT MT103 / T/T, DLC / SBLC, or CAD).
             </p>
 
             {/* Full Assurance of Trade Heaven - Strict Verified Losses Only Notice */}
             <div className="p-3.5 rounded-2xl bg-emerald-950/80 border border-emerald-700/70 text-xs sm:text-sm text-emerald-100 leading-relaxed space-y-1">
               <div>
-                <strong className="text-emerald-300 font-bold">Strict Direct-Loss Insurance Coverage (No Uncertain Claims):</strong> Insurance &amp; Trade Assurance coverage applies strictly to <strong>verified, direct actual losses only</strong> (documented cargo loss/damage, verified non-shipment, or proven escrow clearing mishaps).
+                <strong className="text-emerald-300 font-bold">Strict Direct-Loss Insurance Coverage (No Uncertain Claims):</strong> Insurance &amp; Trade Assurance coverage applies strictly to <strong>verified, direct actual losses only</strong> (documented cargo loss/damage, verified non-shipment, or proven bank clearing mishaps).
               </div>
               <div className="text-amber-200/95 text-xs">
                 <strong>Exclusion of Uncertain Claims:</strong> Uncertain, speculative, unsubstantiated, indirect, or market-fluctuation claims are strictly excluded from coverage.
@@ -1073,7 +1073,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
         {/* Full-Width 4-Column Key Assurance Metrics Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-800 text-xs">
           <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-800">
-            <div className="text-slate-400">Max Escrow Protection Coverage</div>
+            <div className="text-slate-400">Max Trade Assurance Coverage</div>
             <div className="text-lg sm:text-xl font-black font-mono tabular-nums text-white mt-1">
               {formatPrice(2000000)} USD
             </div>
@@ -1094,7 +1094,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
             <div className="text-[11px] text-slate-400 mt-0.5">Pre-shipment quality &amp; quantity assay</div>
           </div>
           <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-800">
-            <div className="text-slate-400">Escrow Release Protocol</div>
+            <div className="text-slate-400">Bank Settlement Protocol</div>
             <div className="text-lg sm:text-xl font-black text-emerald-400 mt-1">
               100% Milestone-Gated
             </div>
@@ -1139,7 +1139,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                 Export &ldquo;Features of Trade Heaven &amp; How It Benefits Clients&rdquo; PDF Brochure
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 max-w-3xl">
-                Download the official 2-page A4 executive PDF detailing the core features of Trade Heaven and how it benefits both Buyers and Suppliers (Escrow security, SGS/TÜV inspection, 5-stage protection workflow, and Full Assurance of Trade Heaven stuck-payment loss coverage).
+                Download the official 2-page A4 executive PDF detailing the core features of Trade Heaven and how it benefits both Buyers and Suppliers (Verification-Backed Trade Assurance, SGS/TÜV inspection, 5-stage protection workflow, and direct bank-to-bank settlement coordination).
               </p>
             </div>
 
@@ -1173,10 +1173,10 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                 <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-1.5">
                   <div className="font-bold text-amber-300 flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>1. 5-Stage Escrow &amp; Audit Workflow</span>
+                    <span>1. 5-Stage Verification &amp; Audit Workflow</span>
                   </div>
                   <p className="text-slate-300 leading-relaxed">
-                    Step-by-step diagram showing Corporate KYC onboarding, Proforma Invoice linking, ACID Custodial Escrow fund lock, SGS/TÜV inspection, and automated milestone payout.
+                    Step-by-step diagram showing Corporate KYC onboarding, Proforma Invoice linking, bank-to-bank settlement readiness (SWIFT MT103 / DLC / CAD), SGS/TÜV inspection, and Inspection-Triggered Bank Settlement.
                   </p>
                 </div>
 
@@ -1551,7 +1551,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               02. Request a Trade Assurance Certificate
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-              Select your required escrow protection tier below and submit your corporate KYC request. Certificate fees will be told directly by our Customer Executive after reviewing your application.
+              Select your required Trade Assurance tier below and submit your corporate KYC request. Certificate fees will be told directly by our Customer Executive after reviewing your application.
             </p>
           </div>
           <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl font-bold">
@@ -1595,7 +1595,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
 
                   <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Escrow Coverage Limit:</span>
+                      <span className="text-slate-500">Trade Assurance Limit:</span>
                       <span className="font-mono tabular-nums font-black text-emerald-700">
                         {formatPrice(plan.coverageLimitUsd)} (${(plan.coverageLimitUsd / 1000).toFixed(0)}k USD)
                       </span>
@@ -1886,10 +1886,10 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           <div className="p-5 rounded-2xl border border-slate-200 space-y-2">
             <div className="flex items-center gap-2 font-bold text-sm text-slate-900">
               <Lock className="w-4 h-4 text-blue-600 shrink-0" />
-              <h3>1. Custodial Escrow Payment Lock</h3>
+              <h3>1. Bank-to-Bank Settlement Verification</h3>
             </div>
             <p>
-              Every Trade Assurance Certificate is bound to a dedicated <strong>Custodial Escrow Vault ID</strong>. Buyer deposits are locked in row-level ACID escrow until shipping documents (Bill of Lading, Certificate of Origin, Commercial Packing List) and quality inspections are verified.
+              Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. Every certificate links to verified KYB records supporting direct bank-to-bank settlement (SWIFT MT103 / T/T, DLC / SBLC, or CAD) against Bill of Lading and Certificate of Origin verification.
             </p>
           </div>
 
@@ -1899,7 +1899,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               <h3>2. Pre-Shipment Quality &amp; Assay Verification</h3>
             </div>
             <p>
-              Certified suppliers agree to mandatory pre-shipment inspection protocols executed by <strong>SGS, Bureau Veritas, Intertek, or TÜV Rheinland</strong>. If cargo fails technical specification or chemical/material assay, the buyer can freeze release and claim a 100% escrow refund.
+              Certified suppliers agree to mandatory pre-shipment inspection protocols executed by <strong>SGS, Bureau Veritas, Intertek, or TÜV Rheinland</strong>. If cargo fails technical specification or chemical/material assay, settlement hold triggers and verified claim protection applies.
             </p>
           </div>
 

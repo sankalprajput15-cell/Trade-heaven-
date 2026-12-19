@@ -365,7 +365,7 @@ REGION_REGULATORY_PROFILES: dict[str, dict[str, Any]] = {
         "secondary_agencies": "FDA (Prior Notice / FSVP), USDA APHIS, EPA, and Commerce BIS",
         "primary_ports": "Port of Houston, Port of Savannah, Port of Los Angeles / Long Beach, and Port of Newark",
         "tariff_framework": "HTSUS 10-digit classification, Section 301 / Section 232 tariff schedules, and AD/CVD orders",
-        "settlement_norm": "Irrevocable Documentary Letter of Credit (DLC MT700), SBLC MT760, or Escrow-Backed CAD",
+        "settlement_norm": "Irrevocable Documentary Letter of Credit (DLC MT700), SBLC MT760, or Documentary Collection (D/P / CAD)",
     },
     "Canada": {
         "customs_agency": "Canada Border Services Agency (CBSA)",
@@ -473,7 +473,7 @@ def generate_builtin_executive_article(topic_item: dict[str, Any]) -> dict[str, 
       <td><strong>Preferred Settlement Mechanism</strong></td>
       <td>DLC MT700 payable at sight against load-port shipping documents</td>
       <td>DLC MT700 or SBLC MT760 with 90%/10% split on destination Q&amp;Q outturn</td>
-      <td>Escrow-backed CAD or T/T against bonded warehouse warrant transfer</td>
+      <td>Documentary Collection (D/P / CAD) or SWIFT MT103 T/T against bonded warehouse warrant transfer</td>
     </tr>
   </tbody>
 </table>

@@ -17,7 +17,7 @@ export const GLOBAL_TURBINE_RFQS: RfqRequirement[] = [
     destinationPort: 'Port of Gothenburg, Sweden',
     destinationCity: 'Stockholm',
     destinationCountry: 'Sweden',
-    paymentTerms: '100% Irrevocable L/C at Sight or TH Escrow Trade Assurance',
+    paymentTerms: '100% Irrevocable L/C at Sight or Verification-Backed Trade Assurance',
     detailedRequirements: 'Looking for verified manufacturers of grid-tie wind turbine generators (10kW to 50kW) with low starting wind speed (under 2.5 m/s), IEC 61400-2 certification, and pitch-regulated blade control. Need complete nacelles, generators, inverters, and hybrid controller packages.',
     detailedDescription: 'Procurement for Scandinavian distributed clean energy project. Suppliers must supply CE certification, third-party aerodynamic performance test logs, and 5-year warranty terms.',
     shippingMethod: '40ft HC Ocean Freight Container',

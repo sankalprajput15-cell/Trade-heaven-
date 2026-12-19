@@ -790,7 +790,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
               </div>
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-emerald-700 font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Verified Counterparty • 100% Escrow Protected Trade</span>
+                <span>Verified Counterparty • Verification-Backed Trade Assurance</span>
               </div>
             </div>
 

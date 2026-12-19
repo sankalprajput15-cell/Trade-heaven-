@@ -908,7 +908,7 @@ export const MOCK_COMPANIES: CompanyProfile[] = [
     certifications: [
       'Verified Intermediary & Mandate',
       'Refinery Title Holder Partnerships',
-      'Loss-Only Underwriting Escrow Eligible',
+      'Loss-Only Underwriting Trade Assurance Eligible',
       'SGS Pre-Shipment Inspection Compliant',
       'Bank Transfer Settlement Terms'
     ]
@@ -939,7 +939,7 @@ export const MOCK_COMPANIES: CompanyProfile[] = [
     productionLines: 8,
     logoUrl: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80',
     bannerUrl: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=800&auto=format&fit=crop&q=80',
-    description: 'Middle Fox LLC is a premier US-based merchant energy supplier and petroleum export group. Specializing in verified refinery allocations of Ultra-Low Sulfur Diesel Fuel EN 590 (10 PPM), Aviation Turbine Fuel (Jet A-1, ASTM D1655), Light Cycle Oil (LCO), and Virgin Fuel Oil D6. Delivering bulk ocean tanker shipments FOB Houston, Rotterdam, and Fujairah under 100% Escrow Trade Assurance.',
+    description: 'Middle Fox LLC is a premier US-based merchant energy supplier and petroleum export group. Specializing in verified refinery allocations of Ultra-Low Sulfur Diesel Fuel EN 590 (10 PPM), Aviation Turbine Fuel (Jet A-1, ASTM D1655), Light Cycle Oil (LCO), and Virgin Fuel Oil D6. Delivering bulk ocean tanker shipments FOB Houston, Rotterdam, and Fujairah under 100% Verification-Backed Trade Assurance.',
     contactPerson: 'Mr. Randy',
     contactEmail: 'randy@midforkcap.com',
     contactPhone: '+1 (406) 309 5590',
@@ -951,7 +951,7 @@ export const MOCK_COMPANIES: CompanyProfile[] = [
       'ASTM D1655 Aviation Jet Fuel Certified',
       'SGS / Saybolt Pre-Inspected Refinery Lots',
       'FOB Houston / Rotterdam Tank-to-Vessel Allocation',
-      '100% Escrow Trade Assurance Approved'
+      '100% Verification-Backed Trade Assurance Approved'
     ]
   },
   {
@@ -991,7 +991,7 @@ export const MOCK_COMPANIES: CompanyProfile[] = [
       'Texas Commercial Intermediary Registration',
       'Wholesale Commodity Sourcing Network',
       'Debit Card Settlement Verified',
-      'Trade Assurance Escrow Protected'
+      'Verification-Backed Trade Assurance Protected'
     ]
   },
   {
@@ -6569,7 +6569,7 @@ const BASE_MOCK_PRODUCTS: Product[] = [
       'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
       'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80'
     ],
-    description: 'UK-based brokerage and trading specialists offering qualified supply of EN590 10ppm diesel, Jet A-1 aviation kerosene, and bitumen under secure escrow.',
+    description: 'UK-based brokerage and trading specialists offering qualified supply of EN590 10ppm diesel, Jet A-1 aviation kerosene, and bitumen under Inspection-Triggered Bank Settlement (SGS / Intertek / BV).',
   fobPriceUsd: 532,
     moq: 10000,
     moqUnit: 'Metric Ton',
@@ -7631,7 +7631,7 @@ const RAW_MOCK_PRODUCTS_LIST: Product[] = [
       'Gemstone Type': '100% Natural Untreated Black Nephrite Jade Cabochon & Veined Boulder Rough',
       'Origin': 'Wyoming / Idaho, United States',
       'Finish': 'GIA-Inspected Mirror-Polished High-Dome Cabochon & Torch-Verified Nephrite Boulder',
-      'Inspection': 'GIA Gemological Report & Attorney Escrow Verification Ready'
+      'Inspection': 'GIA Gemological Report & Attorney Bank Verification Ready'
     },
     featured: true,
     inStock: true,
@@ -7761,7 +7761,7 @@ const RAW_MOCK_PRODUCTS_LIST: Product[] = [
       'Sulfur Content': '< 10 mg/kg (ppm)',
       'Inspection Agency': 'SGS / Saybolt / Intertek Dip & Discharge Test',
       'Delivery Terminals': 'FOB Houston, TX / Rotterdam Europort / Fujairah / CIF World Ports',
-      'Escrow Assurance': '100% Escrow Trade Assurance Pre-Approved'
+      'Trade Assurance': '100% Verification-Backed Trade Assurance Pre-Approved'
     },
     featured: true,
     inStock: true,
@@ -7806,7 +7806,7 @@ const RAW_MOCK_PRODUCTS_LIST: Product[] = [
       'Density @ 15°C': '775.0 - 840.0 kg/m³',
       'Inspection Agency': 'SGS / Saybolt Independent Q&Q Verification',
       'Delivery Options': 'FOB Tank-to-Tank, Tank-to-Vessel, Dip & Pay / CIF Delivery',
-      'Trade Protection': '100% Escrow Trade Assurance Supported'
+      'Trade Protection': '100% Verification-Backed Trade Assurance Supported'
     },
     featured: true,
     inStock: true,
@@ -10385,7 +10385,7 @@ const BASE_MOCK_RFQS: RfqRequirement[] = [
     destinationPort: "Port of Rotterdam / Houston",
     preferredIncoterm: "CIF",
     paymentTerms: "Irrevocable Transferable SBLC / MT760 + MT103 against SGS Report",
-    detailedRequirements: "European fuel distributor requires direct contract for 100,000 MT monthly of EN 590 10 PPM Ultra-Low Sulfur Diesel. Must be Euro 5/6 grade with density 0.820-0.845. Pre-injection SGS / Saybolt dip test report required. Escrow payment pre-approved.",
+    detailedRequirements: "European fuel distributor requires direct contract for 100,000 MT monthly of EN 590 10 PPM Ultra-Low Sulfur Diesel. Must be Euro 5/6 grade with density 0.820-0.845. Pre-injection SGS / Saybolt dip test report required. Bank-to-bank SWIFT MT103 / DLC settlement pre-approved.",
     postedDate: "2026-10-24",
     expiryDate: "2026-12-31",
     urgency: "URGENT",
@@ -10936,7 +10936,7 @@ const BASE_MOCK_RFQS: RfqRequirement[] = [
     buyerCompany: 'Copper Canyon Law Estate Planning',
     buyerCountry: 'United States - Arizona',
     buyerVerified: true,
-    productName: 'Corporate Legal & Trade Escrow Advisory',
+    productName: 'Corporate Legal & Bank Settlement Advisory',
     category: 'Industrial & Raw Materials',
     targetQuantity: parseInt('Annual Retainer'.replace(/[^0-9]/g, '')) || 100,
     quantityUnit: 'AnnualRetainer',
@@ -10944,7 +10944,7 @@ const BASE_MOCK_RFQS: RfqRequirement[] = [
     preferredIncoterm: 'Direct Service' as any,
     destinationPort: 'Scottsdale, AZ',
     paymentTerms: 'L/C or T/T',
-    detailedRequirements: 'Looking for reliable suppliers for Corporate Legal & Trade Escrow Advisory. Target price: Fixed Retainer',
+    detailedRequirements: 'Looking for reliable suppliers for Corporate Legal & Bank Settlement Advisory. Target price: Fixed Retainer',
     quotesCount: 1,
     postedDate: '2026-08-25',
     expiryDate: '2026-09-30',
@@ -13678,7 +13678,7 @@ export const MOCK_NEGOTIATION_THREADS: NegotiationThread[] = [
         senderName: 'FRANK ROBETTO (Global Fuel Oil)',
         senderRole: 'SUPPLIER',
         timestamp: '2026-08-30T15:10:00Z',
-        message: 'Hello Marcus, confirmed. We hold active TSR and tank allocation at Europoort Rotterdam. We accept $82.00/BBL FOB. SGS inspectors can board and dip within 24 hours of MT103 escrow confirmation.',
+        message: 'Hello Marcus, confirmed. We hold active TSR and tank allocation at Europoort Rotterdam. We accept $82.00/BBL FOB. SGS inspectors can board and dip within 24 hours of bank-to-bank SWIFT MT103 / DLC confirmation.',
         attachment: {
           type: 'COUNTER_OFFER',
           title: 'Confirmed Offer: 2,000,000 Barrels Jet A-1 @ $82.00 / BBL FOB Rotterdam',
@@ -13691,7 +13691,7 @@ export const MOCK_NEGOTIATION_THREADS: NegotiationThread[] = [
         senderName: 'Marcus Sterling',
         senderRole: 'BUYER',
         timestamp: '2026-08-30T16:30:00Z',
-        message: 'Please issue the formal Proforma Invoice and Commercial Invoice with escrow payment instructions for the 30% initial guarantee.'
+        message: 'Please issue the formal Proforma Invoice and Commercial Invoice with bank-to-bank settlement instructions for the 30% initial guarantee.'
       },
       {
         id: 'msg-jf-4',
@@ -13703,7 +13703,7 @@ export const MOCK_NEGOTIATION_THREADS: NegotiationThread[] = [
         attachment: {
           type: 'PROFORMA_INVOICE',
           title: 'Proforma Invoice PI-GFO-2026-9041.pdf',
-          valueSummary: 'Deposit: $49,200,000.00 USD (30%) | Escrow Protected'
+          valueSummary: 'Deposit: $49,200,000.00 USD (30%) | Trade Assurance Protected'
         }
       }
     ]

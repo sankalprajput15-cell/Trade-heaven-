@@ -244,7 +244,7 @@ export const WholeSitePagePreviewModal: React.FC<WholeSitePagePreviewModalProps>
               <span>Products</span>
               <span>Buy Leads</span>
               <span>Suppliers</span>
-              <span>Escrow</span>
+              <span>Trade Assurance</span>
             </div>
             <div className="text-xs font-semibold text-[#EA580C] whitespace-nowrap">
               Preview Mode

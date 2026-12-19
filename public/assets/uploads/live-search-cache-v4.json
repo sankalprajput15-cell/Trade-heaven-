@@ -2069,7 +2069,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Spot T/T, Irrevocable L/C, Escrow Protection"
+            "value": "Spot T/T, Irrevocable L/C, Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -2448,7 +2448,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Confirmed L/C, SBLC, or T/T Escrow"
+            "value": "Confirmed L/C, SBLC, or Bank-to-Bank SWIFT MT103 / T/T"
           },
           {
             "name": "HS Code",
@@ -2638,7 +2638,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Trade Heaven Protected Escrow / T/T"
+            "value": "Verification-Backed Trade Assurance / T/T"
           },
           {
             "name": "HS Code",
@@ -2733,7 +2733,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow"
+            "value": "Irrevocable L/C at Sight, T/T (30/70), Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -3349,7 +3349,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow"
+            "value": "Irrevocable L/C at Sight, T/T (30/70), Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -3634,7 +3634,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Spot T/T, Irrevocable L/C, Escrow Protection"
+            "value": "Spot T/T, Irrevocable L/C, Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -4013,7 +4013,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Confirmed L/C, SBLC, or T/T Escrow"
+            "value": "Confirmed L/C, SBLC, or Bank-to-Bank SWIFT MT103 / T/T"
           },
           {
             "name": "HS Code",
@@ -4202,7 +4202,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Trade Heaven Protected Escrow / T/T"
+            "value": "Verification-Backed Trade Assurance / T/T"
           },
           {
             "name": "HS Code",
@@ -4819,7 +4819,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Spot T/T, Irrevocable L/C, Escrow Protection"
+            "value": "Spot T/T, Irrevocable L/C, Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -5198,7 +5198,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Confirmed L/C, SBLC, or T/T Escrow"
+            "value": "Confirmed L/C, SBLC, or Bank-to-Bank SWIFT MT103 / T/T"
           },
           {
             "name": "HS Code",
@@ -5388,7 +5388,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Trade Heaven Protected Escrow / T/T"
+            "value": "Verification-Backed Trade Assurance / T/T"
           },
           {
             "name": "HS Code",
@@ -5482,7 +5482,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow"
+            "value": "Irrevocable L/C at Sight, T/T (30/70), Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -6193,7 +6193,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Spot T/T, Irrevocable L/C, Escrow Protection"
+            "value": "Spot T/T, Irrevocable L/C, Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -6572,7 +6572,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Confirmed L/C, SBLC, or T/T Escrow"
+            "value": "Confirmed L/C, SBLC, or Bank-to-Bank SWIFT MT103 / T/T"
           },
           {
             "name": "HS Code",
@@ -6762,7 +6762,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Trade Heaven Protected Escrow / T/T"
+            "value": "Verification-Backed Trade Assurance / T/T"
           },
           {
             "name": "HS Code",
@@ -6857,7 +6857,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow"
+            "value": "Irrevocable L/C at Sight, T/T (30/70), Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -7472,7 +7472,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow"
+            "value": "Irrevocable L/C at Sight, T/T (30/70), Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -7756,7 +7756,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Spot T/T, Irrevocable L/C, Escrow Protection"
+            "value": "Spot T/T, Irrevocable L/C, Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -8135,7 +8135,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Confirmed L/C, SBLC, or T/T Escrow"
+            "value": "Confirmed L/C, SBLC, or Bank-to-Bank SWIFT MT103 / T/T"
           },
           {
             "name": "HS Code",
@@ -8324,7 +8324,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Trade Heaven Protected Escrow / T/T"
+            "value": "Verification-Backed Trade Assurance / T/T"
           },
           {
             "name": "HS Code",
@@ -8845,7 +8845,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Irrevocable L/C at Sight, T/T (30/70), Trade Heaven Escrow"
+            "value": "Irrevocable L/C at Sight, T/T (30/70), Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -9129,7 +9129,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Spot T/T, Irrevocable L/C, Escrow Protection"
+            "value": "Spot T/T, Irrevocable L/C, Verification-Backed Trade Assurance"
           },
           {
             "name": "HS Code",
@@ -9508,7 +9508,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Confirmed L/C, SBLC, or T/T Escrow"
+            "value": "Confirmed L/C, SBLC, or Bank-to-Bank SWIFT MT103 / T/T"
           },
           {
             "name": "HS Code",
@@ -9698,7 +9698,7 @@
           },
           {
             "name": "Payment Terms",
-            "value": "Trade Heaven Protected Escrow / T/T"
+            "value": "Verification-Backed Trade Assurance / T/T"
           },
           {
             "name": "HS Code",

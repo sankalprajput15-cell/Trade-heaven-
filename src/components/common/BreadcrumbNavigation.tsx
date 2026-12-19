@@ -300,7 +300,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           onClick: () => onNavigate('TRUST_SAFETY')
         });
         list.push({
-          name: 'Escrow Protection & Factory Verification',
+          name: 'Verification-Backed Trade Assurance & Factory Verification',
           url: 'https://tradeheaven.net/?view=TRUST_SAFETY'
         });
         break;

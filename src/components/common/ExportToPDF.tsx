@@ -153,7 +153,7 @@ export function drawTradeHeavenBrandLogo(
       doc.setTextColor(71, 85, 105);
     }
     doc.text(
-      options?.subtitle || 'GLOBAL B2B MARKETPLACE & CUSTODIAL ESCROW REGISTRY',
+      options?.subtitle || 'GLOBAL B2B TRADE FACILITATION & VERIFICATION REGISTRY',
       textX,
       y + boxSize * 0.78
     );
@@ -750,7 +750,7 @@ export const generatePaymentReceiptPDF = (
   drawTradeHeavenBrandLogo(doc, margin + 4.5, 14, {
     boxSize: 12,
     theme: 'dark',
-    subtitle: 'GLOBAL B2B MARKETPLACE, ESCROW & TREASURY CLEARING DESK'
+    subtitle: 'GLOBAL B2B TRADE FACILITATION & VERIFICATION CLEARING DESK'
   });
 
   doc.setTextColor(203, 213, 225);
@@ -875,7 +875,7 @@ export const generatePaymentReceiptPDF = (
   doc.setTextColor(6, 95, 70);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.8);
-  doc.text('ISSUING SUPPLIER / ESCROW BENEFICIARY', rightCardX + 5, y + 5);
+  doc.text('ISSUING SUPPLIER / SETTLEMENT BENEFICIARY', rightCardX + 5, y + 5);
 
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
@@ -900,7 +900,7 @@ export const generatePaymentReceiptPDF = (
     y + 19.5
   );
   doc.text(
-    `Settlement Rail: ${receipt.paymentMethod || 'SWIFT MT103 Corporate Wire / Custodial Escrow'}`,
+    `Settlement Rail: ${receipt.paymentMethod || 'Bank-to-Bank SWIFT MT103 / T/T or DLC / SBLC'}`,
     rightCardX + 5,
     y + 24
   );
@@ -945,7 +945,7 @@ export const generatePaymentReceiptPDF = (
           {
             itemNo: '01',
             skuOrHsCode: receipt.type ? `TH-${receipt.type.slice(0, 8).toUpperCase()}-01` : 'HS-8479.89 / TH-01',
-            productName: receipt.title || 'Trade Heaven B2B Export Contract & Escrow Settlement',
+            productName: receipt.title || 'Trade Heaven B2B Export Contract & Verification Settlement',
             technicalSpecs:
               receipt.description ||
               'ISO 9001 Quality Management verified; SGS / TUV pre-shipment batch inspection; sovereign legal KYC & Certificate of Origin compliance.',
@@ -1085,7 +1085,7 @@ export const generatePaymentReceiptPDF = (
         'BILLABLE QTY',
         'CURRENCY',
         'UNIT PRICE (USD)',
-        'ESCROW / TAX',
+        'ASSURANCE / TAX',
         'LINE TOTAL (USD)'
       ]
     ],
@@ -1214,7 +1214,7 @@ export const generatePaymentReceiptPDF = (
 
   const finLines = [
     ['Subtotal (Net USD):', amountUsdStr],
-    ['Escrow & SGS Audit Fee:', '$0.00 (Included)'],
+    ['Trade Assurance & SGS Audit:', '$0.00 (Included)'],
     ['30% Deposit Milestone:', deposit30Usd],
     ['70% B/L Balance Milestone:', balance70Usd]
   ];
@@ -1297,7 +1297,7 @@ export const generatePaymentReceiptPDF = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.2);
   doc.text(
-    'TRADEHEAVEN ECOM SOLUTION LLP  ·  OFFICIAL COMMERCIAL INVOICE & ESCROW REGISTRY',
+    'TRADEHEAVEN ECOM SOLUTION LLP  ·  OFFICIAL COMMERCIAL INVOICE & VERIFICATION REGISTRY',
     margin + 9.5,
     footerY + 3
   );
@@ -1396,7 +1396,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text(
-    'Issued by Tradeheaven ECOM Solution LLP  •  End-to-End Escrow Security, SGS/ISO Audit & Client Protection',
+    'Issued by Tradeheaven ECOM Solution LLP  •  Verification-Backed Trade Assurance, SGS/ISO Audit & Client Protection',
     pageWidth / 2,
     33.5,
     { align: 'center' }
@@ -1440,7 +1440,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   const overviewLines = doc.splitTextToSize(
-    'Trade Heaven is an end-to-end global B2B trade and escrow ecosystem designed to eliminate cross-border payment risk, counterparty fraud, and quality disputes for Importers, Buyers, Manufacturers, and Exporters. By combining segregated Custodial Escrow protection ($150,000 USD to $2,000,000 USD), third-party factory & pre-shipment inspection (SGS / TUV / Bureau Veritas), and Full Assurance of Trade Heaven stuck-payment loss coverage, clients trade globally with 100% security.',
+    'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder—designed to eliminate cross-border payment risk, counterparty fraud, and quality disputes for Importers, Buyers, Manufacturers, and Exporters. All cargo payments settle directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or CAD) after Verification-Backed Trade Assurance ($150,000 USD to $2,000,000 USD) and third-party pre-shipment inspection (SGS / Intertek / BV).',
     contentWidth - 8
   );
   doc.text(overviewLines, margin + 4, y + 12);
@@ -1467,8 +1467,8 @@ export const generateTradeAssuranceBrochurePDF = (
     },
     {
       step: 'FEAT 03',
-      title: 'ACID Custodial Escrow Fund Lock (100% Capital Security)',
-      desc: 'Buyers deposit order funds (via SWIFT Wire, LC/DLC MT700, SBLC, or Corporate Settlement) into a segregated Custodial Escrow Vault. Suppliers receive verified proof of funds before production.'
+      title: 'Verification-Backed Trade Assurance & Bank Settlement Alignment',
+      desc: 'Buyers and suppliers settle directly via Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), and Documentary Collection (D/P / CAD) backed by verified proof of funds and inspection milestones.'
     },
     {
       step: 'FEAT 04',
@@ -1477,8 +1477,8 @@ export const generateTradeAssuranceBrochurePDF = (
     },
     {
       step: 'FEAT 05',
-      title: 'Automated Milestone Settlement & Full Mishap Loss Coverage',
-      desc: 'Once shipping and inspection milestones pass, Escrow releases 100% settlement to the Supplier without buyer default risk, while protecting the Buyer against off-spec cargo or non-shipment.'
+      title: 'Inspection-Triggered Bank Settlement & Full Mishap Loss Coverage',
+      desc: 'Once shipping and inspection milestones pass, approved bank-to-bank instruments settle directly to the Supplier without buyer default risk, while protecting the Buyer against off-spec cargo or non-shipment.'
     }
   ];
 
@@ -1529,7 +1529,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   const supplierBullets = [
-    '• Zero Buyer Default Risk: Order funds are verified & locked in Custodial Escrow before production or dispatch.',
+    '• Zero Buyer Default Risk: Bank-to-bank settlement instruments (MT103 / DLC / SBLC) are verified under Trade Assurance before production or dispatch.',
     '• Higher Global RFQ Conversion: Verified factory & compliance credentials build instant trust with Tier-1 importers.',
     '• Bank & LC Underwriting Credibility: Supports MT700 DLC, SBLC, and multi-currency international trade finance.',
     '• Stuck Payment Recovery Support: Trade Heaven actively intervenes with correspondent banks to clear held wires.'
@@ -1645,21 +1645,21 @@ export const generateTradeAssuranceBrochurePDF = (
   const tiers = [
     {
       name: '01. STANDARD TRADE ASSURANCE PROTECTION',
-      limit: '$150,000 USD Escrow Protection Limit',
+      limit: '$150,000 USD Trade Assurance Limit',
       auditor: 'Trade Heaven Corporate KYC & Tax Registry Desk',
       features:
-        'Includes Legal Registration & Tax/VAT Verification, Segregated Custodial Escrow Account Protection, Milestone-Gated Payout, and Stuck Payment / Mishap Assistance for Buyers and Suppliers.'
+        'Includes Legal Registration & Tax/VAT Verification, Inspection-Triggered Bank Settlement (SGS / Intertek / BV), Milestone Verification, and Stuck Payment / Mishap Assistance for Buyers and Suppliers.'
     },
     {
       name: '02. GOLD AUDITED TRADE ASSURANCE PROTECTION (MOST POPULAR)',
-      limit: '$500,000 USD Escrow Protection Limit',
+      limit: '$500,000 USD Trade Assurance Limit',
       auditor: 'SGS / Bureau Veritas + Trade Heaven Compliance Desk',
       features:
-        'Includes Full Corporate KYC + ISO 9001 & Quality Audit Verification, Priority Escrow Settlement Clearing, Pre-Shipment Inspection Integration, and Priority Buyer/Supplier Mishap Loss Coverage.'
+        'Includes Full Corporate KYC + ISO 9001 & Quality Audit Verification, Priority Bank-to-Bank Settlement Clearing, Pre-Shipment Inspection Integration, and Priority Buyer/Supplier Mishap Loss Coverage.'
     },
     {
       name: '03. VIP SOVEREIGN TRADE ASSURANCE & ON-SITE PLANT AUDIT',
-      limit: '$2,000,000 USD Escrow Protection Limit',
+      limit: '$2,000,000 USD Trade Assurance Limit',
       auditor: 'On-Site Physical Plant Audit (SGS / TUV Rheinland / BV)',
       features:
         'Designed for High-Value Bulk Commodities & Industrial Machinery. Includes Physical Factory Capacity Audit, MT700 DLC / SBLC Bank Underwriting Support, and Dedicated Senior Trade Mediator.'
@@ -1708,7 +1708,7 @@ export const generateTradeAssuranceBrochurePDF = (
   const clientAdvantages = [
     {
       title: '1. Complete Payment & Principal Security',
-      detail: 'Buyers never lose deposits to unverified vendors; Suppliers never manufacture goods without confirmed, locked funds in escrow.'
+      detail: 'Buyers never lose deposits to unverified vendors; Suppliers never manufacture goods without verified bank-to-bank settlement instruments (MT103 / DLC / SBLC).'
     },
     {
       title: '2. Zero Quality Surprises at Destination Port',
@@ -1720,7 +1720,7 @@ export const generateTradeAssuranceBrochurePDF = (
     },
     {
       title: '4. Multi-Currency & Institutional Trade Finance',
-      detail: 'Seamless settlement via SWIFT Wire Escrow, Irrevocable Letters of Credit (MT700 DLC / SBLC), and 25+ global currencies.'
+      detail: 'Seamless bank-to-bank settlement via SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), Documentary Collection (D/P / CAD), and 25+ global currencies.'
     },
     {
       title: '5. Faster Dispute Resolution (72-Hour SLA)',
@@ -1772,8 +1772,8 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFontSize(7.8);
   const onboardingInstructions = [
     '1. Select Your Protection Tier: Choose Standard ($150k), Gold Audited ($500k), or VIP Sovereign ($2M) coverage based on your order volume.',
-    '2. Lock Order Terms in Escrow: Link your Proforma Invoice and Incoterms so both Buyer and Supplier are protected under Full Assurance of Trade Heaven.',
-    '3. 24/7 Executive Client Support: Contact help@tradeheaven.net or +91 8532934479 for supplier/buyer onboarding, escrow setup, or stuck-payment assistance.'
+    '2. Align Order Terms under Trade Assurance: Link your Proforma Invoice and Incoterms so both Buyer and Supplier are protected under Full Assurance of Trade Heaven.',
+    '3. 24/7 Executive Client Support: Contact help@tradeheaven.net or +91 8532934479 for supplier/buyer onboarding, Trade Assurance certificates, or stuck-payment assistance.'
   ];
   let vy = y2 + 12;
   onboardingInstructions.forEach(line => {
@@ -1844,7 +1844,7 @@ export const ExportToPDF: React.FC<ExportToPDFProps> = ({
           title:
             checkoutData?.title ||
             checkoutData?.planName ||
-            'Trade Heaven Membership & Escrow Settlement',
+            'Trade Heaven Membership & Bank Settlement',
           description:
             checkoutData?.description ||
             `Corporate settlement for ${checkoutData?.companyName || checkoutData?.supplierCompany || 'Verified Account'}`,

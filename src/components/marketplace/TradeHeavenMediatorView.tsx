@@ -352,7 +352,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
       setFeedback({
         type: 'error',
         title: 'Invalid Order Amount',
-        message: 'Please enter a positive order amount to lock in escrow.'
+        message: 'Please enter a positive order amount to commit under Trade Assurance.'
       });
       return;
     }
@@ -369,14 +369,14 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
       setState(updated);
       setFeedback({
         type: 'success',
-        title: 'Order Funds Locked in Escrow (ORDER_LOCK_ESCROW)',
+        title: 'Order Commitment Verified under Trade Assurance (ASSURANCE_HOLD)',
         message: `Moved ${formatAmount(totalAmountPaise, lockBuyerId)} from ${lockBuyerId} available_balance into locked_balance for order ${lockOrderId}.`
       });
     } catch (err: any) {
       setFeedback({
         type: 'error',
-        title: 'Escrow Lock Rolled Back',
-        message: err?.message || 'Insufficient available wallet funds to lock in escrow.'
+        title: 'Trade Assurance Lock Rolled Back',
+        message: err?.message || 'Insufficient available balance for Trade Assurance commitment.'
       });
     } finally {
       setSubmitting(false);
@@ -421,7 +421,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
       setState(updated);
       setFeedback({
         type: 'success',
-        title: 'Serializable Mediated Settlement Committed (ESCROW_RELEASE + PLATFORM_FEE)',
+        title: 'Serializable Mediated Settlement Committed (ASSURANCE RELEASE + PLATFORM_FEE)',
         message: `Settled ${releaseOrderId}: Net ${formatAmount(netSupplierPaise, releaseSupplierId)} credited to supplier (${releaseSupplierId}) and ${formatAmount(platformFeePaise, releaseBuyerId)} platform commission credited to Trade Heaven Treasury.`
       });
     } catch (err: any) {
@@ -591,13 +591,13 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
               <ShieldCheck className="w-4 h-4" />
               <span>TradeHeavenMediatorEngine</span>
               <span aria-hidden="true">·</span>
-              <span>ACID Double-Entry Escrow &amp; Settlement Rails</span>
+              <span>ACID Double-Entry Trade Assurance &amp; Settlement Rails</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-              Escrow Mediation, Wallet Custody &amp; Bank Payout Engine
+              Verification Mediation &amp; Bank-to-Bank Settlement Engine
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Execute atomic PostgreSQL row-locked wallet top-ups, order escrow holds, serializable supplier settlements with automated platform fee splits, and direct IMPS/NEFT/SWIFT bank withdrawals.
+              Coordinate verified Trade Assurance milestones, inspection-triggered bank settlements (SGS / Intertek / BV), platform fee accounting, and SWIFT MT103 / DLC / SBLC bank payouts.
             </p>
           </div>
 
@@ -651,7 +651,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                 }`}
               >
                 <Layers className={`w-3.5 h-3.5 shrink-0 ${activeSectionTab === 'WORKBENCH' ? 'text-white' : 'text-slate-400'}`} />
-                <span>Escrow Mediation Workbench</span>
+                <span>Trade Assurance Mediation Workbench</span>
               </button>
 
               <button
@@ -706,7 +706,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
 
         {(embedded || activeSectionTab === 'WORKBENCH') && (
           <>
-            {/* Treasury & Escrow Summary Metrics */}
+            {/* Treasury & Trade Assurance Summary Metrics */}
             <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
               {(isAdmin || currentUser?.role === 'BUYER') && (
                 <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-1.5">
@@ -718,21 +718,21 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                     {formatAmount(metrics.totalBuyerAvailablePaise)}
                   </div>
                   <div className="text-xs text-slate-500">
-                    {isAdmin ? `${buyerWallets.length} active buyer wallets · Ready for escrow lock` : 'Funds available for trade protection & settlements'}
+                    {isAdmin ? `${buyerWallets.length} active buyer wallets · Ready for Trade Assurance commitment` : 'Funds available for Trade Assurance & settlements'}
                   </div>
                 </div>
               )}
 
               <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-                  <span>{isAdmin ? 'Total Locked in Escrow' : 'Your Funds in Escrow'}</span>
+                  <span>{isAdmin ? 'Total in Trade Assurance' : 'Your Trade Assurance Commitments'}</span>
                   <Lock className="w-4 h-4 text-amber-600" />
                 </div>
                 <div className="text-2xl font-bold text-slate-900 font-mono tabular-nums">
                   {formatAmount(metrics.totalLockedEscrowPaise)}
                 </div>
                 <div className="text-xs text-slate-500">
-                  {isAdmin ? `${lockedOrders.length} active mediated orders · Held under FOR UPDATE lock` : `${lockedOrders.length} active mediated contracts held in neutral custody`}
+                  {isAdmin ? `${lockedOrders.length} active mediated orders · Verified under inspection milestones` : `${lockedOrders.length} active mediated contracts under Trade Assurance`}
                 </div>
               </div>
 
@@ -816,7 +816,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
 
             {(state?.sqlLogs || []).length === 0 ? (
               <div className="text-xs text-slate-400 py-4">
-                Execute any mediation stage below (Top-Up, Lock Escrow, Release Settlement, or Bank Payout) to inspect the live SQL transaction queries.
+                Execute any mediation stage below (Top-Up, Trade Assurance Hold, Release Settlement, or Bank Payout) to inspect the live SQL transaction queries.
               </div>
             ) : (
               <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
@@ -896,8 +896,8 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
-                <div className="text-[11px] font-semibold text-amber-600">02. Hold in Escrow</div>
-                <div className="text-xs font-semibold text-slate-700 truncate">Lock Order Funds</div>
+                <div className="text-[11px] font-semibold text-amber-600">02. Trade Assurance Hold</div>
+                <div className="text-xs font-semibold text-slate-700 truncate">Verify Order Terms</div>
               </button>
 
               <button
@@ -1026,10 +1026,10 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
               <form onSubmit={handleLockEscrow} className="space-y-4">
                 <div className="pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-bold text-slate-900">
-                    02. Hold in Mediation (lockOrderFundsInEscrow)
+                    02. Trade Assurance Verification Hold
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Verifies `BigInt(available_balance) &gt;= BigInt(totalAmountPaise)`, moves funds from `available_balance` to `locked_balance`, and writes `ORDER_LOCK_ESCROW`.
+                    Verifies available balance and logs a Verification-Backed Trade Assurance commitment (`ASSURANCE_HOLD`).
                   </p>
                 </div>
 
@@ -1069,7 +1069,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
 
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Escrow Lock Amount ({getEntityCurrency(lockBuyerId).currency} {getEntityCurrency(lockBuyerId).symbol})
+                      Assurance Commitment Amount ({getEntityCurrency(lockBuyerId).currency} {getEntityCurrency(lockBuyerId).symbol})
                     </label>
                     <input
                       type="number"
@@ -1126,7 +1126,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                   className="w-full h-10 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Lock className="w-4 h-4" />
-                  <span>{submitting ? 'Locking Funds...' : 'Lock Order Funds in Escrow'}</span>
+                  <span>{submitting ? 'Locking Commitment...' : 'Lock Trade Assurance Commitment'}</span>
                 </button>
               </form>
             )}
@@ -1136,17 +1136,17 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
               <form onSubmit={handleReleaseEscrow} className="space-y-4">
                 <div className="pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-bold text-slate-900">
-                    03. Mediated Settlement (releaseEscrowToSupplier)
+                    03. Inspection-Triggered Settlement
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Runs under `SERIALIZABLE` isolation: deducts buyer `locked_balance`, credits net payout to supplier, and credits commission to `PLATFORM_REVENUE`.
+                    Runs under `SERIALIZABLE` isolation: settles verified milestone payout to supplier and logs platform fee split.
                   </p>
                 </div>
 
                 {lockedOrders.length > 0 && (
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Quick-Fill from Active Locked Escrow Order
+                      Quick-Fill from Active Trade Assurance Order
                     </label>
                     <select
                       value={releaseOrderId}
@@ -1279,7 +1279,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                   className="w-full h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{submitting ? 'Settling Escrow...' : 'Release Escrow & Settle Supplier'}</span>
+                  <span>{submitting ? 'Settling...' : 'Authorize Bank Settlement & Release'}</span>
                 </button>
               </form>
             )}
@@ -1451,7 +1451,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                       <th className="py-2.5 pr-4">Entity / Country</th>
                       <th className="py-2.5 px-3">Role</th>
                       <th className="py-2.5 px-3 text-right">Available Balance (Native)</th>
-                      <th className="py-2.5 px-3 text-right">Locked in Escrow</th>
+                      <th className="py-2.5 px-3 text-right">Locked under Assurance</th>
                       <th className="py-2.5 pl-3 text-right">Quick Action</th>
                     </tr>
                   </thead>
@@ -1558,11 +1558,11 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                   <div className="flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-emerald-600" />
                     <h2 className="text-base font-bold text-slate-900">
-                      All Portal Suppliers — Direct Pay &amp; Escrow Directory ({supplierWallets.length})
+                      All Portal Suppliers — Direct Pay &amp; Trade Assurance Directory ({supplierWallets.length})
                     </h2>
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Select any verified supplier on the portal below to directly lock order funds in escrow or release settlement payment
+                    Select any verified supplier on the portal below to record Trade Assurance coverage or release bank-to-bank settlement
                   </p>
                 </div>
 
@@ -1620,7 +1620,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                           }`}
                         >
                           <Lock className="w-3 h-3" />
-                          <span>{isSelectedLock ? 'Selected for Escrow' : 'Lock Escrow'}</span>
+                          <span>{isSelectedLock ? 'Selected for Assurance' : 'Trade Assurance'}</span>
                         </button>
                         <button
                           type="button"
@@ -1654,10 +1654,10 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-bold text-slate-900">
-                    Active Mediated Contracts &amp; Escrow Holds
+                    Active Mediated Contracts &amp; Trade Assurance Holds
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Click any locked contract to pre-fill Stage 03 (`releaseEscrowToSupplier`) or pending contract for Stage 02 (`lockOrderFundsInEscrow`)
+                    Click any locked contract to pre-fill Stage 03 (Settlement Release) or pending contract for Stage 02 (Trade Assurance Hold)
                   </p>
                 </div>
               </div>
@@ -1683,7 +1683,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                               : 'text-slate-600 font-semibold'
                           }
                         >
-                          {order.status.replace(/_/g, ' ')}
+                          {order.status === 'LOCKED_IN_ESCROW' ? 'TRADE ASSURANCE LOCKED' : order.status.replace(/_/g, ' ')}
                         </span>
                       </div>
                       <div className="text-sm font-semibold text-slate-900 truncate">
@@ -1730,7 +1730,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                           }}
                           className="h-7 px-3 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-semibold transition-colors cursor-pointer"
                         >
-                          Lock Escrow Funds
+                          Lock Assurance
                         </button>
                       )}
                       {order.status === 'SETTLED_TO_SUPPLIER' && (
@@ -1754,7 +1754,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                 Immutable Double-Entry Ledger (`ledger_entries`)
               </h2>
               <p className="text-xs text-slate-500">
-                Complete audit trail of all mediated wallet credits, escrow locks, supplier settlements, platform commissions, and bank payouts
+                Complete audit trail of all mediated wallet credits, Trade Assurance commitments, supplier settlements, platform commissions, and bank payouts
               </p>
             </div>
 
@@ -1765,7 +1765,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                   [
                     { id: 'ALL', label: 'All Entries' },
                     { id: 'WALLET_TOPUP', label: 'Top-Ups' },
-                    { id: 'ORDER_LOCK_ESCROW', label: 'Escrow Locks' },
+                    { id: 'ORDER_LOCK_ESCROW', label: 'Assurance Holds' },
                     { id: 'ESCROW_RELEASE', label: 'Releases' },
                     { id: 'PLATFORM_FEE', label: 'Platform Fees' },
                     { id: 'SUPPLIER_PAYOUT', label: 'Bank Payouts' }
@@ -1839,7 +1839,11 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                             : 'text-purple-600'
                         }`}
                       >
-                        {entry.transaction_type}
+                        {entry.transaction_type === 'ORDER_LOCK_ESCROW'
+                          ? 'ASSURANCE_HOLD'
+                          : entry.transaction_type === 'ESCROW_RELEASE'
+                          ? 'SETTLEMENT_RELEASE'
+                          : entry.transaction_type}
                       </span>
                     </td>
                     <td className="py-3 px-3 text-slate-600 max-w-[200px] truncate">

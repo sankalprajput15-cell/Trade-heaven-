@@ -77,7 +77,7 @@ export const GLOBAL_CONVEYOR_BELT_RFQS: RFQ[] = [
     detailedRequirements: 'Seeking direct supply of baled or rolled used conveyor belts from mining/quarries in USA or Europe. Must be free from metal wire contamination (fabric/EP carcass only). Long-term 12-month contract.',
     preferredIncoterm: 'CIF',
     destinationPort: 'Hamburg / Rotterdam Port',
-    paymentTerms: 'Letter of Credit / Escrow Trade Protection',
+    paymentTerms: 'Letter of Credit / Verification-Backed Trade Assurance',
     urgency: 'LONG_TERM_CONTRACT',
     quotesCount: 3
   },
@@ -131,7 +131,7 @@ export const GLOBAL_CONVEYOR_BELT_RFQS: RFQ[] = [
     detailedRequirements: 'Looking for 20x 40ft HC containers of baled used conveyor belts per month. Pre-shipment inspection certificate required. Ready to open immediate sight L/C.',
     preferredIncoterm: 'CIF',
     destinationPort: 'Nhava Sheva (JNPT) / Mundra Port, India',
-    paymentTerms: 'L/C at Sight / Escrow',
+    paymentTerms: 'L/C at Sight / SWIFT MT103',
     urgency: 'LONG_TERM_CONTRACT',
     quotesCount: 8
   },

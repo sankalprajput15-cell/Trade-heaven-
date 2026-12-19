@@ -301,7 +301,7 @@ export const SupplierBankWithdrawalLandingPage: React.FC<SupplierBankWithdrawalL
               className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-              <span className="hidden md:inline">Escrow Mediation Engine</span>
+              <span className="hidden md:inline">Trade Assurance Engine</span>
             </button>
             <button
               type="button"
@@ -372,7 +372,7 @@ export const SupplierBankWithdrawalLandingPage: React.FC<SupplierBankWithdrawalL
                 <div className="p-2.5 rounded-lg bg-amber-950/40 border border-amber-500/30">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1">
                     <Lock className="w-3 h-3" />
-                    <span>In Escrow</span>
+                    <span>Pending Verification</span>
                   </div>
                   <div className="text-sm sm:text-base font-black font-mono text-white mt-0.5 tabular-nums">
                     {nativeLockedFull.primary}
@@ -496,7 +496,7 @@ export const SupplierBankWithdrawalLandingPage: React.FC<SupplierBankWithdrawalL
                 <span>Supported Global Settlement Rails &amp; Treasury SLA</span>
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                All supplier withdrawal requests are verified against Trade Heaven Escrow release records before wire dispatch.
+                All supplier withdrawal requests are verified against Trade Heaven inspection &amp; Trade Assurance release records before wire dispatch.
               </p>
             </div>
 
@@ -506,7 +506,7 @@ export const SupplierBankWithdrawalLandingPage: React.FC<SupplierBankWithdrawalL
               className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer self-start sm:self-auto"
             >
               <BookOpen className="w-3.5 h-3.5 text-indigo-600" />
-              <span>View Direct Transfer &amp; Escrow Guide</span>
+              <span>View Direct Transfer &amp; Settlement Guide</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>

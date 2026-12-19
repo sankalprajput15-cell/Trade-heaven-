@@ -139,16 +139,19 @@ export const TradeHeavenSocialBar: React.FC<Props> = ({
               Stay updated with daily verified buy leads, export market intelligence, container freight rates, and international trade show highlights.
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
-            {SOCIAL_LINKS.map(item => {
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 w-full lg:w-auto shrink-0">
+            {SOCIAL_LINKS.map((item, idx) => {
               const Icon = item.icon;
+              const isLast = idx === SOCIAL_LINKS.length - 1;
               return (
                 <a
                   key={item.name}
                   href={item.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-3 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 hover:border-white/30 text-white transition-all flex flex-col items-center justify-center text-center gap-1 group shadow-sm"
+                  className={`p-3 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/10 hover:border-white/30 text-white transition-all flex flex-col items-center justify-center text-center gap-1 group shadow-sm ${
+                    isLast ? 'col-span-2 sm:col-span-1' : ''
+                  }`}
                 >
                   <div className="w-9 h-9 rounded-xl bg-white/10 group-hover:scale-110 transition-transform flex items-center justify-center">
                     <Icon className="w-5 h-5 text-amber-300 group-hover:text-white transition-colors" />
@@ -189,16 +192,19 @@ export const TradeHeavenSocialBar: React.FC<Props> = ({
           <span className="font-semibold">Verified Official Links</span>
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {SOCIAL_LINKS.map(item => {
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        {SOCIAL_LINKS.map((item, idx) => {
           const Icon = item.icon;
+          const isLast = idx === SOCIAL_LINKS.length - 1;
           return (
             <a
               key={item.name}
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-400 transition-all flex items-start gap-3 group shadow-2xs"
+              className={`h-full p-4 rounded-2xl bg-slate-50 hover:bg-white border border-slate-200 hover:border-blue-400 transition-all flex items-start gap-3 group shadow-2xs ${
+                isLast ? 'sm:col-span-2 lg:col-span-1' : ''
+              }`}
             >
               <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform text-slate-800 shadow-2xs">
                 <Icon className="w-5 h-5 text-blue-600" />

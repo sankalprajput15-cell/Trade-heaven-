@@ -723,7 +723,7 @@ const TRADE_HEAVEN_REQUIREMENT_TEMPLATES = [
   {
     gradeLabel: 'Urgent Spot Procurement Order',
     frequency: 'One-Time / Spot',
-    payment: 'TT / Trade Heaven Escrow',
+    payment: 'Bank-to-Bank SWIFT MT103 / T/T / D/P (CAD)',
     detailSuffix: 'Immediate ready stock preferred. Share technical specification sheet, MOQ, packing list, and earliest vessel ETD.'
   },
   {

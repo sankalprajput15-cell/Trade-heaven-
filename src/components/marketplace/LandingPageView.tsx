@@ -121,7 +121,7 @@ const CORRIDOR_DATA: Record<string, CorridorInfo> = {
   uk: {
     region: 'UK & Western Europe Corridor',
     title: 'United Kingdom - Felixstowe & London Gateway',
-    desc: 'Frictionless customs handling via Felixstowe and Southampton with CE/UKCA regulatory compliance and Sterling escrow support.',
+    desc: 'Frictionless customs handling via Felixstowe and Southampton with CE/UKCA regulatory compliance and Sterling bank-to-bank SWIFT / DLC settlement support.',
     stat: 'Next-Day Express Customs',
     commodities: [
       { name: 'Organic Apparel & Home Linen', val: '$115M Monthly' },
@@ -504,7 +504,7 @@ export const LandingPageView: React.FC<Props> = ({
                 <Lock className="w-5 h-5" />
               </div>
               <div className="text-left">
-                <div className="text-xs font-bold text-white">{isZh ? '独立资金托管履约保护' : 'Secure Escrow Protection'}</div>
+                <div className="text-xs font-bold text-white">{isZh ? '验证背书贸易保障' : 'Bank-to-Bank Trade Assurance'}</div>
                 <div className="text-[11px] text-slate-400">{isZh ? '分阶段按质验货放款' : 'Milestone Trade Vaults'}</div>
               </div>
             </div>
@@ -548,7 +548,7 @@ export const LandingPageView: React.FC<Props> = ({
           <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
             {isZh
               ? 'Trade Heaven 通过算法采购匹配、实地验厂审计与瑞士第三方资金托管结算通道，打破传统外贸壁垒，让跨境交易安全透明。'
-              : 'Trade Heaven breaks traditional export barriers through algorithmic buyer matching, audited supply chains, and frictionless cross-border escrow payment rails.'}
+              : 'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder—enabling verified buyer matching, audited supply chains, and bank-to-bank SWIFT MT103 / DLC / CAD settlement.'}
           </p>
         </div>
 
@@ -626,19 +626,19 @@ export const LandingPageView: React.FC<Props> = ({
                 <ShieldAlert className="w-7 h-7" />
               </div>
               <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                {isZh ? '100% 资金第三方托管' : 'Trade Assurance Escrow'}
+                {isZh ? '100% 验证背书贸易保障' : 'Verification-Backed Trade Assurance'}
               </h3>
               <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
                 {isZh
-                  ? '买家货款安全存入合规托管账户，在收到提单及SGS质检报告合格后分批放款，保障买卖双方权益。'
-                  : 'Protect 100% of your capital. Buyer funds are securely escrowed and released to suppliers only upon bill of lading verification and pre-shipment quality release.'}
+                  ? 'Trade Heaven 是 B2B 贸易促进与核验平台（非银行或托管方）。货款在提单与 SGS 质检合格后，通过 SWIFT MT103、信用证 DLC/SBLC 或 D/P 托收在银行间直接结算。'
+                  : 'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. Cargo payments settle directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or CAD) after agreed inspection and document verification.'}
               </p>
             </div>
             <button
               onClick={() => onNavigate('TRADE_TOOLS')}
               className="pt-6 border-t border-slate-100 mt-6 flex items-center justify-between text-xs font-bold text-indigo-600 w-full text-left cursor-pointer"
             >
-              <span>{isZh ? '了解托管保障' : 'Explore Escrow Vaults'}</span>
+              <span>{isZh ? '了解贸易保障协议' : 'Explore Trade Assurance'}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
@@ -904,7 +904,7 @@ export const LandingPageView: React.FC<Props> = ({
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 font-bold text-xs border border-emerald-400/20">2</div>
                 <div>
                   <h4 className="text-sm font-bold text-white">{isZh ? '跨境履约信用托管保障' : 'Trade Assurance Protected'}</h4>
-                  <p className="text-xs text-slate-400">{isZh ? '第三方托管账户锁定货款，直至目的地口岸实物提单验收。' : 'Escrow vault holding your funds until physical port discharge.'}</p>
+                  <p className="text-xs text-slate-400">{isZh ? '银行间信用证与检验证书联动结算，确保到港单据核验安全。' : 'Inspection-Triggered Bank Settlement verified prior to cargo dispatch.'}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -1230,7 +1230,7 @@ export const LandingPageView: React.FC<Props> = ({
           <p className="text-slate-600 text-sm sm:text-base">
             {isZh
               ? 'Trade Heaven 在全球核心贸易枢纽设有报关绿色通道、验货质检团队与多币种跨境结算资金池。'
-              : 'Trade Heaven operates direct custom-cleared freight lanes, verified buyer networks, and banking escrow across key world trade centers.'}
+              : 'Trade Heaven connects direct custom-cleared freight lanes, verified buyer networks, and bank-to-bank settlement instruments (SWIFT MT103, DLC, SBLC, CAD) across key world trade centers.'}
           </p>
         </div>
 
@@ -1287,7 +1287,7 @@ export const LandingPageView: React.FC<Props> = ({
               <div>
                 <div className="text-xs font-bold text-blue-300 uppercase">{isZh ? '通关与信保支付' : 'Customs & Trade Assurance'}</div>
                 <div className="text-xl font-bold text-white mt-1">{activeCorridor.stat}</div>
-                <p className="text-xs text-slate-300 mt-1">{isZh ? '支持SWIFT及本地快速清算通道，多币种直接结算。' : 'Escrow supported in major global currencies via SWIFT & local rails.'}</p>
+                <p className="text-xs text-slate-300 mt-1">{isZh ? '支持SWIFT MT103、DLC信用证及本地快速清算通道，银行间直接结算。' : 'Bank-to-bank settlement supported in major global currencies via SWIFT MT103, DLC & local rails.'}</p>
               </div>
               <button
                 onClick={onOpenCreateRfq}

@@ -156,7 +156,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
               </div>
               <h4 className="font-bold text-slate-900 text-xs sm:text-sm">Payment Information</h4>
               <p className="text-xs text-slate-600 leading-relaxed">
-                Information relating to any subscription or escrow transaction made via card, net banking, or bank wire. All credit/debit card data is processed directly via PCI-DSS certified gateways and is <strong>never stored</strong> on our servers.
+                Information relating to any membership, verification service, or trade settlement record processed via card, net banking, or bank wire. All credit/debit card data is processed directly via PCI-DSS certified gateways and is <strong>never stored</strong> on our servers.
               </p>
             </div>
 

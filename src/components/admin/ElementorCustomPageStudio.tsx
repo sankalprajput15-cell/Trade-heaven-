@@ -70,7 +70,7 @@ const SITE_VIEW_TARGET_OPTIONS: Array<{ value: string; label: string }> = [
   { value: 'POST_BUY_REQUIREMENT', label: 'Post Buying Request' },
   { value: 'POST_SELL_OFFER', label: 'Post Sell Offer' },
   { value: 'PREMIUM_MEMBERSHIP', label: 'Premium Plans & Pricing' },
-  { value: 'MEDIATOR_ENGINE', label: 'Escrow & Trade Assurance' },
+  { value: 'MEDIATOR_ENGINE', label: 'Settlement & Trade Assurance' },
   { value: 'TRADE_TOOLS', label: 'Incoterms & Trade Tools' },
   { value: 'CONTACT_US', label: 'Contact Us' },
   { value: 'ABOUT_US', label: 'About Us' },
@@ -2878,7 +2878,7 @@ export const ElementorCustomPageStudio: React.FC<ElementorCustomPageStudioProps>
                       rows={4}
                       value={aiPrompt}
                       onChange={e => setAiPrompt(e.target.value)}
-                      placeholder="Example: Create a dedicated landing page for global buyers importing EN590 10ppm Diesel and Jet A1 via Rotterdam and Fujairah ports, including escrow milestone steps, SGS inspection highlights, live fuel offers, FAQs, and a container RFQ inquiry form."
+                      placeholder="Example: Create a dedicated landing page for global buyers importing EN590 10ppm Diesel and Jet A1 via Rotterdam and Fujairah ports, including Trade Assurance milestone steps, SGS inspection highlights, live fuel offers, FAQs, and a container RFQ inquiry form."
                       className="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
                       required
                     />
@@ -2909,7 +2909,7 @@ export const ElementorCustomPageStudio: React.FC<ElementorCustomPageStudioProps>
                         {
                           label: 'Industrial Copper & Steel Desk',
                           prompt:
-                            'Design an international procurement hub for Copper Cathodes Grade A, Aluminum Ingots, and Structural Steel with container logistics highlights, live RFQ feed, and escrow compliance FAQ.'
+                            'Design an international procurement hub for Copper Cathodes Grade A, Aluminum Ingots, and Structural Steel with container logistics highlights, live RFQ feed, and Trade Assurance compliance FAQ.'
                         }
                       ].map(idea => (
                         <button
@@ -2936,7 +2936,7 @@ export const ElementorCustomPageStudio: React.FC<ElementorCustomPageStudioProps>
                       >
                         <option value="Corporate Executive B2B">Corporate Executive B2B</option>
                         <option value="High-Conversion Exporter Sales">High-Conversion Exporter Sales</option>
-                        <option value="Trust, Audit & Escrow Authority">Trust, Audit &amp; Escrow Authority</option>
+                        <option value="Trust, Audit & Trade Assurance Authority">Trust, Audit &amp; Trade Assurance Authority</option>
                         <option value="Technical Industrial Specification">Technical Industrial Specification</option>
                       </select>
                     </div>
