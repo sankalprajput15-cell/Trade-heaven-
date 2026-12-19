@@ -9747,7 +9747,7 @@ interface ServerChatNotificationRecord {
   timestamp: number;
 }
 
-const JEL_JAPAN_ICPO_PDF_URL = '/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf';
+const JEL_JAPAN_ICPO_PDF_URL = '/uploads/chat_media/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf';
 const JEL_JAPAN_ICPO_PDF_NAME = 'JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs.pdf';
 
 const JEL_JAPAN_BUYER_IDENTITY: ServerBuyerIdentityRecord = {
@@ -10276,6 +10276,12 @@ function createAndBroadcastChatNotificationsForMessage(
     : meta.supplierName;
   const senderName = msg.senderRole === 'supplier' ? supplierLabel : buyerLabel;
   const productSuffix = meta.productInterest ? ` • Lead: ${meta.productInterest.slice(0, 60)}` : '';
+  const hasIcpo =
+    /\bicpo\b/i.test(String(msg.messageText || '')) ||
+    /\bicpo\b/i.test(String(msg.mediaName || '')) ||
+    String(msg.mediaType || '') === 'pdf';
+  const mentionsAds = /\b(ad|ads|advert|banner|sponsored|campaign)\b/i.test(String(msg.messageText || ''));
+  const tagSuffix = `${hasIcpo ? ' • ICPO Attached' : ''}${mentionsAds ? ' • Ads/Banner Lead' : ''}`;
 
   const candidates: Array<{
     targetRole: 'ADMIN' | 'BUYER' | 'SUPPLIER';
@@ -10291,9 +10297,11 @@ function createAndBroadcastChatNotificationsForMessage(
       title:
         msg.senderRole === 'supplier'
           ? `New Supplier Message: ${supplierLabel} → ${buyerLabel}`
-          : `Buyer Reply Sent: ${buyerLabel} → ${supplierLabel}`,
-      message: `${clippedPreview}${productSuffix}`,
-      linkView: 'SUPPLIER_MESSAGES'
+          : hasIcpo
+            ? `ICPO Sent to Supplier: ${buyerLabel} → ${supplierLabel}`
+            : `Buyer Message Sent: ${buyerLabel} → ${supplierLabel}`,
+      message: `${clippedPreview}${tagSuffix}${productSuffix}`,
+      linkView: 'CLIENT_ADMIN'
     },
     {
       targetRole: 'BUYER',
@@ -10303,8 +10311,10 @@ function createAndBroadcastChatNotificationsForMessage(
       title:
         msg.senderRole === 'supplier'
           ? `New Message from ${supplierLabel}`
-          : `Reply Logged on Your Buy Lead (${buyerLabel})`,
-      message: `${clippedPreview}${productSuffix}`,
+          : hasIcpo
+            ? `ICPO Logged on Your Lead (${buyerLabel})`
+            : `Reply Logged on Your Buy Lead (${buyerLabel})`,
+      message: `${clippedPreview}${tagSuffix}${productSuffix}`,
       linkView: 'SUPPLIER_MESSAGES'
     },
     {
@@ -10314,9 +10324,11 @@ function createAndBroadcastChatNotificationsForMessage(
       targetCompany: meta.supplierCompany || undefined,
       title:
         msg.senderRole === 'buyer_identity'
-          ? `New Reply from ${buyerLabel}`
+          ? hasIcpo
+            ? `Verified Buyer ICPO from ${buyerLabel}`
+            : `New Message from Verified Buyer ${buyerLabel}`
           : `Message Delivered to ${buyerLabel}`,
-      message: `${clippedPreview}${productSuffix}`,
+      message: `${clippedPreview}${tagSuffix}${productSuffix}`,
       linkView: 'SUPPLIER_MESSAGES'
     }
   ];

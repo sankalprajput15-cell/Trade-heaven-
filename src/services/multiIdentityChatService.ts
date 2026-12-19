@@ -346,9 +346,9 @@ export async function deleteBuyerIdentity(id: string): Promise<void> {
 
 export const JEL_JAPAN_IDENTITY_ID = 'persona-jel-japan-enterprise-ltd';
 export const JEL_JAPAN_ICPO_PDF_URL =
-  '/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf';
+  '/uploads/chat_media/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf';
 export const JEL_JAPAN_ICPO_PDF_NAME = 'JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs.pdf';
-export const JEL_JAPAN_ICPO_PDF_SIZE_BYTES = 8178892; // ~7.8 MB
+export const JEL_JAPAN_ICPO_PDF_SIZE_BYTES = 8176921; // ~7.8 MB
 
 export function buildAdsAndBannerIcpoMessage(
   supplierName: string,

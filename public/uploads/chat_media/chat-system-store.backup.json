@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-19T14:49:24.977Z",
+  "savedAt": "2026-12-19T15:33:59.934Z",
   "identities": [
     {
       "id": "persona-jel-japan-enterprise-ltd",
@@ -23,7 +23,7 @@
       "vatEffectiveDate": "2016-07-12",
       "icpoDate": "2026-12-19",
       "icpoReference": "SCO Release Date: October 8, 2026 | 200,000 MT/Month | 12 Months + R&E (up to 36 Months) | CIF Gross USD $680.00/MT / Net USD $670.00/MT | MT103 TT within 5 banking days post discharge SGS",
-      "icpoPdfUrl": "/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf",
+      "icpoPdfUrl": "/uploads/chat_media/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf",
       "icpoPdfName": "JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs.pdf",
       "verificationDocuments": [
         "Annex A: Certificate of Incorporation (Form 3, Computer ID No. 1628844, Company No. C2014081201614, Incorporated August 5, 2014)",
@@ -623,6 +623,21 @@
     }
   ],
   "conversations": [
+    {
+      "id": "conv-1797694319836-20804",
+      "identityId": "persona-jel-japan-enterprise-ltd",
+      "supplierId": "14",
+      "supplierName": "John Tyshenko",
+      "supplierEmail": "john@assetcapitalfunding.com",
+      "supplierCompany": "Asset Capital, LLC",
+      "supplierCountry": "United States",
+      "showPhone": false,
+      "showEmail": false,
+      "showCompany": true,
+      "lastMessage": "Hello John,\n\nWe have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of JEL Japan Enterprise Ltd.\n\nPlease find our attached official signed ICPO (with Annex A: Certificate of Incorporation and Annex B: VAT Registration Certificate). Summary of our requirement:\n• Commodity: Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)\n• Quantity: 200,000 MT per Month (12 Months with R&E up to 36 Months)\n• Delivery Term: CIF Port of Point Lisas, Trinidad & Tobago\n• Target Price (Per SCO): Gross USD $680.00/MT — Net USD $670.00/MT\n• Payment Terms: Bank-to-bank SWIFT MT103 / T/T within 5 banking days after vessel arrival at discharge port, SGS inspection, and export documents (first shipment 3-party CPA shared 50/50)\n• Buyer Reg. No.: C2014081201614 | VAT Reg. No.: 129222\n\nPlease review the attached ICPO PDF and reply directly in this Trade Heaven chat with your confirmation, availability, and SCO/SPA procedure.\n\nBest regards,\nMichael Robinson\nPresident & CEO, JEL Japan Enterprise Ltd\nwww.jeljapanenterpriseltd.info",
+      "updatedAt": "2026-12-19T15:32:09+00:00",
+      "createdAt": "2026-12-19 15:31:59"
+    },
     {
       "id": "conv-1794753917120-696e4",
       "identityId": "persona-marcus-vance",
@@ -1329,5 +1344,20 @@
       "createdAt": "2026-12-16 02:06:20"
     }
   ],
-  "messages": []
+  "messages": [
+    {
+      "id": "msg-1797694329255-c360d",
+      "conversationId": "conv-1797694319836-20804",
+      "senderRole": "buyer_identity",
+      "messageText": "Hello John,\n\nWe have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of JEL Japan Enterprise Ltd.\n\nPlease find our attached official signed ICPO (with Annex A: Certificate of Incorporation and Annex B: VAT Registration Certificate). Summary of our requirement:\n• Commodity: Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)\n• Quantity: 200,000 MT per Month (12 Months with R&E up to 36 Months)\n• Delivery Term: CIF Port of Point Lisas, Trinidad & Tobago\n• Target Price (Per SCO): Gross USD $680.00/MT — Net USD $670.00/MT\n• Payment Terms: Bank-to-bank SWIFT MT103 / T/T within 5 banking days after vessel arrival at discharge port, SGS inspection, and export documents (first shipment 3-party CPA shared 50/50)\n• Buyer Reg. No.: C2014081201614 | VAT Reg. No.: 129222\n\nPlease review the attached ICPO PDF and reply directly in this Trade Heaven chat with your confirmation, availability, and SCO/SPA procedure.\n\nBest regards,\nMichael Robinson\nPresident & CEO, JEL Japan Enterprise Ltd\nwww.jeljapanenterpriseltd.info",
+      "mediaType": "pdf",
+      "mediaUrl": "/uploads/chat_media/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf",
+      "mediaName": "JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2.pdf",
+      "mediaSize": 8176921,
+      "isRead": false,
+      "emailAlertSent": true,
+      "emailAlertSentAt": "2026-12-19T15:33:33.866Z",
+      "createdAt": "2026-12-19T15:32:09+00:00"
+    }
+  ]
 }
