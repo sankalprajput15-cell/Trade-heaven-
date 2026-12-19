@@ -1,0 +1,8 @@
+{
+  "name": "Trade Heaven - B2B Marketplace",
+  "description": "Global B2B wholesale trade marketplace connecting verified manufacturers, exporters, and international buyers with escrow trade protection, live RFQ buy leads, and Incoterms logistics tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

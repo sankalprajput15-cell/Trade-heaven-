@@ -1,0 +1,548 @@
+{
+  "brand": {
+    "siteName": "Trade Heaven",
+    "siteTagline": "Global B2B Marketplace & Verified Exporters Network",
+    "logoBadge": "VERIFIED TRADE",
+    "topBarAnnouncement": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
+    "supportEmail": "support@tradeheaven.net",
+    "supportPhone": "+1 (800) 555-TRADE / +91 85329 34479",
+    "whatsappNumber": "+91 85329 34479",
+    "whatsappUrl": "https://wa.me/918532934479?text=Hello%20Trade%20Heaven,%20I%20am%20inquiring%20about%20verified%20suppliers,%20RFQs,%20and%20B2B%20trade.",
+    "officeAddress": "Trade Heaven Global HQ, 140 Fenchurch St, London EC3M 6BL, UK & Operations Hub in Mumbai, India",
+    "escrowBadgeNotice": "100% trade protection & Trade Assurance Protected",
+    "countriesNotice": "180+ Countries Sourcing",
+    "logoUrl": ""
+  },
+  "homepage": {
+    "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
+    "heroHeadline": "Close Trade Deals With",
+    "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
+    "heroSubheadline": "Connect your factory directly with 125,000+ verified international importers, secure instant escrow protection, and scale your export revenue with zero friction.",
+    "heroTrustEyebrow": "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
+    "heroBgImage": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg",
+    "searchPlaceholder": "Search 500,000+ products, factory OEM services, CAS numbers, or HS codes...",
+    "tradeSpecialist": {
+      "name": "Elena Rostova",
+      "title": "Global Sourcing Director",
+      "quote": "Assisting enterprise buyers with verified factory matchmaking & Incoterms CIF logistics.",
+      "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80",
+      "badge": "Verified Trade Specialist"
+    },
+    "bannerImageCol1": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg",
+    "bannerTitleCol1": "Verified Container Sourcing",
+    "bannerDescCol1": "Direct FOB / CIF container shipments with factory audit guarantee.",
+    "bannerImageCol2": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg",
+    "bannerTitleCol2": "2026 Global Sourcing & Manufacturing Expo",
+    "bannerSubtitleCol2": "Connect directly with 10,000+ verified Asian & European production plants.",
+    "bannerBadgeCol2": "FEATURED GLOBAL TRADE EVENT",
+    "bannerImageCol3": "https://images.unsplash.com/photo-1610375461246-83df859d849d?w=800&auto=format&fit=crop&q=80",
+    "bannerTitleCol3": "Gold Exporter Membership",
+    "bannerDescCol3": "Get 30 daily high-priority quotes and first-page catalog placement.",
+    "verifiedBuyersCount": "5,200,000+",
+    "verifiedBuyersLabel": "Verified Importers & Procurement Officers",
+    "activeSuppliersCount": "480,000+",
+    "activeSuppliersLabel": "Audited Production Plants & Factories",
+    "supportedCountriesCount": "184+",
+    "supportedCountriesLabel": "Active Maritime Export Corridors",
+    "tradeVolumeGmv": "$142,850,000+",
+    "tradeVolumeGmvLabel": "trade protection-Protected Container Orders (2025-26)",
+    "h2hHeadline": "Personalized International Export Management & Matchmaking",
+    "h2hSubheadline": "Unlike generic directory listings, Trade Heaven provides every enterprise exporter and high-volume buyer with a dedicated International Export Manager (IEM) to coordinate communication, verify contracts, and ensure smooth delivery.",
+    "h2hPillBadge": "Trade Heaven H2H (Human-to-Human) & IEM Advantage",
+    "h2hButtonText": "Speak with an IEM Specialist",
+    "h2hFeatures": [
+      {
+        "number": "01",
+        "title": "H2H Account Management",
+        "description": "Dedicated Key Account Managers assist with quote translations, buyer verification, follow-ups, and negotiation support.",
+        "color": "bg-blue-600"
+      },
+      {
+        "number": "02",
+        "title": "IEM Strategic Advisory",
+        "description": "Export market intelligence, pricing strategy benchmarked against global trade flows, and regulatory compliance consulting.",
+        "color": "bg-emerald-600"
+      },
+      {
+        "number": "03",
+        "title": "D2D Direct Sourcing",
+        "description": "Direct connection to active purchasing agents without middleman markups, ensuring transparent wholesale FOB rates.",
+        "color": "bg-amber-500"
+      },
+      {
+        "number": "04",
+        "title": "Verified Inspection & trade protection",
+        "description": "On-site factory audits by SGS/TÜV and secure bank wire custody until verified Bill of Lading (B/L) release.",
+        "color": "bg-purple-600"
+      }
+    ],
+    "featuredCategoriesHeading": "Explore Verified Industrial Sectors & Raw Materials",
+    "featuredCategoriesSubheading": "Browse over 450+ sub-sectors with direct manufacturer contact and compliance documentation.",
+    "categoriesList": [
+      {
+        "id": "cat-1",
+        "name": "Machinery & Industrial Equipment",
+        "description": "CNC milling machines, packaging lines, hydraulic presses, automation.",
+        "iconName": "Cpu",
+        "image": "https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg",
+        "badge": "Top Sourced",
+        "productCount": "48,200+ Products"
+      },
+      {
+        "id": "cat-2",
+        "name": "Automotive & Electric Vehicles",
+        "description": "EV battery cells, charging stations, Tier-1 brake assemblies, alloy wheels.",
+        "iconName": "Car",
+        "image": "https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg",
+        "badge": "High Growth",
+        "productCount": "32,900+ Products"
+      },
+      {
+        "id": "cat-3",
+        "name": "Electronics & Semiconductors",
+        "description": "SMD microcontrollers, OLED display panels, power transformers, sensors.",
+        "iconName": "Radio",
+        "image": "https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg",
+        "badge": "Verified OEM",
+        "productCount": "64,100+ Products"
+      },
+      {
+        "id": "cat-4",
+        "name": "Chemicals & Raw Polymers",
+        "description": "Industrial solvents, HDPE resins, specialty pigments, organic additives.",
+        "iconName": "FlaskConical",
+        "image": "/assets/uploads/category-chemicals-polymers.jpg",
+        "badge": "REACH Compliant",
+        "productCount": "28,500+ Products"
+      },
+      {
+        "id": "cat-5",
+        "name": "Textiles, Garments & Fabrics",
+        "description": "Organic cotton yarns, waterproof technical outerwear, silk jacquard.",
+        "iconName": "Scissors",
+        "image": "https://tradeheaven.net/assets/uploads/category-textiles-garments.jpg",
+        "badge": "OEKO-TEX",
+        "productCount": "52,400+ Products"
+      },
+      {
+        "id": "cat-6",
+        "name": "Renewable Energy & Solar",
+        "description": "Tier-1 N-Type TOPCon solar panels, commercial hybrid inverters, BESS.",
+        "iconName": "Sun",
+        "image": "https://tradeheaven.net/assets/uploads/category-renewable-solar.jpg",
+        "badge": "CE / TÜV Certified",
+        "productCount": "19,800+ Products"
+      },
+      {
+        "id": "cat-7",
+        "name": "Agriculture & Agro Commodities",
+        "description": "Refined ICUMSA 45 sugar, Non-GMO soy, Robusta coffee, cashew nuts.",
+        "iconName": "Wheat",
+        "image": "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg",
+        "badge": "Phytosanitary Cert",
+        "productCount": "41,300+ Products"
+      },
+      {
+        "id": "cat-8",
+        "name": "Medical & Diagnostic Supplies",
+        "description": "Nitrile examination gloves, hospital ICU patient monitors, surgical drape sets.",
+        "iconName": "Stethoscope",
+        "image": "https://tradeheaven.net/assets/uploads/category-medical-diagnostics.jpg",
+        "badge": "FDA 510(k) / CE",
+        "productCount": "15,700+ Products"
+      },
+      {
+        "id": "cat-9",
+        "name": "Building & Construction Materials",
+        "description": "Deformed steel rebar, porcelain floor tiles, extruded aluminum profiles.",
+        "iconName": "Box",
+        "image": "https://tradeheaven.net/assets/uploads/category-building-construction.jpg",
+        "badge": "ASTM / ISO",
+        "productCount": "37,000+ Products"
+      }
+    ],
+    "flashDealsHeading": "Limited-Time Factory Direct Flash Deals",
+    "flashDealsSubheading": "Discounted container lots with ready stock available for immediate maritime shipment.",
+    "testimonialsHeading": "Verified Importers & Global Trade Case Studies",
+    "testimonialsSubheading": "See how international purchasing directors and enterprise manufacturers execute multi-million dollar container shipments through Trade Heaven.",
+    "testimonials": [
+      {
+        "id": "test-1",
+        "name": "Henrik Lindqvist",
+        "title": "VP of Global Procurement",
+        "company": "Nordic Industrial Logistics AB",
+        "country": "Sweden",
+        "countryFlag": "🇸🇪",
+        "avatar": "https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?w=800&auto=format&fit=crop&q=80",
+        "quote": "We sourced thirty 40HQ containers of high-purity industrial chemicals through Trade Heaven. The trade protection custody and third-party TÜV pre-shipment inspection gave our board 100% peace of mind.",
+        "rating": 5,
+        "verifiedDealSize": "$420,000 CIF Gothenburg",
+        "category": "Industrial Chemicals"
+      },
+      {
+        "id": "test-2",
+        "name": "Victoria Sterling",
+        "title": "Chief Supply Chain Officer",
+        "company": "Apex Solar & Infrastructure UK",
+        "country": "United Kingdom",
+        "countryFlag": "🇬🇧",
+        "avatar": "https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?w=800&auto=format&fit=crop&q=80",
+        "quote": "The H2H Key Account Manager assigned to our company coordinated daily with the Shanghai solar factory to streamline our customs proforma invoice and Bill of Lading.",
+        "rating": 5,
+        "verifiedDealSize": "$1,850,000 CIF Southampton",
+        "category": "Renewable Energy"
+      },
+      {
+        "id": "test-3",
+        "name": "Carlos Mendoza",
+        "title": "Managing Director",
+        "company": "MexAgro Importers S.A.",
+        "country": "Mexico",
+        "countryFlag": "🇲🇽",
+        "avatar": "https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&auto=format&fit=crop&q=80",
+        "quote": "Zero broker markups and true factory direct pricing. We cut our raw material procurement lead time by 18 days and saved $64,000 on our first quarter orders.",
+        "rating": 5,
+        "verifiedDealSize": "$310,000 FOB Santos",
+        "category": "Agro Commodities"
+      }
+    ],
+    "onboardingBannerImage": "/assets/uploads/trade-heaven-homepage-partner-onboarding-banner-s-72ac574fd31a.webp"
+  },
+  "productsPage": {
+    "title": "Global Wholesale Product Catalog",
+    "subtitle": "Explore verified industrial machinery, raw chemicals, electronics, textiles, and green energy products directly from audited production facilities.",
+    "bannerImageUrl": "https://images.unsplash.com/photo-1555664424-778a1e5e1b48?w=800&auto=format&fit=crop&q=80",
+    "badgeText": "Factory-Direct Wholesale Catalog",
+    "ctaBannerTitle": "Looking for Custom Specifications or OEM / ODM?",
+    "ctaBannerDesc": "Post a tailored Request for Quotation (RFQ) to receive competing proposals from verified manufacturers within 24 hours.",
+    "ctaButtonText": "Post Buy Requirement (Free)"
+  },
+  "buyLeadsPage": {
+    "title": "Live Global Buy Leads & Purchasing RFQs",
+    "subtitle": "Real-time buying tenders broadcasted by verified international procurement managers seeking immediate container shipments.",
+    "bannerImageUrl": "https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80",
+    "badgeText": "Real-Time Sourcing Tenders",
+    "urgentNoticeText": "🔥 24 Urgent Buy Leads Added in the Last 3 Hours from North America & EU Buyers",
+    "postRfqButtonText": "Post New Sourcing Tender"
+  },
+  "suppliersPage": {
+    "title": "Audited Global Exporters & Manufacturing Directory",
+    "subtitle": "Partner with ISO 9001, CE, and SGS audited production facilities across 180+ countries with verified export records.",
+    "bannerImageUrl": "https://images.unsplash.com/photo-1624365169364-0640dd10e180?w=800&auto=format&fit=crop&q=80",
+    "badgeText": "Vetted Manufacturing Facilities",
+    "auditGuaranteeText": "Every Gold and VIP supplier on Trade Heaven undergoes rigorous on-site factory verification, corporate registry audits, and financial solvency checks."
+  },
+  "postRfqPage": {
+    "title": "Post Your Sourcing Requirement (RFQ)",
+    "subtitle": "Submit your product specifications, target volume, and preferred Incoterm to receive competitive quotes from verified global manufacturers.",
+    "bannerImageUrl": "https://images.unsplash.com/photo-1610375461246-83df859d849d?w=800&auto=format&fit=crop&q=80",
+    "badgeText": "Zero Broker Fee Sourcing",
+    "step1Title": "1. Specify Product & Quantity",
+    "step2Title": "2. Delivery & Incoterms Requirements",
+    "step3Title": "3. Buyer Credentials & Submission",
+    "guaranteeText": "100% Buyer Privacy Guarantee: Your personal contact information is protected until you choose to accept a supplier's quote."
+  },
+  "postSellOfferPage": {
+    "title": "Post a Wholesale Product / Sell Offer",
+    "subtitle": "List your manufactured goods and container lots in Trade Heaven's global B2B directory to receive direct RFQ inquiries.",
+    "bannerImageUrl": "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&auto=format&fit=crop&q=80",
+    "badgeText": "Global Exporter Listing Suite",
+    "sellerNotice": "High-resolution product imagery, exact HS codes, and verified compliance certifications result in 4x higher buyer inquiry rates.",
+    "complianceTip": "Ensure your FOB / CIF price ranges and minimum order quantities (MOQ) accurately reflect current production capacity."
+  },
+  "premiumPlansPage": {
+    "title": "Trade Heaven Exporter Membership & Growth Plans",
+    "subtitle": "Accelerate your international trade revenue with high-priority buy lead quotes, dedicated Account Managers, and premier catalog positioning.",
+    "bannerImageUrl": "https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=800&auto=format&fit=crop&q=80",
+    "annualDiscountBadge": "Save 20% with Annual B2B Exporter Billing",
+    "tiers": [],
+    "creditPacks": [],
+    "faqs": [
+      {
+        "q": "What is the difference between Free and Gold Exporter membership?",
+        "a": "Gold Verified Suppliers receive a verified audit badge, 30 daily high-priority quotes (compared to 3), instant WhatsApp buy lead notifications, top category rankings, and a dedicated bilingual Key Account Manager."
+      },
+      {
+        "q": "How does the Trade Heaven Trade Protection Certificate work?",
+        "a": "The buyer deposits invoice funds directly into a secure custodial trade protection account. The funds are only released to the supplier once SGS/Bureau Veritas inspects the cargo and verifies the ocean Bill of Lading (B/L)."
+      },
+      {
+        "q": "Can I pay via international bank wire (T/T)?",
+        "a": "Yes! We accept international wire transfers in USD, EUR, GBP, AED, and SGD. Official proforma invoices with SWIFT/IBAN details are generated automatically in the Client Admin portal."
+      }
+    ],
+    "vipConsultingHeadline": "Need Custom Enterprise Sourcing or Government Tender Support?",
+    "vipConsultingDescription": "Our International Export Management (IEM) team provides bespoke contract structuring, letters of credit (L/C), and international logistics oversight.",
+    "vipConsultingButtonText": "Schedule VIP Consultation"
+  },
+  "escrowPolicy": {
+    "title": "100% Trade Assurance & Custodial trade protection Protection",
+    "subtitle": "Every cross-border transaction is safeguarded by strict multi-stage custodial protocols, third-party SGS factory inspections, and ocean Bill of Lading verification.",
+    "bankRailNotice": "Funds deposited in segregated institutional custodial bank accounts cleared by State Bank Of India.",
+    "guaranteeNotice": "100% Refund Guarantee if products fail verified third-party laboratory specifications or if shipping containers fail to dispatch by agreed contractual deadline.",
+    "milestones": [
+      {
+        "step": "01",
+        "title": "Proforma Invoice & Trade Protection Deposit",
+        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract. Buyer locks deposit in Trade Heaven custodial trade protection",
+        "tag": "Funds Safeguarded"
+      },
+      {
+        "step": "02",
+        "title": "Manufacturing & SGS Inspection",
+        "description": "Supplier proceeds with production. Certified independent inspectors (SGS, TÜV, BV) test cargo against agreed specs.",
+        "tag": "On-site Verification"
+      },
+      {
+        "step": "03",
+        "title": "Container Loading & Bill of Lading",
+        "description": "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and uploaded to platform.",
+        "tag": "Transit Locked"
+      },
+      {
+        "step": "04",
+        "title": "Customs Clearance & Funds Release",
+        "description": "Buyer confirms container arrival and receipt of commercial documents. trade protection automatically releases balance to supplier.",
+        "tag": "Final Settlement"
+      }
+    ],
+    "refundTermsSnippet": "In the event of contractual non-performance or shipment cancellation before container lading, 100% of trade protection principal is remitted back to buyer within 48 banking hours."
+  },
+  "clientAdminPage": {
+    "title": "Client Billing & Treasury Operations",
+    "subtitle": "Manage platform subscription tiers, review wire transfer payments, download official tax invoices, and configure banking details.",
+    "wireInstructionsNotice": "The Bank Transfer Instructions are as follows: Beneficiary Account Name - TRADEHEAVEN ECOM SOLUTION LLP | A/c No: 44153189222 | A/c type: Current account Bank Account | Bank Name - State Bank Of India | Branch Name & Address - State Bank of India NTPC dibiyapur auraiya, Uttar Pradesh, 206244 | SWIFT CODE: SBININBB124 | IFSC Code: SBIN0010346",
+    "treasuryGuarantee": "Enterprise Banking Rail protected by State Bank Of India."
+  },
+  "tradeToolsPage": {
+    "title": "Global Trade Intelligence & Calculation Tools",
+    "subtitle": "Calculate Incoterms 2020 cost breakdowns, container volumetric CBM capacity, and generate automated Proforma Invoices (P/I).",
+    "incotermsDesc": "Instant liability, insurance, and freight cost mapping between EXW, FOB, CFR, CIF, and DDP.",
+    "cbmDesc": "Accurately calculate how many pallets and master cartons fit inside standard 20GP, 40GP, and 40HQ maritime containers.",
+    "piGeneratorDesc": "Generate export-ready proforma invoices compliant with international trade law."
+  },
+  "headerAndFooter": {
+    "headerEscrowNotice": "100% trade protection & Trade Assurance Protected",
+    "headerCountriesNotice": "180+ Countries Sourcing",
+    "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
+    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
+    "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
+    "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
+    "footerSupportEmail": "support@tradeheaven.net",
+    "footerSupportPhone": "+91 93685 02627 / help@tradeheaven.net",
+    "footerHeadquarters": "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
+  },
+  "homepageDisplayConfig": {
+    "featuredProductsMode": "PINNED_FIRST",
+    "pinnedProductIds": [],
+    "hiddenProductIds": [],
+    "featuredRfqsMode": "PINNED_FIRST",
+    "pinnedRfqIds": [],
+    "hiddenRfqIds": [],
+    "pinnedSupplierIds": [],
+    "hiddenSupplierIds": [],
+    "sectionVisibility": {
+      "announcementBanner": true,
+      "recentRfqs": true,
+      "featuredProducts": true,
+      "categoryShowcase": true,
+      "verifiedSuppliers": true,
+      "onboardingBanner": true,
+      "faqSection": true,
+      "whyChooseSection": true,
+      "regionBar": true
+    },
+    "pinnedCategoryIds": [],
+    "sectionLayouts": {}
+  },
+  "siteContentUpdatedAt": 1795688843826,
+  "escrow": {
+    "bannerImage": ""
+  },
+  "productsDirectory": {
+    "bannerImage": ""
+  },
+  "buyLeads": {
+    "bannerImage": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg"
+  },
+  "suppliersDirectory": {
+    "bannerImage": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg"
+  },
+  "postBuyingRequest": {
+    "bannerImage": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg"
+  },
+  "postSellOffer": {
+    "bannerImage": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg"
+  },
+  "products[prod-ext2026-5-2]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-96aa1d39ec23.webp"
+  },
+  "rfqs[rfq-auto-p1-53-mc]": {
+    "images[0]": "/assets/uploads/trade-heaven-bulk-tyre-scraps-baled-rubber-offcut-828836995414.webp"
+  },
+  "products[prod-avo-05]": {
+    "images[0]": "/assets/uploads/trade-heaven-kenyan-export-grade-hass-avocados-3aaaa414657a.webp"
+  },
+  "rfqs[rfq-us-corp-06]": {
+    "images[0]": "/assets/uploads/trade-heaven-procurement-of-subsurface-drip-irrig-96fe035d0404.webp"
+  },
+  "products[prod-rice-01]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-078d1ff462c8.webp"
+  },
+  "products[prod-bamboo-01]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-16f0b4451b3b.webp"
+  },
+  "products[prod-rice-04]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-31f0ebf18829.webp"
+  },
+  "products[prod-rice-05]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-42126a7f8a6a.webp"
+  },
+  "products[prod-rice-08]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-60364fd52ee3.webp"
+  },
+  "products[prod-iqf-yafurui-broccoli-snap-peas]": {
+    "images[0]": "/assets/uploads/trade-heaven-laiyang-yafurui-iqf-broccoli-florets-02718af4806b.webp"
+  },
+  "products[prod-iqf-snowfresh-broccoli-strawberries]": {
+    "images[0]": "/assets/uploads/trade-heaven-laiyang-yafurui-iqf-broccoli-florets-06592561447b.webp"
+  },
+  "products[prod-iqf-qingguo-broccoli-mushroom]": {
+    "images[0]": "/assets/uploads/trade-heaven-laiyang-yafurui-iqf-broccoli-florets-2d000c4eb794.webp"
+  },
+  "products[prod-iqf-dongtai-asparagus-broccoli]": {
+    "images[0]": "/assets/uploads/trade-heaven-laiyang-yafurui-iqf-broccoli-florets-4eb32698a15b.webp"
+  },
+  "products[prod-iqf-topsource-broccoli-chestnuts]": {
+    "images[0]": "/assets/uploads/trade-heaven-laiyang-yafurui-iqf-broccoli-florets-6d9f1799dd5e.webp"
+  },
+  "products[prod-rice-10]": {
+    "images[0]": "/assets/uploads/trade-heaven-thai-hom-mali-jasmine-rice-grade-a-959f6392b172.webp"
+  },
+  "products[th-prod-02]": {
+    "images[0]": "/assets/uploads/trade-heaven-frozen-atlantic-salmon-fillets-trim-23b8bac6f88f.webp"
+  },
+  "products[th-prod-04]": {
+    "images[0]": "/assets/uploads/trade-heaven-frozen-atlantic-salmon-fillets-trim-452e116ac549.webp"
+  },
+  "products[th-prod-05]": {
+    "images[0]": "/assets/uploads/trade-heaven-frozen-atlantic-salmon-fillets-trim-5cccbda8f37e.webp"
+  },
+  "products[prod-sunflower-10]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-7476a5589394.webp"
+  },
+  "products[prod-eec-poland-15]": {
+    "images[0]": "/assets/uploads/trade-heaven-high-quality-brown-chicken-eggs-for-c64395b0cf5d.webp"
+  },
+  "products[prod-eec-poland-10]": {
+    "images[0]": "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-84410d8ae34a.webp"
+  },
+  "products[prod-jet-6]": {
+    "images[0]": "/assets/uploads/auto-lithium-battery-7b6c94de8534.webp"
+  },
+  "products[prod-jet-7]": {
+    "images[0]": "/assets/uploads/auto-lithium-battery-8ff74ff88b04.webp"
+  },
+  "products[prod-jet-14]": {
+    "images[0]": "/assets/uploads/auto-lithium-battery-f58cfb8ad3a8.webp"
+  },
+  "products[prod-jet-16]": {
+    "images[0]": "/assets/uploads/auto-lithium-battery-storage-module-bc8b02ff8d0c.webp"
+  },
+  "products[prod-jet-21]": {
+    "images[0]": "/assets/uploads/cat-high-quality-steam-coal-5500-nar-r-609e05efe31e.webp"
+  },
+  "products[prod-jet-38]": {
+    "images[0]": "/assets/uploads/cat-off-grid-wind-solar-hybrid-streetl-05b57af26d90.webp"
+  },
+  "products[prod-jet-23]": {
+    "images[0]": "/assets/uploads/cat-certified-aviation-gasoline-avgas--3bfbe429fa41.webp"
+  },
+  "products[prod-espo-1]": {
+    "images[0]": "/assets/uploads/cat-certified-light-sweet-crude-espo-u-b9f06308a6b9.webp"
+  },
+  "products[prod-espo-2]": {
+    "images[0]": "/assets/uploads/cat-bulk-light-sweet-crude-espo-singap-9e46d687bcc4.webp"
+  },
+  "products[prod-avgas-test-probe]": {
+    "images[0]": "/assets/uploads/cat-certified-aviation-gasoline-avgas--a788cb184ce4.webp"
+  },
+  "products[probe]": {
+    "images[0]": "/assets/uploads/trade-heaven-premium-aviation-gasoline-avgas-100l-8612ca78de6d.webp"
+  },
+  "products[prod-espo-4]": {
+    "images[0]": "/assets/uploads/auto-sunflower-oil-0740af3fa041.webp"
+  },
+  "products[prod-espo-8]": {
+    "images[0]": "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-russia-ori-80e26c67f107.webp"
+  },
+  "products[prod-espo-13]": {
+    "images[0]": "/assets/uploads/trade-heaven-en590-10ppm-ultra-low-sulfur-diesel-84779ed6e9fc.webp"
+  },
+  "products[prod-espo-14]": {
+    "images[0]": "/assets/uploads/trade-heaven-bulk-light-sweet-crude-espo-singapor-1a0fa9145461.webp"
+  },
+  "products[prod-espo-26]": {
+    "images[0]": "/assets/uploads/trade-heaven-certified-light-sweet-crude-espo-uae-adb00bb8d2d4.webp"
+  },
+  "products[prod-espo-28]": {
+    "images[0]": "/assets/uploads/cat-high-quality-light-sweet-crude-esp-c2b2ffa072ca.webp"
+  },
+  "products[prod-espo-30]": {
+    "images[0]": "/assets/uploads/cat-premium-light-sweet-crude-espo-uae-2d72a5e42df1.webp"
+  },
+  "products[prod-espo-35]": {
+    "images[0]": "/assets/uploads/trade-heaven-certified-light-sweet-crude-espo-uae-96a3137647fb.webp"
+  },
+  "products[prod-espo-34]": {
+    "images[0]": "/assets/uploads/cat-bulk-light-sweet-crude-espo-china--6022f3d8cbca.webp"
+  },
+  "products[prod-cp-11]": {
+    "images[0]": "/assets/uploads/cat-certified-gold-bullion-lbma-switze-75c2ccb3459f.webp"
+  },
+  "products[prod-clo-9]": {
+    "images[0]": "/assets/uploads/cat-certified-mixed-used-clothing-bale-b389ce8c8083.webp"
+  },
+  "products[prod-clo-5]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-5cbae04551d0.webp"
+  },
+  "products[prod-clo-14]": {
+    "images[0]": "/assets/uploads/cat-bulk-used-shoes-bales-usa-origin-30983a825f97.webp"
+  },
+  "products[prod-clo-13]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-6262f2b742e9.webp"
+  },
+  "products[prod-clo-18]": {
+    "images[0]": "/assets/uploads/cat-premium-used-shoes-bales-japan-ori-249912a91ff9.webp"
+  },
+  "products[prod-clo-15]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-63657ff0de17.webp"
+  },
+  "products[prod-clo-19]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-6e250fcac90b.webp"
+  },
+  "products[prod-clo-20]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-79784c47f610.webp"
+  },
+  "products[prod-clo-21]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-85fc5c586f60.webp"
+  },
+  "products[prod-clo-24]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-87e4e34837b6.webp"
+  },
+  "products[prod-clo-25]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-a1b2be062a8d.webp"
+  },
+  "products[prod-clo-26]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-b1f3d761d82e.webp"
+  },
+  "products[prod-clo-27]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-c499e8e1ed87.webp"
+  },
+  "products[prod-clo-28]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-c6b182a2276e.webp"
+  },
+  "products[prod-clo-30]": {
+    "images[0]": "/assets/uploads/trade-heaven-full-grain-cowhide-leather-belt-c80b7d51bc6f.webp"
+  }
+}

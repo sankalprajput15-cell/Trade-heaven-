@@ -1,0 +1,230 @@
+import type {
+  Product,
+  RfqRequirement,
+  CompanyProfile,
+  DetailedBuyerProfile,
+  SupplierQuote,
+  BankAccountDetails,
+  DetailedVendorProfile
+} from '../types';
+import type { B2BTradeMetric } from './b2bTradeMetrics';
+import {
+  MOCK_PRODUCTS,
+  MOCK_RFQS,
+  MOCK_COMPANIES,
+  MOCK_BUYER_PROFILES,
+  MOCK_QUOTES,
+  MOCK_BANK_ACCOUNTS,
+  GLOBAL_B2B_TRADE_METRICS,
+  NORMALIZED_B2B_DATABASE
+} from './mockData';
+import { sanitizeProductForB2B, sanitizeRfqForB2B } from '../utils/b2bTradeSanitizer';
+
+export const FULL_CATALOG_LOADED_EVENT = 'tradeheaven:full-catalog-loaded';
+
+interface FullCatalogStore {
+  loaded: boolean;
+  products: Product[];
+  rfqs: RfqRequirement[];
+  companies: CompanyProfile[];
+  buyers: DetailedBuyerProfile[];
+  quotes: SupplierQuote[];
+  bankAccounts: BankAccountDetails[];
+  tradeMetrics: B2BTradeMetric[];
+  detailedVendorProfiles: Record<string, DetailedVendorProfile>;
+  getDetailedVendorProfileFn: ((companyId: string, fallbackCompany?: any) => DetailedVendorProfile) | null;
+  normalizedDb: {
+    suppliers: any[];
+    buyers_rfqs: any[];
+    service_providers: any[];
+    [key: string]: any;
+  };
+}
+
+const store: FullCatalogStore = {
+  loaded: true,
+  products: MOCK_PRODUCTS.map(p => sanitizeProductForB2B(p)),
+  rfqs: MOCK_RFQS.map(r => sanitizeRfqForB2B(r)),
+  companies: [...MOCK_COMPANIES],
+  buyers: [...MOCK_BUYER_PROFILES],
+  quotes: [...MOCK_QUOTES],
+  bankAccounts: [...MOCK_BANK_ACCOUNTS],
+  tradeMetrics: [...(GLOBAL_B2B_TRADE_METRICS || [])],
+  detailedVendorProfiles: {},
+  getDetailedVendorProfileFn: null,
+  normalizedDb: (NORMALIZED_B2B_DATABASE as any) || {
+    suppliers: [],
+    buyers_rfqs: [],
+    service_providers: []
+  }
+};
+
+let loadPromise: Promise<FullCatalogStore> | null = null;
+const listeners = new Set<() => void>();
+
+export function isFullCatalogLoaded(): boolean {
+  return store.loaded;
+}
+
+export function getCatalogProducts(): Product[] {
+  return store.products;
+}
+
+export function getCatalogRfqs(): RfqRequirement[] {
+  return store.rfqs;
+}
+
+export function getCatalogCompanies(): CompanyProfile[] {
+  return store.companies;
+}
+
+export function getCatalogBuyers(): DetailedBuyerProfile[] {
+  return store.buyers;
+}
+
+export function getCatalogQuotes(): SupplierQuote[] {
+  return store.quotes;
+}
+
+export function getCatalogBankAccounts(): BankAccountDetails[] {
+  return store.bankAccounts;
+}
+
+export function getCatalogTradeMetrics(): B2BTradeMetric[] {
+  return store.tradeMetrics;
+}
+
+export function getCatalogDetailedVendorProfiles(): Record<string, DetailedVendorProfile> {
+  return store.detailedVendorProfiles;
+}
+
+export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompany?: any): DetailedVendorProfile {
+  if (store.getDetailedVendorProfileFn) {
+    return store.getDetailedVendorProfileFn(companyId, fallbackCompany);
+  }
+  const existing = store.detailedVendorProfiles[companyId];
+  if (existing) return existing;
+  const fallback = fallbackCompany || store.companies.find(c => c.id === companyId) || {};
+  return {
+    id: companyId,
+    companyName: fallback.companyName || 'Verified Global Supplier',
+    legalRegistrationNumber: fallback.legalRegistrationNumber || 'REG-VERIFIED',
+    country: fallback.country || 'Global',
+    city: fallback.city || 'Trade Hub',
+    address: fallback.address || 'International Export Zone',
+    establishedYear: fallback.establishedYear || 2016,
+    employeeCount: fallback.employeeCount || '100-500 Employees',
+    annualExportVolume: fallback.annualExportVolume || '$10M - $50M USD',
+    tier: fallback.tier || 'GOLD',
+    verificationStatus: fallback.verificationStatus || 'VERIFIED',
+    trustScore: fallback.trustScore || 96,
+    responseRate: fallback.responseRate || 98,
+    avgResponseTime: fallback.avgResponseTime || '< 2 Hours',
+    onTimeDeliveryRate: fallback.onTimeDeliveryRate || 98.5,
+    mainCategories: fallback.mainCategories || ['Industrial & Wholesale'],
+    certifications: fallback.certifications || ['ISO 9001:2015', 'SGS Verified'],
+    contactPerson: fallback.contactPerson || 'Export Director',
+    contactEmail: fallback.contactEmail || 'export@tradeheaven.net',
+    contactPhone: fallback.contactPhone || '+1-800-TRADE-HV',
+    tagline: fallback.tagline || 'Verified Factory Direct Global Exporter',
+    aboutOverview: fallback.aboutOverview || 'Verified international manufacturer and wholesale exporter on Trade Heaven.',
+    logoUrl: fallback.logoUrl,
+    bannerUrl: fallback.bannerUrl,
+    factoryProfile: {
+      factorySizeSqm: '12,000+ sqm',
+      productionLines: 8,
+      annualOutputValue: '$25M+ USD',
+      qaQcInspectors: 18,
+      rAndDEngineers: 12,
+      oemOdmSupported: true,
+      exportPorts: ['Major International Seaports']
+    },
+    tradeCapabilities: {
+      acceptedDeliveryTerms: ['FOB', 'CIF', 'EXW', 'DDP'],
+      acceptedPaymentCurrency: ['USD', 'EUR', 'GBP'],
+      acceptedPaymentType: ['T/T', 'L/C', 'Escrow'],
+      languagesSpoken: ['English'],
+      exportMarkets: [
+        { region: 'North America', percentage: 35 },
+        { region: 'Europe', percentage: 35 },
+        { region: 'Asia & Middle East', percentage: 30 }
+      ]
+    },
+    featuredProducts: [],
+    certificationsDetailed: []
+  } as unknown as DetailedVendorProfile;
+}
+
+export function getCatalogNormalizedDb() {
+  return store.normalizedDb;
+}
+
+export function upsertCatalogCompany(comp: CompanyProfile): void {
+  if (!comp?.id) return;
+  const idx = store.companies.findIndex(c => c.id === comp.id);
+  if (idx >= 0) {
+    store.companies[idx] = { ...store.companies[idx], ...comp };
+  } else {
+    store.companies.unshift(comp);
+  }
+}
+
+export function subscribeFullCatalogLoaded(cb: () => void): () => void {
+  if (store.loaded) {
+    cb();
+    return () => {};
+  }
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+  };
+}
+
+export async function loadFullCatalogData(): Promise<FullCatalogStore> {
+  if (store.loaded) return store;
+  if (loadPromise) return loadPromise;
+
+  loadPromise = Promise.all([
+    import('./mockData'),
+    import('./detailedVendorProfiles')
+  ])
+    .then(([mockMod, vendorMod]) => {
+      // Preserve any custom companies inserted prior to hydration
+      const extraCompanies = store.companies.filter(
+        c => !mockMod.MOCK_COMPANIES.some(mc => mc.id === c.id)
+      );
+      store.products = mockMod.MOCK_PRODUCTS.map(p => sanitizeProductForB2B(p));
+      store.rfqs = mockMod.MOCK_RFQS.map(r => sanitizeRfqForB2B(r));
+      store.companies = [...extraCompanies, ...mockMod.MOCK_COMPANIES];
+      store.buyers = mockMod.MOCK_BUYER_PROFILES;
+      store.quotes = mockMod.MOCK_QUOTES;
+      store.bankAccounts = mockMod.MOCK_BANK_ACCOUNTS;
+      store.tradeMetrics = mockMod.GLOBAL_B2B_TRADE_METRICS || [];
+      store.normalizedDb = (mockMod as any).NORMALIZED_B2B_DATABASE || store.normalizedDb;
+      store.detailedVendorProfiles = vendorMod.DETAILED_VENDOR_PROFILES || {};
+      store.getDetailedVendorProfileFn = vendorMod.getDetailedVendorProfile || null;
+      store.loaded = true;
+
+      listeners.forEach(fn => {
+        try {
+          fn();
+        } catch {}
+      });
+      listeners.clear();
+
+      if (typeof window !== 'undefined') {
+        try {
+          window.dispatchEvent(new CustomEvent(FULL_CATALOG_LOADED_EVENT));
+        } catch {}
+      }
+
+      return store;
+    })
+    .catch((err) => {
+      loadPromise = null;
+      console.warn('[catalogLoader] Deferred full catalog load failed:', err);
+      return store;
+    });
+
+  return loadPromise;
+}

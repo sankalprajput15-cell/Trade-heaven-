@@ -1,0 +1,15 @@
+node_modules/
+build/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+dist/
+.th-image-cache/
+.aistudio/
+tmp/
+app/
+public/assets/uploads/.auto_blog_publish.lock
+public/assets/uploads/.last_auto_blog_publish_ts
+public/assets/uploads/.blog_seed_md5

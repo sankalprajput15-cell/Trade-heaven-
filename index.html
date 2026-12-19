@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub | TradeHeaven</title>
+    <!-- Lightweight DNS prefetch hints (avoid unused preconnect penalties) -->
+    <link rel="dns-prefetch" href="https://flagcdn.com" />
+    <link rel="dns-prefetch" href="https://images.unsplash.com" />
+    <link rel="canonical" href="https://tradeheaven.net" />
+
+    <!-- Official Social Media Verification (Rel=me for Google Search & Knowledge Graph verification) -->
+    <link rel="me" href="https://www.linkedin.com/in/trade-heaven-957bb633a/" />
+    <link rel="me" href="https://www.youtube.com/@tradeheaven-ce1eo" />
+    <link rel="me" href="https://www.instagram.com/tradeheavenb2b/" />
+    <link rel="me" href="https://www.facebook.com/profile.php?id=61569916454663" />
+    <link rel="me" href="https://twitter.com/tradeheaven" />
+    <link rel="me" href="https://wa.me/918532934479" />
+    <!-- Safe window.parent.postMessage & environment resilience shim -->
+    <script>
+      (function() {
+        try {
+          if (typeof window !== 'undefined') {
+            // Ensure window.postMessage is always a callable function
+            if (typeof window.postMessage !== 'function') {
+              window.postMessage = function() {};
+            }
+            // Ensure window.parent and window.parent.postMessage never throw "is not a function"
+            try {
+              if (window.parent && typeof window.parent.postMessage !== 'function') {
+                window.parent.postMessage = function() {};
+              }
+            } catch (err) {}
+
+            // Suppress benign iframe/parent postMessage communication errors
+            window.addEventListener('error', function(event) {
+              var msg = event && (event.message || (event.error && event.error.message));
+              if (typeof msg === 'string' && msg.indexOf('postMessage') !== -1) {
+                if (typeof event.preventDefault === 'function') {
+                  event.preventDefault();
+                }
+                if (typeof event.stopImmediatePropagation === 'function') {
+                  event.stopImmediatePropagation();
+                }
+                return true;
+              }
+            }, true);
+
+            window.addEventListener('unhandledrejection', function(event) {
+              var reason = event && (event.reason ? (event.reason.message || String(event.reason)) : '');
+              var stack = event && event.reason && event.reason.stack ? String(event.reason.stack) : '';
+              var isBenignPostMessage = typeof reason === 'string' && reason.indexOf('postMessage') !== -1;
+              var isBenignViteWs =
+                typeof reason === 'string' &&
+                (reason.indexOf('WebSocket closed without opened') !== -1 ||
+                  (reason.indexOf('WebSocket') !== -1 && stack.indexOf('@vite/client') !== -1));
+              if (isBenignPostMessage || isBenignViteWs) {
+                if (typeof event.preventDefault === 'function') {
+                  event.preventDefault();
+                }
+                if (typeof event.stopImmediatePropagation === 'function') {
+                  event.stopImmediatePropagation();
+                }
+              }
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <!-- Failsafe fetch interceptor shim to prevent browser environment getter/setter conflicts on window.fetch -->
+    <script>
+      (function() {
+        try {
+          if (typeof window !== 'undefined') {
+            var _nativeFetch = window.fetch ? window.fetch.bind(window) : undefined;
+            var _activeFetch = _nativeFetch;
+            var desc = Object.getOwnPropertyDescriptor(window, 'fetch');
+            if (!desc || desc.configurable || !desc.set) {
+              Object.defineProperty(window, 'fetch', {
+                get: function() {
+                  return _activeFetch;
+                },
+                set: function(val) {
+                  _activeFetch = typeof val === 'function' ? val : _activeFetch;
+                },
+                configurable: true,
+                enumerable: true
+              });
+            }
+          }
+        } catch (e) {
+          // Fallback gracefully
+        }
+      })();
+    </script>
+    <!-- Safe Client-Side Session & Language Recovery Support -->
+    <script>
+      (function() {
+        try {
+          // Always clear any default/cached session keys on boot so Admin is never logged in by default
+          var authKeysToClear = [
+            'th_session_user',
+            'tradeheaven_user',
+            'tradeheaven_auth_user',
+            'th_session_jwt_token',
+            'th_admin_origin_user'
+          ];
+          for (var a = 0; a < authKeysToClear.length; a++) {
+            localStorage.removeItem(authKeysToClear[a]);
+            sessionStorage.removeItem(authKeysToClear[a]);
+          }
+
+          var keys = Object.keys(localStorage);
+          for (var k = 0; k < keys.length; k++) {
+            var key = keys[k];
+            if (key.indexOf('corrupted') !== -1 || key.indexOf('stale_temp_') !== -1) {
+              localStorage.removeItem(key);
+            }
+          }
+
+          // Proactive Google Translate cookie cleanup for English:
+          // Only run when a foreign googtrans cookie actually exists to avoid blocking head execution.
+          var userLang = localStorage.getItem('tradeheaven_language');
+          var rawCookies = document.cookie || '';
+          var hasForeignGt =
+            rawCookies.indexOf('googtrans=') !== -1 &&
+            rawCookies.indexOf('googtrans=/en/en') === -1 &&
+            rawCookies.indexOf('googtrans=/auto/en') === -1;
+          if ((!userLang || userLang.toLowerCase() === 'en') && hasForeignGt) {
+            var host = window.location.hostname;
+            var parts = host.split('.');
+            var domains = ['', host, '.' + host];
+            for (var i = 0; i < parts.length - 1; i++) {
+              var parentDomain = parts.slice(i).join('.');
+              domains.push(parentDomain);
+              domains.push('.' + parentDomain);
+            }
+            var paths = ['/', '/auto', window.location.pathname];
+            var cookieNames = ['googtrans', 'googtrans_prev', 'googtrans_saved'];
+            for (var c = 0; c < cookieNames.length; c++) {
+              for (var p = 0; p < paths.length; p++) {
+                for (var d = 0; d < domains.length; d++) {
+                  var dAttr = domains[d] ? '; domain=' + domains[d] : '';
+                  document.cookie = cookieNames[c] + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=' + paths[p] + dAttr;
+                  document.cookie = cookieNames[c] + '=; Max-Age=0; path=' + paths[p] + dAttr;
+                }
+              }
+            }
+            document.cookie = 'googtrans=/en/en; path=/';
+          }
+        } catch(e) {}
+      })();
+    </script>
+    <!-- Favicon & Brand Icons (Google Search & Multi-Device Compliant per Google Search Central) -->
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="144x144" href="/favicon-144x144.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="msapplication-TileColor" content="#0f172a" />
+    <meta name="msapplication-TileImage" content="/favicon-144x144.png" />
+
+    <!-- Search Engine Meta Tags Optimized for "Trade Heaven" & "TradeHeaven" Google Ranking -->
+    <meta name="description" content="Trade Heaven (TradeHeaven) is the leading global B2B marketplace. Connect with verified manufacturers, wholesale suppliers, and exporters across 190+ countries. Source live RFQ buy leads and trade with 100% escrow protection." />
+    <meta name="keywords" content="Trade Heaven, TradeHeaven, tradeheaven.net, trade heaven b2b, trade heaven marketplace, global trade marketplace, wholesale manufacturers, verified suppliers directory, buy leads, RFQ tenders, B2B export portal, international trade, escrow protection, bulk sourcing" />
+    <meta name="author" content="Trade Heaven - Tradeheaven ECOM Solution LLP" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="bingbot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+
+    <!-- Open Graph / Facebook / LinkedIn / WhatsApp Social Previews -->
+    <meta property="og:site_name" content="Trade Heaven" />
+    <meta property="og:title" content="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub" />
+    <meta property="og:description" content="Source wholesale products, find verified manufacturers, submit RFQ buy leads, and trade securely across 190+ countries on Trade Heaven." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://tradeheaven.net" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:image" content="https://tradeheaven.net/og-image.png" />
+    <meta property="og:image:secure_url" content="https://tradeheaven.net/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Trade Heaven - Global B2B Marketplace & Verified Exporters" />
+    <meta property="og:logo" content="https://tradeheaven.net/logo.png" />
+
+    <!-- Twitter / X Social Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@tradeheaven" />
+    <meta name="twitter:creator" content="@tradeheaven" />
+    <meta name="twitter:title" content="Trade Heaven - Global B2B Wholesale Marketplace" />
+    <meta name="twitter:description" content="Source wholesale products, connect with verified manufacturers, and access live RFQ buy leads globally on Trade Heaven." />
+    <meta name="twitter:image" content="https://tradeheaven.net/og-image.png" />
+    <meta name="twitter:image:alt" content="Trade Heaven B2B Global Sourcing Platform" />
+
+    <!-- Schema.org Organization, WebSite, AggregateRating, and FAQPage Structured Data for Google Knowledge Graph -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": ["Organization", "LocalBusiness", "ProfessionalService"],
+            "@id": "https://tradeheaven.net/#organization",
+            "name": "Trade Heaven",
+            "legalName": "Tradeheaven ECOM Solution LLP",
+            "alternateName": [
+              "TradeHeaven",
+              "Trade Heaven B2B",
+              "Trade Heaven B2B Marketplace",
+              "tradeheaven.net",
+              "Tradeheaven ECOM Solution LLP"
+            ],
+            "url": "https://tradeheaven.net",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://tradeheaven.net/logo.png",
+              "width": "512",
+              "height": "512",
+              "caption": "Trade Heaven Global B2B Marketplace Logo"
+            },
+            "image": [
+              "https://tradeheaven.net/og-image.png",
+              "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+              "https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80",
+              "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=80"
+            ],
+            "description": "Global B2B wholesale marketplace connecting verified manufacturers, exporters, and wholesale buyers across 190+ countries with 100% escrow protection and live RFQs.",
+            "telephone": "+91-85329-34479",
+            "email": "help@tradeheaven.net",
+            "priceRange": "$$",
+            "address": {
+              "@type": "PostalAddress",
+              "streetAddress": "Corporate Trade Tower, Connaught Place",
+              "addressLocality": "New Delhi",
+              "addressRegion": "Delhi",
+              "postalCode": "110001",
+              "addressCountry": "IN"
+            },
+            "geo": {
+              "@type": "GeoCoordinates",
+              "latitude": 28.6315,
+              "longitude": 77.2167
+            },
+            "hasMap": "https://www.google.com/maps?q=28.6315,77.2167",
+            "openingHoursSpecification": [
+              {
+                "@type": "OpeningHoursSpecification",
+                "dayOfWeek": [
+                  "Monday",
+                  "Tuesday",
+                  "Wednesday",
+                  "Thursday",
+                  "Friday",
+                  "Saturday"
+                ],
+                "opens": "09:00",
+                "closes": "19:00"
+              }
+            ],
+            "sameAs": [
+              "https://www.linkedin.com/in/trade-heaven-957bb633a/",
+              "https://www.youtube.com/@tradeheaven-ce1eo",
+              "https://www.instagram.com/tradeheavenb2b/",
+              "https://www.facebook.com/profile.php?id=61569916454663",
+              "https://twitter.com/tradeheaven",
+              "https://wa.me/918532934479"
+            ],
+            "contactPoint": [
+              {
+                "@type": "ContactPoint",
+                "telephone": "+91-85329-34479",
+                "contactType": "customer service",
+                "areaServed": "Global",
+                "availableLanguage": ["English", "Hindi", "Spanish", "Chinese", "Arabic", "French", "German"]
+              },
+              {
+                "@type": "ContactPoint",
+                "email": "help@tradeheaven.net",
+                "contactType": "technical support",
+                "areaServed": "Global"
+              }
+            ],
+            "aggregateRating": {
+              "@type": "AggregateRating",
+              "ratingValue": "4.9",
+              "bestRating": "5",
+              "worstRating": "1",
+              "ratingCount": "2850",
+              "reviewCount": "1940"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://tradeheaven.net/#website",
+            "url": "https://tradeheaven.net",
+            "name": "Trade Heaven",
+            "alternateName": "TradeHeaven",
+            "description": "International B2B Marketplace & Global Trade Directory for Importers, Exporters & Manufacturers",
+            "publisher": {
+              "@id": "https://tradeheaven.net/#organization"
+            },
+            "potentialAction": [
+              {
+                "@type": "SearchAction",
+                "target": {
+                  "@type": "EntryPoint",
+                  "urlTemplate": "https://tradeheaven.net/?search={search_term_string}"
+                },
+                "query-input": "required name=search_term_string"
+              }
+            ],
+            "inLanguage": "en-US"
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://tradeheaven.net/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is Trade Heaven (TradeHeaven)?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Trade Heaven (tradeheaven.net) is an international B2B wholesale marketplace connecting verified manufacturers, suppliers, and exporters with global buyers across 190+ countries with end-to-end escrow trade assurance."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I find verified suppliers on Trade Heaven?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Buyers can search our Global Suppliers Directory filtered by verified business registrations, factory audit certificates (SGS, ISO, CE), trust scores, product categories, and country of origin."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What are Trade Heaven's official social media channels?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Trade Heaven's official verified channels include LinkedIn (trade-heaven-957bb633a), YouTube (@tradeheaven-ce1eo), Instagram (@tradeheavenb2b), Facebook (Trade Heaven Official), X/Twitter (@tradeheaven), and official WhatsApp Trade Desk (+91 8532934479)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Trade Heaven protect international B2B transactions?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Trade Heaven provides 100% Escrow Trade Assurance where buyer funds remain securely held in regulated escrow until goods pass pre-shipment quality inspection and shipping documents are verified."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is a Trade Assurance Certificate on Trade Heaven and how can I request or verify one?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "A Trade Heaven Trade Assurance Certificate is an official B2B financial guarantee and KYC/audit credential (serial format THC-2026-XXXX) providing $150,000 to $2,000,000 USD in escrow order protection. Customers can request a certificate on Trade Heaven by paying the annual certification & audit fee ($199 USD Standard, $499 USD Gold Audited, or $1,250 USD VIP Sovereign) and anyone can verify a certificate online by searching its serial number."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+  
+    <!-- Google Translate Script (Conditionally loaded for international non-English locales) -->
+    <script type="text/javascript">
+      window.googleTranslateElementInit = function() {
+        if (window.google && window.google.translate) {
+          new window.google.translate.TranslateElement({
+            pageLanguage: 'en',
+            layout: window.google.translate.TranslateElement.InlineLayout.SIMPLE,
+            autoDisplay: false
+          }, 'google_translate_element');
+        }
+      };
+
+      (function() {
+        var loadScript = function() {
+          var userLang = 'en';
+          try {
+            userLang = (localStorage.getItem('tradeheaven_language') || 'en').toLowerCase();
+          } catch(e) {}
+
+          // Check if user has an active non-English selection or non-English googtrans cookie
+          var hasForeignCookie = document.cookie.indexOf('googtrans=/') !== -1 && 
+                                 document.cookie.indexOf('googtrans=/en/en') === -1 && 
+                                 document.cookie.indexOf('googtrans=/auto/en') === -1;
+
+          // Only inject Google Translate when a non-English language is active
+          if (userLang !== 'en' || hasForeignCookie) {
+            var script = document.createElement('script');
+            script.type = 'text/javascript';
+            script.async = true;
+            script.defer = true;
+            script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+            document.body.appendChild(script);
+          }
+        };
+        if (window.addEventListener) {
+          window.addEventListener('load', function() {
+            setTimeout(loadScript, 500);
+          });
+        } else {
+          window.attachEvent('onload', loadScript);
+        }
+      })();
+
+      // Global safety net for dynamic import failures in Chrome (e.g. after new FTP build deployments)
+      window.addEventListener('error', function(e) {
+        var msg = (e && e.message ? e.message : '').toLowerCase();
+        if (
+          msg.indexOf('failed to fetch dynamically imported module') !== -1 ||
+          msg.indexOf('error loading dynamically imported module') !== -1 ||
+          msg.indexOf('importing a module script failed') !== -1
+        ) {
+          try {
+            var last = Number(sessionStorage.getItem('th_chunk_err_reload') || 0);
+            if (Date.now() - last > 25000) {
+              sessionStorage.setItem('th_chunk_err_reload', String(Date.now()));
+              window.location.reload();
+            }
+          } catch(err) {}
+        }
+      });
+    </script>
+
+    <!-- Official Trade Heaven Central Glowing TH Hologram Initial Loader -->
+    <style id="trade-heaven-initial-loader-css">
+      html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+      #root{margin:0;padding:0;width:100%;min-height:100vh;overflow-x:hidden}
+      #trade-heaven-initial-loader{position:fixed;inset:0;width:100%;height:100%;min-height:100vh;background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;user-select:none;z-index:9999}
+      .th-init-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+      .th-init-halo-outer{position:absolute;inset:-16px;border-radius:24px;background:rgba(59,130,246,0.28);filter:blur(24px);pointer-events:none;animation:thInitHaloPulse 2s ease-in-out infinite}
+      .th-init-halo-inner{position:absolute;inset:-8px;border-radius:16px;background:rgba(56,189,248,0.22);filter:blur(12px);pointer-events:none;animation:thInitHaloPulse 2s ease-in-out infinite}
+      .th-init-logo-box{position:relative;width:80px;height:80px;background:#ffffff;border:2px solid #0f172a;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;animation:thInitLogoGlow 2s ease-in-out infinite}
+      @keyframes thInitLogoGlow{
+        0%,100%{transform:scale(0.98);box-shadow:0 0 22px 4px rgba(37,99,235,0.28),0 0 48px 12px rgba(56,189,248,0.18)}
+        50%{transform:scale(1.04);box-shadow:0 0 36px 10px rgba(37,99,235,0.52),0 0 72px 24px rgba(56,189,248,0.32)}
+      }
+      @keyframes thInitHaloPulse{
+        0%,100%{opacity:0.55;transform:scale(0.95)}
+        50%{opacity:0.95;transform:scale(1.18)}
+      }
+    </style>
+  </head>
+  <body class="overflow-x-hidden max-w-full bg-slate-50 text-slate-800 antialiased selection:bg-blue-600 selection:text-white">
+    <div id="google_translate_element"></div>
+    <div id="root">
+      <div id="trade-heaven-initial-loader" role="status" aria-label="Loading Trade Heaven">
+        <div class="th-init-wrap">
+          <div class="th-init-halo-outer"></div>
+          <div class="th-init-halo-inner"></div>
+          <div class="th-init-logo-box">
+            <svg viewBox="0 0 512 512" width="64" height="64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect width="512" height="512" fill="#FFFFFF" />
+              <g fill="#000000">
+                <path d="M 66 136 H 246 V 186 H 181 V 376 H 131 V 186 H 66 Z" />
+                <path d="M 266 136 H 316 V 231 H 396 V 136 H 446 V 376 H 396 V 281 H 316 V 376 H 266 Z" />
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

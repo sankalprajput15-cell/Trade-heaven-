@@ -1,0 +1,38 @@
+name: Trade Heaven Automated B2B SEO Blogger
+
+on:
+  schedule:
+    # Publishes 3 high-quality guides/day (every 8 hours) to stay safe from Google spam filters.
+    # Change to "0 * * * *" if you want hourly publishing.
+    - cron: "0 */8 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tradeheaven-automated-seo-blogger
+  cancel-in-progress: false
+
+jobs:
+  publish-b2b-guide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Publish 1 B2B SEO Guide on Live Site Only (tradeheaven.net)
+        env:
+          PHP_API_KEY: ${{ secrets.PHP_API_KEY || secrets.INGEST_API_KEY || vars.PHP_API_KEY }}
+          BLOG_API_BASE_URL: ${{ vars.BLOG_API_BASE_URL || 'https://tradeheaven.net/api' }}
+        run: |
+          echo "Triggering on-site B2B blog publisher on ${BLOG_API_BASE_URL}..."
+          if [ -n "${PHP_API_KEY}" ]; then
+            curl -fsS -X POST "${BLOG_API_BASE_URL}/v1/admin/blog/run-auto-blogger" \
+              -H "Content-Type: application/json" \
+              -H "X-API-Key: ${PHP_API_KEY}" \
+              -d '{}' | head -c 500
+          else
+            curl -fsS "${BLOG_API_BASE_URL}/get_blogs.php?region=ALL" | head -c 300
+          fi
+          echo ""
+          echo "Done. No repository or AI Studio files modified."
