@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FileText, Image as ImageIcon, Loader2, Paperclip, Send, Video, X } from 'lucide-react';
 import { ChatMediaType } from '../../types';
 import {
@@ -29,6 +29,7 @@ interface ChatMediaComposerProps {
   sending?: boolean;
   maxAttachments?: number;
   placeholder?: string;
+  externalDraft?: { text: string; nonce: number } | null;
   onSend: (payload: ChatMediaSendPayload) => Promise<void>;
 }
 
@@ -37,6 +38,7 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
   sending = false,
   maxAttachments = 10,
   placeholder = 'Type your message, quotation terms, or attach Documents (PDF/Word/Excel), Images & Videos...',
+  externalDraft = null,
   onSend
 }) => {
   const [text, setText] = useState('');
@@ -55,6 +57,18 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
   const anyFileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    if (externalDraft && typeof externalDraft.text === 'string') {
+      setText(externalDraft.text);
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.focus();
+          textareaRef.current.setSelectionRange(externalDraft.text.length, externalDraft.text.length);
+        }
+      });
+    }
+  }, [externalDraft?.nonce]);
 
   const processAndUploadFiles = async (rawFiles: File[]) => {
     if (rawFiles.length === 0) return;

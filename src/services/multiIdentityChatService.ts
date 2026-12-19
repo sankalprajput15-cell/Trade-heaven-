@@ -406,15 +406,43 @@ export async function sendIcpoEmailToSupplier(payload: {
   messageText: string;
   icpoPdfUrl?: string;
   icpoPdfName?: string;
+  fromAdsCampaign?: boolean;
 }): Promise<{
   success: boolean;
   supplierMailAccepted?: boolean;
   adminCopyAccepted?: boolean;
+  adminCopiesSent?: number;
+  adminCopyRecipients?: string[];
   deliveryMode?: string;
   error?: string;
   message?: string;
 }> {
   const res = await fetch('/api/v1/admin/chat-send-icpo-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  return res.json().catch(() => ({ success: false, message: 'Invalid server response' }));
+}
+
+export async function sendAdCampaignSuccessEmail(payload: {
+  supplierId?: string;
+  recipientEmail: string;
+  recipientName: string;
+  companyName: string;
+  campaignNote?: string;
+}): Promise<{
+  success: boolean;
+  supplierMailAccepted?: boolean;
+  adminCopyAccepted?: boolean;
+  adminCopiesSent?: number;
+  adminCopyRecipients?: string[];
+  deliveryMode?: string;
+  trackingId?: string;
+  error?: string;
+  message?: string;
+}> {
+  const res = await fetch('/api/v1/admin/send-ad-launched-email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(payload)

@@ -7738,18 +7738,24 @@ app.post('/api/v1/admin/marketing-suite/trigger-campaign', async (req, res) => {
 });
 
 
-// POST /api/v1/admin/send-ad-launched-email - Dispatch Ad Launched Success mail to Melissa / Zac & admin copies
+// POST /api/v1/admin/send-ad-launched-email - Dispatch Ad Launched Success mail to supplier & Admin Copy to all admins
 app.post('/api/v1/admin/send-ad-launched-email', async (req, res) => {
   try {
-    const { recipientEmail = 'zac@otec.ltd', recipientName = 'Melissa / Zachary Aldin', companyName = 'IMPORTATION FADE-TECH (OTEC LTD)' } = req.body || {};
+    const rawBody = (req.body || {}) as Record<string, any>;
+    const recipientEmail = normalizeRecipientEmail(String(rawBody.recipientEmail || 'zac@otec.ltd'));
+    const recipientName = String(rawBody.recipientName || 'Melissa / Zachary Aldin').trim();
+    const companyName = String(rawBody.companyName || 'IMPORTATION FADE-TECH (OTEC LTD)').trim();
+    const supplierId = String(rawBody.supplierId || '').trim() || undefined;
+    const campaignNote = String(rawBody.campaignNote || '').trim();
+
+    if (!recipientEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(recipientEmail)) {
+      return res.status(400).json({ success: false, message: 'A valid supplier email address is required.' });
+    }
+
     const trackingId = `ms-trk-ad-launched-${Date.now().toString(36)}`;
-    
-    const mailOptions = {
-      from: `"Trade Heaven Advertising & Media Desk" <noreply@tradeheaven.net>`,
-      replyTo: 'help@tradeheaven.net',
-      to: [recipientEmail, 'yr943334@gmail.com', 'sankalprajput15@gmail.com'],
-      subject: `🚀 Success: Your Sponsored Ad Campaign Has Launched Successfully and is Now Running Live on Trade Heaven!`,
-      html: `
+    const basePortalUrl = (process.env.PUBLIC_PORTAL_URL || 'https://tradeheaven.net').replace(/\/+$/, '');
+    const subject = `Success: Your Sponsored Ad Campaign Has Launched Successfully and is Now Running Live on Trade Heaven!`;
+    const html = `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #3b82f6; box-shadow: 0 4px 16px rgba(0,0,0,0.08);">
           <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); padding: 36px 24px; text-align: center; color: #ffffff;">
             <div style="display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #34d399; text-transform: uppercase; margin-bottom: 10px; background: rgba(52, 211, 153, 0.15); border: 1px solid rgba(52, 211, 153, 0.35); padding: 4px 12px; border-radius: 9999px;">
@@ -7759,44 +7765,78 @@ app.post('/api/v1/admin/send-ad-launched-email', async (req, res) => {
               Ad Campaign Launched Successfully &amp; Running!
             </h1>
             <p style="margin: 8px 0 0 0; font-size: 14px; color: #93c5fd;">
-              Confirmed Active for ${companyName} (${recipientEmail})
+              Confirmed Active for ${escapeChatHtml(companyName)} (${escapeChatHtml(recipientEmail)})
             </p>
           </div>
           <div style="padding: 30px 24px; color: #1e293b;">
             <p style="font-size: 15px; line-height: 1.6; margin: 0 0 14px 0;">
-              Dear <strong>${recipientName}</strong>,
+              Dear <strong>${escapeChatHtml(recipientName)}</strong>,
             </p>
             <p style="font-size: 14px; line-height: 1.65; margin: 0 0 20px 0; color: #334155;">
-              We are thrilled to officially confirm that your sponsored advertising and commodity spotlight campaign for <strong>${companyName}</strong> has passed all compliance checks, launched successfully, and is <strong>now actively running live</strong> across the Trade Heaven Global B2B Marketplace!
+              We are thrilled to officially confirm that your sponsored advertising and commodity spotlight campaign for <strong>${escapeChatHtml(companyName)}</strong> has passed all compliance checks, launched successfully, and is <strong>now actively running live</strong> across the Trade Heaven Global B2B Marketplace!
             </p>
+            ${campaignNote ? `<div style="background: #eff6ff; border-left: 4px solid #2563eb; border-radius: 8px; padding: 14px 16px; margin: 0 0 20px 0; font-size: 13.5px; color: #1e3a8a; line-height: 1.55;">${escapeChatHtml(campaignNote)}</div>` : ''}
             <div style="background: #f0fdf4; border: 2px solid #bbf7d0; border-radius: 12px; padding: 18px; margin: 0 0 22px 0;">
-              <h3 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 800; color: #166534;">📊 Campaign Active Status Overview:</h3>
+              <h3 style="margin: 0 0 10px 0; font-size: 14px; font-weight: 800; color: #166534;">Campaign Active Status Overview:</h3>
               <ul style="margin: 0; padding-left: 20px; font-size: 13px; color: #15803d; line-height: 1.6;">
-                <li><strong>Status:</strong> Active &amp; Serving Impressions (🟢 LIVE)</li>
+                <li><strong>Status:</strong> Active &amp; Serving Impressions (LIVE)</li>
                 <li><strong>Targeting:</strong> Global Wholesale Buyers &amp; Verified Importers</li>
                 <li><strong>Placement:</strong> Homepage Spotlight Banner &amp; Category Search Top Feed</li>
-                <li><strong>Real-Time Tracking:</strong> MailSuite Telemetry Enabled (Open &amp; Click Tracking Active)</li>
+                <li><strong>Buyer Alerts:</strong> Instant Chat &amp; 1-Minute Unseen Email Notifications Enabled</li>
               </ul>
             </div>
             <p style="font-size: 14px; line-height: 1.6; margin: 0 0 24px 0; color: #334155;">
-              International procurement officers and verified buyers are now viewing your export listings. You will receive real-time email notifications as buyer inquiries and quote requests arrive in your dashboard.
+              International procurement officers and verified buyers are now viewing your export listings. You will receive real-time email notifications as buyer inquiries, ICPOs, and quote requests arrive in your dashboard.
             </p>
             <div style="text-align: center; margin: 28px 0;">
-              <a href="https://www.tradeheaven.net/?view=DASHBOARD" style="background: #2563eb; color: #ffffff; padding: 14px 28px; border-radius: 10px; font-size: 14px; font-weight: 800; text-decoration: none; display: inline-block; box-shadow: 0 4px 12px rgba(37,99,235,0.3);">
-                View Live Dashboard &amp; Ad Metrics →
+              <a href="${basePortalUrl}/?view=SUPPLIER_MESSAGES" style="background: #2563eb; color: #ffffff; padding: 14px 28px; border-radius: 10px; font-size: 14px; font-weight: 800; text-decoration: none; display: inline-block; box-shadow: 0 4px 12px rgba(37,99,235,0.3);">
+                View Live Dashboard &amp; Buyer Messages →
               </a>
             </div>
             <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
             <p style="font-size: 12px; color: #64748b; margin: 0; text-align: center;">
-              Trade Heaven Advertising &amp; Media Desk • Support: help@tradeheaven.net
+              Trade Heaven Advertising &amp; Media Desk • Support: help@tradeheaven.net • Tracking: ${escapeChatHtml(trackingId)}
             </p>
           </div>
         </div>
-      `
-    };
+      `;
+    const text = `Ad Campaign Launched Successfully on Trade Heaven!\n\nDear ${recipientName},\n\nYour sponsored advertising and banner campaign for ${companyName} has passed compliance checks and is now actively running live across Trade Heaven.${campaignNote ? `\n\n${campaignNote}` : ''}\n\nVerified buyers can now view your listings and contact you directly via chat and ICPO.\n\nView Live Messages: ${basePortalUrl}/?view=SUPPLIER_MESSAGES`;
 
-    const receipts = await serverDeliveryQueueManager.enqueue(mailOptions);
-    const success = receipts.length > 0 && receipts.some(r => r.success);
+    const supplierResult = await dispatchVerifiedChatAlertEmail({
+      toEmail: recipientEmail,
+      subject,
+      text,
+      html,
+      recipientName,
+      companyName,
+      companyId: supplierId,
+      category: 'CAMPAIGN',
+      summaryText: `Ad Campaign Live email dispatched to ${recipientEmail} (${companyName}) [Tracking: ${trackingId}].`
+    });
+
+    const adminRecipients = getAlertRecipients();
+    let adminCopiesSent = 0;
+    let adminCopyAccepted = false;
+    for (const adminEmail of adminRecipients) {
+      if (adminEmail === recipientEmail) continue;
+      const adminRes = await dispatchVerifiedChatAlertEmail({
+        toEmail: adminEmail,
+        subject: `[Admin Copy] ${subject} -> ${recipientEmail}`,
+        text: `${text}\n\n--- Admin Copy for Supplier: ${recipientEmail} (${companyName}) | SupplierAccepted=${supplierResult.accepted} | Tracking=${trackingId} ---`,
+        html,
+        recipientName: `Trade Heaven Admin (Copy for ${recipientName})`,
+        companyName,
+        companyId: supplierId,
+        category: 'CAMPAIGN',
+        summaryText: `[ADMIN COPY] Ad Campaign Live email for ${recipientEmail} (${companyName}).`
+      });
+      if (adminRes.accepted) {
+        adminCopyAccepted = true;
+        adminCopiesSent += 1;
+      }
+    }
+
+    const success = supplierResult.accepted || adminCopyAccepted;
 
     logServerActivity(
       req,
@@ -7804,16 +7844,21 @@ app.post('/api/v1/admin/send-ad-launched-email', async (req, res) => {
       recipientEmail,
       'ADMIN',
       '/api/v1/admin/send-ad-launched-email',
-      `Dispatched LIVE Ad Launched Success Mail to ${recipientName} (${recipientEmail} • ${companyName}) [MailSuite Tracking ID: ${trackingId}].`,
+      `Dispatched LIVE Ad Launched Success Mail to ${recipientName} (${recipientEmail} • ${companyName}) + ${adminCopiesSent} Admin Copy/Copies [Tracking: ${trackingId}].`,
       success ? 'SUCCESS' : 'FAILED'
     );
 
     return res.json({
       success,
+      supplierMailAccepted: supplierResult.accepted,
+      adminCopyAccepted,
+      adminCopiesSent,
+      adminCopyRecipients: adminRecipients,
+      deliveryMode: supplierResult.deliveryMode,
       message: success
-        ? `Successfully dispatched Ad Launched Success Mail to ${recipientEmail} and admin copies!`
-        : `Failed to dispatch email.`,
-      receipts,
+        ? `Ad Campaign Live email sent to ${recipientEmail} (Admin Copy sent to ${adminCopiesSent}/${adminRecipients.length} admin address(es)).`
+        : `Failed to dispatch email${supplierResult.error ? `: ${supplierResult.error}` : '.'}`,
+      error: supplierResult.error,
       trackingId
     });
   } catch (err: any) {
@@ -11057,16 +11102,32 @@ async function processUnseenChatAlerts(
       if (dueFullBuyerMsgs.length > 0 && targetSupplierEmail && targetSupplierEmail.includes('@')) {
         dueFullBuyerMsgs.sort((a, b) => parseChatTimestampMs(a.createdAt) - parseChatTimestampMs(b.createdAt));
         const snippets = buildSnippets(dueFullBuyerMsgs);
-        const subject = `Urgent Deal Update: ${dueFullBuyerMsgs.length} unseen message(s) from ${isVerifiedBuyer ? 'Verified Buyer ' : ''}${buyerName} (${buyerCountry}) on Trade Heaven`;
+        const mentionsIcpo = dueFullBuyerMsgs.some(m =>
+          /\bicpo\b/i.test(String(m.messageText || '')) ||
+          /\bicpo\b/i.test(String(m.mediaName || '')) ||
+          String(m.mediaType || '') === 'pdf'
+        );
+        const mentionsAdsOrBanner = dueFullBuyerMsgs.some(m =>
+          /\b(ad|ads|advert|banner|sponsored|campaign)\b/i.test(String(m.messageText || ''))
+        );
+        const subjectTag = mentionsIcpo && mentionsAdsOrBanner
+          ? 'ICPO & Ads Campaign Lead'
+          : mentionsIcpo
+            ? 'Official ICPO Inquiry'
+            : mentionsAdsOrBanner
+              ? 'Ads & Banner Campaign Lead'
+              : 'Urgent Deal Update';
+        const subject = `${subjectTag}: ${dueFullBuyerMsgs.length} unseen message(s) from ${isVerifiedBuyer ? 'Verified Buyer ' : ''}${buyerName} (${buyerCountry}) on Trade Heaven`;
         const replyLink = `${basePortalUrl}/?view=SUPPLIER_MESSAGES`;
         const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f1f5f9;padding:24px;margin:0;">
           <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
             <div style="background:#0f172a;padding:20px 24px;color:#ffffff;">
-              <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:999px;margin-bottom:8px;">&#10003; ${isVerifiedBuyer ? 'Verified Buyer • KYB Checked' : 'Buyer Inquiry'}</div>
-              <h2 style="margin:0;font-size:18px;color:#38bdf8;">Urgent Export Deal Update Pending Reply</h2>
+              <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:999px;margin-bottom:8px;">&#10003; ${isVerifiedBuyer ? 'Verified Buyer • KYB Checked' : 'Buyer Inquiry'}${mentionsAdsOrBanner ? ' • From Your Ad / Banner' : ''}${mentionsIcpo ? ' • ICPO Attached' : ''}</div>
+              <h2 style="margin:0;font-size:18px;color:#38bdf8;">${mentionsIcpo ? 'Verified Buyer ICPO Pending Your Reply' : mentionsAdsOrBanner ? 'Your Trade Heaven Ad Campaign Generated a Buyer Lead' : 'Urgent Export Deal Update Pending Reply'}</h2>
               <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">You have ${dueFullBuyerMsgs.length} unseen message(s) from ${escapeChatHtml(buyerName)}${buyerTitle ? ` (${escapeChatHtml(buyerTitle)})` : ''} — ${escapeChatHtml(buyerCountry)}</p>
             </div>
             <div style="padding:24px;">
+              ${mentionsAdsOrBanner ? `<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;color:#166534;"><strong>Sponsored Ads &amp; Banner Result:</strong> This verified buyer found your listing through your active Trade Heaven ads and banner campaign.</div>` : ''}
               <p style="margin:0 0 14px;font-size:14px;color:#334155;"><strong>Action Required:</strong> A verified international buyer sent message(s) over 1 minute ago that have not yet been viewed in your portal inbox.</p>
               <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;background:#f8fafc;border:1px solid #e2e8f0;">
                 <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;width:140px;">Buyer Name:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerName)}${buyerTitle ? ` — ${escapeChatHtml(buyerTitle)}` : ''} ${isVerifiedBuyer ? '<span style="color:#059669;font-weight:bold;font-size:11px;">(Verified)</span>' : ''}</td></tr>
@@ -16577,15 +16638,19 @@ app.post('/api/v1/admin/chat-send-icpo-email', async (req, res) => {
   const safePdfUrl = buildSafeAbsoluteChatUrl(rawPdfUrl, basePortalUrl);
   const replyLink = `${basePortalUrl}/?view=SUPPLIER_MESSAGES`;
 
-  const subject = `Official Verified Buyer ICPO: ${identity.companyName} (${identity.buyerName}) — Trade Heaven`;
+  const fromAdsCampaign = body.fromAdsCampaign !== false;
+  const subject = fromAdsCampaign
+    ? `Official Verified Buyer ICPO (From Your Trade Heaven Ads & Banner): ${identity.companyName} (${identity.buyerName})`
+    : `Official Verified Buyer ICPO: ${identity.companyName} (${identity.buyerName}) — Trade Heaven`;
   const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f1f5f9;padding:24px;margin:0;">
     <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
       <div style="background:#0f172a;padding:20px 24px;color:#ffffff;">
-        <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:999px;margin-bottom:8px;">&#10003; Verified Buyer • Corporate Docs Attached</div>
+        <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:999px;margin-bottom:8px;">&#10003; Verified Buyer • Corporate Docs Attached${fromAdsCampaign ? ' • Ad Campaign Lead' : ''}</div>
         <h2 style="margin:0;font-size:18px;color:#38bdf8;">Official ICPO &amp; Trade Inquiry via Trade Heaven</h2>
         <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">From ${escapeChatHtml(identity.buyerName)}${identity.title ? ` (${escapeChatHtml(identity.title)})` : ''} — ${escapeChatHtml(identity.companyName)}</p>
       </div>
       <div style="padding:24px;">
+        ${fromAdsCampaign ? `<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:8px;padding:12px 14px;margin-bottom:16px;font-size:12.5px;color:#166534;line-height:1.5;"><strong>Ads &amp; Banner Campaign Result:</strong> Your active advertising &amp; banner placement on Trade Heaven generated this verified buyer inquiry and ICPO submission.</div>` : ''}
         <p style="margin:0 0 12px;font-size:14px;color:#0f172a;">Dear <strong>${escapeChatHtml(supplierName)}</strong> (${escapeChatHtml(supplierCompany)}),</p>
         <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:14px 16px;margin-bottom:18px;font-size:13.5px;color:#1e293b;line-height:1.55;white-space:pre-line;">${escapeChatHtml(messageText)}</div>
         <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:18px;background:#f8fafc;border:1px solid #e2e8f0;">
@@ -16604,7 +16669,7 @@ app.post('/api/v1/admin/chat-send-icpo-email', async (req, res) => {
       </div>
     </div>
   </body></html>`;
-  const text = `Official Verified Buyer ICPO from ${identity.companyName} (${identity.buyerName})\n\n${messageText}\n\n${safePdfUrl ? `ICPO PDF Document: ${safePdfUrl}\n\n` : ''}Reply directly in Trade Heaven Chat: ${replyLink}`;
+  const text = `Official Verified Buyer ICPO from ${identity.companyName} (${identity.buyerName})${fromAdsCampaign ? ' [From Your Trade Heaven Ads & Banner Campaign]' : ''}\n\n${messageText}\n\n${safePdfUrl ? `ICPO PDF Document: ${safePdfUrl}\n\n` : ''}Reply directly in Trade Heaven Chat: ${replyLink}`;
 
   const supplierResult = await dispatchVerifiedChatAlertEmail({
     toEmail: supplierEmail,
@@ -16620,6 +16685,7 @@ app.post('/api/v1/admin/chat-send-icpo-email', async (req, res) => {
 
   const adminRecipients = getAlertRecipients();
   let adminCopyAccepted = false;
+  let adminCopiesSent = 0;
   for (const adminEmail of adminRecipients) {
     const adminRes = await dispatchVerifiedChatAlertEmail({
       toEmail: adminEmail,
@@ -16632,15 +16698,140 @@ app.post('/api/v1/admin/chat-send-icpo-email', async (req, res) => {
       category: 'BUYER_INQUIRY',
       summaryText: `[ADMIN COPY] ICPO dispatched to ${supplierEmail} from ${identity.companyName}.`
     });
-    if (adminRes.accepted) adminCopyAccepted = true;
+    if (adminRes.accepted) {
+      adminCopyAccepted = true;
+      adminCopiesSent += 1;
+    }
   }
 
   return res.json({
     success: supplierResult.accepted || adminCopyAccepted,
     supplierMailAccepted: supplierResult.accepted,
     adminCopyAccepted,
+    adminCopiesSent,
+    adminCopyRecipients: adminRecipients,
     deliveryMode: supplierResult.deliveryMode,
     error: supplierResult.error
+  });
+});
+
+// Admin-only preview email for Ads Campaign Success + Buyer Issued ICPO/LOI (STRICTLY NEVER emails the supplier)
+app.post('/api/v1/admin/chat-send-icpo-preview-admin', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  const body = (req.body || {}) as Record<string, any>;
+  const adminRecipients = getAlertRecipients();
+  const requestedAdmin = normalizeRecipientEmail(String(body.adminEmail || adminRecipients[0] || ''));
+  if (!requestedAdmin || !adminRecipients.includes(requestedAdmin)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Preview email can only be sent to an authorized admin recipient address.'
+    });
+  }
+
+  const intendedSupplierName = String(body.intendedSupplierName || 'John Tyshenko').trim();
+  const intendedSupplierCompany = String(body.intendedSupplierCompany || 'Asset Capital, LLC').trim();
+  const identityId = String(body.identityId || JEL_JAPAN_BUYER_IDENTITY.id).trim();
+  const identity = serverBuyerIdentitiesStore.find(i => i.id === identityId) || JEL_JAPAN_BUYER_IDENTITY;
+  const basePortalUrl = (process.env.PUBLIC_PORTAL_URL || 'https://tradeheaven.net').replace(/\/+$/, '');
+  const rawPdfUrl = String(body.icpoPdfUrl || identity.icpoPdfUrl || JEL_JAPAN_ICPO_PDF_URL).trim();
+  const pdfName = String(body.icpoPdfName || identity.icpoPdfName || JEL_JAPAN_ICPO_PDF_NAME).trim();
+  const safePdfUrl = buildSafeAbsoluteChatUrl(rawPdfUrl, basePortalUrl);
+  const replyLink = `${basePortalUrl}/?view=SUPPLIER_MESSAGES`;
+
+  const subject = `[ADMIN PREVIEW ONLY — NOT SENT TO SUPPLIER] Your Trade Heaven Ads Ran Successfully — Verified Buyer Issued ICPO / LOI for ${intendedSupplierCompany}`;
+
+  const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f1f5f9;padding:24px;margin:0;">
+    <div style="max-width:640px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:2px solid #f59e0b;box-shadow:0 4px 16px rgba(15,23,42,0.08);">
+      <div style="background:#fef3c7;border-bottom:1px solid #fcd34d;padding:12px 20px;font-size:12px;color:#92400e;">
+        <strong>ADMIN PREVIEW ONLY &mdash; NOT SENT TO SUPPLIER.</strong> Intended supplier when approved: <strong>${escapeChatHtml(intendedSupplierCompany)}</strong> (Attn: ${escapeChatHtml(intendedSupplierName)}).
+      </div>
+      <div style="background:#0f172a;padding:24px;color:#ffffff;">
+        <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:4px 12px;border-radius:999px;margin-bottom:10px;">
+          &#10003; Sponsored Ads Campaign Successful &bull; Verified Buyer ICPO / LOI
+        </div>
+        <h2 style="margin:0;font-size:20px;color:#38bdf8;line-height:1.3;">Your Trade Heaven Ads Ran Successfully &amp; Generated a Verified Buyer ICPO / LOI</h2>
+        <p style="margin:8px 0 0;font-size:13px;color:#cbd5e1;">Prepared for ${escapeChatHtml(intendedSupplierName)} &mdash; ${escapeChatHtml(intendedSupplierCompany)}</p>
+      </div>
+      <div style="padding:24px;color:#1e293b;">
+        <div style="background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #059669;border-radius:8px;padding:12px 16px;margin-bottom:18px;font-size:13px;color:#166534;line-height:1.55;">
+          <strong>Campaign Result Confirmed:</strong> Your sponsored advertising and banner campaign on Trade Heaven ran successfully and attracted a KYB-verified international buyer who has submitted their signed ICPO / LOI package directly to your inbox.
+        </div>
+
+        <p style="margin:0 0 12px;font-size:14px;color:#0f172a;">Dear <strong>${escapeChatHtml(intendedSupplierName)}</strong>,</p>
+        <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:14px 16px;margin-bottom:18px;font-size:13.5px;color:#1e293b;line-height:1.6;">
+          We have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of <strong>${escapeChatHtml(identity.companyName)}</strong>.<br /><br />
+          Please find our attached official signed <strong>ICPO / LOI</strong> with corporate verification documents (<strong>Annex A: Certificate of Incorporation</strong> &amp; <strong>Annex B: VAT Registration Certificate</strong>). Kindly review the terms below and reply directly in Trade Heaven chat with your availability, confirmation, and SCO/SPA procedure.
+        </div>
+
+        <h3 style="margin:0 0 8px;font-size:13px;font-weight:bold;color:#0f172a;text-transform:uppercase;letter-spacing:0.5px;">Verified Buyer Identity</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:18px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;width:170px;">Buyer Company:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.companyName)} <span style="color:#059669;font-weight:bold;">(Verified Buyer)</span></td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Signatory:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.buyerName)}${identity.title ? ` &mdash; ${escapeChatHtml(identity.title)}` : ''}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Registered Address:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.address || identity.country)}</td></tr>
+          ${identity.companyRegNo ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Company Reg. No.:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.companyRegNo)} (Computer ID: ${escapeChatHtml(identity.computerIdNo || '1628844')}, Inc. Aug 5, 2014)</td></tr>` : ''}
+          ${identity.vatRegNo ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">VAT Reg. No.:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.vatRegNo)} (Letter ID: ${escapeChatHtml(identity.vatLetterId || 'L0940608384')}, eff. Jul 12, 2016)</td></tr>` : ''}
+          ${identity.website ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Website:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.website)}</td></tr>` : ''}
+        </table>
+
+        <h3 style="margin:0 0 8px;font-size:13px;font-weight:bold;color:#0f172a;text-transform:uppercase;letter-spacing:0.5px;">ICPO / LOI Commercial Summary</h3>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:18px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;width:170px;">Commodity:</td><td style="padding:8px 12px;color:#0f172a;">Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Quantity &amp; Duration:</td><td style="padding:8px 12px;color:#0f172a;">200,000 MT/Month &bull; 12 Months with R&amp;E up to 36 Months</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Delivery Terms:</td><td style="padding:8px 12px;color:#0f172a;">CIF ${escapeChatHtml(identity.destinationPort || 'Port of Point Lisas, Trinidad & Tobago')}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Target Price (SCO):</td><td style="padding:8px 12px;color:#0f172a;">Gross USD $680.00/MT &mdash; Net USD $670.00/MT (Comm: $5.00 / $5.00 MT)</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Inspection:</td><td style="padding:8px 12px;color:#0f172a;">SGS at loading port (Seller cost) &amp; discharge port (Buyer cost)</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Settlement Terms:</td><td style="padding:8px 12px;color:#0f172a;">Bank-to-bank SWIFT MT103 / T/T within 5 banking days post-arrival, SGS inspection &amp; export docs (first shipment 3-party CPA shared 50/50)</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Attached Corporate Docs:</td><td style="padding:8px 12px;color:#0f172a;">Annex A: Certificate of Incorporation (Form 3) &bull; Annex B: VAT Registration Certificate</td></tr>
+        </table>
+
+        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px 14px;margin-bottom:18px;font-size:12px;color:#92400e;">
+          <strong>Admin Check Before Sending to Supplier:</strong> The attached PDF is titled <em>Irrevocable Corporate Purchase Order (ICPO)</em> and page 1 currently names <em>The Jalloh Group, LLC</em> (via <em>Pinnacle Petroleum LLC</em>) as the seller on the PDF header. Please confirm if you want to send it as-is or upload an updated copy addressed to <strong>${escapeChatHtml(intendedSupplierCompany)}</strong> before sending to the supplier.
+        </div>
+
+        <div style="margin-bottom:18px;">
+          ${safePdfUrl ? `<a href="${escapeChatHtml(safePdfUrl)}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:11px 18px;border-radius:8px;margin-right:8px;margin-bottom:8px;">View / Download ICPO PDF (${escapeChatHtml(pdfName)})</a>` : ''}
+          <a href="${replyLink}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:11px 18px;border-radius:8px;margin-bottom:8px;">Reply in Trade Heaven Chat &rarr;</a>
+        </div>
+
+        <hr style="border:0;border-top:1px solid #e2e8f0;margin:16px 0;" />
+        <p style="margin:0;font-size:11.5px;color:#64748b;text-align:center;">
+          Trade Heaven Advertising &amp; Trade Verification Desk &bull; This preview was sent ONLY to admin (${escapeChatHtml(requestedAdmin)}). No email was sent to ${escapeChatHtml(intendedSupplierCompany)}.
+        </p>
+      </div>
+    </div>
+  </body></html>`;
+
+  const text = `[ADMIN PREVIEW ONLY — NOT SENT TO SUPPLIER]\nIntended Supplier: ${intendedSupplierCompany} (Attn: ${intendedSupplierName})\n\nYour Trade Heaven Sponsored Ads & Banner Campaign ran successfully and generated a verified buyer ICPO / LOI!\n\nBuyer: ${identity.companyName} (Verified Buyer) — ${identity.buyerName} (${identity.title || 'President & CEO'})\nAddress: ${identity.address || identity.country}\nReg No: ${identity.companyRegNo || 'C2014081201614'} | VAT: ${identity.vatRegNo || '129222'}\nCommodity: Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)\nQuantity: 200,000 MT/Month | 12 Months R&E up to 36 Months\nDelivery: CIF ${identity.destinationPort || 'Port of Point Lisas, Trinidad & Tobago'}\nPrice: Gross $680.00/MT — Net $670.00/MT\nPayment: Bank-to-bank SWIFT MT103 / T/T within 5 banking days after vessel arrival, SGS inspection & export docs.\n\nAttached PDF: ${safePdfUrl || pdfName}\n\nAdmin Check Note: The attached PDF is titled ICPO and page 1 currently names The Jalloh Group, LLC. Confirm before sending to ${intendedSupplierCompany}.\n\nNO EMAIL WAS SENT TO THE SUPPLIER.`;
+
+  const result = await dispatchVerifiedChatAlertEmail({
+    toEmail: requestedAdmin,
+    subject,
+    text,
+    html,
+    recipientName: 'Trade Heaven Admin (Preview Only)',
+    companyName: intendedSupplierCompany,
+    category: 'CAMPAIGN',
+    summaryText: `[ADMIN PREVIEW ONLY] Ads Campaign Success + ICPO/LOI preview for ${intendedSupplierCompany} sent ONLY to ${requestedAdmin}. Supplier was NOT emailed.`
+  });
+
+  logServerActivity(
+    req,
+    'ADMIN_ONLY_ICPO_PREVIEW_MAIL',
+    requestedAdmin,
+    'ADMIN',
+    '/api/v1/admin/chat-send-icpo-preview-admin',
+    `Sent ADMIN-ONLY Ads Success + ICPO/LOI preview for ${intendedSupplierCompany} to ${requestedAdmin}. Supplier NOT emailed.`,
+    result.accepted ? 'SUCCESS' : 'FAILED'
+  );
+
+  return res.json({
+    success: result.accepted,
+    sentOnlyToAdmin: requestedAdmin,
+    supplierEmailed: false,
+    intendedSupplierCompany,
+    deliveryMode: result.deliveryMode,
+    messageId: result.messageId,
+    error: result.error
   });
 });
 

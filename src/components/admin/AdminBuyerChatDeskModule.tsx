@@ -24,6 +24,7 @@ import {
   mergeMessagesChronologically,
   processUnseenChatAlerts,
   reverifyChatEmailAlert,
+  sendAdCampaignSuccessEmail,
   sendChatMessage,
   sendIcpoEmailToSupplier,
   subscribeMultiIdentityChatEvents,
@@ -35,6 +36,7 @@ import { ChatMediaComposer } from '../chat/ChatMediaComposer';
 import { MessageReadStatus } from '../chat/MessageReadStatus';
 import { setupChatViewportReadObserver } from '../../utils/chatViewportReadObserver';
 import { CompanyEmailHistorySection } from './CompanyEmailHistorySection';
+import { TradeChatSuggestionsBar } from './TradeChatSuggestionsBar';
 import {
   ArrowDown,
   BadgeCheck,
@@ -49,6 +51,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  Megaphone,
   MessageSquarePlus,
   MessagesSquare,
   Phone,
@@ -200,6 +203,8 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
   const [icpoAlsoEmail, setIcpoAlsoEmail] = useState<boolean>(false);
   const [icpoError, setIcpoError] = useState<string | null>(null);
   const [sendingIcpo, setSendingIcpo] = useState<boolean>(false);
+  const [sendingAdMail, setSendingAdMail] = useState<boolean>(false);
+  const [composerDraft, setComposerDraft] = useState<{ text: string; nonce: number } | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -797,7 +802,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         mediaSize: JEL_JAPAN_ICPO_PDF_SIZE_BYTES
       });
 
-      let emailNote = ' If the supplier does not see this message within 1 minute, an email alert with the ICPO PDF link will be sent automatically.';
+      let emailNote = ' If the supplier does not see this message within 1 minute, an email alert with the ICPO PDF link (and Admin Copy) will be sent automatically.';
       if (icpoAlsoEmail && supplier.email && supplier.email.includes('@')) {
         const emailRes = await sendIcpoEmailToSupplier({
           supplierId: supplier.id,
@@ -807,10 +812,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           identityId: icpoIdentityId,
           messageText: trimmedMsg,
           icpoPdfUrl: pdfUrl,
-          icpoPdfName: pdfName
+          icpoPdfName: pdfName,
+          fromAdsCampaign: true
         });
         emailNote = emailRes.supplierMailAccepted
-          ? ` Direct ICPO email was also dispatched to ${supplier.email}.`
+          ? ` Direct ICPO & Ads Campaign Lead email sent to ${supplier.email}${emailRes.adminCopyAccepted ? ` + Admin Copy sent to ${emailRes.adminCopiesSent || 1}/${emailRes.adminCopyRecipients?.length || 1} admin inbox(es)` : ''}.`
           : ` Chat sent; direct email delivery returned: ${emailRes.error || emailRes.message || 'relay pending'}. Automatic 1-minute unseen alert remains armed.`;
       }
 
@@ -1799,21 +1805,71 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
               {/* Quick Action Bar for ICPO & Trade Heaven Ads/Banner Intro */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5">
                 <span className="text-[11px] text-slate-500">
-                  1-min unseen email alert is active — each message not seen by supplier within 60s emails them automatically.
+                  1-min unseen email alert active — supplier + Admin Copy emailed automatically if unread after 60s.
                 </span>
-                <button
-                  type="button"
-                  onClick={() => handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
-                >
-                  <FileText className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Send ICPO + Ads/Banner Intro</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={sendingAdMail || !activeConversation.supplierEmail}
+                    onClick={async () => {
+                      if (!activeConversation.supplierEmail || sendingAdMail) return;
+                      setSendingAdMail(true);
+                      try {
+                        const res = await sendAdCampaignSuccessEmail({
+                          supplierId: activeConversation.supplierId,
+                          recipientEmail: activeConversation.supplierEmail,
+                          recipientName: activeConversation.supplierName || activeConversation.supplierCompany || 'Supplier',
+                          companyName: activeConversation.supplierCompany || activeConversation.supplierName || 'Trade Heaven Supplier',
+                          campaignNote: 'Your sponsored ads and banner campaign on Trade Heaven is live and actively generating verified buyer inquiries and ICPO leads in your chat inbox.'
+                        });
+                        setAlertStatusBanner(
+                          res.success
+                            ? `Ads Campaign Live email sent to ${activeConversation.supplierEmail} (Admin Copy: ${res.adminCopiesSent || 0}/${res.adminCopyRecipients?.length || 0} admin inbox(es)).`
+                            : `Unable to send Ads Campaign Live email: ${res.error || res.message || 'relay pending'}.`
+                        );
+                      } catch {
+                        setAlertStatusBanner('Network error while sending Ads Campaign Live email.');
+                      } finally {
+                        setSendingAdMail(false);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-50 transition cursor-pointer"
+                    title="Send 'Your Ad Campaign is Live / Successful' email to this supplier + Admin Copy to all admins"
+                  >
+                    {sendingAdMail ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <Megaphone className="h-3.5 w-3.5 text-blue-600" />}
+                    <span>Send Ads Live Mail</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Send ICPO + Ads/Banner Intro</span>
+                  </button>
+                </div>
               </div>
+
+              {/* International Trade Reply Suggestions Bar */}
+              <TradeChatSuggestionsBar
+                context={{
+                  supplierName: activeConversation.supplierName || activeConversation.supplierCompany || 'Supplier',
+                  supplierCompany: activeConversation.supplierCompany || activeConversation.supplierName || 'your company',
+                  buyerName: activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Authorized Buyer',
+                  buyerCompany: activeFullIdentity?.companyName || activeConversation.identity?.companyName || 'our company',
+                  buyerTitle: activeFullIdentity?.title || activeConversation.identity?.title || '',
+                  destinationPort: activeFullIdentity?.destinationPort || activeConversation.identity?.destinationPort || '',
+                  productInterest: activeFullIdentity?.productInterest || activeConversation.identity?.productInterest || '',
+                  lastMessageText: messages.length > 0 ? messages[messages.length - 1]?.messageText || '' : '',
+                  lastSenderRole: messages.length > 0 ? messages[messages.length - 1]?.senderRole || '' : ''
+                }}
+                onInsert={text => setComposerDraft({ text, nonce: Date.now() })}
+              />
 
               {/* Rich Media Composer */}
               <ChatMediaComposer
                 sending={sendingMessage}
+                externalDraft={composerDraft}
                 placeholder={`Reply as ${activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Buyer'}...`}
                 onSend={handleSendAdminMessage}
               />
