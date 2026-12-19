@@ -1,7 +1,38 @@
 {
   "version": 2,
-  "savedAt": "2026-12-18T16:05:24.719Z",
+  "savedAt": "2026-12-19T14:49:24.977Z",
   "identities": [
+    {
+      "id": "persona-jel-japan-enterprise-ltd",
+      "buyerName": "Michael Robinson",
+      "title": "President & CEO",
+      "companyName": "JEL Japan Enterprise Ltd",
+      "country": "Trinidad and Tobago",
+      "city": "Penal / Port of Point Lisas",
+      "phone": "",
+      "email": "",
+      "website": "www.jeljapanenterpriseltd.info",
+      "productInterest": "Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland) — 200,000 MT/Month CIF Port of Point Lisas",
+      "address": "92 Katwaroo Trace, Penal, Trinidad & Tobago",
+      "destinationPort": "Port of Point Lisas, Trinidad & Tobago",
+      "companyRegNo": "C2014081201614",
+      "computerIdNo": "1628844",
+      "incorporationDate": "2014-08-05",
+      "vatRegNo": "129222",
+      "vatLetterId": "L0940608384",
+      "vatEffectiveDate": "2016-07-12",
+      "icpoDate": "2026-12-19",
+      "icpoReference": "SCO Release Date: October 8, 2026 | 200,000 MT/Month | 12 Months + R&E (up to 36 Months) | CIF Gross USD $680.00/MT / Net USD $670.00/MT | MT103 TT within 5 banking days post discharge SGS",
+      "icpoPdfUrl": "/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf",
+      "icpoPdfName": "JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs.pdf",
+      "verificationDocuments": [
+        "Annex A: Certificate of Incorporation (Form 3, Computer ID No. 1628844, Company No. C2014081201614, Incorporated August 5, 2014)",
+        "Annex B: VAT Certificate of Registration (VAT Reg. No. 129222, Letter ID: L0940608384, Effective July 12, 2016)"
+      ],
+      "avatarUrl": "",
+      "verifiedBuyer": true,
+      "createdAt": "2026-12-19T14:42:00.000Z"
+    },
     {
       "id": "persona-1794803035901-6d27d0",
       "buyerName": "Donald Sorkin",

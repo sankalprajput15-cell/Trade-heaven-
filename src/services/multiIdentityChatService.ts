@@ -344,6 +344,84 @@ export async function deleteBuyerIdentity(id: string): Promise<void> {
   emitLocalChatBroadcast('chat:identity_deleted', { id });
 }
 
+export const JEL_JAPAN_IDENTITY_ID = 'persona-jel-japan-enterprise-ltd';
+export const JEL_JAPAN_ICPO_PDF_URL =
+  '/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf';
+export const JEL_JAPAN_ICPO_PDF_NAME = 'JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs.pdf';
+export const JEL_JAPAN_ICPO_PDF_SIZE_BYTES = 8178892; // ~7.8 MB
+
+export function buildAdsAndBannerIcpoMessage(
+  supplierName: string,
+  identity?: Partial<AdminBuyerIdentity> | null
+): string {
+  const safeSupplier = String(supplierName || 'Team').trim();
+  const buyerName = identity?.buyerName || 'Michael Robinson';
+  const buyerTitle = identity?.title || 'President & CEO';
+  const company = identity?.companyName || 'JEL Japan Enterprise Ltd';
+  const regLine = identity?.companyRegNo ? `Company Reg. No. ${identity.companyRegNo}` : 'Company Reg. No. C2014081201614';
+  const vatLine = identity?.vatRegNo ? `VAT Reg. No. ${identity.vatRegNo}` : 'VAT Reg. No. 129222';
+  const portLine = identity?.destinationPort || 'Port of Point Lisas, Trinidad & Tobago';
+  const isJel =
+    identity?.id === JEL_JAPAN_IDENTITY_ID ||
+    company.toLowerCase().includes('jel japan');
+
+  if (isJel) {
+    return `Hello ${safeSupplier},
+
+We have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of ${company} (${regLine} | ${vatLine}).
+
+Please find attached our official signed Irrevocable Corporate Purchase Order (ICPO) dated December 19, 2026:
+• Commodity: Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland)
+• Quantity: 200,000 MT per Month (12 Months with R&E up to 36 Months)
+• Delivery Term: CIF ${portLine}
+• Target Price (Per SCO): Gross USD $680.00/MT — Net USD $670.00/MT
+• Payment Terms: MT103 TT within 5 banking days after vessel arrival at discharge port, SGS inspection, and export documents (first shipment 3-party CPA shared 50/50)
+• Attached Corporate Docs: Annex A (Certificate of Incorporation) & Annex B (VAT Registration Certificate)
+
+Please review the attached ICPO PDF and reply directly in this Trade Heaven chat with your confirmation, SCO/SPA terms, and availability.
+
+Best regards,
+${buyerName}
+${buyerTitle}, ${company}
+${identity?.website || 'www.jeljapanenterpriseltd.info'}`;
+  }
+
+  return `Hello ${safeSupplier},
+
+We have seen your ads and banner on the Trade Heaven site and are reaching out as a verified buyer on behalf of ${company}.
+
+${identity?.productInterest ? `We are actively sourcing: ${identity.productInterest}.\n\n` : ''}Please find our attached official ICPO / corporate documentation and reply here in Trade Heaven chat with your availability, best CIF/FOB pricing, and standard procedure.
+
+Best regards,
+${buyerName}${buyerTitle ? `, ${buyerTitle}` : ''}
+${company}`;
+}
+
+export async function sendIcpoEmailToSupplier(payload: {
+  supplierId?: string;
+  supplierName: string;
+  supplierCompany?: string;
+  supplierEmail: string;
+  identityId: string;
+  messageText: string;
+  icpoPdfUrl?: string;
+  icpoPdfName?: string;
+}): Promise<{
+  success: boolean;
+  supplierMailAccepted?: boolean;
+  adminCopyAccepted?: boolean;
+  deliveryMode?: string;
+  error?: string;
+  message?: string;
+}> {
+  const res = await fetch('/api/v1/admin/chat-send-icpo-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  return res.json().catch(() => ({ success: false, message: 'Invalid server response' }));
+}
+
 export function stripLegacyProtectionTags(value?: string): string {
   return String(value || '')
     .replace(/\s*\[Protected(?:\s+by\s+Trade\s+Heaven)?\]/gi, '')

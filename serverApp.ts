@@ -9617,13 +9617,27 @@ const chatNotificationsBackupPath = path.join(chatMediaDir, 'chat-notifications-
 interface ServerBuyerIdentityRecord {
   id: string;
   buyerName: string;
+  title?: string;
   companyName: string;
   country: string;
   city: string;
   phone: string;
   email: string;
+  website?: string;
   productInterest: string;
   address: string;
+  destinationPort?: string;
+  companyRegNo?: string;
+  computerIdNo?: string;
+  incorporationDate?: string;
+  vatRegNo?: string;
+  vatLetterId?: string;
+  vatEffectiveDate?: string;
+  icpoDate?: string;
+  icpoReference?: string;
+  icpoPdfUrl?: string;
+  icpoPdfName?: string;
+  verificationDocuments?: string[];
   avatarUrl: string;
   verifiedBuyer: boolean;
   createdAt: string;
@@ -9688,7 +9702,43 @@ interface ServerChatNotificationRecord {
   timestamp: number;
 }
 
+const JEL_JAPAN_ICPO_PDF_URL = '/assets/aistudio/JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs-v2__1__2b176355.pdf';
+const JEL_JAPAN_ICPO_PDF_NAME = 'JEL_Japan_ICPO_CIF_Poland_BW_Attached_Docs.pdf';
+
+const JEL_JAPAN_BUYER_IDENTITY: ServerBuyerIdentityRecord = {
+  id: 'persona-jel-japan-enterprise-ltd',
+  buyerName: 'Michael Robinson',
+  title: 'President & CEO',
+  companyName: 'JEL Japan Enterprise Ltd',
+  country: 'Trinidad and Tobago',
+  city: 'Penal / Port of Point Lisas',
+  phone: '',
+  email: '',
+  website: 'www.jeljapanenterpriseltd.info',
+  productInterest: 'Ultra-Low-Sulphur Diesel EN590-10PPM (Origin: Poland) — 200,000 MT/Month CIF Port of Point Lisas',
+  address: '92 Katwaroo Trace, Penal, Trinidad & Tobago',
+  destinationPort: 'Port of Point Lisas, Trinidad & Tobago',
+  companyRegNo: 'C2014081201614',
+  computerIdNo: '1628844',
+  incorporationDate: '2014-08-05',
+  vatRegNo: '129222',
+  vatLetterId: 'L0940608384',
+  vatEffectiveDate: '2016-07-12',
+  icpoDate: '2026-12-19',
+  icpoReference: 'SCO Release Date: October 8, 2026 | 200,000 MT/Month | 12 Months + R&E (up to 36 Months) | CIF Gross USD $680.00/MT / Net USD $670.00/MT | MT103 TT within 5 banking days post discharge SGS',
+  icpoPdfUrl: JEL_JAPAN_ICPO_PDF_URL,
+  icpoPdfName: JEL_JAPAN_ICPO_PDF_NAME,
+  verificationDocuments: [
+    'Annex A: Certificate of Incorporation (Form 3, Computer ID No. 1628844, Company No. C2014081201614, Incorporated August 5, 2014)',
+    'Annex B: VAT Certificate of Registration (VAT Reg. No. 129222, Letter ID: L0940608384, Effective July 12, 2016)'
+  ],
+  avatarUrl: '',
+  verifiedBuyer: true,
+  createdAt: '2026-12-19T14:42:00.000Z'
+};
+
 const DEFAULT_BUYER_IDENTITIES: ServerBuyerIdentityRecord[] = [
+  JEL_JAPAN_BUYER_IDENTITY,
   {
     id: 'persona-marcus-vance',
     buyerName: 'Marcus Vance',
@@ -9773,6 +9823,20 @@ function loadChatSystemStore() {
       }
       if (Array.isArray(raw.messages)) {
         serverChatMessagesStore = raw.messages;
+      }
+      let storeMutated = false;
+      if (!serverBuyerIdentitiesStore.some(i => i.id === JEL_JAPAN_BUYER_IDENTITY.id)) {
+        serverBuyerIdentitiesStore.unshift({ ...JEL_JAPAN_BUYER_IDENTITY });
+        storeMutated = true;
+      }
+      for (const ident of serverBuyerIdentitiesStore) {
+        if (ident.verifiedBuyer !== true) {
+          ident.verifiedBuyer = true;
+          storeMutated = true;
+        }
+      }
+      if (storeMutated) {
+        persistChatSystemStore();
       }
     } else {
       persistChatSystemStore();
@@ -9862,13 +9926,29 @@ function upsertLocalBuyerIdentity(raw: any, persist = true): ServerBuyerIdentity
   const record: ServerBuyerIdentityRecord = {
     id,
     buyerName: String(raw.buyerName || raw.buyer_name || existing?.buyerName || 'Verified Buyer').trim(),
+    title: String(raw.title ?? existing?.title ?? '').trim() || undefined,
     companyName: String(raw.companyName || raw.company_name || existing?.companyName || '').trim(),
     country: String(raw.country || existing?.country || 'Global').trim(),
     city: String(raw.city ?? existing?.city ?? '').trim(),
     phone: safePhone,
     email: safeEmail,
+    website: String(raw.website ?? existing?.website ?? '').trim() || undefined,
     productInterest: String(raw.productInterest || raw.product_interest || existing?.productInterest || '').trim(),
     address: String(raw.address ?? existing?.address ?? '').trim(),
+    destinationPort: String(raw.destinationPort ?? existing?.destinationPort ?? '').trim() || undefined,
+    companyRegNo: String(raw.companyRegNo ?? existing?.companyRegNo ?? '').trim() || undefined,
+    computerIdNo: String(raw.computerIdNo ?? existing?.computerIdNo ?? '').trim() || undefined,
+    incorporationDate: String(raw.incorporationDate ?? existing?.incorporationDate ?? '').trim() || undefined,
+    vatRegNo: String(raw.vatRegNo ?? existing?.vatRegNo ?? '').trim() || undefined,
+    vatLetterId: String(raw.vatLetterId ?? existing?.vatLetterId ?? '').trim() || undefined,
+    vatEffectiveDate: String(raw.vatEffectiveDate ?? existing?.vatEffectiveDate ?? '').trim() || undefined,
+    icpoDate: String(raw.icpoDate ?? existing?.icpoDate ?? '').trim() || undefined,
+    icpoReference: String(raw.icpoReference ?? existing?.icpoReference ?? '').trim() || undefined,
+    icpoPdfUrl: String(raw.icpoPdfUrl ?? existing?.icpoPdfUrl ?? '').trim() || undefined,
+    icpoPdfName: String(raw.icpoPdfName ?? existing?.icpoPdfName ?? '').trim() || undefined,
+    verificationDocuments: Array.isArray(raw.verificationDocuments)
+      ? raw.verificationDocuments.map((d: any) => String(d).trim()).filter(Boolean)
+      : existing?.verificationDocuments,
     avatarUrl: String(raw.avatarUrl || raw.avatar_url || existing?.avatarUrl || '').trim(),
     verifiedBuyer: raw.verifiedBuyer !== undefined ? Boolean(raw.verifiedBuyer) : existing?.verifiedBuyer ?? true,
     createdAt: String(raw.createdAt || raw.created_at || existing?.createdAt || new Date().toISOString())
@@ -10387,10 +10467,16 @@ function sanitizeChatConversationForClient(conv: any, viewMode: 'admin' | 'suppl
       ...idn,
       country: rawCountry,
       city: rawCity,
+      verifiedBuyer: idn.verifiedBuyer !== false,
       phone: viewMode === 'supplier' && !showPhone ? maskChatPhone(cleanPhone) : cleanPhone,
       email: viewMode === 'supplier' && !showEmail ? maskChatEmail(cleanEmail) : cleanEmail,
       companyName: viewMode === 'supplier' && !showCompany ? maskChatCompany(rawCountry) : cleanCompany,
-      address: viewMode === 'supplier' && !showCompany ? maskChatAddress(rawCity, rawCountry) : cleanAddress
+      address: viewMode === 'supplier' && !showCompany ? maskChatAddress(rawCity, rawCountry) : cleanAddress,
+      website: viewMode === 'supplier' && !showCompany ? undefined : idn.website,
+      companyRegNo: viewMode === 'supplier' && !showCompany ? undefined : idn.companyRegNo,
+      vatRegNo: viewMode === 'supplier' && !showCompany ? undefined : idn.vatRegNo,
+      incorporationDate: viewMode === 'supplier' && !showCompany ? undefined : idn.incorporationDate,
+      verificationDocuments: viewMode === 'supplier' && !showCompany ? undefined : idn.verificationDocuments
     }
   };
 }
@@ -10441,13 +10527,23 @@ function buildConversationView(conv: ServerChatConversationRecord, viewMode: 'ad
     identity: {
       id: conv.identityId,
       buyerName: identity?.buyerName || 'Verified Buyer',
+      title: identity?.title,
       country: rawCountry,
       city: rawCity,
       productInterest: identity?.productInterest || '',
+      destinationPort: identity?.destinationPort,
+      icpoReference: identity?.icpoReference,
+      icpoPdfUrl: identity?.icpoPdfUrl,
+      icpoPdfName: identity?.icpoPdfName,
       avatarUrl: identity?.avatarUrl || '',
       verifiedBuyer: identity?.verifiedBuyer !== false,
       phone: isSupplierView && !conv.showPhone ? maskChatPhone(rawPhone) : rawPhone,
       email: isSupplierView && !conv.showEmail ? maskChatEmail(rawEmail) : rawEmail,
+      website: isSupplierView && !conv.showCompany ? undefined : identity?.website,
+      companyRegNo: isSupplierView && !conv.showCompany ? undefined : identity?.companyRegNo,
+      vatRegNo: isSupplierView && !conv.showCompany ? undefined : identity?.vatRegNo,
+      incorporationDate: isSupplierView && !conv.showCompany ? undefined : identity?.incorporationDate,
+      verificationDocuments: isSupplierView && !conv.showCompany ? undefined : identity?.verificationDocuments,
       companyName: isSupplierView && !conv.showCompany ? maskChatCompany(rawCountry) : rawCompany,
       address:
         isSupplierView && !conv.showCompany
@@ -10663,9 +10759,24 @@ async function fetchLiveUpstreamJson(action: string, extraParams: Record<string,
   }
 }
 
+function buildSafeAbsoluteChatUrl(rawUrl: string | undefined, basePortalUrl: string): string | null {
+  const clean = String(rawUrl || '').trim();
+  if (!clean) return null;
+  if (clean.startsWith('/') && !clean.startsWith('//')) {
+    return `${basePortalUrl}${clean}`;
+  }
+  try {
+    const parsed = new URL(clean);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {}
+  return null;
+}
+
 async function processUnseenChatAlerts(
   minAgeSeconds = 60,
-  options?: { manualTrigger?: boolean; conversationId?: string }
+  options?: { manualTrigger?: boolean; conversationId?: string; maxAgeSeconds?: number }
 ): Promise<{
   processedCount: number;
   alertsSent: number;
@@ -10846,9 +10957,15 @@ async function processUnseenChatAlerts(
       const dueAdminCopyOnlyMsgs: any[] = [];
       const dueSupplierMsgs: any[] = [];
 
+    const maxAgeMs =
+      options?.maxAgeSeconds && Number.isFinite(options.maxAgeSeconds) && options.maxAgeSeconds > 0
+        ? options.maxAgeSeconds * 1000
+        : 0;
+
       for (const m of convMsgs) {
         const createdMs = parseChatTimestampMs(m.createdAt);
         if (!Number.isFinite(createdMs) || nowMs - createdMs < thresholdMs) continue;
+        if (maxAgeMs > 0 && nowMs - createdMs > maxAgeMs) continue;
 
         const existingReceipt = serverVerifiedEmailAlertsByMsgId[String(m.id)];
         const existingReceiptMatchesEmail = Boolean(
@@ -10898,23 +11015,40 @@ async function processUnseenChatAlerts(
         ? rawAddress
         : maskChatAddress(buyerCity, buyerCountry);
 
+      const isVerifiedBuyer = identity?.verifiedBuyer !== false;
+      const buyerTitle = identity?.title ? String(identity.title) : '';
+      const buyerWebsite = conv.showCompany && identity?.website ? String(identity.website) : '';
+      const buyerRegNo = conv.showCompany && identity?.companyRegNo ? String(identity.companyRegNo) : '';
+      const buyerVatNo = conv.showCompany && identity?.vatRegNo ? String(identity.vatRegNo) : '';
+
       const buildSnippets = (list: any[]) => ({
         html: list
-          .slice(-3)
+          .slice(-15)
           .map(m => {
-            const preview =
-              (m.messageText || '').trim() ||
-              `[${String(m.mediaType || 'file').toUpperCase()}: ${m.mediaName || 'Attachment'}]`;
-            return `<li style="margin-bottom:6px;color:#0f172a;">${escapeChatHtml(preview)}</li>`;
+            const safeTxt = (m.messageText || '').trim();
+            const safeMediaUrl = m.mediaType && m.mediaType !== 'none' ? buildSafeAbsoluteChatUrl(m.mediaUrl, basePortalUrl) : null;
+            const mediaLabel =
+              m.mediaType && m.mediaType !== 'none'
+                ? `[${String(m.mediaType).toUpperCase()}: ${m.mediaName || 'Attachment'}]`
+                : '';
+            const mediaHtml = safeMediaUrl
+              ? ` <a href="${escapeChatHtml(safeMediaUrl)}" style="color:#2563eb;font-weight:bold;text-decoration:underline;">${escapeChatHtml(mediaLabel || 'Download Attachment')}</a>`
+              : mediaLabel
+                ? ` <span style="color:#475569;font-weight:bold;">${escapeChatHtml(mediaLabel)}</span>`
+                : '';
+            return `<li style="margin-bottom:8px;color:#0f172a;line-height:1.45;">${escapeChatHtml(safeTxt)}${mediaHtml}</li>`;
           })
           .join(''),
         text: list
-          .slice(-3)
+          .slice(-15)
           .map(m => {
-            const preview =
-              (m.messageText || '').trim() ||
-              `[${String(m.mediaType || 'file').toUpperCase()}: ${m.mediaName || 'Attachment'}]`;
-            return `- ${preview}`;
+            const safeTxt = (m.messageText || '').trim();
+            const safeMediaUrl = m.mediaType && m.mediaType !== 'none' ? buildSafeAbsoluteChatUrl(m.mediaUrl, basePortalUrl) : null;
+            const mediaNote =
+              m.mediaType && m.mediaType !== 'none'
+                ? `[${String(m.mediaType).toUpperCase()}: ${m.mediaName || 'Attachment'}]${safeMediaUrl ? ` (${safeMediaUrl})` : ''}`
+                : '';
+            return `- ${[safeTxt, mediaNote].filter(Boolean).join(' ')}`;
           })
           .join('\n')
       });
@@ -10923,34 +11057,38 @@ async function processUnseenChatAlerts(
       if (dueFullBuyerMsgs.length > 0 && targetSupplierEmail && targetSupplierEmail.includes('@')) {
         dueFullBuyerMsgs.sort((a, b) => parseChatTimestampMs(a.createdAt) - parseChatTimestampMs(b.createdAt));
         const snippets = buildSnippets(dueFullBuyerMsgs);
-        const subject = `Urgent Deal Update: Unread message from ${buyerName} (${buyerCountry}) on Trade Heaven`;
+        const subject = `Urgent Deal Update: ${dueFullBuyerMsgs.length} unseen message(s) from ${isVerifiedBuyer ? 'Verified Buyer ' : ''}${buyerName} (${buyerCountry}) on Trade Heaven`;
         const replyLink = `${basePortalUrl}/?view=SUPPLIER_MESSAGES`;
         const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f1f5f9;padding:24px;margin:0;">
           <div style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
             <div style="background:#0f172a;padding:20px 24px;color:#ffffff;">
+              <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:999px;margin-bottom:8px;">&#10003; ${isVerifiedBuyer ? 'Verified Buyer • KYB Checked' : 'Buyer Inquiry'}</div>
               <h2 style="margin:0;font-size:18px;color:#38bdf8;">Urgent Export Deal Update Pending Reply</h2>
-              <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">You have ${dueFullBuyerMsgs.length} unread message(s) from ${escapeChatHtml(buyerName)} (${escapeChatHtml(buyerCountry)})</p>
+              <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">You have ${dueFullBuyerMsgs.length} unseen message(s) from ${escapeChatHtml(buyerName)}${buyerTitle ? ` (${escapeChatHtml(buyerTitle)})` : ''} — ${escapeChatHtml(buyerCountry)}</p>
             </div>
             <div style="padding:24px;">
-              <p style="margin:0 0 14px;font-size:14px;color:#334155;"><strong>Action Required:</strong> An international buyer sent a message over 1 minute ago and is awaiting your response on Trade Heaven. Sign in to access secure inquiry details.</p>
+              <p style="margin:0 0 14px;font-size:14px;color:#334155;"><strong>Action Required:</strong> A verified international buyer sent message(s) over 1 minute ago that have not yet been viewed in your portal inbox.</p>
               <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;background:#f8fafc;border:1px solid #e2e8f0;">
-                <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;width:140px;">Buyer Name:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerName)}</td></tr>
+                <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;width:140px;">Buyer Name:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerName)}${buyerTitle ? ` — ${escapeChatHtml(buyerTitle)}` : ''} ${isVerifiedBuyer ? '<span style="color:#059669;font-weight:bold;font-size:11px;">(Verified)</span>' : ''}</td></tr>
                 <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Company:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(safeCompany)}</td></tr>
                 <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Location:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(safeAddress)}</td></tr>
+                ${buyerRegNo ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Company Reg. No.:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerRegNo)}</td></tr>` : ''}
+                ${buyerVatNo ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">VAT Reg. No.:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerVatNo)}</td></tr>` : ''}
+                ${buyerWebsite ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Website:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerWebsite)}</td></tr>` : ''}
                 <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Phone:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(safePhone)}</td></tr>
                 <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Email:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(safeEmail)}</td></tr>
                 ${buyerInterest ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Product Interest:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(buyerInterest)}</td></tr>` : ''}
               </table>
               <div style="background:#eff6ff;border-left:4px solid #2563eb;padding:12px 16px;margin-bottom:18px;">
-                <p style="margin:0 0 6px;font-size:12px;font-weight:bold;color:#1e40af;">Unread Message Preview:</p>
+                <p style="margin:0 0 8px;font-size:12px;font-weight:bold;color:#1e40af;">Unseen Message(s) &amp; Attached Documents:</p>
                 <ul style="margin:0;padding-left:18px;font-size:13px;">${snippets.html}</ul>
               </div>
               <p style="margin:0 0 14px;font-size:12px;color:#64748b;">Sign in to access secure inquiry details and respond directly inside your portal inbox.</p>
-              <a href="${replyLink}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:8px;">Login to Reply &amp; View Contact Details &rarr;</a>
+              <a href="${replyLink}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 22px;border-radius:8px;">Login to Reply &amp; View Details &rarr;</a>
             </div>
           </div>
         </body></html>`;
-        const text = `Urgent Deal Update: Unread message from ${buyerName} (${buyerCountry}) on Trade Heaven\n\nSign in to access secure inquiry details.\n\nBuyer: ${buyerName}\nCompany: ${safeCompany}\nLocation: ${safeAddress}\nPhone: ${safePhone}\nEmail: ${safeEmail}\n\nUnread Messages:\n${snippets.text}\n\nLogin to Reply & View Contact Details: ${replyLink}`;
+        const text = `Urgent Deal Update: Unseen message(s) from ${isVerifiedBuyer ? 'Verified Buyer ' : ''}${buyerName} (${buyerCountry}) on Trade Heaven\n\nSign in to access secure inquiry details.\n\nBuyer: ${buyerName}${buyerTitle ? ` (${buyerTitle})` : ''}\nStatus: ${isVerifiedBuyer ? 'Verified Buyer' : 'Buyer'}\nCompany: ${safeCompany}\nLocation: ${safeAddress}${buyerRegNo ? `\nCompany Reg. No.: ${buyerRegNo}` : ''}${buyerVatNo ? `\nVAT Reg. No.: ${buyerVatNo}` : ''}${buyerWebsite ? `\nWebsite: ${buyerWebsite}` : ''}\nPhone: ${safePhone}\nEmail: ${safeEmail}\n\nUnseen Message(s):\n${snippets.text}\n\nLogin to Reply & View Details: ${replyLink}`;
 
         const supplierDispatch = await dispatchVerifiedChatAlertEmail({
           toEmail: targetSupplierEmail,
@@ -12767,11 +12905,8 @@ async function forwardApiPhpToLiveUpstream(
         if (action === 'send_chat_message' && parsed?.data?.conversationId) {
           const scheduledConvId = String(parsed.data.conversationId);
           setTimeout(() => {
-            void processUnseenChatAlerts(0, { conversationId: scheduledConvId });
-          }, 5000);
-          setTimeout(() => {
             void processUnseenChatAlerts(60, { conversationId: scheduledConvId });
-          }, 62000);
+          }, 60500);
         }
       }
     }
@@ -15148,13 +15283,29 @@ Message: ${formattedInquiry.message}`
     const record: ServerBuyerIdentityRecord = {
       id: `persona-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
       buyerName,
+      title: String(input.title || '').trim() || undefined,
       companyName: String(input.companyName || input.company_name || '').trim(),
       country: String(input.country || 'United States').trim(),
       city: String(input.city || '').trim(),
       phone: String(input.phone || '').trim(),
       email: String(input.email || '').trim(),
+      website: String(input.website || '').trim() || undefined,
       productInterest: String(input.productInterest || input.product_interest || '').trim(),
       address: String(input.address || '').trim(),
+      destinationPort: String(input.destinationPort || '').trim() || undefined,
+      companyRegNo: String(input.companyRegNo || '').trim() || undefined,
+      computerIdNo: String(input.computerIdNo || '').trim() || undefined,
+      incorporationDate: String(input.incorporationDate || '').trim() || undefined,
+      vatRegNo: String(input.vatRegNo || '').trim() || undefined,
+      vatLetterId: String(input.vatLetterId || '').trim() || undefined,
+      vatEffectiveDate: String(input.vatEffectiveDate || '').trim() || undefined,
+      icpoDate: String(input.icpoDate || '').trim() || undefined,
+      icpoReference: String(input.icpoReference || '').trim() || undefined,
+      icpoPdfUrl: String(input.icpoPdfUrl || '').trim() || undefined,
+      icpoPdfName: String(input.icpoPdfName || '').trim() || undefined,
+      verificationDocuments: Array.isArray(input.verificationDocuments)
+        ? input.verificationDocuments.map((d: any) => String(d).trim()).filter(Boolean)
+        : undefined,
       avatarUrl: String(input.avatarUrl || input.avatar_url || '').trim(),
       verifiedBuyer: input.verifiedBuyer !== false,
       createdAt: new Date().toISOString()
@@ -15175,13 +15326,29 @@ Message: ${formattedInquiry.message}`
     const updated: ServerBuyerIdentityRecord = {
       ...cur,
       buyerName: String(input.buyerName ?? input.buyer_name ?? cur.buyerName).trim(),
+      title: input.title !== undefined ? String(input.title).trim() || undefined : cur.title,
       companyName: String(input.companyName ?? input.company_name ?? cur.companyName).trim(),
       country: String(input.country ?? cur.country).trim(),
       city: String(input.city ?? cur.city).trim(),
       phone: String(input.phone ?? cur.phone).trim(),
       email: String(input.email ?? cur.email).trim(),
+      website: input.website !== undefined ? String(input.website).trim() || undefined : cur.website,
       productInterest: String(input.productInterest ?? input.product_interest ?? cur.productInterest).trim(),
       address: String(input.address ?? cur.address).trim(),
+      destinationPort: input.destinationPort !== undefined ? String(input.destinationPort).trim() || undefined : cur.destinationPort,
+      companyRegNo: input.companyRegNo !== undefined ? String(input.companyRegNo).trim() || undefined : cur.companyRegNo,
+      computerIdNo: input.computerIdNo !== undefined ? String(input.computerIdNo).trim() || undefined : cur.computerIdNo,
+      incorporationDate: input.incorporationDate !== undefined ? String(input.incorporationDate).trim() || undefined : cur.incorporationDate,
+      vatRegNo: input.vatRegNo !== undefined ? String(input.vatRegNo).trim() || undefined : cur.vatRegNo,
+      vatLetterId: input.vatLetterId !== undefined ? String(input.vatLetterId).trim() || undefined : cur.vatLetterId,
+      vatEffectiveDate: input.vatEffectiveDate !== undefined ? String(input.vatEffectiveDate).trim() || undefined : cur.vatEffectiveDate,
+      icpoDate: input.icpoDate !== undefined ? String(input.icpoDate).trim() || undefined : cur.icpoDate,
+      icpoReference: input.icpoReference !== undefined ? String(input.icpoReference).trim() || undefined : cur.icpoReference,
+      icpoPdfUrl: input.icpoPdfUrl !== undefined ? String(input.icpoPdfUrl).trim() || undefined : cur.icpoPdfUrl,
+      icpoPdfName: input.icpoPdfName !== undefined ? String(input.icpoPdfName).trim() || undefined : cur.icpoPdfName,
+      verificationDocuments: Array.isArray(input.verificationDocuments)
+        ? input.verificationDocuments.map((d: any) => String(d).trim()).filter(Boolean)
+        : cur.verificationDocuments,
       avatarUrl: String(input.avatarUrl ?? input.avatar_url ?? cur.avatarUrl).trim(),
       verifiedBuyer: input.verifiedBuyer !== undefined ? Boolean(input.verifiedBuyer) : cur.verifiedBuyer
     };
@@ -15632,13 +15799,10 @@ Message: ${formattedInquiry.message}`
       supplierId: input.supplierId || input.supplier_id,
       supplierEmail: input.supplierEmail || input.supplier_email
     });
-    // Schedule unseen email alerts for BOTH buyer_identity and supplier messages (notifying Supplier, Buyer, and Admin)
-    setTimeout(() => {
-      void processUnseenChatAlerts(0, { conversationId: convId });
-    }, 5000);
+    // Schedule 1-minute unseen email alert check (waits full 60s so supplier has 1 min to see the message)
     setTimeout(() => {
       void processUnseenChatAlerts(60, { conversationId: convId });
-    }, 62000);
+    }, 60500);
     return res.json({ status: 'success', success: true, data: msg });
   }
 
@@ -16386,6 +16550,98 @@ app.post('/api/v1/chat/process-unseen-alerts', async (req, res) => {
   const conversationId = String(req.body?.conversationId || req.query.conversation_id || '').trim();
   const summary = await processUnseenChatAlerts(minAge, { manualTrigger, conversationId });
   return res.json({ status: 'success', success: true, data: summary });
+});
+
+// Direct ICPO email dispatch to any selected supplier (triggered explicitly from Admin Buyer Chat Desk)
+app.post('/api/v1/admin/chat-send-icpo-email', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  const body = (req.body || {}) as Record<string, any>;
+  const supplierEmail = normalizeRecipientEmail(String(body.supplierEmail || ''));
+  const supplierName = String(body.supplierName || 'Supplier').trim();
+  const supplierCompany = String(body.supplierCompany || 'Trade Heaven Supplier').trim();
+  const supplierId = String(body.supplierId || '').trim();
+  const identityId = String(body.identityId || JEL_JAPAN_BUYER_IDENTITY.id).trim();
+  const messageText = String(body.messageText || '').trim();
+  const basePortalUrl = (process.env.PUBLIC_PORTAL_URL || 'https://tradeheaven.net').replace(/\/+$/, '');
+
+  if (!supplierEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(supplierEmail)) {
+    return res.status(400).json({ success: false, message: 'A valid supplier email address is required.' });
+  }
+  if (!messageText) {
+    return res.status(400).json({ success: false, message: 'ICPO message text is required.' });
+  }
+
+  const identity = serverBuyerIdentitiesStore.find(i => i.id === identityId) || JEL_JAPAN_BUYER_IDENTITY;
+  const rawPdfUrl = String(body.icpoPdfUrl || identity.icpoPdfUrl || JEL_JAPAN_ICPO_PDF_URL).trim();
+  const pdfName = String(body.icpoPdfName || identity.icpoPdfName || JEL_JAPAN_ICPO_PDF_NAME).trim();
+  const safePdfUrl = buildSafeAbsoluteChatUrl(rawPdfUrl, basePortalUrl);
+  const replyLink = `${basePortalUrl}/?view=SUPPLIER_MESSAGES`;
+
+  const subject = `Official Verified Buyer ICPO: ${identity.companyName} (${identity.buyerName}) — Trade Heaven`;
+  const html = `<!DOCTYPE html><html><body style="font-family:Arial,sans-serif;background:#f1f5f9;padding:24px;margin:0;">
+    <div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
+      <div style="background:#0f172a;padding:20px 24px;color:#ffffff;">
+        <div style="display:inline-block;background:#059669;color:#ffffff;font-size:11px;font-weight:bold;padding:3px 10px;border-radius:999px;margin-bottom:8px;">&#10003; Verified Buyer • Corporate Docs Attached</div>
+        <h2 style="margin:0;font-size:18px;color:#38bdf8;">Official ICPO &amp; Trade Inquiry via Trade Heaven</h2>
+        <p style="margin:6px 0 0;font-size:13px;color:#cbd5e1;">From ${escapeChatHtml(identity.buyerName)}${identity.title ? ` (${escapeChatHtml(identity.title)})` : ''} — ${escapeChatHtml(identity.companyName)}</p>
+      </div>
+      <div style="padding:24px;">
+        <p style="margin:0 0 12px;font-size:14px;color:#0f172a;">Dear <strong>${escapeChatHtml(supplierName)}</strong> (${escapeChatHtml(supplierCompany)}),</p>
+        <div style="background:#f8fafc;border-left:4px solid #2563eb;padding:14px 16px;margin-bottom:18px;font-size:13.5px;color:#1e293b;line-height:1.55;white-space:pre-line;">${escapeChatHtml(messageText)}</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:18px;background:#f8fafc;border:1px solid #e2e8f0;">
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;width:160px;">Buyer Company:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.companyName)} <span style="color:#059669;font-weight:bold;">(Verified)</span></td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Signatory:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.buyerName)}${identity.title ? ` — ${escapeChatHtml(identity.title)}` : ''}</td></tr>
+          <tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Country / Address:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.address || identity.country)}</td></tr>
+          ${identity.companyRegNo ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Company Reg. No.:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.companyRegNo)}</td></tr>` : ''}
+          ${identity.vatRegNo ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">VAT Reg. No.:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.vatRegNo)}</td></tr>` : ''}
+          ${identity.website ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Website:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.website)}</td></tr>` : ''}
+          ${identity.destinationPort ? `<tr><td style="padding:8px 12px;font-weight:bold;color:#475569;">Destination Port:</td><td style="padding:8px 12px;color:#0f172a;">${escapeChatHtml(identity.destinationPort)}</td></tr>` : ''}
+        </table>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          ${safePdfUrl ? `<a href="${escapeChatHtml(safePdfUrl)}" style="display:inline-block;background:#0f172a;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:11px 18px;border-radius:8px;margin-right:8px;">View / Download ICPO PDF (${escapeChatHtml(pdfName)})</a>` : ''}
+          <a href="${replyLink}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:11px 18px;border-radius:8px;">Reply in Trade Heaven Chat &rarr;</a>
+        </div>
+      </div>
+    </div>
+  </body></html>`;
+  const text = `Official Verified Buyer ICPO from ${identity.companyName} (${identity.buyerName})\n\n${messageText}\n\n${safePdfUrl ? `ICPO PDF Document: ${safePdfUrl}\n\n` : ''}Reply directly in Trade Heaven Chat: ${replyLink}`;
+
+  const supplierResult = await dispatchVerifiedChatAlertEmail({
+    toEmail: supplierEmail,
+    subject,
+    text,
+    html,
+    recipientName: supplierName,
+    companyName: supplierCompany,
+    companyId: supplierId || undefined,
+    category: 'BUYER_INQUIRY',
+    summaryText: `ICPO sent to ${supplierEmail} from Verified Buyer ${identity.companyName} (${identity.buyerName}). PDF: ${pdfName}`
+  });
+
+  const adminRecipients = getAlertRecipients();
+  let adminCopyAccepted = false;
+  for (const adminEmail of adminRecipients) {
+    const adminRes = await dispatchVerifiedChatAlertEmail({
+      toEmail: adminEmail,
+      subject: `[Admin Copy] ${subject} -> ${supplierEmail}`,
+      text: `${text}\n\n--- Sent to Supplier: ${supplierEmail} (Accepted=${supplierResult.accepted}) ---`,
+      html,
+      recipientName: `Trade Heaven Admin (Copy for ${supplierName})`,
+      companyName: supplierCompany,
+      companyId: supplierId || undefined,
+      category: 'BUYER_INQUIRY',
+      summaryText: `[ADMIN COPY] ICPO dispatched to ${supplierEmail} from ${identity.companyName}.`
+    });
+    if (adminRes.accepted) adminCopyAccepted = true;
+  }
+
+  return res.json({
+    success: supplierResult.accepted || adminCopyAccepted,
+    supplierMailAccepted: supplierResult.accepted,
+    adminCopyAccepted,
+    deliveryMode: supplierResult.deliveryMode,
+    error: supplierResult.error
+  });
 });
 
 // Dedicated Admin Users CRUD endpoints (/api/admin/users, /api/admin/users/lookup, /api/admin/users/create, /api/admin/users/delete, /api/admin/user-deletion-logs)
@@ -42224,6 +42480,14 @@ async function startServer() {
       activeChatWsClients.delete(ws);
     });
   });
+
+  // Automatic 1-minute unseen chat alert sweep (runs every 15s for recent messages >= 60s old)
+  const unseenAlertSweepInterval = setInterval(() => {
+    void processUnseenChatAlerts(60, { maxAgeSeconds: 24 * 60 * 60 }).catch(() => {});
+  }, 15000);
+  if (typeof unseenAlertSweepInterval.unref === 'function') {
+    unseenAlertSweepInterval.unref();
+  }
 
   httpServer.on('error', (err: any) => {
     console.error('[HTTP Server Error]', err?.message || err);

@@ -6,6 +6,7 @@ import {
   MultiChatMessage
 } from '../../types';
 import {
+  buildAdsAndBannerIcpoMessage,
   ChatThreadInsight,
   consumeAdminBuyerDeskFocus,
   createBuyerIdentity,
@@ -15,11 +16,16 @@ import {
   fetchChatConversations,
   fetchChatMessages,
   fetchChatThreadInsight,
+  JEL_JAPAN_ICPO_PDF_NAME,
+  JEL_JAPAN_ICPO_PDF_SIZE_BYTES,
+  JEL_JAPAN_ICPO_PDF_URL,
+  JEL_JAPAN_IDENTITY_ID,
   markChatMessagesRead,
   mergeMessagesChronologically,
   processUnseenChatAlerts,
   reverifyChatEmailAlert,
   sendChatMessage,
+  sendIcpoEmailToSupplier,
   subscribeMultiIdentityChatEvents,
   toggleChatVisibility,
   updateBuyerIdentity
@@ -35,8 +41,10 @@ import {
   BellRing,
   Building2,
   Edit3,
+  ExternalLink,
   Eye,
   EyeOff,
+  FileText,
   Globe,
   Loader2,
   Mail,
@@ -47,7 +55,9 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Send,
   Shield,
+  ShieldCheck,
   Trash2,
   UserCheck,
   Users,
@@ -85,7 +95,9 @@ const COUNTRY_FLAG_MAP: Record<string, string> = {
   netherlands: '🇳🇱',
   turkey: '🇹🇷',
   vietnam: '🇻🇳',
-  thailand: '🇹🇭'
+  thailand: '🇹🇭',
+  'trinidad and tobago': '🇹🇹',
+  poland: '🇵🇱'
 };
 
 function getCountryFlag(country?: string): string {
@@ -111,24 +123,40 @@ function formatChatTime(iso?: string): string {
 interface IdentityFormState {
   id?: string;
   buyerName: string;
+  title: string;
   companyName: string;
   country: string;
   city: string;
   phone: string;
   email: string;
+  website: string;
   productInterest: string;
   address: string;
+  destinationPort: string;
+  companyRegNo: string;
+  vatRegNo: string;
+  icpoReference: string;
+  icpoPdfUrl: string;
+  icpoPdfName: string;
 }
 
 const EMPTY_IDENTITY_FORM: IdentityFormState = {
   buyerName: '',
+  title: '',
   companyName: '',
   country: 'United States',
   city: '',
   phone: '',
   email: '',
+  website: '',
   productInterest: '',
-  address: ''
+  address: '',
+  destinationPort: '',
+  companyRegNo: '',
+  vatRegNo: '',
+  icpoReference: '',
+  icpoPdfUrl: '',
+  icpoPdfName: ''
 };
 
 export const AdminBuyerChatDeskModule: React.FC = () => {
@@ -162,6 +190,16 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
   const [personaError, setPersonaError] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isScrolledUp, setIsScrolledUp] = useState(false);
+
+  // Send ICPO & Chat Modal
+  const [icpoModalOpen, setIcpoModalOpen] = useState(false);
+  const [icpoIdentityId, setIcpoIdentityId] = useState<string>(JEL_JAPAN_IDENTITY_ID);
+  const [icpoSupplierId, setIcpoSupplierId] = useState<string>('');
+  const [icpoMessageText, setIcpoMessageText] = useState<string>('');
+  const [icpoRevealCompany, setIcpoRevealCompany] = useState<boolean>(true);
+  const [icpoAlsoEmail, setIcpoAlsoEmail] = useState<boolean>(false);
+  const [icpoError, setIcpoError] = useState<string | null>(null);
+  const [sendingIcpo, setSendingIcpo] = useState<boolean>(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -620,13 +658,21 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     setPersonaForm({
       id: identity.id,
       buyerName: identity.buyerName,
+      title: identity.title || '',
       companyName: identity.companyName,
       country: identity.country,
       city: identity.city,
       phone: identity.phone,
       email: identity.email,
+      website: identity.website || '',
       productInterest: identity.productInterest,
-      address: identity.address || ''
+      address: identity.address || '',
+      destinationPort: identity.destinationPort || '',
+      companyRegNo: identity.companyRegNo || '',
+      vatRegNo: identity.vatRegNo || '',
+      icpoReference: identity.icpoReference || '',
+      icpoPdfUrl: identity.icpoPdfUrl || '',
+      icpoPdfName: identity.icpoPdfName || ''
     });
     setPersonaModalOpen(true);
   };
@@ -640,32 +686,33 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     setSavingPersona(true);
     setPersonaError(null);
     try {
+      const payloadBase = {
+        buyerName: personaForm.buyerName.trim(),
+        title: personaForm.title.trim() || undefined,
+        companyName: personaForm.companyName.trim(),
+        country: personaForm.country.trim() || 'United States',
+        city: personaForm.city.trim(),
+        phone: personaForm.phone.trim(),
+        email: personaForm.email.trim(),
+        website: personaForm.website.trim() || undefined,
+        productInterest: personaForm.productInterest.trim(),
+        address: personaForm.address.trim(),
+        destinationPort: personaForm.destinationPort.trim() || undefined,
+        companyRegNo: personaForm.companyRegNo.trim() || undefined,
+        vatRegNo: personaForm.vatRegNo.trim() || undefined,
+        icpoReference: personaForm.icpoReference.trim() || undefined,
+        icpoPdfUrl: personaForm.icpoPdfUrl.trim() || undefined,
+        icpoPdfName: personaForm.icpoPdfName.trim() || undefined,
+        verifiedBuyer: true
+      };
       if (personaForm.id) {
         const updated = await updateBuyerIdentity({
           id: personaForm.id,
-          buyerName: personaForm.buyerName.trim(),
-          companyName: personaForm.companyName.trim(),
-          country: personaForm.country.trim() || 'United States',
-          city: personaForm.city.trim(),
-          phone: personaForm.phone.trim(),
-          email: personaForm.email.trim(),
-          productInterest: personaForm.productInterest.trim(),
-          address: personaForm.address.trim(),
-          verifiedBuyer: true
+          ...payloadBase
         });
         setIdentities(prev => prev.map(i => (i.id === updated.id ? updated : i)));
       } else {
-        const created = await createBuyerIdentity({
-          buyerName: personaForm.buyerName.trim(),
-          companyName: personaForm.companyName.trim(),
-          country: personaForm.country.trim() || 'United States',
-          city: personaForm.city.trim(),
-          phone: personaForm.phone.trim(),
-          email: personaForm.email.trim(),
-          productInterest: personaForm.productInterest.trim(),
-          address: personaForm.address.trim(),
-          verifiedBuyer: true
-        });
+        const created = await createBuyerIdentity(payloadBase);
         setIdentities(prev => [created, ...prev]);
         setSwitcherIdentityId(created.id);
       }
@@ -675,6 +722,110 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       setPersonaError(err?.message || 'Unable to save buyer persona.');
     } finally {
       setSavingPersona(false);
+    }
+  };
+
+  const handleOpenSendIcpoModal = (overrideIdentityId?: string, overrideSupplierId?: string) => {
+    setIcpoError(null);
+    const chosenIdentId =
+      overrideIdentityId ||
+      identities.find(i => i.id === JEL_JAPAN_IDENTITY_ID)?.id ||
+      switcherIdentityId ||
+      identities[0]?.id ||
+      JEL_JAPAN_IDENTITY_ID;
+    const chosenIdent = identities.find(i => i.id === chosenIdentId) || null;
+    const chosenSuppId =
+      overrideSupplierId ||
+      switcherSupplierId ||
+      activeConversation?.supplierId ||
+      suppliers[0]?.id ||
+      '';
+    const chosenSupp = suppliers.find(s => s.id === chosenSuppId);
+    const suppLabel = chosenSupp?.name || chosenSupp?.companyName || activeConversation?.supplierName || 'Team';
+
+    setIcpoIdentityId(chosenIdentId);
+    setIcpoSupplierId(chosenSuppId);
+    setIcpoMessageText(buildAdsAndBannerIcpoMessage(suppLabel, chosenIdent));
+    setIcpoRevealCompany(true);
+    setIcpoAlsoEmail(false);
+    setIcpoModalOpen(true);
+  };
+
+  const handleConfirmSendIcpo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!icpoIdentityId || !icpoSupplierId) {
+      setIcpoError('Please choose both a Verified Buyer Identity and a target Supplier.');
+      return;
+    }
+    const supplier = suppliers.find(s => s.id === icpoSupplierId);
+    if (!supplier) {
+      setIcpoError('Selected supplier could not be found.');
+      return;
+    }
+    const identity = identities.find(i => i.id === icpoIdentityId) || null;
+    const pdfUrl = identity?.icpoPdfUrl || JEL_JAPAN_ICPO_PDF_URL;
+    const pdfName = identity?.icpoPdfName || JEL_JAPAN_ICPO_PDF_NAME;
+    const trimmedMsg = icpoMessageText.trim();
+    if (!trimmedMsg) {
+      setIcpoError('Please enter the message you want to send along with the ICPO.');
+      return;
+    }
+
+    setSendingIcpo(true);
+    setIcpoError(null);
+    try {
+      const conv = await createOrGetChatConversation({
+        identityId: icpoIdentityId,
+        supplierId: supplier.id,
+        supplierName: supplier.name,
+        supplierEmail: supplier.email,
+        supplierCompany: supplier.companyName,
+        supplierCountry: supplier.country
+      });
+
+      if (icpoRevealCompany && !conv.showCompany) {
+        await toggleChatVisibility({ conversationId: conv.id, showCompany: true }).catch(() => {});
+      }
+
+      const sent = await sendChatMessage({
+        conversationId: conv.id,
+        senderRole: 'buyer_identity',
+        messageText: trimmedMsg,
+        mediaType: 'pdf',
+        mediaUrl: pdfUrl,
+        mediaName: pdfName,
+        mediaSize: JEL_JAPAN_ICPO_PDF_SIZE_BYTES
+      });
+
+      let emailNote = ' If the supplier does not see this message within 1 minute, an email alert with the ICPO PDF link will be sent automatically.';
+      if (icpoAlsoEmail && supplier.email && supplier.email.includes('@')) {
+        const emailRes = await sendIcpoEmailToSupplier({
+          supplierId: supplier.id,
+          supplierName: supplier.name,
+          supplierCompany: supplier.companyName,
+          supplierEmail: supplier.email,
+          identityId: icpoIdentityId,
+          messageText: trimmedMsg,
+          icpoPdfUrl: pdfUrl,
+          icpoPdfName: pdfName
+        });
+        emailNote = emailRes.supplierMailAccepted
+          ? ` Direct ICPO email was also dispatched to ${supplier.email}.`
+          : ` Chat sent; direct email delivery returned: ${emailRes.error || emailRes.message || 'relay pending'}. Automatic 1-minute unseen alert remains armed.`;
+      }
+
+      await refreshDeskData(true);
+      setSelectedConvId(conv.id);
+      setMessages(prev => (prev.some(m => m.id === sent.id) ? prev : [...prev, sent]));
+      setIcpoModalOpen(false);
+      setAlertStatusBanner(
+        `ICPO & ads/banner inquiry sent to ${supplier.companyName || supplier.name} as ${identity?.buyerName || 'Verified Buyer'} (${identity?.companyName || 'JEL Japan Enterprise Ltd'}).${emailNote}`
+      );
+      setTimeout(() => scrollToBottom('smooth'), 120);
+    } catch (err: any) {
+      setIcpoError(err?.message || 'Unable to send ICPO to supplier.');
+    } finally {
+      setSendingIcpo(false);
     }
   };
 
@@ -1006,12 +1157,15 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                       {getCountryFlag(persona.country)}
                     </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1 min-w-0">
                         <span className="truncate text-xs font-bold text-slate-900">{persona.buyerName}</span>
-                        <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-50 border border-emerald-200 px-1 py-0.2 text-[9px] font-extrabold text-emerald-700">
+                          <ShieldCheck className="h-2.5 w-2.5 shrink-0" /> Verified Buyer
+                        </span>
                       </div>
                       <p className="truncate text-[11px] text-slate-500 max-w-[180px] sm:max-w-[240px]">
                         {persona.companyName} • {persona.city ? `${persona.city}, ` : ''}{persona.country}
+                        {persona.companyRegNo ? ` • Reg ${persona.companyRegNo}` : ''}
                       </p>
                     </div>
                   </button>
@@ -1088,6 +1242,16 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             >
               {startingThread ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <MessagesSquare className="h-3.5 w-3.5" />}
               <span>Open Chat</span>
+            </button>
+            <button
+              type="button"
+              disabled={suppliers.length === 0}
+              onClick={() => handleOpenSendIcpoModal()}
+              className="inline-flex w-full md:col-span-2 xl:w-auto shrink-0 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 disabled:bg-slate-300"
+              title="Attach the JEL Japan ICPO PDF, mention Trade Heaven ads/banner, and send directly to any selected supplier"
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Send ICPO &amp; Chat</span>
             </button>
           </div>
         </div>
@@ -1188,6 +1352,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                       <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
                         <span>{getCountryFlag(conv.identity?.country)}</span>
                         <span>Acting as: {conv.identity?.buyerName || 'Buyer'}</span>
+                        <BadgeCheck className="h-3 w-3 shrink-0 text-emerald-600" />
                       </span>
                       <span className="inline-flex items-center gap-1 text-[10px] text-slate-400">
                         {conv.showPhone || conv.showEmail || conv.showCompany ? (
@@ -1260,11 +1425,28 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                           Acting as: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName}
                         </span>
                       </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                        <ShieldCheck className="h-3 w-3 shrink-0" /> Verified Buyer
+                      </span>
+                      {(activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl) && (
+                        <a
+                          href={activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                        >
+                          <FileText className="h-3 w-3 text-rose-600" /> View ICPO PDF
+                          <ExternalLink className="h-2.5 w-2.5 text-slate-400" />
+                        </a>
+                      )}
                     </div>
                     <p className="mt-0.5 text-[11px] text-slate-500 break-all sm:break-words">
-                      Persona: {activeFullIdentity?.companyName || activeConversation.identity?.companyName} •{' '}
-                      {activeFullIdentity?.phone || activeConversation.identity?.phone} •{' '}
-                      {activeFullIdentity?.email || activeConversation.identity?.email}
+                      Persona: {activeFullIdentity?.companyName || activeConversation.identity?.companyName}
+                      {activeFullIdentity?.companyRegNo ? ` (Reg: ${activeFullIdentity.companyRegNo})` : ''}
+                      {activeFullIdentity?.vatRegNo ? ` • VAT: ${activeFullIdentity.vatRegNo}` : ''}
+                      {activeFullIdentity?.website ? ` • ${activeFullIdentity.website}` : ''}
+                      {activeFullIdentity?.phone ? ` • ${activeFullIdentity.phone}` : ''}
+                      {activeFullIdentity?.email ? ` • ${activeFullIdentity.email}` : ''}
                     </p>
                   </div>
 
@@ -1484,12 +1666,17 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                                 : 'rounded-bl-sm border border-slate-200 bg-white text-slate-900'
                             }`}
                           >
-                            <div className={`mb-1 flex items-center gap-1.5 text-[10px] font-bold ${isBuyerIdentity ? 'text-blue-100' : 'text-slate-500'}`}>
+                            <div className={`mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold ${isBuyerIdentity ? 'text-blue-100' : 'text-slate-500'}`}>
                               <span>
                                 {isBuyerIdentity
                                   ? `${activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Buyer Identity'}`
                                   : activeConversation.supplierName}
                               </span>
+                              {isBuyerIdentity && (
+                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-400/25 px-1 py-0.2 text-[9px] font-extrabold text-emerald-100">
+                                  <ShieldCheck className="h-2.5 w-2.5" /> Verified Buyer
+                                </span>
+                              )}
                               <span>•</span>
                               <span>{formatChatTime(msg.createdAt)}</span>
                             </div>
@@ -1607,6 +1794,21 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                   })()
                 )}
                 <div ref={messagesEndRef} />
+              </div>
+
+              {/* Quick Action Bar for ICPO & Trade Heaven Ads/Banner Intro */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5">
+                <span className="text-[11px] text-slate-500">
+                  1-min unseen email alert is active — each message not seen by supplier within 60s emails them automatically.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+                >
+                  <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Send ICPO + Ads/Banner Intro</span>
+                </button>
               </div>
 
               {/* Rich Media Composer */}
@@ -1766,6 +1968,87 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                 </div>
               </div>
 
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Signatory Title / Role
+                  </label>
+                  <input
+                    type="text"
+                    value={personaForm.title}
+                    onChange={e => setPersonaForm(p => ({ ...p, title: e.target.value }))}
+                    placeholder="e.g., President & CEO"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Official Website
+                  </label>
+                  <input
+                    type="text"
+                    value={personaForm.website}
+                    onChange={e => setPersonaForm(p => ({ ...p, website: e.target.value }))}
+                    placeholder="e.g., www.jeljapanenterpriseltd.info"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Company Reg. No.
+                  </label>
+                  <input
+                    type="text"
+                    value={personaForm.companyRegNo}
+                    onChange={e => setPersonaForm(p => ({ ...p, companyRegNo: e.target.value }))}
+                    placeholder="e.g., C2014081201614"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    VAT Reg. No.
+                  </label>
+                  <input
+                    type="text"
+                    value={personaForm.vatRegNo}
+                    onChange={e => setPersonaForm(p => ({ ...p, vatRegNo: e.target.value }))}
+                    placeholder="e.g., 129222"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Nominated Destination Port
+                  </label>
+                  <input
+                    type="text"
+                    value={personaForm.destinationPort}
+                    onChange={e => setPersonaForm(p => ({ ...p, destinationPort: e.target.value }))}
+                    placeholder="e.g., Port of Point Lisas, Trinidad & Tobago"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    ICPO PDF Path / URL
+                  </label>
+                  <input
+                    type="text"
+                    value={personaForm.icpoPdfUrl}
+                    onChange={e => setPersonaForm(p => ({ ...p, icpoPdfUrl: e.target.value }))}
+                    placeholder="/assets/aistudio/..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
@@ -1787,6 +2070,188 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Send ICPO & Chat with Supplier Modal */}
+      {icpoModalOpen && (() => {
+        const selectedIdent = identities.find(i => i.id === icpoIdentityId) || null;
+        const selectedSupp = suppliers.find(s => s.id === icpoSupplierId) || null;
+        const pdfUrl = selectedIdent?.icpoPdfUrl || JEL_JAPAN_ICPO_PDF_URL;
+        const pdfName = selectedIdent?.icpoPdfName || JEL_JAPAN_ICPO_PDF_NAME;
+
+        return (
+          <div
+            className="fixed inset-0 z-[9998] flex items-center justify-center bg-slate-950/60 p-3 sm:p-4 backdrop-blur-xs"
+            onClick={() => setIcpoModalOpen(false)}
+          >
+            <div
+              className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-slate-900 px-4 sm:px-5 py-3.5 text-white">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                    <FileText className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm sm:text-base font-extrabold">
+                      Send ICPO &amp; Start Chat as Verified Buyer
+                    </h3>
+                    <p className="truncate text-[11px] text-slate-300">
+                      Attach official ICPO PDF, mention Trade Heaven ads/banner, and auto-alert supplier in 1 min if unseen.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIcpoModalOpen(false)}
+                  className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleConfirmSendIcpo} className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+                {icpoError && (
+                  <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+                    {icpoError}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Verified Buyer Identity *
+                    </label>
+                    <select
+                      value={icpoIdentityId}
+                      onChange={e => {
+                        const nextId = e.target.value;
+                        setIcpoIdentityId(nextId);
+                        const nextIdent = identities.find(i => i.id === nextId) || null;
+                        setIcpoMessageText(
+                          buildAdsAndBannerIcpoMessage(selectedSupp?.name || selectedSupp?.companyName || 'Team', nextIdent)
+                        );
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+                    >
+                      {identities.map(i => (
+                        <option key={i.id} value={i.id}>
+                          {getCountryFlag(i.country)} {i.buyerName} — {i.companyName} (Verified)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-slate-700">
+                      Choose Target Supplier *
+                    </label>
+                    <select
+                      value={icpoSupplierId}
+                      onChange={e => {
+                        const nextSuppId = e.target.value;
+                        setIcpoSupplierId(nextSuppId);
+                        const nextSupp = suppliers.find(s => s.id === nextSuppId);
+                        setIcpoMessageText(
+                          buildAdsAndBannerIcpoMessage(nextSupp?.name || nextSupp?.companyName || 'Team', selectedIdent)
+                        );
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-blue-500 focus:outline-none"
+                    >
+                      <option value="">-- Select Supplier --</option>
+                      {suppliers.map(s => (
+                        <option key={s.id} value={s.id}>
+                          {s.name} — {s.companyName} ({s.country})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Attached ICPO PDF Preview Card */}
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+                      <FileText className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-slate-900">{pdfName}</p>
+                      <p className="text-[11px] font-semibold text-emerald-700">
+                        Official Signed ICPO + Annex A (Inc. Cert.) &amp; Annex B (VAT Cert.)
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={pdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> Preview PDF
+                  </a>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">
+                    Chat Message to Supplier (Mentions Trade Heaven Ads &amp; Banner)
+                  </label>
+                  <textarea
+                    rows={10}
+                    required
+                    value={icpoMessageText}
+                    onChange={e => setIcpoMessageText(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs leading-relaxed text-slate-900 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={icpoRevealCompany}
+                      onChange={e => setIcpoRevealCompany(e.target.checked)}
+                      className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    />
+                    <span className="text-slate-700">
+                      <strong>Share Buyer Company &amp; KYB Reg/VAT Details</strong> immediately with this supplier (so they see JEL Japan Enterprise Ltd, Reg No. C2014081201614, VAT Reg. No. 129222, and Verified status).
+                    </span>
+                  </label>
+                  <label className={`flex items-start gap-2 ${selectedSupp?.email ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>
+                    <input
+                      type="checkbox"
+                      disabled={!selectedSupp?.email}
+                      checked={icpoAlsoEmail && Boolean(selectedSupp?.email)}
+                      onChange={e => setIcpoAlsoEmail(e.target.checked)}
+                      className="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span className="text-slate-700">
+                      <strong>Also email this ICPO right now</strong> to {selectedSupp?.email || '(no email on file)'} (even if unchecked, an email alert is automatically sent after <strong>1 minute</strong> if the supplier hasn&rsquo;t seen the chat message).
+                    </span>
+                  </label>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                  <button
+                    type="button"
+                    onClick={() => setIcpoModalOpen(false)}
+                    className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={sendingIcpo || !icpoSupplierId}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:bg-slate-300"
+                  >
+                    {sendingIcpo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                    <span>{sendingIcpo ? 'Sending ICPO...' : 'Send ICPO & Open Chat'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

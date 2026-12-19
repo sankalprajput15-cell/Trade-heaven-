@@ -69,7 +69,9 @@ const COUNTRY_FLAG_MAP: Record<string, string> = {
   spain: '🇪🇸',
   brazil: '🇧🇷',
   australia: '🇦🇺',
-  netherlands: '🇳🇱'
+  netherlands: '🇳🇱',
+  'trinidad and tobago': '🇹🇹',
+  poland: '🇵🇱'
 };
 
 function getFlag(country?: string): string {
@@ -855,7 +857,11 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
                       ) : (
                         <span />
                       )}
-                      {isBuyerSide && (
+                      {!isBuyerSide ? (
+                        <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700">
+                          <ShieldCheck className="h-2.5 w-2.5" /> Verified Buyer
+                        </span>
+                      ) : (
                         <span className="shrink-0 rounded bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700">
                           Buyer Reply Mode
                         </span>
@@ -1047,13 +1053,25 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
                           <div className="min-w-0">
                             <p className="text-[10px] font-bold uppercase text-slate-400">Company &amp; Location</p>
                             {activeConv.showCompany ? (
-                              <div>
+                              <div className="space-y-0.5">
                                 <p className="truncate text-xs font-bold text-slate-900">
                                   {activeConv.identity?.companyName}
                                 </p>
                                 {activeConv.identity?.address && (
                                   <p className="inline-flex items-center gap-1 truncate text-[11px] text-slate-600">
                                     <MapPin className="h-3 w-3 shrink-0" /> {activeConv.identity.address}
+                                  </p>
+                                )}
+                                {(activeConv.identity?.companyRegNo || activeConv.identity?.vatRegNo) && (
+                                  <p className="text-[10.5px] font-mono text-emerald-800">
+                                    {activeConv.identity?.companyRegNo ? `Reg: ${activeConv.identity.companyRegNo}` : ''}
+                                    {activeConv.identity?.companyRegNo && activeConv.identity?.vatRegNo ? ' • ' : ''}
+                                    {activeConv.identity?.vatRegNo ? `VAT: ${activeConv.identity.vatRegNo}` : ''}
+                                  </p>
+                                )}
+                                {activeConv.identity?.website && (
+                                  <p className="truncate text-[10.5px] text-blue-700 font-semibold">
+                                    {activeConv.identity.website}
                                   </p>
                                 )}
                               </div>
@@ -1069,6 +1087,21 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
                           </div>
                         </div>
                       </div>
+                      {activeConv.showCompany &&
+                        activeConv.identity?.verificationDocuments &&
+                        activeConv.identity.verificationDocuments.length > 0 && (
+                          <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-emerald-200/80 pt-2 text-[10.5px] text-emerald-900">
+                            <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
+                              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                              KYB Verified Docs on File:
+                            </span>
+                            {activeConv.identity.verificationDocuments.map((doc, idx) => (
+                              <span key={idx} className="rounded bg-emerald-100/80 px-1.5 py-0.5 font-medium text-emerald-900">
+                                {doc}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       {(!activeConv.showPhone || !activeConv.showEmail || !activeConv.showCompany) && (
                         <div className="mt-2.5 flex items-center gap-1.5 border-t border-slate-200/80 pt-2 text-[11px] text-slate-500">
                           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-blue-600" />
@@ -1124,11 +1157,16 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
                           }`}
                         >
                           <div
-                            className={`mb-1 flex items-center gap-1.5 text-[10px] font-bold ${
+                            className={`mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold ${
                               isOwn ? (isReplyingAsBuyer ? 'text-emerald-100' : 'text-blue-100') : 'text-slate-500'
                             }`}
                           >
                             <span>{senderLabel}</span>
+                            {!isOwn && !isReplyingAsBuyer && (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-emerald-50 px-1 py-0.2 text-[9px] font-extrabold text-emerald-700 border border-emerald-200">
+                                <ShieldCheck className="h-2.5 w-2.5" /> Verified
+                              </span>
+                            )}
                             <span>•</span>
                             <span>{formatMessageTime(msg.createdAt)}</span>
                           </div>
