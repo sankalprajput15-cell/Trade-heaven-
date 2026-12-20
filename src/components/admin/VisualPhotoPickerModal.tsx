@@ -8,8 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ImageIcon,
-  AlertCircle,
-  Sparkles
+  AlertCircle
 } from 'lucide-react';
 import {
   VisualPhotoCandidate,
@@ -142,7 +141,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
-                <Sparkles className="w-3 h-3" />
+                <ImageIcon className="w-3 h-3" />
                 Visual Clean Photo Picker
               </span>
               <span className="text-[11px] font-mono text-slate-500 truncate">{target.id}</span>

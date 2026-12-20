@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AuthUser, UserRole } from '../types';
 import { apiClient } from '../services/apiClient';
+import { setChatServiceAuthToken } from '../services/multiIdentityChatService';
 
 export interface LoginResult {
   success: boolean;
@@ -584,6 +585,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       logout();
     }
   };
+
+  useEffect(() => {
+    setChatServiceAuthToken(user?.token || null);
+  }, [user?.token]);
 
   const isAdmin = Boolean(isAuthenticated && isStrictVerifiedRootAdmin(user));
   const isImpersonating = Boolean(originalAdminUser);

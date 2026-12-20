@@ -42,7 +42,6 @@ import {
   ChevronRight,
   ExternalLink,
   ShieldCheck,
-  Sparkles,
   Layers,
   CheckCircle2,
   SlidersHorizontal
@@ -1202,7 +1201,7 @@ export const AdminCategoryTagExplorer: React.FC<AdminCategoryTagExplorerProps> =
                       : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200'
                   }`}
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <CheckCircle2 className="w-3 h-3" />
                   <span>{attr.label}</span>
                 </button>
               );

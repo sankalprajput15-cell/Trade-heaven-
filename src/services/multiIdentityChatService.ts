@@ -73,18 +73,31 @@ function emitLocalChatBroadcast(type: string, payload: any) {
   } catch {}
 }
 
+let activeChatAuthToken: string | null = null;
+
+export function setChatServiceAuthToken(token: string | null | undefined) {
+  const clean = typeof token === 'string' ? token.trim() : '';
+  activeChatAuthToken = clean.length > 0 ? clean : null;
+}
+
+function getChatAuthHeaders(explicitToken?: string, extra?: Record<string, string>): Record<string, string> {
+  const headers: Record<string, string> = { ...(extra || {}) };
+  const tok = (typeof explicitToken === 'string' && explicitToken.trim()) || activeChatAuthToken || '';
+  if (tok && !headers.Authorization) {
+    headers.Authorization = `Bearer ${tok}`;
+  }
+  return headers;
+}
+
 async function postChatAction<T = any>(
   action: string,
   payload: Record<string, any>,
   authToken?: string
 ): Promise<T> {
-  const headers: Record<string, string> = {
+  const headers = getChatAuthHeaders(authToken, {
     'Content-Type': 'application/json',
     Accept: 'application/json'
-  };
-  if (authToken) {
-    headers.Authorization = `Bearer ${authToken}`;
-  }
+  });
   const res = await fetch(`${API_BASE}?action=${encodeURIComponent(action)}`, {
     method: 'POST',
     cache: 'no-store',
@@ -138,7 +151,14 @@ function readPersistentMessagesBackup(conversationId: string): MultiChatMessage[
     const raw = localStorage.getItem(`${CHAT_MSG_BACKUP_PREFIX}${conversationId}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const scoped = parsed.filter(
+      (m: any) => m?.id && (!m.conversationId || String(m.conversationId) === conversationId)
+    );
+    if (scoped.length !== parsed.length) {
+      localStorage.setItem(`${CHAT_MSG_BACKUP_PREFIX}${conversationId}`, JSON.stringify(scoped));
+    }
+    return scoped;
   } catch {
     return [];
   }
@@ -147,8 +167,11 @@ function readPersistentMessagesBackup(conversationId: string): MultiChatMessage[
 function writePersistentMessagesBackup(conversationId: string, messages: MultiChatMessage[]) {
   if (typeof window === 'undefined' || !conversationId) return;
   try {
-    // Store latest 200 messages per thread as a non-sensitive local retrieval safety net
-    const trimmed = messages.slice(-200);
+    // Store latest 200 messages strictly scoped to this conversationId
+    const scoped = messages.filter(
+      m => m?.id && (!m.conversationId || String(m.conversationId) === conversationId)
+    );
+    const trimmed = scoped.slice(-200);
     localStorage.setItem(`${CHAT_MSG_BACKUP_PREFIX}${conversationId}`, JSON.stringify(trimmed));
   } catch {
     // Ignore storage quota errors
@@ -178,14 +201,32 @@ function writePersistentConversationsBackup(cacheKey: string, convs: ChatConvers
 
 export function mergeMessagesChronologically(
   existing: MultiChatMessage[],
-  incoming: MultiChatMessage[]
+  incoming: MultiChatMessage[],
+  conversationId?: string
 ): MultiChatMessage[] {
+  let targetConvId = conversationId ? String(conversationId).trim() : '';
+  if (!targetConvId && incoming.length > 0) {
+    const incomingConvIds = new Set(
+      incoming.map(m => String(m?.conversationId || '').trim()).filter(Boolean)
+    );
+    if (incomingConvIds.size === 1) {
+      targetConvId = Array.from(incomingConvIds)[0];
+    }
+  }
+
+  const belongs = (m: MultiChatMessage) => {
+    if (!m?.id) return false;
+    if (!targetConvId) return true;
+    const mc = String(m.conversationId || '').trim();
+    return !mc || mc === targetConvId;
+  };
+
   const byId = new Map<string, MultiChatMessage>();
   for (const m of existing) {
-    if (m?.id) byId.set(m.id, m);
+    if (belongs(m)) byId.set(m.id, m);
   }
   for (const m of incoming) {
-    if (!m?.id) continue;
+    if (!belongs(m)) continue;
     const prev = byId.get(m.id);
     byId.set(m.id, prev ? { ...prev, ...m, isRead: Boolean(prev.isRead || m.isRead) } : m);
   }
@@ -265,7 +306,7 @@ export async function flushPendingChatOutbox(authToken?: string): Promise<number
         removeFromPendingOutbox(item.clientMessageId);
         if (json?.data) {
           const prev = cachedMessagesByConvId.get(item.conversationId) || readPersistentMessagesBackup(item.conversationId);
-          const merged = mergeMessagesChronologically(prev, [json.data]);
+          const merged = mergeMessagesChronologically(prev, [json.data], item.conversationId);
           cachedMessagesByConvId.set(item.conversationId, merged);
           writePersistentMessagesBackup(item.conversationId, merged);
           emitLocalChatBroadcast('chat:new_message', {
@@ -311,7 +352,7 @@ export async function fetchBuyerIdentities(): Promise<AdminBuyerIdentity[]> {
   try {
     const json = await fetchJsonWithRetry(`${API_BASE}?action=get_buyer_identities&_t=${Date.now()}`, {
       cache: 'no-store',
-      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' }
+      headers: getChatAuthHeaders(undefined, { Accept: 'application/json', 'Cache-Control': 'no-cache' })
     });
     if (Array.isArray(json?.data)) {
       cachedBuyerIdentities.splice(0, cachedBuyerIdentities.length, ...json.data);
@@ -419,7 +460,7 @@ export async function sendIcpoEmailToSupplier(payload: {
 }> {
   const res = await fetch('/api/v1/admin/chat-send-icpo-email', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: getChatAuthHeaders(undefined, { 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify(payload)
   });
   return res.json().catch(() => ({ success: false, message: 'Invalid server response' }));
@@ -444,7 +485,7 @@ export async function sendAdCampaignSuccessEmail(payload: {
 }> {
   const res = await fetch('/api/v1/admin/send-ad-launched-email', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    headers: getChatAuthHeaders(undefined, { 'Content-Type': 'application/json', Accept: 'application/json' }),
     body: JSON.stringify(payload)
   });
   return res.json().catch(() => ({ success: false, message: 'Invalid server response' }));
@@ -532,7 +573,7 @@ export async function fetchChatConversations(options: {
   try {
     const json = await fetchJsonWithRetry(`${API_BASE}?${params.toString()}`, {
       cache: 'no-store',
-      headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' }
+      headers: getChatAuthHeaders(undefined, { Accept: 'application/json', 'Cache-Control': 'no-cache' })
     });
     if (Array.isArray(json?.data)) {
       const sanitized = json.data.map((c: ChatConversation) => sanitizeConversationForDisplay(c, options.viewMode));
@@ -804,22 +845,34 @@ export async function openBuyLeadChat(
     country?: string;
   }
 ): Promise<ChatConversation> {
-  const matchedIdentity = await ensureBuyerIdentityForLead(lead);
-
-  const conv = await createOrGetChatConversation({
-    identityId: matchedIdentity.id,
+  const json = await postChatAction<{ data: ChatConversation }>('open_buy_lead_chat', {
+    lead: {
+      leadId: lead.leadId || '',
+      buyerName: lead.buyerName || 'Verified Buyer',
+      companyName: lead.companyName || '',
+      country: lead.country || 'United States',
+      city: lead.city || '',
+      address: lead.address || '',
+      productInterest: lead.productInterest || 'Bulk Sourcing Requirement',
+      quantityLabel: lead.quantityLabel || '',
+      targetPort: lead.targetPort || '',
+      phone: lead.phone || '',
+      email: lead.email || ''
+    },
     supplierId: supplierUser.id || `supp-${(supplierUser.email || 'user').toLowerCase()}`,
     supplierName: supplierUser.name || supplierUser.companyName || 'Verified Supplier',
     supplierEmail: supplierUser.email || '',
     supplierCompany: supplierUser.companyName || supplierUser.name || '',
-    supplierCountry: supplierUser.country || 'India',
-    showCompany: false,
-    showPhone: false,
-    showEmail: false,
-    initiatedBy: 'supplier'
+    supplierCountry: supplierUser.country || 'India'
   });
 
-  return sanitizeConversationForDisplay(conv, 'supplier');
+  emitLocalChatBroadcast('chat:conversation_created', {
+    conversationId: json.data?.id,
+    supplierId: supplierUser.id,
+    identityId: json.data?.identityId
+  });
+
+  return sanitizeConversationForDisplay(json.data, 'supplier');
 }
 
 export async function toggleChatVisibility(payload: {
@@ -856,8 +909,11 @@ export async function fetchChatMessages(
       headers
     });
     if (Array.isArray(json?.data)) {
+      const serverScoped = json.data.filter(
+        (m: MultiChatMessage) => m?.id && (!m.conversationId || String(m.conversationId) === conversationId)
+      );
       const localBackup = cachedMessagesByConvId.get(conversationId) || readPersistentMessagesBackup(conversationId);
-      const merged = mergeMessagesChronologically(localBackup, json.data);
+      const merged = mergeMessagesChronologically(localBackup, serverScoped, conversationId);
       cachedMessagesByConvId.set(conversationId, merged);
       writePersistentMessagesBackup(conversationId, merged);
       return merged;
@@ -868,15 +924,22 @@ export async function fetchChatMessages(
       { cache: 'no-store', headers }
     ).catch(() => null);
     if (Array.isArray(recovery?.data)) {
+      const recoveryScoped = recovery.data.filter(
+        (m: MultiChatMessage) => m?.id && (!m.conversationId || String(m.conversationId) === conversationId)
+      );
       const localBackup = cachedMessagesByConvId.get(conversationId) || readPersistentMessagesBackup(conversationId);
-      const merged = mergeMessagesChronologically(localBackup, recovery.data);
+      const merged = mergeMessagesChronologically(localBackup, recoveryScoped, conversationId);
       cachedMessagesByConvId.set(conversationId, merged);
       writePersistentMessagesBackup(conversationId, merged);
       return merged;
     }
-    return cachedMessagesByConvId.get(conversationId) || readPersistentMessagesBackup(conversationId);
+    return (cachedMessagesByConvId.get(conversationId) || readPersistentMessagesBackup(conversationId)).filter(
+      m => !m.conversationId || String(m.conversationId) === conversationId
+    );
   } catch {
-    return cachedMessagesByConvId.get(conversationId) || readPersistentMessagesBackup(conversationId);
+    return (cachedMessagesByConvId.get(conversationId) || readPersistentMessagesBackup(conversationId)).filter(
+      m => !m.conversationId || String(m.conversationId) === conversationId
+    );
   }
 }
 
@@ -1147,7 +1210,7 @@ export async function sendChatMessage(payload: {
         const prev =
           cachedMessagesByConvId.get(payload.conversationId) ||
           readPersistentMessagesBackup(payload.conversationId);
-        const merged = mergeMessagesChronologically(prev, [json.data]);
+        const merged = mergeMessagesChronologically(prev, [json.data], payload.conversationId);
         cachedMessagesByConvId.set(payload.conversationId, merged);
         writePersistentMessagesBackup(payload.conversationId, merged);
       }

@@ -165,8 +165,10 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
           canMarkRead ? readerRole : undefined,
           userAuthToken
         );
+        if (selectedConvIdRef.current !== convId) return;
         setMessages(prev => {
-          const merged = mergeMessagesChronologically(prev, list);
+          const prevForConv = prev.filter(m => m.conversationId === convId);
+          const merged = mergeMessagesChronologically(prevForConv, list, convId);
           if (
             prev.length === merged.length &&
             prev.every((m, idx) => m.id === merged[idx]?.id && m.isRead === merged[idx]?.isRead)
@@ -279,7 +281,10 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
 
   useEffect(() => {
     if (selectedConvId && isAuthenticatedUser) {
+      setMessages(prev => prev.filter(m => m.conversationId === selectedConvId));
       void loadMessages(selectedConvId);
+    } else {
+      setMessages([]);
     }
   }, [selectedConvId, isAuthenticatedUser, loadMessages]);
 

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Compass, FileCheck2, Landmark, MessageSquareText, Ship, Sparkles, Tag } from 'lucide-react';
+import { ChevronDown, ChevronUp, Compass, FileCheck2, Landmark, MessageSquareText, Ship, Tag } from 'lucide-react';
 
 type SuggestionCategory = 'smart' | 'intro' | 'pricing' | 'docs' | 'inspection' | 'payment' | 'closing';
 
@@ -190,7 +190,7 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
 ];
 
 const CATEGORY_META: Array<{ id: SuggestionCategory; label: string; icon: React.ReactNode }> = [
-  { id: 'smart', label: 'Smart', icon: <Sparkles className="h-3 w-3" /> },
+  { id: 'smart', label: 'Suggested', icon: <MessageSquareText className="h-3 w-3" /> },
   { id: 'intro', label: 'Intro & Ads', icon: <Compass className="h-3 w-3" /> },
   { id: 'pricing', label: 'SCO & Price', icon: <Tag className="h-3 w-3" /> },
   { id: 'docs', label: 'POP & KYB', icon: <FileCheck2 className="h-3 w-3" /> },
@@ -248,12 +248,12 @@ export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = (
   }, [category, smartSuggestions]);
 
   return (
-    <div className="border-t border-blue-100 bg-blue-50/40 px-2.5 sm:px-3 py-1.5">
+    <div className="shrink-0 border-t border-blue-100 bg-blue-50/40 px-2.5 sm:px-3 py-1 sm:py-1.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
           <span className="inline-flex shrink-0 items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-blue-800 mr-1">
-            <Sparkles className="h-3 w-3 text-blue-600" />
-            Trade Suggestions
+            <MessageSquareText className="h-3 w-3 text-blue-600" />
+            Trade Replies
           </span>
           {expanded && CATEGORY_META.map(cat => (
             <button
@@ -283,7 +283,7 @@ export const TradeChatSuggestionsBar: React.FC<TradeChatSuggestionsBarProps> = (
       </div>
 
       {expanded && (
-        <div className="mt-1.5 flex max-h-32 sm:max-h-none flex-wrap gap-1.5 overflow-y-auto pb-0.5">
+        <div className="mt-1.5 flex max-h-24 sm:max-h-36 flex-wrap gap-1.5 overflow-y-auto pb-0.5">
           {visibleTemplates.map(tpl => {
             const built = tpl.build(context);
             return (

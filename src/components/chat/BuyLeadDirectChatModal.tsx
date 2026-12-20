@@ -107,8 +107,10 @@ export const BuyLeadDirectChatModal: React.FC<BuyLeadDirectChatModalProps> = ({
       if (!convId || !isSignedIn) return;
       try {
         const list = await fetchChatMessages(convId, authToken ? 'supplier' : undefined, authToken);
+        if (convIdRef.current !== convId) return;
         setMessages(prev => {
-          const merged = mergeMessagesChronologically(prev, list);
+          const prevForConv = prev.filter(m => m.conversationId === convId);
+          const merged = mergeMessagesChronologically(prevForConv, list, convId);
           if (
             prev.length === merged.length &&
             prev.every((m, idx) => m.id === merged[idx]?.id && m.isRead === merged[idx]?.isRead)

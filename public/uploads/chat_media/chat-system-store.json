@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "savedAt": "2026-12-19T16:33:33.432Z",
+  "savedAt": "2026-12-20T06:51:09.804Z",
   "identities": [
     {
       "id": "persona-jel-japan-enterprise-ltd",
@@ -738,7 +738,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "",
       "updatedAt": "2026-11-17 19:56:00",
       "createdAt": "2026-11-15 12:37:32"
@@ -858,7 +858,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "Attached is our SCO, with pricing and procedures.",
       "updatedAt": "2026-12-14 15:01:43",
       "createdAt": "2026-12-14 14:59:59"
@@ -873,7 +873,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached .",
       "updatedAt": "2026-12-14 15:03:19",
       "createdAt": "2026-12-14 15:02:07"
@@ -888,7 +888,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:07:07",
       "createdAt": "2026-12-14 15:06:43"
@@ -903,7 +903,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:08:40",
       "createdAt": "2026-12-14 15:07:58"
@@ -918,7 +918,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:09:31",
       "createdAt": "2026-12-14 15:08:55"
@@ -933,7 +933,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:10:44",
       "createdAt": "2026-12-14 15:09:59"
@@ -948,7 +948,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:11:56",
       "createdAt": "2026-12-14 15:11:17"
@@ -963,7 +963,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:13:05",
       "createdAt": "2026-12-14 15:12:36"
@@ -978,7 +978,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:14:01",
       "createdAt": "2026-12-14 15:13:36"
@@ -993,7 +993,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "Thank you",
       "updatedAt": "2026-12-14 15:17:30",
       "createdAt": "2026-12-14 15:15:56"
@@ -1008,7 +1008,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:18:25",
       "createdAt": "2026-12-14 15:17:48"
@@ -1023,7 +1023,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-14 15:19:12",
       "createdAt": "2026-12-14 15:18:43"
@@ -1038,7 +1038,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:20:14",
       "createdAt": "2026-12-14 15:19:46"
@@ -1053,7 +1053,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:21:01",
       "createdAt": "2026-12-14 15:20:38"
@@ -1068,7 +1068,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:21:48",
       "createdAt": "2026-12-14 15:21:24"
@@ -1083,7 +1083,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:23:23",
       "createdAt": "2026-12-14 15:22:08"
@@ -1098,7 +1098,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:23:59",
       "createdAt": "2026-12-14 15:23:38"
@@ -1113,7 +1113,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:24:29",
       "createdAt": "2026-12-14 15:24:10"
@@ -1128,7 +1128,7 @@
       "supplierCountry": "United States",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "📄 SCO-10-08-2026 release date.pdf",
       "updatedAt": "2026-12-14 15:25:05",
       "createdAt": "2026-12-14 15:24:45"
@@ -1143,7 +1143,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:51:06",
       "createdAt": "2026-12-16 01:50:20"
@@ -1158,7 +1158,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:52:11",
       "createdAt": "2026-12-16 01:51:28"
@@ -1173,7 +1173,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "",
       "updatedAt": "2026-12-16 01:52:47",
       "createdAt": "2026-12-16 01:52:47"
@@ -1188,7 +1188,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:54:16",
       "createdAt": "2026-12-16 01:52:46"
@@ -1203,7 +1203,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:54:52",
       "createdAt": "2026-12-16 01:54:26"
@@ -1218,7 +1218,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:55:27",
       "createdAt": "2026-12-16 01:55:01"
@@ -1233,7 +1233,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:56:15",
       "createdAt": "2026-12-16 01:55:51"
@@ -1248,7 +1248,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:58:09",
       "createdAt": "2026-12-16 01:57:40"
@@ -1263,7 +1263,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 01:59:22",
       "createdAt": "2026-12-16 01:58:36"
@@ -1278,7 +1278,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 02:02:20",
       "createdAt": "2026-12-16 02:01:54"
@@ -1293,7 +1293,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 02:04:10",
       "createdAt": "2026-12-16 02:03:08"
@@ -1308,7 +1308,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 02:05:09",
       "createdAt": "2026-12-16 02:04:41"
@@ -1323,7 +1323,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 02:05:48",
       "createdAt": "2026-12-16 02:05:24"
@@ -1338,7 +1338,7 @@
       "supplierCountry": "Global",
       "showPhone": false,
       "showEmail": false,
-      "showCompany": true,
+      "showCompany": false,
       "lastMessage": "SCO attached",
       "updatedAt": "2026-12-16 02:06:46",
       "createdAt": "2026-12-16 02:06:20"
@@ -1356,7 +1356,7 @@
       "mediaSize": 8178892,
       "isRead": false,
       "emailAlertSent": true,
-      "emailAlertSentAt": "2026-12-19T16:24:13.634Z",
+      "emailAlertSentAt": "2026-12-20T06:50:38.473Z",
       "createdAt": "2026-12-19 15:32:09"
     }
   ]

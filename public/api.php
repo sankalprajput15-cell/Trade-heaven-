@@ -655,6 +655,37 @@ function saveJsonStoreMap($filePath, $data) {
     @file_put_contents($filePath, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 }
 
+function th_get_chat_header($name) {
+    $norm = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
+    if (isset($_SERVER[$norm]) && is_string($_SERVER[$norm])) {
+        return trim($_SERVER[$norm]);
+    }
+    if (function_exists('getallheaders')) {
+        foreach (getallheaders() as $k => $v) {
+            if (strcasecmp((string)$k, $name) === 0) {
+                return trim((string)$v);
+            }
+        }
+    }
+    return '';
+}
+
+function th_get_chat_jwt_claims() {
+    $authHeader = th_get_chat_header('Authorization');
+    if (!$authHeader && !empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+        $authHeader = trim((string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
+    }
+    if (!preg_match('/^Bearer\s+(.+)$/i', $authHeader, $m)) {
+        return null;
+    }
+    return verifySignedAuthToken(trim($m[1]));
+}
+
+function th_is_verified_chat_admin() {
+    $claims = th_get_chat_jwt_claims();
+    return is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN' && !empty($claims['otpVerified']);
+}
+
 function getBuiltInSeedAuthUsers() {
     return [
         'yr943334@gmail.com' => [
@@ -6829,6 +6860,11 @@ switch ($action) {
     // MULTI-IDENTITY ADMIN BUYER CHAT & RICH MEDIA ENDPOINTS
     // -------------------------------------------------------------
     case 'get_buyer_identities':
+        if (!th_is_verified_chat_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
+            break;
+        }
         $identities = [];
         if ($db_connected && $pdo) {
             try {
@@ -6862,6 +6898,11 @@ switch ($action) {
         break;
 
     case 'create_buyer_identity':
+        if (!th_is_verified_chat_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
+            break;
+        }
         $buyer_name = trim((string)($input['buyerName'] ?? $input['buyer_name'] ?? ''));
         if ($buyer_name === '') {
             http_response_code(400);
@@ -6904,6 +6945,11 @@ switch ($action) {
         break;
 
     case 'update_buyer_identity':
+        if (!th_is_verified_chat_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
+            break;
+        }
         $id = trim((string)($input['id'] ?? ''));
         if ($id === '') {
             http_response_code(400);
@@ -6947,6 +6993,11 @@ switch ($action) {
         break;
 
     case 'delete_buyer_identity':
+        if (!th_is_verified_chat_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
+            break;
+        }
         $id = trim((string)($input['id'] ?? $_GET['id'] ?? ''));
         if ($db_connected && $pdo && $id !== '') {
             try {
@@ -6964,6 +7015,18 @@ switch ($action) {
         $buyer_id = trim((string)($_GET['buyer_id'] ?? $input['buyer_id'] ?? ''));
         $buyer_email = strtolower(trim((string)($_GET['buyer_email'] ?? $input['buyer_email'] ?? '')));
         $buyer_company = strtolower(trim((string)($_GET['buyer_company'] ?? $input['buyer_company'] ?? '')));
+        $chat_claims = th_get_chat_jwt_claims();
+        $is_chat_admin = is_array($chat_claims) && strtoupper((string)($chat_claims['role'] ?? '')) === 'ADMIN' && !empty($chat_claims['otpVerified']);
+        if ($view_mode !== 'supplier' && $view_mode !== 'buyer') {
+            if (!$is_chat_admin) {
+                http_response_code(403);
+                echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
+                break;
+            }
+        } elseif ($view_mode === 'supplier' && is_array($chat_claims) && !$is_chat_admin) {
+            $supplier_email = strtolower(trim((string)($chat_claims['email'] ?? '')));
+            $supplier_id = trim((string)($chat_claims['uid'] ?? ''));
+        }
         $conversations = [];
 
         if ($db_connected && $pdo) {
@@ -7120,6 +7183,98 @@ switch ($action) {
         echo json_encode(["status" => "success", "success" => true, "data" => $conversations]);
         break;
 
+    case 'open_buy_lead_chat':
+        $lead = is_array($input['lead'] ?? null) ? $input['lead'] : [];
+        $buyer_name = trim((string)($lead['buyerName'] ?? 'Verified Buyer')) ?: 'Verified Buyer';
+        $company_name = trim((string)($lead['companyName'] ?? ''));
+        $country = trim((string)($lead['country'] ?? 'United States')) ?: 'United States';
+        $city = trim((string)($lead['city'] ?? ''));
+        $address = trim((string)($lead['address'] ?? ($city ? "{$city}, {$country}" : $country)));
+        $product_interest = trim((string)($lead['productInterest'] ?? 'Bulk Sourcing Requirement'));
+        $phone = trim((string)($lead['phone'] ?? ''));
+        $email = trim((string)($lead['email'] ?? ''));
+        $supplier_id = trim((string)($input['supplierId'] ?? $input['supplier_id'] ?? ''));
+        $supplier_name = trim((string)($input['supplierName'] ?? $input['supplier_name'] ?? 'Verified Supplier'));
+        $supplier_email = trim((string)($input['supplierEmail'] ?? $input['supplier_email'] ?? ''));
+        $supplier_company = trim((string)($input['supplierCompany'] ?? $input['supplier_company'] ?? $supplier_name));
+        $supplier_country = trim((string)($input['supplierCountry'] ?? $input['supplier_country'] ?? ''));
+        if ($supplier_id === '') {
+            http_response_code(400);
+            echo json_encode(["status" => "error", "success" => false, "message" => "supplierId is required"]);
+            break;
+        }
+        $identity_id = '';
+        $conv_row = null;
+        if ($db_connected && $pdo) {
+            try {
+                if ($email !== '') {
+                    $st = $pdo->prepare("SELECT id FROM admin_buyer_identities WHERE LOWER(email) = LOWER(?) LIMIT 1");
+                    $st->execute([$email]);
+                    $found = $st->fetch(PDO::FETCH_ASSOC);
+                    if ($found) $identity_id = (string)$found['id'];
+                }
+                if ($identity_id === '') {
+                    $st = $pdo->prepare("SELECT id FROM admin_buyer_identities WHERE LOWER(buyer_name) = LOWER(?) AND LOWER(country) = LOWER(?) LIMIT 1");
+                    $st->execute([$buyer_name, $country]);
+                    $found = $st->fetch(PDO::FETCH_ASSOC);
+                    if ($found) $identity_id = (string)$found['id'];
+                }
+                if ($identity_id === '') {
+                    $identity_id = 'persona-' . round(microtime(true) * 1000) . '-' . substr(md5(uniqid('', true)), 0, 6);
+                    $insId = $pdo->prepare("INSERT INTO admin_buyer_identities (id, buyer_name, company_name, country, city, phone, email, product_interest, address, avatar_url, verified_buyer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?)");
+                    $insId->execute([$identity_id, $buyer_name, $company_name, $country, $city, $phone, $email, $product_interest, $address, gmdate('Y-m-d H:i:s')]);
+                }
+                $chk = $pdo->prepare("SELECT * FROM chat_conversations WHERE identity_id = ? AND supplier_id = ? LIMIT 1");
+                $chk->execute([$identity_id, $supplier_id]);
+                $existing = $chk->fetch(PDO::FETCH_ASSOC);
+                if ($existing) {
+                    $conv_row = $existing;
+                } else {
+                    $new_id = 'conv-' . round(microtime(true) * 1000) . '-' . substr(md5(uniqid('', true)), 0, 5);
+                    $now = gmdate('Y-m-d H:i:s');
+                    $ins = $pdo->prepare("INSERT INTO chat_conversations (id, identity_id, supplier_id, supplier_name, supplier_email, supplier_company, supplier_country, show_phone, show_email, show_company, last_message, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, '', ?, ?)");
+                    $ins->execute([$new_id, $identity_id, $supplier_id, $supplier_name, $supplier_email, $supplier_company, $supplier_country, $now, $now]);
+                    $conv_row = ['id' => $new_id, 'show_phone' => 0, 'show_email' => 0, 'show_company' => 0, 'last_message' => '', 'updated_at' => $now];
+                }
+            } catch (Exception $e) {}
+        }
+        $masked_comp = 'Verified Importer • ' . $country;
+        $masked_addr = $city ? "{$city}, {$country}" : $country;
+        echo json_encode([
+            "status" => "success",
+            "success" => true,
+            "data" => [
+                'id' => (string)($conv_row['id'] ?? ('conv-' . round(microtime(true) * 1000))),
+                'identityId' => $identity_id,
+                'supplierId' => $supplier_id,
+                'supplierName' => $supplier_name,
+                'supplierEmail' => $supplier_email,
+                'supplierCompany' => $supplier_company,
+                'supplierCountry' => $supplier_country,
+                'showPhone' => !empty($conv_row['show_phone']),
+                'showEmail' => !empty($conv_row['show_email']),
+                'showCompany' => !empty($conv_row['show_company']),
+                'lastMessage' => (string)($conv_row['last_message'] ?? ''),
+                'updatedAt' => (string)($conv_row['updated_at'] ?? gmdate('c')),
+                'identity' => [
+                    'id' => $identity_id,
+                    'buyerName' => $buyer_name,
+                    'country' => $country,
+                    'city' => $city,
+                    'productInterest' => $product_interest,
+                    'verifiedBuyer' => true,
+                    'phone' => '+1 (•••) •••-••••',
+                    'email' => 'b••••@••••.com',
+                    'companyName' => !empty($conv_row['show_company']) ? $company_name : $masked_comp,
+                    'address' => !empty($conv_row['show_company']) ? $address : $masked_addr,
+                    'phoneHidden' => empty($conv_row['show_phone']),
+                    'emailHidden' => empty($conv_row['show_email']),
+                    'companyHidden' => empty($conv_row['show_company'])
+                ]
+            ]
+        ]);
+        break;
+
     case 'create_chat_conversation':
         $identity_id = trim((string)($input['identityId'] ?? $input['identity_id'] ?? ''));
         $supplier_id = trim((string)($input['supplierId'] ?? $input['supplier_id'] ?? ''));
@@ -7127,9 +7282,10 @@ switch ($action) {
         $supplier_email = trim((string)($input['supplierEmail'] ?? $input['supplier_email'] ?? ''));
         $supplier_company = trim((string)($input['supplierCompany'] ?? $input['supplier_company'] ?? $supplier_name));
         $supplier_country = trim((string)($input['supplierCountry'] ?? $input['supplier_country'] ?? ''));
-        $init_show_phone = !empty($input['showPhone'] ?? $input['show_phone'] ?? false) ? 1 : 0;
-        $init_show_email = !empty($input['showEmail'] ?? $input['show_email'] ?? false) ? 1 : 0;
-        $init_show_company = !empty($input['showCompany'] ?? $input['show_company'] ?? false) ? 1 : 0;
+        $initiated_by = strtolower(trim((string)($input['initiatedBy'] ?? $input['initiated_by'] ?? '')));
+        $init_show_phone = ($initiated_by !== 'supplier' && th_is_verified_chat_admin() && !empty($input['showPhone'] ?? $input['show_phone'] ?? false)) ? 1 : 0;
+        $init_show_email = ($initiated_by !== 'supplier' && th_is_verified_chat_admin() && !empty($input['showEmail'] ?? $input['show_email'] ?? false)) ? 1 : 0;
+        $init_show_company = ($initiated_by !== 'supplier' && th_is_verified_chat_admin() && !empty($input['showCompany'] ?? $input['show_company'] ?? false)) ? 1 : 0;
 
         if ($identity_id === '' || $supplier_id === '') {
             http_response_code(400);
@@ -7193,6 +7349,25 @@ switch ($action) {
         if ($conv_id === '') {
             http_response_code(400);
             echo json_encode(["status" => "error", "success" => false, "message" => "conversationId is required"]);
+            break;
+        }
+        $vis_claims = th_get_chat_jwt_claims();
+        $is_vis_admin = is_array($vis_claims) && strtoupper((string)($vis_claims['role'] ?? '')) === 'ADMIN' && !empty($vis_claims['otpVerified']);
+        $vis_authorized = $is_vis_admin;
+        if (!$vis_authorized && is_array($vis_claims) && $db_connected && $pdo) {
+            try {
+                $own = $pdo->prepare("SELECT c.identity_id, i.email AS buyer_email FROM chat_conversations c LEFT JOIN admin_buyer_identities i ON c.identity_id = i.id WHERE c.id = ? LIMIT 1");
+                $own->execute([$conv_id]);
+                $orow = $own->fetch(PDO::FETCH_ASSOC);
+                $claim_email = strtolower(trim((string)($vis_claims['email'] ?? '')));
+                if ($orow && $claim_email !== '' && strtolower(trim((string)($orow['buyer_email'] ?? ''))) === $claim_email) {
+                    $vis_authorized = true;
+                }
+            } catch (Exception $e) {}
+        }
+        if (!$vis_authorized) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Only verified admins or the conversation buyer can change visibility settings"]);
             break;
         }
         $show_phone = isset($input['showPhone']) ? (!empty($input['showPhone']) ? 1 : 0) : (isset($input['show_phone']) ? (!empty($input['show_phone']) ? 1 : 0) : null);

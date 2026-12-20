@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AdminBuyerIdentity,
   ChatConversation,
@@ -54,9 +55,11 @@ import {
   Loader2,
   Mail,
   MapPin,
+  Maximize2,
   Megaphone,
   MessageSquarePlus,
   MessagesSquare,
+  Minimize2,
   Phone,
   Plus,
   RefreshCw,
@@ -64,6 +67,7 @@ import {
   Send,
   Shield,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   UserCheck,
   Users,
@@ -217,6 +221,14 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
   const [mobilePane, setMobilePane] = useState<'list' | 'chat'>('list');
   const [mobileStarterOpen, setMobileStarterOpen] = useState<boolean>(false);
   const [mobileDetailsOpen, setMobileDetailsOpen] = useState<boolean>(false);
+  const [isDesktopFullscreen, setIsDesktopFullscreen] = useState<boolean>(false);
+  const [isCompactViewport, setIsCompactViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 1024 : false
+  );
+  const [mobileViewport, setMobileViewport] = useState<{ height: number; offsetTop: number }>(() => ({
+    height: typeof window !== 'undefined' ? window.visualViewport?.height || window.innerHeight : 720,
+    offsetTop: typeof window !== 'undefined' ? window.visualViewport?.offsetTop || 0 : 0
+  }));
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
@@ -263,12 +275,20 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     if (!silent) setLoadingMessages(true);
     try {
       const list = await fetchChatMessages(convId, 'buyer_identity');
+      if (selectedConvIdRef.current !== convId) return;
+      const scopedList = list.filter(
+        m => m?.id && (!m.conversationId || String(m.conversationId) === convId)
+      );
       setMessages(prev => {
-        const merged = mergeMessagesChronologically(prev, list);
+        const prevForConv = prev.filter(
+          m => m?.id && (!m.conversationId || String(m.conversationId) === convId)
+        );
+        const merged = mergeMessagesChronologically(prevForConv, scopedList, convId);
         if (
           prev.length === merged.length &&
           prev.every((m, idx) =>
             m.id === merged[idx]?.id &&
+            m.conversationId === merged[idx]?.conversationId &&
             m.isRead === merged[idx]?.isRead &&
             m.emailAlertSent === merged[idx]?.emailAlertSent
           )
@@ -284,9 +304,14 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         )
       );
     } catch {
-      // Preserve current messages on transient network error
+      // Preserve only messages belonging to this conversation on transient network error
+      if (selectedConvIdRef.current === convId) {
+        setMessages(prev => prev.filter(m => !m.conversationId || m.conversationId === convId));
+      }
     } finally {
-      if (!silent) setLoadingMessages(false);
+      if (!silent && selectedConvIdRef.current === convId) {
+        setLoadingMessages(false);
+      }
     }
   }, []);
 
@@ -298,12 +323,14 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       setThreadInsight(null);
       return;
     }
+    const targetConvId = conv.id;
     try {
       const insight = await fetchChatThreadInsight({
         conversationId: conv.id,
         supplierEmail: conv.supplierEmail,
         supplierId: conv.supplierId
       });
+      if (selectedConvIdRef.current !== targetConvId) return;
       if (insight) {
         setThreadInsight(insight);
       }
@@ -396,6 +423,9 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
 
   useEffect(() => {
     if (selectedConvId) {
+      // Immediately drop messages & insights from the previously open buyer thread so they NEVER flash or bleed across identities
+      setMessages(prev => prev.filter(m => m.conversationId === selectedConvId));
+      setThreadInsight(null);
       void loadMessagesForThread(selectedConvId);
       const convObj = conversationsRef.current.find(c => c.id === selectedConvId) || null;
       void loadThreadInsight(convObj);
@@ -643,6 +673,94 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     return identities.find(i => i.id === activeConversation.identityId) || null;
   }, [activeConversation, identities]);
 
+  const isChatFullscreen = Boolean(
+    activeConversation &&
+      ((isCompactViewport && mobilePane === 'chat') || (!isCompactViewport && isDesktopFullscreen))
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleResize = () => {
+      setIsCompactViewport(window.innerWidth < 1024);
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (!isChatFullscreen || typeof window === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    const prevOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'none';
+
+    const updateViewport = () => {
+      const vv = window.visualViewport;
+      const layoutH = window.innerHeight;
+      const keyboardLikelyOpen = Boolean(vv && layoutH - vv.height > 120);
+      const height = keyboardLikelyOpen && vv ? Math.max(260, Math.round(vv.height)) : layoutH;
+      const offsetTop = keyboardLikelyOpen && vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      setMobileViewport(prev =>
+        prev.height === height && prev.offsetTop === offsetTop ? prev : { height, offsetTop }
+      );
+    };
+
+    updateViewport();
+    const vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('resize', updateViewport);
+      vv.addEventListener('scroll', updateViewport);
+    }
+    window.addEventListener('resize', updateViewport);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !personaModalOpen && !icpoModalOpen) {
+        if (mobileDetailsOpen) {
+          setMobileDetailsOpen(false);
+        } else if (!isCompactViewport && isDesktopFullscreen) {
+          setIsDesktopFullscreen(false);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.body.style.overscrollBehavior = prevOverscroll;
+      if (vv) {
+        vv.removeEventListener('resize', updateViewport);
+        vv.removeEventListener('scroll', updateViewport);
+      }
+      window.removeEventListener('resize', updateViewport);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isChatFullscreen, isCompactViewport, isDesktopFullscreen, mobileDetailsOpen, personaModalOpen, icpoModalOpen]);
+
+  const handleSendAdsLiveMail = useCallback(async () => {
+    if (!activeConversation?.supplierEmail || sendingAdMail) return;
+    setSendingAdMail(true);
+    try {
+      const res = await sendAdCampaignSuccessEmail({
+        supplierId: activeConversation.supplierId,
+        recipientEmail: activeConversation.supplierEmail,
+        recipientName: activeConversation.supplierName || activeConversation.supplierCompany || 'Supplier',
+        companyName: activeConversation.supplierCompany || activeConversation.supplierName || 'Trade Heaven Supplier',
+        campaignNote:
+          'Your sponsored ads and banner campaign on Trade Heaven is live and actively generating verified buyer inquiries and ICPO leads in your chat inbox.'
+      });
+      setAlertStatusBanner(
+        res.success
+          ? `Ads Campaign Live email sent to ${activeConversation.supplierEmail} (Admin Copy: ${res.adminCopiesSent || 0}/${res.adminCopyRecipients?.length || 0} admin inbox(es)).`
+          : `Unable to send Ads Campaign Live email: ${res.error || res.message || 'relay pending'}.`
+      );
+    } catch {
+      setAlertStatusBanner('Network error while sending Ads Campaign Live email.');
+    } finally {
+      setSendingAdMail(false);
+    }
+  }, [activeConversation, sendingAdMail]);
+
   const getSupplierGroupKey = useCallback((c: ChatConversation) => {
     const sid = String(c.supplierId || '').trim().toLowerCase();
     if (sid) return `id:${sid}`;
@@ -866,8 +984,12 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       return;
     }
     const identity = identities.find(i => i.id === icpoIdentityId) || null;
-    const pdfUrl = identity?.icpoPdfUrl || JEL_JAPAN_ICPO_PDF_URL;
-    const pdfName = identity?.icpoPdfName || JEL_JAPAN_ICPO_PDF_NAME;
+    const isJelIdentity =
+      identity?.id === JEL_JAPAN_IDENTITY_ID ||
+      String(identity?.companyName || '').toLowerCase().includes('jel japan');
+    const pdfUrl = identity?.icpoPdfUrl || (isJelIdentity ? JEL_JAPAN_ICPO_PDF_URL : '');
+    const pdfName = identity?.icpoPdfName || (isJelIdentity ? JEL_JAPAN_ICPO_PDF_NAME : '');
+    const pdfSize = identity?.icpoPdfUrl ? 0 : isJelIdentity ? JEL_JAPAN_ICPO_PDF_SIZE_BYTES : 0;
     const trimmedMsg = icpoMessageText.trim();
     if (!trimmedMsg) {
       setIcpoError('Please enter the message you want to send along with the ICPO.');
@@ -894,13 +1016,13 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         conversationId: conv.id,
         senderRole: 'buyer_identity',
         messageText: trimmedMsg,
-        mediaType: 'pdf',
+        mediaType: pdfUrl ? 'pdf' : 'none',
         mediaUrl: pdfUrl,
         mediaName: pdfName,
-        mediaSize: JEL_JAPAN_ICPO_PDF_SIZE_BYTES
+        mediaSize: pdfSize
       });
 
-      let emailNote = ' If the supplier does not see this message within 1 minute, an email alert with the ICPO PDF link (and Admin Copy) will be sent automatically.';
+      let emailNote = ' If the supplier does not see this message within 1 minute, an email alert (and Admin Copy) will be sent automatically.';
       if (icpoAlsoEmail && supplier.email && supplier.email.includes('@')) {
         const emailRes = await sendIcpoEmailToSupplier({
           supplierId: supplier.id,
@@ -909,8 +1031,8 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           supplierEmail: supplier.email,
           identityId: icpoIdentityId,
           messageText: trimmedMsg,
-          icpoPdfUrl: pdfUrl,
-          icpoPdfName: pdfName,
+          icpoPdfUrl: pdfUrl || undefined,
+          icpoPdfName: pdfName || undefined,
           fromAdsCampaign: true
         });
         emailNote = emailRes.supplierMailAccepted
@@ -921,10 +1043,13 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       await refreshDeskData(true);
       setSelectedConvId(conv.id);
       setMobilePane('chat');
-      setMessages(prev => (prev.some(m => m.id === sent.id) ? prev : [...prev, sent]));
+      setMessages(prev => {
+        const scoped = prev.filter(m => m.conversationId === conv.id);
+        return scoped.some(m => m.id === sent.id) ? scoped : [...scoped, sent];
+      });
       setIcpoModalOpen(false);
       setAlertStatusBanner(
-        `ICPO & ads/banner inquiry sent to ${supplier.companyName || supplier.name} as ${identity?.buyerName || 'Verified Buyer'} (${identity?.companyName || 'JEL Japan Enterprise Ltd'}).${emailNote}`
+        `ICPO & ads/banner inquiry sent to ${supplier.companyName || supplier.name} as ${identity?.buyerName || 'Verified Buyer'}${identity?.companyName ? ` (${identity.companyName})` : ''}.${emailNote}`
       );
       setTimeout(() => scrollToBottom('smooth'), 120);
     } catch (err: any) {
@@ -1006,6 +1131,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     }>;
   }) => {
     if (!activeConversation) return;
+    const targetConvId = activeConversation.id;
     setSendingMessage(true);
     try {
       const items = payload.attachments && payload.attachments.length > 0
@@ -1024,7 +1150,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         // Send first attachment alongside user's text message
         const first = items[0];
         const sentFirst = await sendChatMessage({
-          conversationId: activeConversation.id,
+          conversationId: targetConvId,
           senderRole: 'buyer_identity',
           messageText: payload.messageText,
           mediaType: first.mediaType,
@@ -1032,14 +1158,19 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           mediaName: first.mediaName,
           mediaSize: first.mediaSize
         });
-        setMessages(prev => (prev.some(m => m.id === sentFirst.id) ? prev : [...prev, sentFirst]));
-        scrollToBottom('smooth');
+        if (selectedConvIdRef.current === targetConvId) {
+          setMessages(prev => {
+            const scoped = prev.filter(m => m.conversationId === targetConvId);
+            return scoped.some(m => m.id === sentFirst.id) ? scoped : [...scoped, sentFirst];
+          });
+          scrollToBottom('smooth');
+        }
 
         // Send all subsequent attachments (e.g. video, additional screenshots, etc.)
         for (let i = 1; i < items.length; i++) {
           const item = items[i];
           const sentExtra = await sendChatMessage({
-            conversationId: activeConversation.id,
+            conversationId: targetConvId,
             senderRole: 'buyer_identity',
             messageText: '',
             mediaType: item.mediaType,
@@ -1047,12 +1178,17 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
             mediaName: item.mediaName,
             mediaSize: item.mediaSize
           });
-          setMessages(prev => (prev.some(m => m.id === sentExtra.id) ? prev : [...prev, sentExtra]));
-          scrollToBottom('smooth');
+          if (selectedConvIdRef.current === targetConvId) {
+            setMessages(prev => {
+              const scoped = prev.filter(m => m.conversationId === targetConvId);
+              return scoped.some(m => m.id === sentExtra.id) ? scoped : [...scoped, sentExtra];
+            });
+            scrollToBottom('smooth');
+          }
         }
       } else {
         const sent = await sendChatMessage({
-          conversationId: activeConversation.id,
+          conversationId: targetConvId,
           senderRole: 'buyer_identity',
           messageText: payload.messageText,
           mediaType: 'none',
@@ -1060,13 +1196,20 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           mediaName: '',
           mediaSize: 0
         });
-        setMessages(prev => (prev.some(m => m.id === sent.id) ? prev : [...prev, sent]));
+        if (selectedConvIdRef.current === targetConvId) {
+          setMessages(prev => {
+            const scoped = prev.filter(m => m.conversationId === targetConvId);
+            return scoped.some(m => m.id === sent.id) ? scoped : [...scoped, sent];
+          });
+        }
       }
 
       await fetchChatConversations({ viewMode: 'admin' }).then(setConversations);
-      scrollToBottom('smooth');
-      setTimeout(() => scrollToBottom('smooth'), 60);
-      setTimeout(() => scrollToBottom('smooth'), 220);
+      if (selectedConvIdRef.current === targetConvId) {
+        scrollToBottom('smooth');
+        setTimeout(() => scrollToBottom('smooth'), 60);
+        setTimeout(() => scrollToBottom('smooth'), 220);
+      }
     } finally {
       setSendingMessage(false);
     }
@@ -1680,6 +1823,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                           </div>
                           <p className="mt-0.5 truncate text-[11px] text-slate-500">
                             {group.name}{group.country ? ` • ${group.country}` : ''}
+                            {group.threads.length > 3 ? ' • Buy Lead replies' : ''}
                             {!group.anyPhoneOrEmailExposed ? ' • Phone & Email masked' : ''}
                           </p>
                         </div>
@@ -1800,528 +1944,783 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
           </div>
         </div>
 
-        {/* CENTER CHAT WINDOW (Full-screen 100dvh app-like sheet on phones so bottom nav & keyboard never block Send) */}
-        <div
-          className={`${
-            mobilePane === 'chat' && activeConversation
-              ? 'fixed inset-0 z-[10020] flex h-[100dvh] w-full flex-col bg-white lg:static lg:inset-auto lg:z-auto lg:col-span-8 lg:h-auto lg:min-h-0'
-              : mobilePane === 'list' && activeConversation
-                ? 'hidden lg:flex lg:col-span-8 lg:min-h-0 flex-1 flex-col overflow-hidden bg-white'
-                : 'flex w-full max-w-full min-w-0 min-h-[420px] lg:min-h-0 flex-1 flex-col overflow-hidden bg-white lg:col-span-8'
-          }`}
-        >
-          {!activeConversation ? (
-            <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10 text-center text-slate-500">
-              <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-                <MessagesSquare className="h-7 w-7" />
-              </div>
-              <h4 className="text-base font-extrabold text-slate-900">
-                Select or Start a Supplier Conversation
-              </h4>
-              <p className="mt-1 max-w-md text-xs text-slate-500">
-                Each conversation lets you act as your chosen international Buyer Identity, toggle Phone/Email/Company visibility live, and exchange Images, Videos, and PDF documents.
-              </p>
+        {/* CENTER CHAT WINDOW (Portaled to document.body in full-screen mode so keyboard/bottom nav/ancestors never clip options or Send) */}
+        {isChatFullscreen && !isCompactViewport && (
+          <div className="hidden lg:flex lg:col-span-8 flex-1 flex-col items-center justify-center bg-slate-50 p-8 text-center text-slate-500">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+              <Maximize2 className="h-6 w-6" />
             </div>
-          ) : (
+            <p className="text-sm font-extrabold text-slate-900">Chat is open in Full Screen</p>
+            <p className="mt-1 max-w-sm text-xs text-slate-500">
+              All controls, buyer privacy toggles, templates, and media tools are accessible in the full-screen window.
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsDesktopFullscreen(false)}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-blue-700 cursor-pointer"
+            >
+              <Minimize2 className="h-3.5 w-3.5" />
+              <span>Exit Full Screen</span>
+            </button>
+          </div>
+        )}
+        {(() => {
+          const isKeyboardShrunk =
+            isChatFullscreen &&
+            isCompactViewport &&
+            typeof window !== 'undefined' &&
+            window.innerHeight - mobileViewport.height > 120;
+          const chatPanelContent = (
             <>
-              {/* Active Chat Header + Live Privacy Controls */}
-              <div className="w-full max-w-full min-w-0 shrink-0 border-b border-slate-200 bg-white px-3 sm:px-4 py-2.5 sm:py-3 pt-[max(0.625rem,env(safe-area-inset-top))]">
-                <div className="flex items-center justify-between gap-2 lg:hidden">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobilePane('list');
-                      setMobileDetailsOpen(false);
-                    }}
-                    className="inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    <span>Threads</span>
-                  </button>
-                  <div className="min-w-0 flex-1 px-1">
-                    <p className="truncate text-xs font-extrabold text-slate-900">
-                      {activeConversation.supplierCompany || activeConversation.supplierName}
-                    </p>
-                    <p className="truncate text-[10.5px] font-medium text-emerald-700">
-                      As: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName} • Verified
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setMobileDetailsOpen(prev => !prev)}
-                    className={`inline-flex min-h-[38px] shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-bold cursor-pointer ${
-                      mobileDetailsOpen
-                        ? 'border-blue-600 bg-blue-600 text-white'
-                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Shield className="h-3.5 w-3.5" />
-                    <span>{mobileDetailsOpen ? 'Hide' : 'Controls'}</span>
-                  </button>
-                </div>
-
-                <div className={`${mobileDetailsOpen ? 'mt-2.5 flex' : 'hidden lg:flex'} w-full max-w-full min-w-0 flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between`}>
-                  <div className="min-w-0 max-w-full flex-1">
-                    <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-                      <span className="text-sm font-extrabold text-slate-900 break-words min-w-0 max-w-full">
-                        {activeConversation.supplierCompany || activeConversation.supplierName}
-                      </span>
-                      {activeConversation.supplierCountry && (
-                        <span className="max-w-full rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 break-words">
-                          {getCountryFlag(activeConversation.supplierCountry)} {activeConversation.supplierCountry}
-                        </span>
-                      )}
-                      <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 break-words">
-                        <UserCheck className="h-3 w-3 shrink-0" />
-                        <span className="min-w-0 break-words">
-                          Acting as: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName}
-                        </span>
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                        <ShieldCheck className="h-3 w-3 shrink-0" /> Verified Buyer
-                      </span>
-                      {(activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl) && (
-                        <a
-                          href={activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
-                        >
-                          <FileText className="h-3 w-3 text-rose-600" /> View ICPO PDF
-                          <ExternalLink className="h-2.5 w-2.5 text-slate-400" />
-                        </a>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-500 break-all sm:break-words">
-                      Persona: {activeFullIdentity?.companyName || activeConversation.identity?.companyName}
-                      {activeFullIdentity?.companyRegNo ? ` (Reg: ${activeFullIdentity.companyRegNo})` : ''}
-                      {activeFullIdentity?.vatRegNo ? ` • VAT: ${activeFullIdentity.vatRegNo}` : ''}
-                      {activeFullIdentity?.website ? ` • ${activeFullIdentity.website}` : ''}
-                      {activeFullIdentity?.phone ? ` • ${activeFullIdentity.phone}` : ''}
-                      {activeFullIdentity?.email ? ` • ${activeFullIdentity.email}` : ''}
-                    </p>
-                  </div>
-
-                  {/* Per-Chat Privacy Visibility Toggles */}
-                  <div className="flex w-full max-w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto">
-                    <button
-                      type="button"
-                      disabled={togglingKey === 'showPhone'}
-                      onClick={() => handleTogglePrivacy('showPhone')}
-                      className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                        activeConversation.showPhone
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                          : 'border-amber-200 bg-amber-50 text-amber-800'
-                      }`}
-                      title="Toggle Buyer Phone visibility for this supplier"
-                    >
-                      <Phone className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">Phone: {activeConversation.showPhone ? 'Visible' : 'Hidden'}</span>
-                      {activeConversation.showPhone ? <Eye className="h-3.5 w-3.5 shrink-0" /> : <EyeOff className="h-3.5 w-3.5 shrink-0" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={togglingKey === 'showEmail'}
-                      onClick={() => handleTogglePrivacy('showEmail')}
-                      className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                        activeConversation.showEmail
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                          : 'border-amber-200 bg-amber-50 text-amber-800'
-                      }`}
-                      title="Toggle Buyer Email visibility for this supplier"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">Email: {activeConversation.showEmail ? 'Visible' : 'Hidden'}</span>
-                      {activeConversation.showEmail ? <Eye className="h-3.5 w-3.5 shrink-0" /> : <EyeOff className="h-3.5 w-3.5 shrink-0" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={togglingKey === 'showCompany'}
-                      onClick={() => handleTogglePrivacy('showCompany')}
-                      className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                        activeConversation.showCompany
-                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
-                          : 'border-amber-200 bg-amber-50 text-amber-800'
-                      }`}
-                      title="Toggle Buyer Company & Exact Address visibility for this supplier"
-                    >
-                      <Building2 className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">Company &amp; Addr: {activeConversation.showCompany ? 'Visible' : 'Hidden'}</span>
-                      {activeConversation.showCompany ? <Eye className="h-3.5 w-3.5 shrink-0" /> : <EyeOff className="h-3.5 w-3.5 shrink-0" />}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowSupplierEmailHistory(prev => !prev)}
-                      className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
-                        showSupplierEmailHistory
-                          ? 'border-indigo-400 bg-indigo-600 text-white shadow-sm'
-                          : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
-                      }`}
-                      title="View all emails disposed to this supplier (Onboarding, Chat Alerts, Campaigns & Custom Dispatches)"
-                    >
-                      <Mail className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">
-                        {showSupplierEmailHistory ? 'Hide Email History' : 'Supplier Email History'}
-                      </span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Privacy Status Strip */}
-              <div className={`${mobileDetailsOpen ? 'flex' : 'hidden lg:flex'} w-full max-w-full min-w-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 bg-slate-50 px-3 sm:px-4 py-1.5 text-[11px] text-slate-600`}>
-                <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5 break-words">
-                  <Shield className="h-3.5 w-3.5 shrink-0 text-blue-600" />
-                  <span>
-                    Supplier view privacy: Phone is{' '}
-                    <strong>{activeConversation.showPhone ? 'UNMASKED' : 'MASKED'}</strong>, Email is{' '}
-                    <strong>{activeConversation.showEmail ? 'UNMASKED' : 'MASKED'}</strong>, Company/Address is{' '}
-                    <strong>{activeConversation.showCompany ? 'UNMASKED' : 'MASKED'}</strong>.
-                  </span>
-                </span>
-                <span className="shrink-0 text-[10px] text-slate-400">Changes sync live to supplier</span>
-              </div>
-
-              {showSupplierEmailHistory && (
-                <div className="max-h-80 overflow-y-auto border-b border-indigo-100 bg-indigo-50/30 p-3">
-                  <CompanyEmailHistorySection
-                    companyId={activeConversation.supplierId}
-                    companyName={activeConversation.supplierCompany || activeConversation.supplierName}
-                    contactName={activeConversation.supplierName}
-                    contactEmail={activeConversation.supplierEmail}
-                  />
-                </div>
+              {isChatFullscreen && (
+                <div
+                  className="fixed inset-0 z-[10019] bg-white print:hidden"
+                  aria-hidden="true"
+                />
               )}
-
-              {/* Messages List (Focused Container) */}
               <div
-                ref={messagesContainerRef}
-                className="flex-1 min-h-[240px] space-y-3 overflow-y-auto overflow-x-hidden bg-slate-50/40 p-3 sm:p-4"
+                style={
+                  isKeyboardShrunk
+                    ? { top: `${mobileViewport.offsetTop}px`, height: `${mobileViewport.height}px` }
+                    : undefined
+                }
+                className={`${
+                  isChatFullscreen
+                    ? isKeyboardShrunk
+                      ? 'fixed left-0 right-0 z-[10020] flex w-full flex-col overflow-hidden bg-white print:static print:h-auto print:overflow-visible'
+                      : 'fixed inset-0 z-[10020] flex h-[100dvh] w-full flex-col overflow-hidden bg-white print:static print:h-auto print:overflow-visible'
+                    : mobilePane === 'list' && activeConversation
+                      ? 'hidden lg:flex lg:col-span-8 lg:min-h-0 flex-1 flex-col overflow-hidden bg-white'
+                      : 'flex w-full max-w-full min-w-0 min-h-[420px] lg:min-h-0 flex-1 flex-col overflow-hidden bg-white lg:col-span-8'
+                }`}
               >
-                {(() => {
-                  const supplierReplies = messages.filter(m => m.senderRole === 'supplier');
-                  const lastSupplierReplyMs = supplierReplies.reduce((maxMs, m) => {
-                    const t = new Date(m.createdAt).getTime();
-                    return Number.isFinite(t) && t > maxMs ? t : maxMs;
-                  }, 0);
-                  const hasVerifiedLogin = Boolean(threadInsight?.hasVerifiedLogin);
-                  const verifiedReadIdsSet = new Set<string>(threadInsight?.verifiedMessageIds || []);
-                  const hasAnyUnconfirmedDbRead = messages.some(m => {
-                    if (m.senderRole !== 'buyer_identity' || !m.isRead) return false;
-                    const msgCreatedMs = new Date(m.createdAt).getTime();
-                    const confirmed =
-                      verifiedReadIdsSet.has(m.id) ||
-                      hasVerifiedLogin ||
-                      (lastSupplierReplyMs > 0 && msgCreatedMs <= lastSupplierReplyMs);
-                    return !confirmed;
-                  });
-                  const alertReceiptsMap = threadInsight?.emailAlertReceiptsByMsgId || {};
-                  const buyerAlertMsgs = messages.filter(
-                    m => m.senderRole === 'buyer_identity' && (m.emailAlertSent || Boolean(alertReceiptsMap[m.id]))
-                  );
-                  const verifiedAlertsCount = buyerAlertMsgs.filter(
-                    m => alertReceiptsMap[m.id]?.supplierMailAccepted && alertReceiptsMap[m.id]?.adminCopyAccepted
-                  ).length;
-                  const unverifiedAlertsCount = buyerAlertMsgs.length - verifiedAlertsCount;
-
-                  return (
-                    <div
-                      data-testid="real-supplier-login-insight"
-                      className={`rounded-xl border px-3 py-2 text-[11px] leading-snug ${
-                        hasVerifiedLogin || supplierReplies.length > 0
-                          ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900'
-                          : 'border-amber-200 bg-amber-50/90 text-amber-950'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold">
-                          {hasVerifiedLogin
-                            ? threadInsight?.isCurrentlyOnline
-                              ? `Verified Supplier Session Active (${activeConversation.supplierEmail || activeConversation.supplierName})`
-                              : `Verified Supplier Login Recorded: ${new Date(threadInsight?.lastLoginAt || '').toLocaleString()}`
-                            : supplierReplies.length > 0
-                              ? `Supplier Replied in Thread (${new Date(lastSupplierReplyMs).toLocaleString()})`
-                              : `No Supplier Login Recorded Yet (${activeConversation.supplierEmail || activeConversation.supplierName})`}
-                        </span>
-                        <span className="text-[10px] font-semibold opacity-90">
-                          {buyerAlertMsgs.length === 0
-                            ? 'No email alert triggered yet'
-                            : unverifiedAlertsCount > 0
-                              ? `DB Flag Only: ${unverifiedAlertsCount} unverified (0 admin copy) • ${verifiedAlertsCount} verified`
-                              : `Verified Alerts: ${verifiedAlertsCount} (Supplier + Admin Copy)`}
-                        </span>
-                      </div>
-                      {!hasVerifiedLogin && supplierReplies.length === 0 && (
-                        <p className="mt-1 text-[10.5px] text-amber-900/90">
-                          {hasAnyUnconfirmedDbRead
-                            ? '0 supplier logins and 0 supplier replies recorded. Earlier DB read flag without a supplier login is shown below as Sent (Unconfirmed) instead of Seen.'
-                            : '0 supplier logins and 0 supplier replies recorded. Message status reflects actual delivery only until the supplier signs in or replies.'}
+              {!activeConversation ? (
+                <div className="flex flex-1 flex-col items-center justify-center p-6 sm:p-10 text-center text-slate-500">
+                  <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
+                    <MessagesSquare className="h-7 w-7" />
+                  </div>
+                  <h4 className="text-base font-extrabold text-slate-900">
+                    Select or Start a Supplier Conversation
+                  </h4>
+                  <p className="mt-1 max-w-md text-xs text-slate-500">
+                    Each conversation lets you act as your chosen international Buyer Identity, toggle Phone/Email/Company visibility live, and exchange Images, Videos, and PDF documents.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Active Chat Header + Live Privacy Controls */}
+                  <div className="relative w-full max-w-full min-w-0 shrink-0 border-b border-slate-200 bg-white px-2.5 sm:px-4 py-2 sm:py-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] z-30">
+                    {/* Mobile Compact Top Bar */}
+                    <div className="flex items-center justify-between gap-2 lg:hidden">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMobilePane('list');
+                          setMobileDetailsOpen(false);
+                        }}
+                        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-300 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 cursor-pointer"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Threads</span>
+                      </button>
+                      <div className="min-w-0 flex-1 px-0.5">
+                        <p className="truncate text-xs font-extrabold text-slate-900 leading-tight">
+                          {activeConversation.supplierCompany || activeConversation.supplierName}
                         </p>
-                      )}
+                        <p className="truncate text-[10.5px] font-medium text-emerald-700 leading-tight mt-0.5">
+                          As: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName} • Verified
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setMobileDetailsOpen(prev => !prev)}
+                        className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold cursor-pointer ${
+                          mobileDetailsOpen
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                        aria-expanded={mobileDetailsOpen}
+                        aria-label="Chat options and privacy controls"
+                      >
+                        {mobileDetailsOpen ? <X className="h-4 w-4" /> : <SlidersHorizontal className="h-3.5 w-3.5" />}
+                        <span>{mobileDetailsOpen ? 'Close' : 'Options'}</span>
+                      </button>
                     </div>
-                  );
-                })()}
 
-                {loadingMessages ? (
-                  <div className="flex items-center justify-center py-12 text-xs text-slate-500">
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" /> Loading chat history...
-                  </div>
-                ) : messages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center py-12 text-center text-slate-400">
-                    <p className="text-xs font-semibold text-slate-600">
-                      No messages yet with {activeConversation.supplierCompany || activeConversation.supplierName}
-                    </p>
-                    <p className="mt-1 text-[11px]">
-                      Send an opening inquiry as {activeFullIdentity?.buyerName || 'this buyer identity'} or share product specs / PDF / video below.
-                    </p>
-                  </div>
-                ) : (
-                  (() => {
-                    const supplierReplies = messages.filter(m => m.senderRole === 'supplier');
-                    const lastSupplierReplyMs = supplierReplies.reduce((maxMs, m) => {
-                      const t = new Date(m.createdAt).getTime();
-                      return Number.isFinite(t) && t > maxMs ? t : maxMs;
-                    }, 0);
-                    const hasVerifiedLogin = Boolean(threadInsight?.hasVerifiedLogin);
-                    const lastLoginMs = threadInsight?.lastLoginAt
-                      ? new Date(threadInsight.lastLoginAt).getTime()
-                      : 0;
-                    const verifiedReadIdsSet = new Set<string>(threadInsight?.verifiedMessageIds || []);
+                    {/* Desktop Header (Compact & Always Accessible in Full Screen) */}
+                    <div className="hidden lg:flex w-full max-w-full min-w-0 flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
+                      <div className="min-w-0 max-w-full flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+                          <span className="text-sm font-extrabold text-slate-900 truncate max-w-[320px]">
+                            {activeConversation.supplierCompany || activeConversation.supplierName}
+                          </span>
+                          {activeConversation.supplierCountry && (
+                            <span className="shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                              {getCountryFlag(activeConversation.supplierCountry)} {activeConversation.supplierCountry}
+                            </span>
+                          )}
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700">
+                            <UserCheck className="h-3 w-3 shrink-0" />
+                            <span>
+                              As: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName}
+                            </span>
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                            <ShieldCheck className="h-3 w-3 shrink-0" /> Verified Buyer
+                          </span>
+                          {(activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl) && (
+                            <a
+                              href={activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <FileText className="h-3 w-3 text-rose-600" /> View ICPO PDF
+                              <ExternalLink className="h-2.5 w-2.5 text-slate-400" />
+                            </a>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                          Persona: {activeFullIdentity?.companyName || activeConversation.identity?.companyName}
+                          {activeFullIdentity?.companyRegNo ? ` (Reg: ${activeFullIdentity.companyRegNo})` : ''}
+                          {activeFullIdentity?.vatRegNo ? ` • VAT: ${activeFullIdentity.vatRegNo}` : ''}
+                          {activeFullIdentity?.website ? ` • ${activeFullIdentity.website}` : ''}
+                          {activeFullIdentity?.phone ? ` • ${activeFullIdentity.phone}` : ''}
+                          {activeFullIdentity?.email ? ` • ${activeFullIdentity.email}` : ''}
+                        </p>
+                      </div>
 
-                    return messages.map(msg => {
-                      const isBuyerIdentity = msg.senderRole === 'buyer_identity';
-                      const msgCreatedMs = new Date(msg.createdAt).getTime();
-                      const readAtMs = msg.readAt ? new Date(msg.readAt).getTime() : 0;
-                      const isConfirmedSupplierRead = Boolean(
-                        msg.isRead &&
-                          (verifiedReadIdsSet.has(msg.id) ||
-                            (hasVerifiedLogin &&
-                              lastLoginMs > 0 &&
-                              (!readAtMs || lastLoginMs <= readAtMs + 60000)) ||
-                            (lastSupplierReplyMs > 0 && msgCreatedMs <= lastSupplierReplyMs))
-                      );
-                      const isUnconfirmedRead = Boolean(isBuyerIdentity && msg.isRead && !isConfirmedSupplierRead);
-
-                      return (
-                        <div
-                          key={msg.id}
-                          data-chat-message-id={msg.id}
-                          className={`flex min-w-0 ${isBuyerIdentity ? 'justify-end' : 'justify-start'}`}
+                      {/* Per-Chat Privacy Visibility Toggles + Full Screen Toggle */}
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={togglingKey === 'showPhone'}
+                          onClick={() => handleTogglePrivacy('showPhone')}
+                          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            activeConversation.showPhone
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                              : 'border-amber-200 bg-amber-50 text-amber-800'
+                          }`}
+                          title="Toggle Buyer Phone visibility for this supplier"
                         >
-                          <div
-                            className={`min-w-0 max-w-[88%] rounded-2xl px-3.5 py-2.5 shadow-xs sm:max-w-[75%] overflow-hidden ${
-                              isBuyerIdentity
-                                ? 'rounded-br-sm bg-blue-600 text-white'
-                                : 'rounded-bl-sm border border-slate-200 bg-white text-slate-900'
-                            }`}
-                          >
-                            <div className={`mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold ${isBuyerIdentity ? 'text-blue-100' : 'text-slate-500'}`}>
-                              <span>
-                                {isBuyerIdentity
-                                  ? `${activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Buyer Identity'}`
-                                  : activeConversation.supplierName}
-                              </span>
-                              {isBuyerIdentity && (
-                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-400/25 px-1 py-0.2 text-[9px] font-extrabold text-emerald-100">
-                                  <ShieldCheck className="h-2.5 w-2.5" /> Verified Buyer
-                                </span>
-                              )}
-                              <span>•</span>
-                              <span>{formatChatTime(msg.createdAt)}</span>
-                            </div>
+                          <Phone className="h-3.5 w-3.5 shrink-0" />
+                          <span>Phone: {activeConversation.showPhone ? 'Visible' : 'Hidden'}</span>
+                          {activeConversation.showPhone ? <Eye className="h-3 w-3 shrink-0" /> : <EyeOff className="h-3 w-3 shrink-0" />}
+                        </button>
 
-                            <ChatMediaBubbleContent message={msg} isOwnMessage={isBuyerIdentity} />
+                        <button
+                          type="button"
+                          disabled={togglingKey === 'showEmail'}
+                          onClick={() => handleTogglePrivacy('showEmail')}
+                          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            activeConversation.showEmail
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                              : 'border-amber-200 bg-amber-50 text-amber-800'
+                          }`}
+                          title="Toggle Buyer Email visibility for this supplier"
+                        >
+                          <Mail className="h-3.5 w-3.5 shrink-0" />
+                          <span>Email: {activeConversation.showEmail ? 'Visible' : 'Hidden'}</span>
+                          {activeConversation.showEmail ? <Eye className="h-3 w-3 shrink-0" /> : <EyeOff className="h-3 w-3 shrink-0" />}
+                        </button>
 
-                            {msg.messageText && (
-                              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
-                                {msg.messageText}
+                        <button
+                          type="button"
+                          disabled={togglingKey === 'showCompany'}
+                          onClick={() => handleTogglePrivacy('showCompany')}
+                          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            activeConversation.showCompany
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                              : 'border-amber-200 bg-amber-50 text-amber-800'
+                          }`}
+                          title="Toggle Buyer Company & Exact Address visibility for this supplier"
+                        >
+                          <Building2 className="h-3.5 w-3.5 shrink-0" />
+                          <span>Company: {activeConversation.showCompany ? 'Visible' : 'Hidden'}</span>
+                          {activeConversation.showCompany ? <Eye className="h-3 w-3 shrink-0" /> : <EyeOff className="h-3 w-3 shrink-0" />}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setShowSupplierEmailHistory(prev => !prev)}
+                          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            showSupplierEmailHistory
+                              ? 'border-indigo-400 bg-indigo-600 text-white shadow-sm'
+                              : 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                          }`}
+                          title="View all emails disposed to this supplier (Onboarding, Chat Alerts, Campaigns & Custom Dispatches)"
+                        >
+                          <Mail className="h-3.5 w-3.5 shrink-0" />
+                          <span>{showSupplierEmailHistory ? 'Hide Emails' : 'Email History'}</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setIsDesktopFullscreen(prev => !prev)}
+                          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                            isDesktopFullscreen
+                              ? 'border-slate-900 bg-slate-900 text-white hover:bg-slate-800'
+                              : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                          }`}
+                          title={isDesktopFullscreen ? 'Exit Full Screen Chat (Esc)' : 'Expand Chat to Full Screen'}
+                        >
+                          {isDesktopFullscreen ? (
+                            <>
+                              <Minimize2 className="h-3.5 w-3.5 shrink-0" />
+                              <span>Exit Full Screen</span>
+                            </>
+                          ) : (
+                            <>
+                              <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                              <span>Full Screen</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Mobile Options Overlay Sheet (Bounded & scrollable — never crushes messages or hides Send button) */}
+                  {mobileDetailsOpen && (
+                    <div
+                      className="fixed inset-0 z-[10030] flex flex-col justify-start bg-slate-950/45 pt-[max(3.5rem,calc(env(safe-area-inset-top)+3.25rem))] px-2.5 pb-4 lg:hidden"
+                      onClick={() => setMobileDetailsOpen(false)}
+                    >
+                      <div
+                        className="w-full max-h-[72dvh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xl space-y-3"
+                        onClick={e => e.stopPropagation()}
+                      >
+                        <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+                          <div className="min-w-0">
+                            <p className="text-sm font-extrabold text-slate-900">
+                              {activeConversation.supplierCompany || activeConversation.supplierName}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-slate-500 break-words">
+                              {activeConversation.supplierName}
+                              {activeConversation.supplierCountry ? ` • ${getCountryFlag(activeConversation.supplierCountry)} ${activeConversation.supplierCountry}` : ''}
+                              {activeConversation.supplierEmail ? ` • ${activeConversation.supplierEmail}` : ''}
+                            </p>
+                            <p className="mt-1 text-[11px] font-semibold text-blue-700 break-words">
+                              Acting as: {activeFullIdentity?.buyerName || activeConversation.identity?.buyerName} ({activeFullIdentity?.companyName || activeConversation.identity?.companyName})
+                            </p>
+                            {(activeFullIdentity?.companyRegNo || activeFullIdentity?.vatRegNo || activeFullIdentity?.phone || activeFullIdentity?.email) && (
+                              <p className="mt-0.5 text-[10.5px] text-slate-500 break-all">
+                                {activeFullIdentity?.companyRegNo ? `Reg: ${activeFullIdentity.companyRegNo}` : ''}
+                                {activeFullIdentity?.vatRegNo ? ` • VAT: ${activeFullIdentity.vatRegNo}` : ''}
+                                {activeFullIdentity?.phone ? ` • ${activeFullIdentity.phone}` : ''}
+                                {activeFullIdentity?.email ? ` • ${activeFullIdentity.email}` : ''}
                               </p>
                             )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setMobileDetailsOpen(false)}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer"
+                            aria-label="Close options"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
 
-                            {isBuyerIdentity ? (
-                              <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
-                                {(() => {
-                                  const alertReceipt = threadInsight?.emailAlertReceiptsByMsgId?.[msg.id];
-                                  const hasAnyAlert = Boolean(msg.emailAlertSent || alertReceipt);
-                                  const isFullyVerified = Boolean(
-                                    alertReceipt?.supplierMailAccepted && alertReceipt?.adminCopyAccepted
-                                  );
-                                  const isReverifying = reverifyingMsgId === msg.id;
-                                  const supplierTarget =
-                                    alertReceipt?.supplierEmail || activeConversation.supplierEmail || 'supplier';
-                                  const adminList = (
-                                    alertReceipt?.adminCopyRecipients ||
-                                    threadInsight?.adminAlertRecipients ||
-                                    []
-                                  ).join(', ');
+                        {/* Privacy Visibility Controls */}
+                        <div>
+                          <p className="mb-1.5 flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                            <Shield className="h-3.5 w-3.5 text-blue-600" />
+                            Supplier View Privacy (Live Sync)
+                          </p>
+                          <div className="grid grid-cols-1 gap-2">
+                            <button
+                              type="button"
+                              disabled={togglingKey === 'showPhone'}
+                              onClick={() => handleTogglePrivacy('showPhone')}
+                              className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                                activeConversation.showPhone
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                  : 'border-amber-200 bg-amber-50 text-amber-800'
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <Phone className="h-4 w-4 shrink-0" />
+                                Buyer Phone
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                {activeConversation.showPhone ? 'Visible' : 'Hidden'}
+                                {activeConversation.showPhone ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                              </span>
+                            </button>
 
-                                  if (!hasAnyAlert) {
-                                    return (
-                                      <button
-                                        type="button"
-                                        disabled={isReverifying}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void handleReverifyMessageAlert(msg);
-                                        }}
-                                        className="inline-flex items-center gap-1 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-100 hover:bg-white/25 disabled:opacity-60"
-                                        title={`Immediately email ${supplierTarget} + Admin Copy regarding this buyer message`}
-                                      >
-                                        <BellRing className="h-2.5 w-2.5 shrink-0" />
-                                        <span>{isReverifying ? 'Sending Email...' : `Email ${supplierTarget}`}</span>
-                                      </button>
-                                    );
-                                  }
+                            <button
+                              type="button"
+                              disabled={togglingKey === 'showEmail'}
+                              onClick={() => handleTogglePrivacy('showEmail')}
+                              className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                                activeConversation.showEmail
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                  : 'border-amber-200 bg-amber-50 text-amber-800'
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <Mail className="h-4 w-4 shrink-0" />
+                                Buyer Email
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                {activeConversation.showEmail ? 'Visible' : 'Hidden'}
+                                {activeConversation.showEmail ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                              </span>
+                            </button>
 
-                                  return (
-                                    <span
-                                      className={`inline-flex flex-wrap items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                                        isFullyVerified
-                                          ? 'bg-emerald-400/25 text-emerald-100'
-                                          : 'bg-amber-400/20 text-amber-100'
-                                      }`}
-                                      title={
-                                        alertReceipt
-                                          ? `To: ${supplierTarget} (${alertReceipt.supplierMailAccepted ? 'Accepted' : 'Failed'}) | Admin Copy: ${adminList} (${alertReceipt.adminCopyAccepted ? 'Accepted' : 'Failed'}) | Mode: ${alertReceipt.deliveryMode} | At: ${new Date(alertReceipt.sentAt).toLocaleString()}${alertReceipt.error ? ` | Error: ${alertReceipt.error}` : ''}`
-                                          : `DB flag at ${msg.emailAlertSentAt || 'unknown'}: PHP mail() ran without SMTP verification or Admin Copy (${supplierTarget} only). Click Re-verify to send to both Supplier + Admin Copy.`
-                                      }
-                                    >
-                                      <BellRing className="h-2.5 w-2.5 shrink-0" />
-                                      {isFullyVerified ? (
-                                        <span>
-                                          Verified Alert → {supplierTarget} + Admin Copy
-                                        </span>
-                                      ) : alertReceipt ? (
-                                        <span>
-                                          Alert Partial ({supplierTarget}: {alertReceipt.supplierMailAccepted ? 'OK' : 'Fail'}, Admin Copy: {alertReceipt.adminCopyAccepted ? 'OK' : 'Fail'})
-                                        </span>
-                                      ) : (
-                                        <span>
-                                          Unverified PHP Alert → {supplierTarget} (0 Admin Copy)
-                                        </span>
-                                      )}
-                                      <button
-                                        type="button"
-                                        disabled={isReverifying}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          void handleReverifyMessageAlert(msg);
-                                        }}
-                                        className="ml-1 rounded bg-white/20 px-1.5 py-0.2 text-[9px] font-extrabold text-white hover:bg-white/30 disabled:opacity-60"
-                                      >
-                                        {isReverifying
-                                          ? 'Sending...'
-                                          : isFullyVerified
-                                            ? 'Resend'
-                                            : 'Re-verify & Copy Admin'}
-                                      </button>
-                                    </span>
-                                  );
-                                })()}
-                                <MessageReadStatus
-                                  isRead={isConfirmedSupplierRead}
-                                  readAt={isConfirmedSupplierRead ? msg.readAt : undefined}
-                                  unconfirmedRead={isUnconfirmedRead}
-                                  variant="bubble"
-                                  recipientLabel="supplier"
-                                />
-                              </div>
-                            ) : (
-                              <div className="mt-1 flex items-center justify-end gap-2 text-[10px] text-slate-400">
-                                {msg.emailAlertSent && (
-                                  <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-700 border border-amber-200">
-                                    <BellRing className="h-2.5 w-2.5" /> 1m Admin Alert Sent
-                                  </span>
-                                )}
-                                <span>{msg.isRead ? 'Seen' : 'Unseen'}</span>
-                              </div>
+                            <button
+                              type="button"
+                              disabled={togglingKey === 'showCompany'}
+                              onClick={() => handleTogglePrivacy('showCompany')}
+                              className={`flex min-h-[42px] w-full items-center justify-between rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                                activeConversation.showCompany
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                                  : 'border-amber-200 bg-amber-50 text-amber-800'
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <Building2 className="h-4 w-4 shrink-0" />
+                                Company &amp; Exact Address
+                              </span>
+                              <span className="inline-flex items-center gap-1">
+                                {activeConversation.showCompany ? 'Visible' : 'Hidden'}
+                                {activeConversation.showCompany ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+                              </span>
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Quick Actions */}
+                        <div>
+                          <p className="mb-1.5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-500">
+                            Quick Actions
+                          </p>
+                          <div className="grid grid-cols-1 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMobileDetailsOpen(false);
+                                handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId);
+                              }}
+                              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-3 text-xs font-bold text-emerald-800 cursor-pointer"
+                            >
+                              <FileText className="h-4 w-4 text-emerald-600" />
+                              Send ICPO + Ads/Banner Intro
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={sendingAdMail || !activeConversation.supplierEmail}
+                              onClick={async () => {
+                                setMobileDetailsOpen(false);
+                                await handleSendAdsLiveMail();
+                              }}
+                              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 text-xs font-bold text-blue-800 disabled:opacity-50 cursor-pointer"
+                            >
+                              {sendingAdMail ? <Loader2 className="h-4 w-4 animate-spin text-blue-600" /> : <Megaphone className="h-4 w-4 text-blue-600" />}
+                              Send Ads Live Mail
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowSupplierEmailHistory(prev => !prev);
+                                setMobileDetailsOpen(false);
+                              }}
+                              className={`flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
+                                showSupplierEmailHistory
+                                  ? 'border-indigo-400 bg-indigo-600 text-white'
+                                  : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+                              }`}
+                            >
+                              <Mail className="h-4 w-4" />
+                              {showSupplierEmailHistory ? 'Hide Supplier Email History' : 'View Supplier Email History'}
+                            </button>
+
+                            {(activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl) && (
+                              <a
+                                href={activeFullIdentity?.icpoPdfUrl || activeConversation.identity?.icpoPdfUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700"
+                              >
+                                <FileText className="h-4 w-4 text-rose-600" />
+                                View ICPO PDF
+                                <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+                              </a>
                             )}
                           </div>
                         </div>
+
+                        <p className="text-center text-[10.5px] text-slate-400">
+                          1-min unseen alert active: supplier + Admin Copy emailed automatically after 60s unread.
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={() => setMobileDetailsOpen(false)}
+                          className="min-h-[42px] w-full rounded-xl bg-slate-900 text-xs font-bold text-white cursor-pointer"
+                        >
+                          Done
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Privacy Status Strip (Desktop) */}
+                  <div className="hidden lg:flex w-full max-w-full min-w-0 shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-100 bg-slate-50 px-4 py-1 text-[11px] text-slate-600">
+                    <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+                      <Shield className="h-3.5 w-3.5 shrink-0 text-blue-600" />
+                      <span>
+                        Supplier view privacy: Phone is{' '}
+                        <strong>{activeConversation.showPhone ? 'UNMASKED' : 'MASKED'}</strong>, Email is{' '}
+                        <strong>{activeConversation.showEmail ? 'UNMASKED' : 'MASKED'}</strong>, Company/Address is{' '}
+                        <strong>{activeConversation.showCompany ? 'UNMASKED' : 'MASKED'}</strong>.
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[10px] text-slate-400">Changes sync live to supplier</span>
+                  </div>
+
+                  {showSupplierEmailHistory && (
+                    <div className="shrink-0 max-h-[38vh] sm:max-h-72 overflow-y-auto border-b border-indigo-100 bg-indigo-50/30 p-3">
+                      <div className="mb-2 flex items-center justify-between lg:hidden">
+                        <span className="text-xs font-bold text-indigo-900">Supplier Email History</span>
+                        <button
+                          type="button"
+                          onClick={() => setShowSupplierEmailHistory(false)}
+                          className="rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-[11px] font-bold text-indigo-700 cursor-pointer"
+                        >
+                          Hide
+                        </button>
+                      </div>
+                      <CompanyEmailHistorySection
+                        companyId={activeConversation.supplierId}
+                        companyName={activeConversation.supplierCompany || activeConversation.supplierName}
+                        contactName={activeConversation.supplierName}
+                        contactEmail={activeConversation.supplierEmail}
+                      />
+                    </div>
+                  )}
+
+                  {/* Messages List (min-h-0 so soft keyboard & short screens NEVER push options/Send off screen) */}
+                  <div
+                    ref={messagesContainerRef}
+                    className="flex-1 min-h-0 space-y-2.5 sm:space-y-3 overflow-y-auto overflow-x-hidden overscroll-contain bg-slate-50/40 p-2.5 sm:p-4"
+                  >
+                    {(() => {
+                      const threadMessages = messages.filter(
+                        m => m?.id && (!m.conversationId || m.conversationId === activeConversation.id)
                       );
-                    });
-                  })()
-                )}
-                <div ref={messagesEndRef} />
-              </div>
+                      const supplierReplies = threadMessages.filter(m => m.senderRole === 'supplier');
+                      const lastSupplierReplyMs = supplierReplies.reduce((maxMs, m) => {
+                        const t = new Date(m.createdAt).getTime();
+                        return Number.isFinite(t) && t > maxMs ? t : maxMs;
+                      }, 0);
+                      const hasVerifiedLogin = Boolean(threadInsight?.hasVerifiedLogin);
+                      const verifiedReadIdsSet = new Set<string>(threadInsight?.verifiedMessageIds || []);
+                      const hasAnyUnconfirmedDbRead = threadMessages.some(m => {
+                        if (m.senderRole !== 'buyer_identity' || !m.isRead) return false;
+                        const msgCreatedMs = new Date(m.createdAt).getTime();
+                        const confirmed =
+                          verifiedReadIdsSet.has(m.id) ||
+                          hasVerifiedLogin ||
+                          (lastSupplierReplyMs > 0 && msgCreatedMs <= lastSupplierReplyMs);
+                        return !confirmed;
+                      });
+                      const alertReceiptsMap = threadInsight?.emailAlertReceiptsByMsgId || {};
+                      const buyerAlertMsgs = threadMessages.filter(
+                        m => m.senderRole === 'buyer_identity' && (m.emailAlertSent || Boolean(alertReceiptsMap[m.id]))
+                      );
+                      const verifiedAlertsCount = buyerAlertMsgs.filter(
+                        m => alertReceiptsMap[m.id]?.supplierMailAccepted && alertReceiptsMap[m.id]?.adminCopyAccepted
+                      ).length;
+                      const unverifiedAlertsCount = buyerAlertMsgs.length - verifiedAlertsCount;
 
-              {/* Quick Action Bar for ICPO & Trade Heaven Ads/Banner Intro */}
-              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 overflow-x-auto no-scrollbar">
-                <span className="hidden sm:inline text-[11px] text-slate-500">
-                  1-min unseen email alert active — supplier + Admin Copy emailed automatically if unread after 60s.
-                </span>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={sendingAdMail || !activeConversation.supplierEmail}
-                    onClick={async () => {
-                      if (!activeConversation.supplierEmail || sendingAdMail) return;
-                      setSendingAdMail(true);
-                      try {
-                        const res = await sendAdCampaignSuccessEmail({
-                          supplierId: activeConversation.supplierId,
-                          recipientEmail: activeConversation.supplierEmail,
-                          recipientName: activeConversation.supplierName || activeConversation.supplierCompany || 'Supplier',
-                          companyName: activeConversation.supplierCompany || activeConversation.supplierName || 'Trade Heaven Supplier',
-                          campaignNote: 'Your sponsored ads and banner campaign on Trade Heaven is live and actively generating verified buyer inquiries and ICPO leads in your chat inbox.'
-                        });
-                        setAlertStatusBanner(
-                          res.success
-                            ? `Ads Campaign Live email sent to ${activeConversation.supplierEmail} (Admin Copy: ${res.adminCopiesSent || 0}/${res.adminCopyRecipients?.length || 0} admin inbox(es)).`
-                            : `Unable to send Ads Campaign Live email: ${res.error || res.message || 'relay pending'}.`
+                      return (
+                        <div
+                          data-testid="real-supplier-login-insight"
+                          className={`rounded-xl border px-2.5 py-1.5 sm:px-3 sm:py-2 text-[10.5px] sm:text-[11px] leading-snug ${
+                            hasVerifiedLogin || supplierReplies.length > 0
+                              ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900'
+                              : 'border-amber-200 bg-amber-50/90 text-amber-950'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="font-bold">
+                              {hasVerifiedLogin
+                                ? threadInsight?.isCurrentlyOnline
+                                  ? `Verified Supplier Session Active (${activeConversation.supplierEmail || activeConversation.supplierName})`
+                                  : `Verified Supplier Login Recorded: ${new Date(threadInsight?.lastLoginAt || '').toLocaleString()}`
+                                : supplierReplies.length > 0
+                                  ? `Supplier Replied in Thread (${new Date(lastSupplierReplyMs).toLocaleString()})`
+                                  : `No Supplier Login Recorded Yet (${activeConversation.supplierEmail || activeConversation.supplierName})`}
+                            </span>
+                            <span className="text-[10px] font-semibold opacity-90">
+                              {buyerAlertMsgs.length === 0
+                                ? 'No email alert triggered yet'
+                                : unverifiedAlertsCount > 0
+                                  ? `DB Flag Only: ${unverifiedAlertsCount} unverified (0 admin copy) • ${verifiedAlertsCount} verified`
+                                  : `Verified Alerts: ${verifiedAlertsCount} (Supplier + Admin Copy)`}
+                            </span>
+                          </div>
+                          {!hasVerifiedLogin && supplierReplies.length === 0 && (
+                            <p className="mt-1 hidden sm:block text-[10.5px] text-amber-900/90">
+                              {hasAnyUnconfirmedDbRead
+                                ? '0 supplier logins and 0 supplier replies recorded. Earlier DB read flag without a supplier login is shown below as Sent (Unconfirmed) instead of Seen.'
+                                : '0 supplier logins and 0 supplier replies recorded. Message status reflects actual delivery only until the supplier signs in or replies.'}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
+
+                    {loadingMessages ? (
+                      <div className="flex items-center justify-center py-12 text-xs text-slate-500">
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-blue-600" /> Loading chat history...
+                      </div>
+                    ) : messages.filter(m => m?.id && (!m.conversationId || m.conversationId === activeConversation.id)).length === 0 ? (
+                      <div className="flex h-full flex-col items-center justify-center py-10 text-center text-slate-400">
+                        <p className="text-xs font-semibold text-slate-600">
+                          No messages yet with {activeConversation.supplierCompany || activeConversation.supplierName}
+                        </p>
+                        <p className="mt-1 text-[11px]">
+                          Send an opening inquiry as {activeFullIdentity?.buyerName || 'this buyer identity'} or share product specs / PDF / video below.
+                        </p>
+                      </div>
+                    ) : (
+                      (() => {
+                        const threadMessages = messages.filter(
+                          m => m?.id && (!m.conversationId || m.conversationId === activeConversation.id)
                         );
-                      } catch {
-                        setAlertStatusBanner('Network error while sending Ads Campaign Live email.');
-                      } finally {
-                        setSendingAdMail(false);
-                      }
+                        const supplierReplies = threadMessages.filter(m => m.senderRole === 'supplier');
+                        const lastSupplierReplyMs = supplierReplies.reduce((maxMs, m) => {
+                          const t = new Date(m.createdAt).getTime();
+                          return Number.isFinite(t) && t > maxMs ? t : maxMs;
+                        }, 0);
+                        const hasVerifiedLogin = Boolean(threadInsight?.hasVerifiedLogin);
+                        const lastLoginMs = threadInsight?.lastLoginAt
+                          ? new Date(threadInsight.lastLoginAt).getTime()
+                          : 0;
+                        const verifiedReadIdsSet = new Set<string>(threadInsight?.verifiedMessageIds || []);
+
+                        return threadMessages.map(msg => {
+                          const isBuyerIdentity = msg.senderRole === 'buyer_identity';
+                          const msgCreatedMs = new Date(msg.createdAt).getTime();
+                          const readAtMs = msg.readAt ? new Date(msg.readAt).getTime() : 0;
+                          const isConfirmedSupplierRead = Boolean(
+                            msg.isRead &&
+                              (verifiedReadIdsSet.has(msg.id) ||
+                                (hasVerifiedLogin &&
+                                  lastLoginMs > 0 &&
+                                  (!readAtMs || lastLoginMs <= readAtMs + 60000)) ||
+                                (lastSupplierReplyMs > 0 && msgCreatedMs <= lastSupplierReplyMs))
+                          );
+                          const isUnconfirmedRead = Boolean(isBuyerIdentity && msg.isRead && !isConfirmedSupplierRead);
+
+                          return (
+                            <div
+                              key={msg.id}
+                              data-chat-message-id={msg.id}
+                              className={`flex min-w-0 ${isBuyerIdentity ? 'justify-end' : 'justify-start'}`}
+                            >
+                              <div
+                                className={`min-w-0 max-w-[90%] rounded-2xl px-3 sm:px-3.5 py-2 sm:py-2.5 shadow-xs sm:max-w-[75%] overflow-hidden ${
+                                  isBuyerIdentity
+                                    ? 'rounded-br-sm bg-blue-600 text-white print:border print:border-blue-300 print:bg-blue-50 print:text-slate-900'
+                                    : 'rounded-bl-sm border border-slate-200 bg-white text-slate-900'
+                                }`}
+                              >
+                                <div className={`mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-bold ${isBuyerIdentity ? 'text-blue-100 print:text-blue-800' : 'text-slate-500'}`}>
+                                  <span>
+                                    {isBuyerIdentity
+                                      ? `${activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Buyer Identity'}`
+                                      : activeConversation.supplierName}
+                                  </span>
+                                  {isBuyerIdentity && (
+                                    <span className="inline-flex items-center gap-0.5 rounded bg-emerald-400/25 px-1 py-0.2 text-[9px] font-extrabold text-emerald-100">
+                                      <ShieldCheck className="h-2.5 w-2.5" /> Verified Buyer
+                                    </span>
+                                  )}
+                                  <span>•</span>
+                                  <span>{formatChatTime(msg.createdAt)}</span>
+                                </div>
+
+                                <ChatMediaBubbleContent message={msg} isOwnMessage={isBuyerIdentity} />
+
+                                {msg.messageText && (
+                                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
+                                    {msg.messageText}
+                                  </p>
+                                )}
+
+                                {isBuyerIdentity ? (
+                                  <div className="mt-1 flex flex-wrap items-center justify-end gap-2">
+                                    {(() => {
+                                      const alertReceipt = threadInsight?.emailAlertReceiptsByMsgId?.[msg.id];
+                                      const hasAnyAlert = Boolean(msg.emailAlertSent || alertReceipt);
+                                      const isFullyVerified = Boolean(
+                                        alertReceipt?.supplierMailAccepted && alertReceipt?.adminCopyAccepted
+                                      );
+                                      const isReverifying = reverifyingMsgId === msg.id;
+                                      const supplierTarget =
+                                        alertReceipt?.supplierEmail || activeConversation.supplierEmail || 'supplier';
+                                      const adminList = (
+                                        alertReceipt?.adminCopyRecipients ||
+                                        threadInsight?.adminAlertRecipients ||
+                                        []
+                                      ).join(', ');
+
+                                      if (!hasAnyAlert) {
+                                        return (
+                                          <button
+                                            type="button"
+                                            disabled={isReverifying}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              void handleReverifyMessageAlert(msg);
+                                            }}
+                                            className="inline-flex items-center gap-1 rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-100 hover:bg-white/25 disabled:opacity-60"
+                                            title={`Immediately email ${supplierTarget} + Admin Copy regarding this buyer message`}
+                                          >
+                                            <BellRing className="h-2.5 w-2.5 shrink-0" />
+                                            <span>{isReverifying ? 'Sending Email...' : `Email ${supplierTarget}`}</span>
+                                          </button>
+                                        );
+                                      }
+
+                                      return (
+                                        <span
+                                          className={`inline-flex flex-wrap items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                            isFullyVerified
+                                              ? 'bg-emerald-400/25 text-emerald-100'
+                                              : 'bg-amber-400/20 text-amber-100'
+                                          }`}
+                                          title={
+                                            alertReceipt
+                                              ? `To: ${supplierTarget} (${alertReceipt.supplierMailAccepted ? 'Accepted' : 'Failed'}) | Admin Copy: ${adminList} (${alertReceipt.adminCopyAccepted ? 'Accepted' : 'Failed'}) | Mode: ${alertReceipt.deliveryMode} | At: ${new Date(alertReceipt.sentAt).toLocaleString()}${alertReceipt.error ? ` | Error: ${alertReceipt.error}` : ''}`
+                                              : `DB flag at ${msg.emailAlertSentAt || 'unknown'}: PHP mail() ran without SMTP verification or Admin Copy (${supplierTarget} only). Click Re-verify to send to both Supplier + Admin Copy.`
+                                          }
+                                        >
+                                          <BellRing className="h-2.5 w-2.5 shrink-0" />
+                                          {isFullyVerified ? (
+                                            <span>
+                                              Verified Alert → {supplierTarget} + Admin Copy
+                                            </span>
+                                          ) : alertReceipt ? (
+                                            <span>
+                                              Alert Partial ({supplierTarget}: {alertReceipt.supplierMailAccepted ? 'OK' : 'Fail'}, Admin Copy: {alertReceipt.adminCopyAccepted ? 'OK' : 'Fail'})
+                                            </span>
+                                          ) : (
+                                            <span>
+                                              Unverified PHP Alert → {supplierTarget} (0 Admin Copy)
+                                            </span>
+                                          )}
+                                          <button
+                                            type="button"
+                                            disabled={isReverifying}
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              void handleReverifyMessageAlert(msg);
+                                            }}
+                                            className="ml-1 rounded bg-white/20 px-1.5 py-0.2 text-[9px] font-extrabold text-white hover:bg-white/30 disabled:opacity-60"
+                                          >
+                                            {isReverifying
+                                              ? 'Sending...'
+                                              : isFullyVerified
+                                                ? 'Resend'
+                                                : 'Re-verify & Copy Admin'}
+                                          </button>
+                                        </span>
+                                      );
+                                    })()}
+                                    <MessageReadStatus
+                                      isRead={isConfirmedSupplierRead}
+                                      readAt={isConfirmedSupplierRead ? msg.readAt : undefined}
+                                      unconfirmedRead={isUnconfirmedRead}
+                                      variant="bubble"
+                                      recipientLabel="supplier"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="mt-1 flex items-center justify-end gap-2 text-[10px] text-slate-400">
+                                    {msg.emailAlertSent && (
+                                      <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 py-0.5 font-semibold text-amber-700 border border-amber-200">
+                                        <BellRing className="h-2.5 w-2.5" /> 1m Admin Alert Sent
+                                      </span>
+                                    )}
+                                    <span>{msg.isRead ? 'Seen' : 'Unseen'}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {/* Quick Action Bar for ICPO & Trade Heaven Ads/Banner Intro (Desktop/Tablet; on phones these live inside the top Options sheet to save vertical room above the keyboard) */}
+                  <div className="hidden sm:flex shrink-0 items-center justify-between gap-2 border-t border-slate-100 bg-slate-50/80 px-3 py-1.5 overflow-x-auto no-scrollbar">
+                    <span className="hidden md:inline text-[11px] text-slate-500">
+                      1-min unseen email alert active — supplier + Admin Copy emailed automatically if unread after 60s.
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={sendingAdMail || !activeConversation.supplierEmail}
+                        onClick={() => void handleSendAdsLiveMail()}
+                        className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-50 transition cursor-pointer"
+                        title="Send 'Your Ad Campaign is Live / Successful' email to this supplier + Admin Copy to all admins"
+                      >
+                        {sendingAdMail ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <Megaphone className="h-3.5 w-3.5 text-blue-600" />}
+                        <span>Send Ads Live Mail</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId)}
+                        className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>Send ICPO + Ads/Banner Intro</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* International Trade Reply Suggestions Bar */}
+                  <TradeChatSuggestionsBar
+                    context={{
+                      supplierName: activeConversation.supplierName || activeConversation.supplierCompany || 'Supplier',
+                      supplierCompany: activeConversation.supplierCompany || activeConversation.supplierName || 'your company',
+                      buyerName: activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Authorized Buyer',
+                      buyerCompany: activeFullIdentity?.companyName || activeConversation.identity?.companyName || 'our company',
+                      buyerTitle: activeFullIdentity?.title || activeConversation.identity?.title || '',
+                      destinationPort: activeFullIdentity?.destinationPort || activeConversation.identity?.destinationPort || '',
+                      productInterest: activeFullIdentity?.productInterest || activeConversation.identity?.productInterest || '',
+                      lastMessageText: messages.length > 0 ? messages[messages.length - 1]?.messageText || '' : '',
+                      lastSenderRole: messages.length > 0 ? messages[messages.length - 1]?.senderRole || '' : ''
                     }}
-                    className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-800 hover:bg-blue-100 disabled:opacity-50 transition cursor-pointer"
-                    title="Send 'Your Ad Campaign is Live / Successful' email to this supplier + Admin Copy to all admins"
-                  >
-                    {sendingAdMail ? <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" /> : <Megaphone className="h-3.5 w-3.5 text-blue-600" />}
-                    <span>Send Ads Live Mail</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenSendIcpoModal(activeConversation.identityId, activeConversation.supplierId)}
-                    className="inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
-                  >
-                    <FileText className="h-3.5 w-3.5 text-emerald-600" />
-                    <span>Send ICPO + Ads/Banner Intro</span>
-                  </button>
-                </div>
-              </div>
+                    onInsert={text => setComposerDraft({ text, nonce: Date.now() })}
+                  />
 
-              {/* International Trade Reply Suggestions Bar */}
-              <TradeChatSuggestionsBar
-                context={{
-                  supplierName: activeConversation.supplierName || activeConversation.supplierCompany || 'Supplier',
-                  supplierCompany: activeConversation.supplierCompany || activeConversation.supplierName || 'your company',
-                  buyerName: activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Authorized Buyer',
-                  buyerCompany: activeFullIdentity?.companyName || activeConversation.identity?.companyName || 'our company',
-                  buyerTitle: activeFullIdentity?.title || activeConversation.identity?.title || '',
-                  destinationPort: activeFullIdentity?.destinationPort || activeConversation.identity?.destinationPort || '',
-                  productInterest: activeFullIdentity?.productInterest || activeConversation.identity?.productInterest || '',
-                  lastMessageText: messages.length > 0 ? messages[messages.length - 1]?.messageText || '' : '',
-                  lastSenderRole: messages.length > 0 ? messages[messages.length - 1]?.senderRole || '' : ''
-                }}
-                onInsert={text => setComposerDraft({ text, nonce: Date.now() })}
-              />
-
-              {/* Rich Media Composer */}
-              <ChatMediaComposer
-                sending={sendingMessage}
-                externalDraft={composerDraft}
-                placeholder={`Reply as ${activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Buyer'}...`}
-                onSend={handleSendAdminMessage}
-              />
+                  {/* Rich Media Composer */}
+                  <ChatMediaComposer
+                    sending={sendingMessage}
+                    externalDraft={composerDraft}
+                    placeholder={`Reply as ${activeFullIdentity?.buyerName || activeConversation.identity?.buyerName || 'Buyer'}...`}
+                    onSend={handleSendAdminMessage}
+                  />
+                </>
+              )}
+            </div>
             </>
-          )}
-        </div>
+          );
+
+          return isChatFullscreen && typeof document !== 'undefined'
+            ? createPortal(chatPanelContent, document.body)
+            : chatPanelContent;
+        })()}
       </div>
 
       {/* Create / Edit Buyer Identity Modal */}
@@ -2577,8 +2976,11 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       {icpoModalOpen && (() => {
         const selectedIdent = identities.find(i => i.id === icpoIdentityId) || null;
         const selectedSupp = suppliers.find(s => s.id === icpoSupplierId) || null;
-        const pdfUrl = selectedIdent?.icpoPdfUrl || JEL_JAPAN_ICPO_PDF_URL;
-        const pdfName = selectedIdent?.icpoPdfName || JEL_JAPAN_ICPO_PDF_NAME;
+        const isSelectedJel =
+          selectedIdent?.id === JEL_JAPAN_IDENTITY_ID ||
+          String(selectedIdent?.companyName || '').toLowerCase().includes('jel japan');
+        const pdfUrl = selectedIdent?.icpoPdfUrl || (isSelectedJel ? JEL_JAPAN_ICPO_PDF_URL : '');
+        const pdfName = selectedIdent?.icpoPdfName || (isSelectedJel ? JEL_JAPAN_ICPO_PDF_NAME : '');
 
         return (
           <div
@@ -2670,28 +3072,36 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Attached ICPO PDF Preview Card */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
-                      <FileText className="h-5 w-5" />
+                {/* Attached ICPO PDF Preview Card (Never shows another buyer's PDF) */}
+                {pdfUrl ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-600">
+                        <FileText className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900">{pdfName || 'Attached ICPO PDF'}</p>
+                        <p className="text-[11px] font-semibold text-emerald-700">
+                          {isSelectedJel
+                            ? 'Official Signed ICPO + Annex A (Inc. Cert.) & Annex B (VAT Cert.)'
+                            : `ICPO PDF linked to ${selectedIdent?.companyName || 'this buyer identity'}`}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-slate-900">{pdfName}</p>
-                      <p className="text-[11px] font-semibold text-emerald-700">
-                        Official Signed ICPO + Annex A (Inc. Cert.) &amp; Annex B (VAT Cert.)
-                      </p>
-                    </div>
+                    <a
+                      href={pdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" /> Preview PDF
+                    </a>
                   </div>
-                  <a
-                    href={pdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" /> Preview PDF
-                  </a>
-                </div>
+                ) : (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-[11px] font-semibold text-amber-900">
+                    No ICPO PDF is attached to {selectedIdent?.buyerName || 'this buyer identity'} yet — message will be sent without attaching another company&rsquo;s PDF.
+                  </div>
+                )}
 
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
@@ -2715,7 +3125,10 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                       className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                     />
                     <span className="text-slate-700">
-                      <strong>Share Buyer Company &amp; KYB Reg/VAT Details</strong> immediately with this supplier (so they see JEL Japan Enterprise Ltd, Reg No. C2014081201614, VAT Reg. No. 129222, and Verified status).
+                      <strong>Share Buyer Company &amp; KYB Details</strong> immediately with this supplier (so they see{' '}
+                      {selectedIdent?.companyName || 'this buyer company'}
+                      {selectedIdent?.companyRegNo ? `, Reg No. ${selectedIdent.companyRegNo}` : ''}
+                      {selectedIdent?.vatRegNo ? `, VAT Reg. No. ${selectedIdent.vatRegNo}` : ''}, and Verified status).
                     </span>
                   </label>
                   <label className={`flex items-start gap-2 ${selectedSupp?.email ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`}>

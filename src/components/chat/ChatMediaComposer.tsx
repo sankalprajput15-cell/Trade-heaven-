@@ -184,7 +184,10 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
       });
       setText('');
       setAttachments([]);
-      textareaRef.current?.focus();
+      if (textareaRef.current) {
+        textareaRef.current.style.height = '';
+        textareaRef.current.focus();
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Failed to send message.');
     }
@@ -193,7 +196,7 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
   return (
     <form
       onSubmit={handleSubmit}
-      className="w-full shrink-0 border-t border-slate-200 bg-white p-2.5 sm:p-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] relative z-20 shadow-xs"
+      className="w-full shrink-0 border-t border-slate-200 bg-white p-2 sm:p-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] relative z-20 shadow-xs"
     >
       {/* Hidden native inputs supporting multiple files */}
       <input
@@ -273,7 +276,7 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
               Clear All
             </button>
           </div>
-          <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
+          <div className="flex flex-wrap gap-1.5 max-h-24 sm:max-h-36 overflow-y-auto pr-1">
             {attachments.map(att => (
               <div
                 key={att.id}
@@ -318,17 +321,17 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
         </div>
       )}
 
-      {/* Rich Media Toolbar (Single compact horizontal row on mobile) */}
-      <div className="mb-2 flex items-center justify-between gap-1.5">
-        <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+      {/* Rich Media Toolbar (Single compact horizontal row — never wraps paperclip onto line 2) */}
+      <div className="mb-1.5 flex items-center justify-between gap-2 min-w-0">
+        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0">
           <button
             type="button"
             disabled={disabled || uploading}
             onClick={() => imageInputRef.current?.click()}
-            className="inline-flex shrink-0 min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex shrink-0 whitespace-nowrap min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 disabled:opacity-50 cursor-pointer transition-colors"
             title="Attach screenshots or pictures (multiple files supported)"
           >
-            <ImageIcon className="h-3.5 w-3.5 text-blue-600" />
+            <ImageIcon className="h-3.5 w-3.5 shrink-0 text-blue-600" />
             <span className="sm:hidden">Image</span>
             <span className="hidden sm:inline">Screenshot / Image</span>
           </button>
@@ -336,20 +339,20 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
             type="button"
             disabled={disabled || uploading}
             onClick={() => videoInputRef.current?.click()}
-            className="inline-flex shrink-0 min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-purple-300 hover:bg-purple-50 hover:text-purple-700 disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex shrink-0 whitespace-nowrap min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-purple-300 hover:bg-purple-50 hover:text-purple-700 disabled:opacity-50 cursor-pointer transition-colors"
             title="Attach video recordings (multiple files supported)"
           >
-            <Video className="h-3.5 w-3.5 text-purple-600" />
+            <Video className="h-3.5 w-3.5 shrink-0 text-purple-600" />
             <span>Video</span>
           </button>
           <button
             type="button"
             disabled={disabled || uploading}
             onClick={() => pdfInputRef.current?.click()}
-            className="inline-flex shrink-0 min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 cursor-pointer transition-colors"
+            className="inline-flex shrink-0 whitespace-nowrap min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 cursor-pointer transition-colors"
             title="Attach PDF, Word (.doc/.docx), Excel (.xls/.xlsx), CSV, or TXT trade documents (multiple files supported)"
           >
-            <FileText className="h-3.5 w-3.5 text-rose-600" />
+            <FileText className="h-3.5 w-3.5 shrink-0 text-rose-600" />
             <span className="sm:hidden">Docs / PDF</span>
             <span className="hidden sm:inline">Docs / PDF / Excel</span>
           </button>
@@ -360,10 +363,10 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
             className="inline-flex shrink-0 min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-50 disabled:opacity-50 cursor-pointer transition-colors"
             title="Attach any supported media files at once"
           >
-            <Paperclip className="h-3.5 w-3.5" />
+            <Paperclip className="h-3.5 w-3.5 shrink-0" />
           </button>
         </div>
-        <span className="text-[10.5px] text-slate-400 hidden sm:inline shrink-0">
+        <span className="text-[10.5px] text-slate-400 hidden xl:inline shrink-0 whitespace-nowrap">
           Paste screenshot (Ctrl+V) or attach up to {maxAttachments} {maxAttachments === 1 ? 'file' : 'files'} (max 50MB)
         </span>
       </div>
@@ -372,10 +375,14 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
       <div className="flex min-w-0 items-end gap-2">
         <textarea
           ref={textareaRef}
-          rows={2}
+          rows={1}
           disabled={disabled}
           value={text}
-          onChange={e => setText(e.target.value)}
+          onChange={e => {
+            setText(e.target.value);
+            e.currentTarget.style.height = 'auto';
+            e.currentTarget.style.height = `${Math.min(e.currentTarget.scrollHeight, 112)}px`;
+          }}
           onPaste={handlePaste}
           onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -384,12 +391,12 @@ export const ChatMediaComposer: React.FC<ChatMediaComposerProps> = ({
             }
           }}
           placeholder={placeholder}
-          className="min-w-0 w-full flex-1 resize-none rounded-xl border border-slate-300 bg-slate-50/70 px-3 sm:px-3.5 py-2 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none disabled:opacity-60 leading-relaxed"
+          className="min-w-0 w-full flex-1 min-h-[40px] max-h-28 sm:min-h-[48px] resize-none overflow-y-auto rounded-xl border border-slate-300 bg-slate-50/70 px-3 sm:px-3.5 py-2 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none disabled:opacity-60 leading-snug"
         />
         <button
           type="submit"
           disabled={disabled || sending || uploading || (!text.trim() && attachments.length === 0)}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-blue-700 bg-blue-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
+          className="inline-flex h-10 sm:h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-blue-700 bg-blue-600 px-3.5 sm:px-4 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer"
         >
           {sending ? (
             <Loader2 className="h-4 w-4 animate-spin shrink-0" />

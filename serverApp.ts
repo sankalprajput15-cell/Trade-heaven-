@@ -7741,6 +7741,10 @@ app.post('/api/v1/admin/marketing-suite/trigger-campaign', async (req, res) => {
 // POST /api/v1/admin/send-ad-launched-email - Dispatch Ad Launched Success mail to supplier & Admin Copy to all admins
 app.post('/api/v1/admin/send-ad-launched-email', async (req, res) => {
   try {
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      return res.status(403).json({ success: false, message: 'Verified admin authentication required.' });
+    }
     const rawBody = (req.body || {}) as Record<string, any>;
     const recipientEmail = normalizeRecipientEmail(String(rawBody.recipientEmail || 'zac@otec.ltd'));
     const recipientName = String(rawBody.recipientName || 'Melissa / Zachary Aldin').trim();
@@ -10206,9 +10210,21 @@ function mergeChatConversationsWithLocal(
       const localView = buildConversationView(localConv, viewMode);
       const upMs = new Date(up.updatedAt || 0).getTime();
       const locMs = new Date(localView.updatedAt || 0).getTime();
+      const protectBuyLeadMask =
+        String(localConv.supplierId || '') === '14' &&
+        localConv.id !== 'conv-1797694319836-20804' &&
+        (!localConv.showCompany || !localConv.showPhone || !localConv.showEmail);
+      const maskedOverrides = protectBuyLeadMask
+        ? {
+            showPhone: Boolean(localConv.showPhone),
+            showEmail: Boolean(localConv.showEmail),
+            showCompany: Boolean(localConv.showCompany)
+          }
+        : {};
       if (Number.isFinite(locMs) && (!Number.isFinite(upMs) || locMs > upMs)) {
         byId.set(localConv.id, {
           ...up,
+          ...maskedOverrides,
           lastMessage: localView.lastMessage || up.lastMessage,
           lastMessageIsRead: localView.lastMessageIsRead,
           lastMessageSenderRole: localView.lastMessageSenderRole,
@@ -10216,6 +10232,8 @@ function mergeChatConversationsWithLocal(
           unreadForAdmin: Math.max(Number(up.unreadForAdmin || 0), Number(localView.unreadForAdmin || 0)),
           unreadForSupplier: Math.max(Number(up.unreadForSupplier || 0), Number(localView.unreadForSupplier || 0))
         });
+      } else if (protectBuyLeadMask) {
+        byId.set(localConv.id, { ...up, ...maskedOverrides });
       }
     }
   }
@@ -11716,6 +11734,66 @@ async function resolveAuthenticatedNonAdminChatActor(
   return null;
 }
 
+async function resolveStrictVerifiedAdminChatActor(
+  req: express.Request
+): Promise<{ email: string; id: string; role: 'ADMIN' } | null> {
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (!authHeader.toLowerCase().startsWith('bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+
+  const localPayload = verifyServerJwt(token);
+  if (localPayload) {
+    const cleanEmail = normalizeRecipientEmail(String(localPayload.email || ''));
+    const role = String(localPayload.role || '').toUpperCase();
+    if (role === 'ADMIN' && localPayload.otpVerified === true && AUTHORIZED_ROOT_ADMIN_EMAILS.has(cleanEmail)) {
+      return { email: cleanEmail, id: String(localPayload.uid || ''), role: 'ADMIN' };
+    }
+    return null;
+  }
+
+  const cached = upstreamTokenActorCache.get(token);
+  if (cached && Date.now() < cached.expiresAt) {
+    if (cached.role === 'ADMIN' && AUTHORIZED_ROOT_ADMIN_EMAILS.has(cached.email)) {
+      return { email: cached.email, id: cached.id, role: 'ADMIN' };
+    }
+    return null;
+  }
+
+  if (!LIVE_UPSTREAM_PROXY_ENABLED) return null;
+  try {
+    const upRes = await executeUpstreamHttpRequest(
+      `${LIVE_TRADEHEAVEN_API_URL}?action=auth_me`,
+      'GET',
+      {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        'User-Agent': 'TradeHeaven-Live-Gateway/1.0'
+      },
+      undefined,
+      8000
+    );
+    if (upRes.status >= 200 && upRes.status < 300) {
+      const upJson: any = JSON.parse(upRes.body.toString('utf8'));
+      const u = upJson?.user;
+      const cleanEmail = normalizeRecipientEmail(String(u?.email || ''));
+      const role = String(u?.role || '').toUpperCase();
+      if (cleanEmail) {
+        upstreamTokenActorCache.set(token, {
+          email: cleanEmail,
+          id: String(u?.id || ''),
+          role,
+          expiresAt: Date.now() + 10 * 60 * 1000
+        });
+        if (role === 'ADMIN' && AUTHORIZED_ROOT_ADMIN_EMAILS.has(cleanEmail) && u?.otpVerified !== false) {
+          return { email: cleanEmail, id: String(u?.id || ''), role: 'ADMIN' };
+        }
+      }
+    }
+  } catch {}
+  return null;
+}
+
 const FREE_MEMBER_DAILY_MESSAGES_FILE = path.join(process.cwd(), 'data', 'free_member_daily_messages.json');
 const FREE_MEMBER_DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const FREE_MEMBER_DAILY_MESSAGE_LIMIT = 1;
@@ -12203,19 +12281,69 @@ async function forwardApiPhpToLiveUpstream(
       searchParams.set('action', action);
     }
 
-    // Security guard 1: Never return all threads when supplier/buyer identity is missing
+    // Security guard 0: Strictly require verified Admin JWT for buyer identity & admin chat inbox actions
+    const adminOnlyChatActions = new Set([
+      'get_buyer_identities',
+      'create_buyer_identity',
+      'update_buyer_identity',
+      'delete_buyer_identity'
+    ]);
+    if (adminOnlyChatActions.has(action)) {
+      const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+      if (!adminActor) {
+        res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+        return true;
+      }
+    }
+    if (action === 'toggle_chat_visibility') {
+      const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+      if (!adminActor) {
+        const nonAdmin = await resolveAuthenticatedNonAdminChatActor(req);
+        const targetConvId = String(req.body?.conversationId || req.body?.conversation_id || req.body?.id || '').trim();
+        const targetConv = serverChatConversationsStore.find(c => c.id === targetConvId);
+        const targetIdent = targetConv ? serverBuyerIdentitiesStore.find(i => i.id === targetConv.identityId) : undefined;
+        const ownsAsBuyer =
+          Boolean(nonAdmin && targetIdent && normalizeRecipientEmail(targetIdent.email || '') === nonAdmin.email);
+        if (!ownsAsBuyer) {
+          res.status(403).json({
+            status: 'error',
+            success: false,
+            message: 'Only verified admins or the conversation buyer can change visibility settings'
+          });
+          return true;
+        }
+      }
+    }
+
+    // Security guard 1: Never return all threads without verified Admin JWT; bind supplier view to authenticated owner
     let originalBuyerViewModeRequested = false;
     if (action === 'get_chat_conversations') {
       const viewMode = String(searchParams.get('view_mode') || req.body?.view_mode || 'admin').toLowerCase();
-      const sId = String(searchParams.get('supplier_id') || req.body?.supplier_id || '').trim();
-      const sEmail = String(searchParams.get('supplier_email') || req.body?.supplier_email || '').trim().toLowerCase();
+      let sId = String(searchParams.get('supplier_id') || req.body?.supplier_id || '').trim();
+      let sEmail = String(searchParams.get('supplier_email') || req.body?.supplier_email || '').trim().toLowerCase();
       const bId = String(searchParams.get('buyer_id') || req.body?.buyer_id || '').trim();
       const bEmail = String(searchParams.get('buyer_email') || req.body?.buyer_email || '').trim().toLowerCase();
       const bComp = String(searchParams.get('buyer_company') || req.body?.buyer_company || '').trim();
-      if (viewMode === 'supplier' && !sId && !sEmail) {
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-        res.status(200).json({ status: 'success', success: true, data: [] });
-        return true;
+      if (viewMode !== 'supplier' && viewMode !== 'buyer') {
+        const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+        if (!adminActor) {
+          res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+          return true;
+        }
+      }
+      if (viewMode === 'supplier') {
+        const nonAdmin = await resolveAuthenticatedNonAdminChatActor(req);
+        if (nonAdmin) {
+          sEmail = nonAdmin.email;
+          if (nonAdmin.id) sId = nonAdmin.id;
+          searchParams.set('supplier_email', sEmail);
+          searchParams.set('supplier_id', sId);
+        }
+        if (!sId && !sEmail) {
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+          res.status(200).json({ status: 'success', success: true, data: [] });
+          return true;
+        }
       }
       if (viewMode === 'buyer') {
         if (!bId && !bEmail && !bComp) {
@@ -12270,6 +12398,13 @@ async function forwardApiPhpToLiveUpstream(
     if (action === 'create_chat_conversation' && method === 'POST') {
       const initiatedBy = String(req.body?.initiatedBy || req.body?.initiated_by || '').trim().toLowerCase();
       if (initiatedBy === 'supplier') {
+        // Suppliers can never self-reveal buyer phone/email/company when creating a chat
+        req.body.showPhone = false;
+        req.body.show_phone = false;
+        req.body.showEmail = false;
+        req.body.show_email = false;
+        req.body.showCompany = false;
+        req.body.show_company = false;
         const reqSupplierId = String(req.body?.supplierId || req.body?.supplier_id || '').trim();
         const reqSupplierEmail = String(req.body?.supplierEmail || req.body?.supplier_email || '').trim().toLowerCase();
         const reqIdentityId = String(req.body?.identityId || req.body?.identity_id || '').trim();
@@ -13716,6 +13851,10 @@ app.get('/api.php', async (req, res) => {
 
   // Multi-Identity Admin Buyer Chat GET actions
   if (action === 'get_buyer_identities') {
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+    }
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const sorted = [...serverBuyerIdentitiesStore].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
@@ -13727,14 +13866,27 @@ app.get('/api.php', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const rawViewMode = String(req.query.view_mode || 'admin').toLowerCase();
     const viewMode: 'admin' | 'supplier' = rawViewMode === 'supplier' ? 'supplier' : 'admin';
-    const supplierId = String(req.query.supplier_id || '').trim();
-    const supplierEmail = String(req.query.supplier_email || '').trim().toLowerCase();
+    let supplierId = String(req.query.supplier_id || '').trim();
+    let supplierEmail = String(req.query.supplier_email || '').trim().toLowerCase();
     const buyerId = String(req.query.buyer_id || '').trim();
     const buyerEmail = String(req.query.buyer_email || '').trim().toLowerCase();
     const buyerCompany = String(req.query.buyer_company || '').trim();
 
-    if (rawViewMode === 'supplier' && !supplierId && !supplierEmail) {
-      return res.json({ status: 'success', success: true, data: [] });
+    if (rawViewMode !== 'supplier' && rawViewMode !== 'buyer') {
+      const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+      if (!adminActor) {
+        return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+      }
+    }
+    if (rawViewMode === 'supplier') {
+      const nonAdmin = await resolveAuthenticatedNonAdminChatActor(req);
+      if (nonAdmin) {
+        supplierEmail = nonAdmin.email;
+        if (nonAdmin.id) supplierId = nonAdmin.id;
+      }
+      if (!supplierId && !supplierEmail) {
+        return res.json({ status: 'success', success: true, data: [] });
+      }
     }
     if (rawViewMode === 'buyer' && !buyerId && !buyerEmail && !buyerCompany) {
       return res.json({ status: 'success', success: true, data: [] });
@@ -15424,6 +15576,10 @@ Message: ${formattedInquiry.message}`
   // MULTI-IDENTITY ADMIN BUYER CHAT & RICH MEDIA POST HANDLERS
   // -------------------------------------------------------------
   if (action === 'get_buyer_identities') {
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+    }
     const sorted = [...serverBuyerIdentitiesStore].sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
@@ -15431,6 +15587,10 @@ Message: ${formattedInquiry.message}`
   }
 
   if (action === 'create_buyer_identity') {
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+    }
     const buyerName = String(input.buyerName || input.buyer_name || '').trim();
     if (!buyerName) {
       return res.status(400).json({ status: 'error', success: false, message: 'buyerName is required' });
@@ -15472,6 +15632,10 @@ Message: ${formattedInquiry.message}`
   }
 
   if (action === 'update_buyer_identity') {
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+    }
     const id = String(input.id || '').trim();
     const idx = serverBuyerIdentitiesStore.findIndex(i => i.id === id);
     if (!id || idx === -1) {
@@ -15514,6 +15678,10 @@ Message: ${formattedInquiry.message}`
   }
 
   if (action === 'delete_buyer_identity') {
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+    }
     const id = String(input.id || req.query.id || '').trim();
     serverBuyerIdentitiesStore = serverBuyerIdentitiesStore.filter(i => i.id !== id);
     persistChatSystemStore();
@@ -15525,11 +15693,28 @@ Message: ${formattedInquiry.message}`
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     const rawViewMode = String(req.query.view_mode || input.view_mode || 'admin').toLowerCase();
     const viewMode: 'admin' | 'supplier' = rawViewMode === 'supplier' ? 'supplier' : 'admin';
-    const supplierId = String(req.query.supplier_id || input.supplier_id || input.supplierId || '').trim();
-    const supplierEmail = String(req.query.supplier_email || input.supplier_email || input.supplierEmail || '').trim().toLowerCase();
+    let supplierId = String(req.query.supplier_id || input.supplier_id || input.supplierId || '').trim();
+    let supplierEmail = String(req.query.supplier_email || input.supplier_email || input.supplierEmail || '').trim().toLowerCase();
     const buyerId = String(req.query.buyer_id || input.buyer_id || input.buyerId || '').trim();
     const buyerEmail = String(req.query.buyer_email || input.buyer_email || input.buyerEmail || '').trim().toLowerCase();
     const buyerCompany = String(req.query.buyer_company || input.buyer_company || input.buyerCompany || '').trim();
+
+    if (rawViewMode !== 'supplier' && rawViewMode !== 'buyer') {
+      const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+      if (!adminActor) {
+        return res.status(403).json({ status: 'error', success: false, message: 'Verified admin authentication required' });
+      }
+    }
+    if (rawViewMode === 'supplier') {
+      const nonAdmin = await resolveAuthenticatedNonAdminChatActor(req);
+      if (nonAdmin) {
+        supplierEmail = nonAdmin.email;
+        if (nonAdmin.id) supplierId = nonAdmin.id;
+      }
+      if (!supplierId && !supplierEmail) {
+        return res.json({ status: 'success', success: true, data: [] });
+      }
+    }
 
     let list = [...serverChatConversationsStore];
     if (rawViewMode === 'supplier') {
@@ -15545,6 +15730,110 @@ Message: ${formattedInquiry.message}`
     });
   }
 
+  if (action === 'open_buy_lead_chat') {
+    const lead = (input.lead && typeof input.lead === 'object' ? input.lead : {}) as Record<string, any>;
+    const buyerName = String(lead.buyerName || 'Verified Buyer').trim() || 'Verified Buyer';
+    const companyName = String(lead.companyName || '').trim();
+    const country = String(lead.country || 'United States').trim() || 'United States';
+    const city = String(lead.city || '').trim();
+    const address = String(lead.address || (city ? `${city}, ${country}` : country)).trim();
+    const productInterest = [
+      String(lead.productInterest || 'Bulk Sourcing Requirement').trim(),
+      lead.quantityLabel ? `(${String(lead.quantityLabel).trim()})` : '',
+      lead.targetPort ? `• Port: ${String(lead.targetPort).trim()}` : ''
+    ].filter(Boolean).join(' ').slice(0, 180);
+    const phone = String(lead.phone || '').trim();
+    const email = normalizeRecipientEmail(String(lead.email || ''));
+
+    const supplierId = String(input.supplierId || input.supplier_id || '').trim();
+    const supplierName = String(input.supplierName || input.supplier_name || 'Verified Supplier').trim();
+    const supplierEmail = normalizeRecipientEmail(String(input.supplierEmail || input.supplier_email || ''));
+    const supplierCompany = String(input.supplierCompany || input.supplier_company || supplierName).trim();
+    const supplierCountry = String(input.supplierCountry || input.supplier_country || '').trim();
+
+    if (!supplierId) {
+      return res.status(400).json({ status: 'error', success: false, message: 'supplierId is required' });
+    }
+
+    let matchedIdent = serverBuyerIdentitiesStore.find(i => {
+      if (email && normalizeRecipientEmail(i.email || '') === email) return true;
+      return (
+        i.buyerName.trim().toLowerCase() === buyerName.toLowerCase() &&
+        i.country.trim().toLowerCase() === country.toLowerCase()
+      );
+    });
+
+    if (!matchedIdent) {
+      matchedIdent = {
+        id: `persona-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        buyerName,
+        companyName,
+        country,
+        city,
+        phone,
+        email,
+        productInterest,
+        address,
+        avatarUrl: '',
+        verifiedBuyer: true,
+        createdAt: new Date().toISOString()
+      };
+      serverBuyerIdentitiesStore.unshift(matchedIdent);
+      persistChatSystemStore();
+      broadcastChatEvent('chat:identity_updated', { identity: matchedIdent });
+    }
+
+    let existing = serverChatConversationsStore.find(
+      c =>
+        c.identityId === matchedIdent!.id &&
+        (c.supplierId === supplierId || (supplierEmail && normalizeRecipientEmail(c.supplierEmail || '') === supplierEmail))
+    );
+
+    if (!existing) {
+      const localCreateQuota = await getSupplierDailyMessageQuota({
+        supplierId,
+        supplierEmail,
+        req
+      });
+      if (localCreateQuota.isFreeMember && localCreateQuota.isRestricted) {
+        return res.status(403).json({
+          status: 'error',
+          success: false,
+          code: 'FREE_MEMBER_ONE_TIME_CHAT_LIMIT',
+          message:
+            'Your one-time free buyer chat has already been used. Upgrade to a Paid Membership to unlock unlimited direct buyer chats.',
+          quota: localCreateQuota
+        });
+      }
+      const now = new Date().toISOString();
+      existing = {
+        id: `conv-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+        identityId: matchedIdent.id,
+        supplierId,
+        supplierName,
+        supplierEmail,
+        supplierCompany,
+        supplierCountry,
+        showPhone: false,
+        showEmail: false,
+        showCompany: false,
+        lastMessage: '',
+        updatedAt: now,
+        createdAt: now
+      };
+      serverChatConversationsStore.unshift(existing);
+      persistChatSystemStore();
+      broadcastChatEvent('chat:conversation_created', {
+        conversationId: existing.id,
+        supplierId,
+        identityId: matchedIdent.id
+      });
+    }
+
+    // Always return strictly masked supplier view — zero raw buyer phone/email/company leaked
+    return res.json({ status: 'success', success: true, data: buildConversationView(existing, 'supplier') });
+  }
+
   if (action === 'create_chat_conversation') {
     const identityId = String(input.identityId || input.identity_id || '').trim();
     const supplierId = String(input.supplierId || input.supplier_id || '').trim();
@@ -15552,9 +15841,11 @@ Message: ${formattedInquiry.message}`
     const supplierEmail = String(input.supplierEmail || input.supplier_email || '').trim();
     const supplierCompany = String(input.supplierCompany || input.supplier_company || supplierName).trim();
     const supplierCountry = String(input.supplierCountry || input.supplier_country || '').trim();
-    const initialShowCompany = Boolean(input.showCompany ?? input.show_company ?? false);
-    const initialShowPhone = Boolean(input.showPhone ?? input.show_phone ?? false);
-    const initialShowEmail = Boolean(input.showEmail ?? input.show_email ?? false);
+    const initiatedBy = String(input.initiatedBy || input.initiated_by || '').trim().toLowerCase();
+    const isVerifiedAdmin = Boolean(await resolveStrictVerifiedAdminChatActor(req));
+    const initialShowCompany = initiatedBy !== 'supplier' && isVerifiedAdmin ? Boolean(input.showCompany ?? input.show_company ?? false) : false;
+    const initialShowPhone = initiatedBy !== 'supplier' && isVerifiedAdmin ? Boolean(input.showPhone ?? input.show_phone ?? false) : false;
+    const initialShowEmail = initiatedBy !== 'supplier' && isVerifiedAdmin ? Boolean(input.showEmail ?? input.show_email ?? false) : false;
 
     if (!identityId || !supplierId) {
       return res.status(400).json({ status: 'error', success: false, message: 'identityId and supplierId are required' });
@@ -15563,7 +15854,6 @@ Message: ${formattedInquiry.message}`
     let existing = serverChatConversationsStore.find(
       c => c.identityId === identityId && (c.supplierId === supplierId || (supplierEmail && c.supplierEmail.toLowerCase() === supplierEmail.toLowerCase()))
     );
-    const initiatedBy = String(input.initiatedBy || input.initiated_by || '').trim().toLowerCase();
     if (!existing && initiatedBy === 'supplier') {
       const localCreateQuota = await getSupplierDailyMessageQuota({
         supplierId,
@@ -15602,7 +15892,11 @@ Message: ${formattedInquiry.message}`
       persistChatSystemStore();
       broadcastChatEvent('chat:conversation_created', { conversationId: existing.id, supplierId, identityId });
     }
-    return res.json({ status: 'success', success: true, data: buildConversationView(existing, 'admin') });
+    return res.json({
+      status: 'success',
+      success: true,
+      data: buildConversationView(existing, initiatedBy === 'supplier' || !isVerifiedAdmin ? 'supplier' : 'admin')
+    });
   }
 
   if (action === 'toggle_chat_visibility') {
@@ -15610,6 +15904,20 @@ Message: ${formattedInquiry.message}`
     const conv = serverChatConversationsStore.find(c => c.id === convId);
     if (!conv) {
       return res.status(404).json({ status: 'error', success: false, message: 'Conversation not found' });
+    }
+    const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+    if (!adminActor) {
+      const nonAdmin = await resolveAuthenticatedNonAdminChatActor(req);
+      const targetIdent = serverBuyerIdentitiesStore.find(i => i.id === conv.identityId);
+      const ownsAsBuyer =
+        Boolean(nonAdmin && targetIdent && normalizeRecipientEmail(targetIdent.email || '') === nonAdmin.email);
+      if (!ownsAsBuyer) {
+        return res.status(403).json({
+          status: 'error',
+          success: false,
+          message: 'Only verified admins or the conversation buyer can change visibility settings'
+        });
+      }
     }
     if (input.showPhone !== undefined || input.show_phone !== undefined) {
       conv.showPhone = Boolean(input.showPhone ?? input.show_phone);
@@ -16710,6 +17018,10 @@ app.post('/api/v1/chat/process-unseen-alerts', async (req, res) => {
 // Direct ICPO email dispatch to any selected supplier (triggered explicitly from Admin Buyer Chat Desk)
 app.post('/api/v1/admin/chat-send-icpo-email', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  const adminActor = await resolveStrictVerifiedAdminChatActor(req);
+  if (!adminActor) {
+    return res.status(403).json({ success: false, message: 'Verified admin authentication required.' });
+  }
   const body = (req.body || {}) as Record<string, any>;
   const supplierEmail = normalizeRecipientEmail(String(body.supplierEmail || ''));
   const supplierName = String(body.supplierName || 'Supplier').trim();
