@@ -42846,6 +42846,7 @@ async function startServer() {
             const raw = Buffer.from(injected, 'utf-8');
             const acceptEncoding = String(req.headers['accept-encoding'] || '');
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
             res.setHeader('Vary', 'Accept-Encoding');
             if (acceptEncoding.includes('br')) {
               const compressed = zlib.brotliCompressSync(raw, {

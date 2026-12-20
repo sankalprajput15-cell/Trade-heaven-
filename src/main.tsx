@@ -63,10 +63,21 @@ if (typeof window !== 'undefined') {
 
 const rootEl = document.getElementById('root');
 if (rootEl) {
-  const root = createRoot(rootEl);
-  root.render(
-    <HelmetProvider>
-      <App />
-    </HelmetProvider>,
-  );
+  try {
+    const root = createRoot(rootEl);
+    root.render(
+      <HelmetProvider>
+        <App />
+      </HelmetProvider>,
+    );
+  } catch (err) {
+    console.error('[Boot Error] Failed to mount Trade Heaven:', err);
+    rootEl.innerHTML =
+      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;text-align:center;">' +
+      '<div style="max-width:360px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 4px 16px rgba(15,23,42,0.06);">' +
+      '<p style="margin:0 0 8px;font-size:15px;font-weight:700;">Unable to finish loading</p>' +
+      '<p style="margin:0 0 16px;font-size:13px;color:#64748b;line-height:1.45;">A startup error occurred. Please reload to open the latest version.</p>' +
+      '<button type="button" onclick="window.location.reload()" style="padding:10px 18px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Reload Page</button>' +
+      '</div></div>';
+  }
 }
