@@ -27,10 +27,14 @@ jobs:
         run: |
           echo "Triggering on-site B2B blog publisher on ${BLOG_API_BASE_URL}..."
           if [ -n "${PHP_API_KEY}" ]; then
-            curl -fsS -X POST "${BLOG_API_BASE_URL}/v1/admin/blog/run-auto-blogger" \
+            if ! curl -fsS -X POST "${BLOG_API_BASE_URL}/v1/admin/blog/run-auto-blogger" \
               -H "Content-Type: application/json" \
               -H "X-API-Key: ${PHP_API_KEY}" \
-              -d '{}' | head -c 500
+              -d '{}' | head -c 500; then
+              echo ""
+              echo "POST run-auto-blogger failed; falling back to GET get_blogs.php..."
+              curl -fsS "${BLOG_API_BASE_URL}/get_blogs.php?region=ALL" | head -c 300
+            fi
           else
             curl -fsS "${BLOG_API_BASE_URL}/get_blogs.php?region=ALL" | head -c 300
           fi

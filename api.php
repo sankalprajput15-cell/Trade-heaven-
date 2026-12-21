@@ -11914,8 +11914,9 @@ HTML;
                     return null;
                 }
 
-                $tsFile = $uploadsDir . '/.last_auto_blog_publish_ts';
-                $lockFile = $uploadsDir . '/.auto_blog_publish.lock';
+                $lockDir = (is_dir($uploadsDir) && is_writable($uploadsDir)) ? $uploadsDir : sys_get_temp_dir();
+                $tsFile = $lockDir . '/.last_auto_blog_publish_ts';
+                $lockFile = $lockDir . '/.auto_blog_publish.lock';
                 $intervalSec = 8 * 3600; // 1 fresh guide every 8 hours (3/day) directly on live site
 
                 if (!$force && file_exists($tsFile)) {
@@ -11942,7 +11943,10 @@ HTML;
 
                     $existing = th_blog_load_all($db_connected, $pdo, $uploadsDir);
                     if (!$force && !empty($existing)) {
-                        $newestTs = strtotime((string)($existing[0]['published_at'] ?? '')) ?: 0;
+                        $rawNewest = trim((string)($existing[0]['published_at'] ?? ''));
+                        $newestTs = $rawNewest !== ''
+                            ? (strtotime(preg_match('/(Z|[+-]\d{2}:?\d{2})$/i', $rawNewest) ? $rawNewest : $rawNewest . ' UTC') ?: 0)
+                            : 0;
                         if ($newestTs > 0 && (time() - $newestTs) < $intervalSec) {
                             @file_put_contents($tsFile, (string)$newestTs);
                             return null;
@@ -11987,7 +11991,9 @@ HTML;
 
                     $article = th_blog_generate_article($picked['slug'], $picked['topic'], $picked['target_region'], $picked['primary_keyword']);
                     $res = th_blog_save_post($db_connected, $pdo, $uploadsDir, $article);
-                    @file_put_contents($tsFile, (string)time());
+                    if (!empty($res['inserted'])) {
+                        @file_put_contents($tsFile, (string)time());
+                    }
                     return $res;
                 } finally {
                     @flock($fp, LOCK_UN);
@@ -12060,8 +12066,13 @@ HTML;
             }
         }
 
-        $blogUploadsDir = is_dir(__DIR__ . '/th_uploads') ? (__DIR__ . '/th_uploads') : $th_uploads_dir;
-        if (!is_dir($blogUploadsDir)) @mkdir($blogUploadsDir, 0755, true);
+        $blogUploadsDir = __DIR__ . '/assets/uploads';
+        if (is_dir(__DIR__ . '/th_uploads')) {
+            $blogUploadsDir = __DIR__ . '/th_uploads';
+        } elseif (!is_dir($blogUploadsDir) && is_dir(__DIR__ . '/public/assets/uploads')) {
+            $blogUploadsDir = __DIR__ . '/public/assets/uploads';
+        }
+        if (!is_dir($blogUploadsDir)) @mkdir($blogUploadsDir, 0775, true);
         th_blog_ensure_schema($db_connected, $pdo);
         th_blog_seed_baseline($db_connected, $pdo, $blogUploadsDir);
 
