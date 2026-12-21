@@ -471,55 +471,80 @@
     </div>
     <script>
       (function () {
-        var loaderEl = document.getElementById('trade-heaven-initial-loader');
-        var fallbackEl = document.getElementById('th-init-fallback');
-        var fallbackText = document.getElementById('th-init-fallback-text');
-
-        var dismissLoader = function () {
-          var el = document.getElementById('trade-heaven-initial-loader');
-          if (el) {
-            el.style.opacity = '0';
-            setTimeout(function () {
-              if (el && el.parentNode) {
-                el.parentNode.removeChild(el);
-              }
-            }, 260);
-          }
+        var isLoaderVisible = function () {
+          return Boolean(document.getElementById('trade-heaven-initial-loader'));
         };
 
-        // Safety timeout: if React doesn't mount within 6 seconds, show friendly reload option
+        var showFallback = function (text) {
+          var box = document.getElementById('th-init-fallback');
+          var msg = document.getElementById('th-init-fallback-text');
+          if (!isLoaderVisible() || !box) return;
+          if (msg && text) msg.textContent = text;
+          box.style.display = 'flex';
+        };
+
+        var tryOneAutoReload = function (reason) {
+          try {
+            var key = 'th_boot_auto_retry_stamp';
+            var last = Number(sessionStorage.getItem(key) || 0);
+            if (Date.now() - last > 30000) {
+              sessionStorage.setItem(key, String(Date.now()));
+              showFallback(reason || 'Refreshing to complete startup...');
+              setTimeout(function () {
+                if (isLoaderVisible()) {
+                  window.location.reload();
+                }
+              }, 250);
+              return true;
+            }
+          } catch (e) {}
+          return false;
+        };
+
+        // If React has not mounted within 8 seconds, keep the loader visible with a Reload Now button (never blank the screen)
         var slowTimer = setTimeout(function () {
-          if (fallbackEl) fallbackEl.style.display = 'flex';
-        }, 6000);
+          if (isLoaderVisible()) {
+            showFallback('Taking longer than expected to open. Please tap Reload Now.');
+          }
+        }, 8000);
 
-        // Ultimate failsafe: force-dismiss loader after 12 seconds so users never get stuck
-        var forceTimer = setTimeout(function () {
-          dismissLoader();
-        }, 12000);
+        // Capture-phase listener catches <script type="module"> load errors that do not bubble
+        window.addEventListener('error', function (e) {
+          if (!isLoaderVisible()) return;
+          var target = e && e.target;
+          var isScriptError = target && target.tagName === 'SCRIPT';
+          var msg = String((e && e.message) || '').toLowerCase();
+          var isModuleFetchErr =
+            msg.indexOf('failed to fetch') !== -1 ||
+            msg.indexOf('dynamically imported module') !== -1 ||
+            msg.indexOf('importing a module script failed') !== -1;
 
-        // Observe root mounting to auto-dismiss loader the moment React renders children
+          if (isScriptError || isModuleFetchErr) {
+            if (!tryOneAutoReload('Reconnecting to server...')) {
+              showFallback('Connection interrupted while loading. Please tap Reload Now.');
+            }
+            return;
+          }
+          showFallback('Could not finish starting the app. Please tap Reload Now.');
+        }, true);
+
+        window.addEventListener('unhandledrejection', function () {
+          if (!isLoaderVisible()) return;
+          showFallback('Could not finish starting the app. Please tap Reload Now.');
+        });
+
+        // Clean up timer as soon as React replaces #trade-heaven-initial-loader inside #root
         var rootEl = document.getElementById('root');
         if (rootEl && window.MutationObserver) {
           var observer = new MutationObserver(function () {
-            if (rootEl.children.length > 1 || (rootEl.children.length === 1 && rootEl.children[0].id !== 'trade-heaven-initial-loader')) {
+            if (!isLoaderVisible()) {
               clearTimeout(slowTimer);
-              clearTimeout(forceTimer);
-              dismissLoader();
+              try { sessionStorage.removeItem('th_boot_auto_retry_stamp'); } catch (e) {}
               observer.disconnect();
             }
           });
-          observer.observe(rootEl, { childList: true, subtree: true });
+          observer.observe(rootEl, { childList: true });
         }
-
-        window.addEventListener('load', function () {
-          setTimeout(function () {
-            if (rootEl && rootEl.children.length > 1) {
-              clearTimeout(slowTimer);
-              clearTimeout(forceTimer);
-              dismissLoader();
-            }
-          }, 300);
-        });
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>

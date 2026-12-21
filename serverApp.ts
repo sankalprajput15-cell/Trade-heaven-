@@ -42815,6 +42815,7 @@ async function startServer() {
           })
           .catch((err) => {
             console.error('[Vite Middleware Error]', err);
+            vitePromise = null;
             return null;
           });
       }
@@ -42822,9 +42823,7 @@ async function startServer() {
     };
 
     prewarmVite = () => {
-      if (!fs.existsSync(path.join(distPath, 'index.html'))) {
-        void getOrCreateVite();
-      }
+      void getOrCreateVite();
     };
 
     app.use(async (req, res, next) => {

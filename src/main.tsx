@@ -53,10 +53,14 @@ try {
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
-    const lastReload = Number(sessionStorage.getItem('th_vite_chunk_reload_stamp') || 0);
-    if (Date.now() - lastReload > 25000) {
-      sessionStorage.setItem('th_vite_chunk_reload_stamp', String(Date.now()));
-      window.location.reload();
+    try {
+      const lastReload = Number(sessionStorage.getItem('th_vite_chunk_reload_stamp') || 0);
+      if (Date.now() - lastReload > 25000) {
+        sessionStorage.setItem('th_vite_chunk_reload_stamp', String(Date.now()));
+        window.location.reload();
+      }
+    } catch {
+      // Ignore storage restrictions in sandboxed iframes
     }
   });
 }
