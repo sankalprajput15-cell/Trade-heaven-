@@ -586,9 +586,6 @@ export const BuyersDirectoryView: React.FC<Props> = ({
           ))}
         </div>
 
-        <div className="text-xs text-slate-500 font-mono shrink-0">
-          <strong className="text-blue-600 font-bold">∞ Endless</strong> Verified Buyers
-        </div>
       </div>
 
       {/* World Country Flags Filter Bar */}

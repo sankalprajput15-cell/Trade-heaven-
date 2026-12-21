@@ -1507,9 +1507,6 @@ export const BuyLeadsView: React.FC<Props> = ({
                 <span>Reset filters</span>
               </button>
             )}
-            <div className="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200/60 text-blue-800 text-[11px] font-mono font-bold">
-              <strong className="text-blue-700 font-bold">∞ Endless</strong> Active Buy Orders
-            </div>
           </div>
         </div>
       </div>

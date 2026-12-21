@@ -1146,13 +1146,6 @@ export const ProductCatalog: React.FC<Props> = ({
               <Filter className="w-3.5 h-3.5 shrink-0" />
               <span>Filters</span>
             </button>
-            <div className="text-xs text-slate-600 font-mono shrink-0 whitespace-nowrap">
-              {(isLoading && cachedProducts.length === 0) || (cachedProducts.length === 0 && products.length === 0 && !isUsingCache) ? (
-                <span className="inline-block w-20 h-3 bg-slate-200 rounded animate-pulse align-middle" />
-              ) : (
-                <><strong className="text-blue-600 font-bold">∞ Endless</strong> Suppliers</>
-              )}
-            </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button

@@ -176,16 +176,7 @@ export const PaginationControls: React.FC<PaginationControlsProps> = ({
 
   if (endlessNextOnly) {
     return (
-      <div className={`pt-6 pb-2 border-t border-slate-200 flex flex-col sm:flex-row items-center ${hideEndlessReachBadge ? 'justify-end' : 'justify-between'} gap-4 select-none ${className}`}>
-        {!hideEndlessReachBadge && (
-          <div className="flex items-center gap-2.5 text-xs text-slate-600 flex-wrap justify-center sm:justify-start">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50/80 border border-blue-200/80 text-blue-900 font-bold">
-              <span className="text-blue-600 font-black">∞ Endless</span>
-              <span>Verified {itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1)} Reach</span>
-            </div>
-          </div>
-        )}
-
+      <div className={`pt-6 pb-2 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-4 select-none ${className}`}>
         <div className="flex items-center justify-center gap-2">
           {safeCurrentPage > 1 && (
             <button
