@@ -8,6 +8,7 @@ import { NotificationBell } from './NotificationBell';
 import { LanguageRegionSelector } from './LanguageRegionSelector';
 import { SafeImage } from '../common/SafeImage';
 import { resolveUserStorefrontId } from '../../utils/storefrontUtils';
+import { preloadRouteByView } from '../../utils/siteBackgroundPreloader';
 import {
   Mail,
   LogIn,
@@ -587,6 +588,8 @@ export const Header: React.FC<Props> = ({
                 <button
                   key={item.view}
                   type="button"
+                  onMouseEnter={() => preloadRouteByView(item.view)}
+                  onPointerDown={() => preloadRouteByView(item.view)}
                   onClick={() => handleNavClick(item.view)}
                   className={`relative h-full px-1.5 xl:px-2.5 text-xs font-semibold tracking-tight transition-colors flex items-center cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive

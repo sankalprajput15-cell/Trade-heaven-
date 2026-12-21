@@ -274,14 +274,19 @@ export const apiClient = {
    * Fetch all active RFQ buying leads from MySQL backend via ./api.php?action=get_rfqs
    * Safely unwraps res.data || [] (always returns an array, never null or string)
    */
-  async getRfqs(): Promise<RFQ[]> {
+  async getRfqs(params?: { limit?: number }): Promise<RFQ[]> {
+    const safeLimit =
+      params && typeof params.limit === 'number' && Number.isFinite(params.limit) && params.limit > 0
+        ? Math.floor(params.limit)
+        : 0;
+    const limitQs = safeLimit > 0 ? `&limit=${safeLimit}` : '';
     try {
-      const res = await fetch(`${API_BASE}?action=get_rfqs`, {
+      const res = await fetch(`${API_BASE}?action=get_rfqs${limitQs}`, {
         method: 'GET',
-        headers: { 
-          'Accept': 'application/json' 
+        headers: {
+          'Accept': 'application/json'
         },
-        cache: 'no-cache'
+        cache: safeLimit > 0 ? 'default' : 'no-cache'
       });
 
       if (!res.ok) {

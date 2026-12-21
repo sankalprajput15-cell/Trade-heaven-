@@ -35,6 +35,11 @@ import {
 } from './utils/countryFlagLite';
 import { installGlobalAutoLayoutContainment, runAutoLayoutContainmentPass } from './utils/autoLayoutContainment';
 import { resolveUserStorefrontId } from './utils/storefrontUtils';
+import {
+  startWholeSiteBackgroundPreload,
+  startAdminBackgroundPreload,
+  enqueueBackgroundImagePreload
+} from './utils/siteBackgroundPreloader';
 
 // Critical Shell & Homepage Components (Loaded together synchronously in one pass)
 import { Header } from './components/marketplace/Header';
@@ -594,6 +599,17 @@ const MainApp: React.FC = () => {
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => runAutoLayoutContainmentPass());
     return () => window.cancelAnimationFrame(rafId);
+  }, [activeView]);
+
+  const fullRfqsLoadedRef = useRef(false);
+  useEffect(() => {
+    if (
+      !fullRfqsLoadedRef.current &&
+      (activeView === 'BUY_LEADS' || activeView === 'RFQ_HUB' || activeView === 'DASHBOARD')
+    ) {
+      fullRfqsLoadedRef.current = true;
+      void fetchRFQs();
+    }
   }, [activeView]);
 
   // Global listener: on any unexpected error event, safely divert directly to HOMEPAGE
@@ -1594,9 +1610,12 @@ const MainApp: React.FC = () => {
   };
 
   // Fetch live RFQs from BigRock PHP API non-blocking in background
-  const fetchRFQs = async () => {
+  const fetchRFQs = async (limit?: number) => {
     try {
-      const loadedRfqs = await apiClient.getRfqs();
+      const loadedRfqs = await apiClient.getRfqs(limit && limit > 0 ? { limit } : undefined);
+      if (!limit) {
+        fullRfqsLoadedRef.current = true;
+      }
       const extraLoaded = Array.isArray(loadedRfqs) ? loadedRfqs : [];
       const deletedRfqSet = getDeletedRfqIdsSet();
       if (extraLoaded.length === 0 && deletedRfqSet.size === 0) {
@@ -1660,7 +1679,7 @@ const MainApp: React.FC = () => {
     void loadFullCatalogData();
     await Promise.allSettled([
       fetchProducts(),
-      fetchRFQs()
+      fetchRFQs(80)
     ]);
   };
 
@@ -1749,6 +1768,31 @@ const MainApp: React.FC = () => {
       if (isMounted) {
         setIsLoadingInitialData(false);
         setIsAppInitialized(true);
+        startWholeSiteBackgroundPreload({
+          isAdmin: Boolean(isAdmin),
+          getSeedImageUrls: () => {
+            const urls: Array<string | undefined | null> = [];
+            try {
+              for (const p of getCatalogProducts().slice(0, 24)) {
+                if (p?.images?.[0]) urls.push(p.images[0]);
+              }
+              for (const r of getCatalogRfqs().slice(0, 16)) {
+                const img = (r as any)?.image_url || (r as any)?.image || (r as any)?.images?.[0];
+                if (img) urls.push(img);
+              }
+              for (const c of getCatalogCompanies().slice(0, 12)) {
+                if ((c as any)?.logoUrl) urls.push((c as any).logoUrl);
+              }
+            } catch {}
+            return urls;
+          }
+        });
+        window.setTimeout(() => {
+          if (isMounted && !fullRfqsLoadedRef.current) {
+            fullRfqsLoadedRef.current = true;
+            void fetchRFQs();
+          }
+        }, 4500);
       }
     });
 
@@ -1838,6 +1882,23 @@ const MainApp: React.FC = () => {
           setSelectedRfqId(currId => (currId && merged.some(r => r.id === currId)) ? currId : (merged[0]?.id || null));
           return merged as any;
         });
+      }
+      const warmUrls: Array<string | undefined | null> = [];
+      for (const p of catalogProds.slice(0, 24)) {
+        if (p?.images?.[0]) warmUrls.push(p.images[0]);
+      }
+      for (const r of catalogRfqs.slice(0, 16)) {
+        const img = (r as any)?.image_url || (r as any)?.image || (r as any)?.images?.[0];
+        if (img) warmUrls.push(img);
+      }
+      for (const c of getCatalogCompanies().slice(0, 12)) {
+        if ((c as any)?.logoUrl) warmUrls.push((c as any).logoUrl);
+      }
+      if (warmUrls.length > 0) {
+        enqueueBackgroundImagePreload(warmUrls, 48);
+      }
+      if (isAdmin) {
+        startAdminBackgroundPreload();
       }
     };
 

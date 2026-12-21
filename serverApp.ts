@@ -1065,16 +1065,21 @@ app.get([
                 ? distFallbackPath
                 : null);
 
-  // Resolve virtual unique category photo aliases directly to their real master photograph on disk FIRST (instant local lookup)
+  // Resolve runtime disk cache & virtual unique category photo aliases FIRST (instant local lookup)
   if (!targetPath && req.path.startsWith('/assets/uploads/')) {
-    const aliasPath = resolveVirtualAliasDiskPath(safeFilename);
-    if (aliasPath) {
-      targetPath = aliasPath;
+    const runtimeCachePath = path.join(ALIBABA_RUNTIME_CACHE_DIR, safeFilename);
+    if (fs.existsSync(runtimeCachePath)) {
+      targetPath = runtimeCachePath;
+    } else {
+      const aliasPath = resolveVirtualAliasDiskPath(safeFilename);
+      if (aliasPath) {
+        targetPath = aliasPath;
+      }
     }
   }
 
-  // Bounded remote heal: wait up to 3500ms so real unique photos download instead of prematurely serving fallback buckets;
-  // never permanently blacklist transient timeouts, only cache genuine missing files briefly.
+  // Bounded remote fetch/heal: pull real image from live tradeheaven.net (or Alibaba sourceUrl fallback)
+  // into local disk cache so Sharp serves fast ?w=320 WebP thumbnails from memory/disk on every hit.
   let healTimedOut = false;
   if (!targetPath && req.path.startsWith('/assets/uploads/') && !isKnownMissingUpload(safeFilename)) {
     const TIMEOUT_MARKER = Symbol('heal_timeout');
@@ -1084,14 +1089,28 @@ app.get([
         new Promise<typeof TIMEOUT_MARKER>((resolve) => setTimeout(() => resolve(TIMEOUT_MARKER), ms))
       ]);
 
-    const hasAliSource = getUploadFilenameSourceUrlMap().has(safeFilename);
-    if (hasAliSource) {
+    if (LIVE_UPSTREAM_PROXY_ENABLED && !isKnownLiveUploadMissing(safeFilename)) {
+      try {
+        const livePromise = fetchAndCacheUploadFromLiveServer(safeFilename);
+        const resLive = await withBoundedTimeout(livePromise, 2500);
+        if (resLive === TIMEOUT_MARKER) {
+          healTimedOut = true;
+          livePromise.catch(() => {});
+        } else if (typeof resLive === 'string' && fs.existsSync(resLive)) {
+          targetPath = resLive;
+        }
+      } catch {
+        // Fall through
+      }
+    }
+
+    const hasAliSource = !targetPath && getUploadFilenameSourceUrlMap().has(safeFilename);
+    if (!targetPath && !healTimedOut && hasAliSource) {
       try {
         const healPromise = healMissingUploadFromAlibabaSourceUrl(safeFilename);
-        const resHeal = await withBoundedTimeout(healPromise, 3500);
+        const resHeal = await withBoundedTimeout(healPromise, 1500);
         if (resHeal === TIMEOUT_MARKER) {
           healTimedOut = true;
-          // Let heal finish in background so the next reload immediately serves the unique local file
           healPromise.catch(() => {});
         } else if (typeof resHeal === 'string' && fs.existsSync(resHeal)) {
           targetPath = resHeal;
@@ -1099,11 +1118,6 @@ app.get([
       } catch {
         // Fall through
       }
-    }
-
-    if (!targetPath && !healTimedOut && LIVE_UPSTREAM_PROXY_ENABLED) {
-      res.setHeader('Cache-Control', 'public, max-age=3600');
-      return res.redirect(302, `https://tradeheaven.net/assets/uploads/${encodeURIComponent(safeFilename)}`);
     }
 
     if (!targetPath && !healTimedOut) {
@@ -13497,12 +13511,14 @@ app.get('/api.php', async (req, res) => {
 
   if (action === 'get_rfqs' || action === 'rfqs') {
     const keywordQuery = String(req.query.keyword || req.query.search || '').trim();
+    const rawLimit = req.query.limit ? parseInt(String(req.query.limit), 10) : 0;
+    const rfqLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(2000, rawLimit) : 0;
     const upstreamList = LIVE_UPSTREAM_PROXY_ENABLED
       ? await fetchUpstreamRfqsCached().catch(() => [])
       : [];
     const cacheSig = `${serverRfqsCacheEpoch}:${publicProductImagesCacheEpoch}:${serverDeletedRfqIds.size}:${upstreamRfqsCacheAt}:${serverRfqsStore.length}:${Array.isArray(upstreamList) ? upstreamList.length : 0}`;
 
-    if (!keywordQuery && cachedGetRfqsResponse && cachedGetRfqsResponse.sig === cacheSig) {
+    if (!keywordQuery && rfqLimit === 0 && cachedGetRfqsResponse && cachedGetRfqsResponse.sig === cacheSig) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Vary', 'Accept-Encoding');
@@ -13575,7 +13591,7 @@ app.get('/api.php', async (req, res) => {
     }
     const sorted = sortRfqsRealFirst(list);
 
-    if (!keywordQuery) {
+    if (!keywordQuery && rfqLimit === 0) {
       const payloadJson = JSON.stringify({
         success: true,
         status: 'success',
@@ -13609,11 +13625,17 @@ app.get('/api.php', async (req, res) => {
       return res.status(200).end(raw);
     }
 
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    const outData = rfqLimit > 0 ? sorted.slice(0, rfqLimit) : sorted;
+    res.setHeader(
+      'Cache-Control',
+      rfqLimit > 0 && !keywordQuery
+        ? 'public, max-age=30, stale-while-revalidate=120'
+        : 'no-store, no-cache, must-revalidate'
+    );
     return res.json({
       success: true,
       status: 'success',
-      data: sorted,
+      data: outData,
       deletedRfqIds: Array.from(serverDeletedRfqIds)
     });
   }
@@ -18328,7 +18350,10 @@ function getAssetVersionTagForCleanPath(cleanPath: string): string {
 
 function normalizeServerAssetUrl(url: string | undefined | null, explicitVersion?: string | number): string {
   if (!url || typeof url !== 'string') return '';
-  let out = url.trim().replace(/^\/assets\/aistudio\//, '/assets/uploads/');
+  let out = url
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?tradeheaven\.net(?=\/(?:assets\/uploads|src\/assets|uploads|assets\/tradeheaven)\/)/i, '')
+    .replace(/^\/assets\/aistudio\//, '/assets/uploads/');
   let existingQuery = '';
   const qIdx = out.indexOf('?');
   if (qIdx !== -1) {
@@ -20873,6 +20898,92 @@ function releaseAlibabaHealSlot(): void {
   if (next) next();
 }
 
+const inFlightLiveUploadFetches = new Map<string, Promise<string | null>>();
+const liveUploadMissingUntil = new Map<string, number>();
+
+function isKnownLiveUploadMissing(cleanFn: string): boolean {
+  const until = liveUploadMissingUntil.get(cleanFn);
+  if (!until) return false;
+  if (Date.now() > until) {
+    liveUploadMissingUntil.delete(cleanFn);
+    return false;
+  }
+  return true;
+}
+
+async function fetchAndCacheUploadFromLiveServer(safeFilename: string): Promise<string | null> {
+  if (!LIVE_UPSTREAM_PROXY_ENABLED) return null;
+  const cleanFn = path.basename(String(safeFilename || '').trim());
+  if (!cleanFn || cleanFn.includes('..') || isBlockedAdminUploadServerAsset(cleanFn)) return null;
+
+  const cachePath = path.join(ALIBABA_RUNTIME_CACHE_DIR, cleanFn);
+  if (fs.existsSync(cachePath)) {
+    try {
+      if (fs.statSync(cachePath).size > 256) return cachePath;
+    } catch {}
+  }
+
+  if (isKnownLiveUploadMissing(cleanFn)) return null;
+
+  const existing = inFlightLiveUploadFetches.get(cleanFn);
+  if (existing) return existing;
+
+  const task = (async (): Promise<string | null> => {
+    await acquireAlibabaHealSlot();
+    try {
+      const liveUrl = `https://tradeheaven.net/assets/uploads/${encodeURIComponent(cleanFn)}`;
+      const resp = await fetch(liveUrl, {
+        headers: {
+          Accept: 'image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8'
+        },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(4500)
+      });
+      if (!resp.ok) {
+        if (resp.status === 404 || resp.status === 410) {
+          if (liveUploadMissingUntil.size > 2000) {
+            const firstKey = liveUploadMissingUntil.keys().next().value;
+            if (firstKey) liveUploadMissingUntil.delete(firstKey);
+          }
+          liveUploadMissingUntil.set(cleanFn, Date.now() + 60 * 1000);
+        }
+        return null;
+      }
+      const ctype = String(resp.headers.get('content-type') || '').toLowerCase();
+      if (ctype.includes('text/html') || ctype.includes('application/json')) return null;
+      const outBuf = Buffer.from(await resp.arrayBuffer());
+      if (outBuf.length < 256) return null;
+
+      fs.mkdirSync(ALIBABA_RUNTIME_CACHE_DIR, { recursive: true });
+      const tmpPath = `${cachePath}.${Date.now()}.tmp`;
+      await fs.promises.writeFile(tmpPath, outBuf);
+      await fs.promises.rename(tmpPath, cachePath);
+      getCachedRuntimeCacheDirFileSet().add(cleanFn);
+      try {
+        ensureUploadsDir();
+        const primaryUploadPath = path.join(UPLOADS_DIR, cleanFn);
+        if (!fs.existsSync(primaryUploadPath)) {
+          await fs.promises.writeFile(primaryUploadPath, outBuf);
+          getCachedUploadsDirFileSet().add(cleanFn);
+          mirrorBufferToDistUploadsIfPresent(cleanFn, outBuf);
+        }
+        clearUploadMissing(cleanFn);
+      } catch {
+        // non-fatal if primary uploads dir is read-only
+      }
+      return cachePath;
+    } catch {
+      return null;
+    } finally {
+      releaseAlibabaHealSlot();
+      inFlightLiveUploadFetches.delete(cleanFn);
+    }
+  })();
+
+  inFlightLiveUploadFetches.set(cleanFn, task);
+  return task;
+}
+
 async function healMissingUploadFromAlibabaSourceUrl(safeFilename: string): Promise<string | null> {
   const cleanFn = path.basename(String(safeFilename || '').trim());
   if (!cleanFn || cleanFn.includes('..')) return null;
@@ -20963,7 +21074,9 @@ function resolvePublicPhysicalUploadUrl(
   sourceUrl?: unknown,
   keepIfMissingOnDisk = false
 ): string {
-  const s = String(rawUrl || '').trim();
+  const s = String(rawUrl || '')
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?tradeheaven\.net(?=\/assets\/uploads\/)/i, '');
   if (!s) return '';
   const qIdx = s.indexOf('?');
   const base = qIdx >= 0 ? s.slice(0, qIdx) : s;
@@ -21070,7 +21183,10 @@ function buildCriticalHomepageOverrides(slimState: ReturnType<typeof buildSlimPu
       lower.startsWith('custom-') ||
       lower.startsWith('prod-custom-') ||
       lower.startsWith('manual-') ||
-      lower.startsWith('comp-');
+      lower.startsWith('comp-') ||
+      lower.startsWith('rfq-2026-') ||
+      lower.startsWith('rfq-fuel-') ||
+      lower.startsWith('prod-en590-');
     if (isStructuralOrCustom) {
       criticalOverrides[k] = entry;
       continue;
@@ -21082,7 +21198,7 @@ function buildCriticalHomepageOverrides(slimState: ReturnType<typeof buildSlimPu
   }
 
   recentCandidates.sort((a, b) => b.ts - a.ts);
-  for (const item of recentCandidates.slice(0, 48)) {
+  for (const item of recentCandidates.slice(0, 64)) {
     criticalOverrides[item.k] = item.entry;
   }
   return criticalOverrides;

@@ -296,7 +296,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
     touchEndXRef.current = null;
   };
 
-  const renderProductCard = (prod: Product) => {
+  const renderProductCard = (prod: Product, isAboveFold = false, isHighPriority = false) => {
     const realisticSpec = resolveRealisticB2bMoq(prod);
     const tiers = Array.isArray(prod.priceTiers) ? prod.priceTiers.filter(t => Number(t?.priceUsd || 0) > 0) : [];
     const firstTier = tiers[0];
@@ -343,7 +343,8 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
               category={prod.category}
               type="product"
               isThumbnail={true}
-              loading="eager"
+              priority={isHighPriority}
+              loading={isAboveFold ? 'eager' : 'lazy'}
               decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
@@ -634,9 +635,9 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
         </div>
       ) : effectiveLayoutMode === 'GRID' ? (
         <div className={`grid ${gridColsClass} gap-2.5 sm:gap-4`}>
-          {products.slice(0, Math.max(1, safeDesktopColumns * safeRows)).map(prod => (
+          {products.slice(0, Math.max(1, safeDesktopColumns * safeRows)).map((prod, idx) => (
             <div key={prod.id} className="min-w-0">
-              {renderProductCard(prod)}
+              {renderProductCard(prod, idx < 6, idx < 2)}
             </div>
           ))}
         </div>
@@ -663,9 +664,9 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
                   key={`fp-slide-page-${pageIdx}`}
                   className={`w-full shrink-0 grid ${gridColsClass} gap-2.5 sm:gap-4`}
                 >
-                  {pageProducts.map(prod => (
+                  {pageProducts.map((prod, idx) => (
                     <div key={prod.id} className="min-w-0">
-                      {renderProductCard(prod)}
+                      {renderProductCard(prod, pageIdx === 0 && idx < 6, pageIdx === 0 && idx < 2)}
                     </div>
                   ))}
                 </div>
@@ -710,13 +711,13 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
                 transform: `translate3d(-${(safeIndex * 100) / visibleCount}%, 0, 0)`
               }}
             >
-              {products.map(prod => (
+              {products.map((prod, idx) => (
                 <div
                   key={prod.id}
                   className="px-1.5 sm:px-2 shrink-0"
                   style={{ width: `${100 / visibleCount}%` }}
                 >
-                  {renderProductCard(prod)}
+                  {renderProductCard(prod, idx < 6, idx < 2)}
                 </div>
               ))}
             </div>

@@ -2666,23 +2666,23 @@ export const api = {
   // RFQS / BUY LEADS (BIGROCK PHP + MYSQL PERSISTENCE)
   // ==========================================
   async getRfqs(
-    paramsOrUser?: { category?: string; urgency?: string; status?: string; country?: string } | AuthUser | null,
+    paramsOrUser?: { category?: string; urgency?: string; status?: string; country?: string; limit?: number } | AuthUser | null,
     callerUser?: AuthUser | null
   ): Promise<RfqRequirement[]> {
-    let queryParams: { category?: string; urgency?: string; status?: string; country?: string } | undefined;
+    let queryParams: { category?: string; urgency?: string; status?: string; country?: string; limit?: number } | undefined;
     let actualUser: AuthUser | null = callerUser || null;
 
     if (paramsOrUser && ('role' in paramsOrUser || 'uid' in paramsOrUser || 'email' in paramsOrUser)) {
       actualUser = paramsOrUser as AuthUser;
       queryParams = undefined;
     } else if (paramsOrUser && typeof paramsOrUser === 'object') {
-      queryParams = paramsOrUser as { category?: string; urgency?: string; status?: string; country?: string };
+      queryParams = paramsOrUser as { category?: string; urgency?: string; status?: string; country?: string; limit?: number };
     }
 
     try {
       // 1. Fetch live inquiries from BigRock PHP API & admin-uploaded real PDF/CSV RFQs
       const [liveRfqs, importedRealRfqs] = await Promise.all([
-        bigrockApi.fetchRfqs().catch(() => []),
+        bigrockApi.fetchRfqs(false, queryParams?.limit).catch(() => []),
         fetch('/api/v1/public/imported-rfqs', { headers: { Accept: 'application/json' } })
           .then(r => (r.ok ? r.json() : null))
           .then(d => (Array.isArray(d?.rfqs) ? (d.rfqs as RfqRequirement[]) : []))

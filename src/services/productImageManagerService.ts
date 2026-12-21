@@ -5,6 +5,7 @@ import {
   isGenericOrPlaceholderImageUrl,
   registerAttachedCatalogUrlsProvider
 } from '../utils/imageUrlUtils';
+import { CRITICAL_BUILTIN_IMAGE_OVERRIDES } from '../data/criticalImageSeed';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 
@@ -154,7 +155,10 @@ export function normalizeProductAssetUrl(url: string | undefined | null): string
   const cachedHit = normalizedAssetUrlCache.get(url);
   if (cachedHit !== undefined) return cachedHit;
 
-  let clean = url.trim().replace(/^\/assets\/aistudio\//, '/assets/uploads/');
+  let clean = url
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?tradeheaven\.net(?=\/(?:assets\/uploads|assets\/client-uploads|assets\/tradeheaven|src\/assets\/images)\/)/i, '')
+    .replace(/^\/assets\/aistudio\//, '/assets/uploads/');
   let existingQuery = '';
   const qIdx = clean.indexOf('?');
   if (qIdx !== -1) {
@@ -244,9 +248,17 @@ export function optimizeImageUrl(
     return `${base}?${queryParams.toString()}`;
   }
 
-  // Request exact server-resized & cached WebP variant for uploaded/source assets only
-  // (Skip Vite-hashed /assets/*-[hash].webp files so browser preload & nginx immutable cache match cleanly)
+  // Request exact server-resized & cached WebP variant ONLY on dynamic Node/Sharp hosts
+  // (localhost, 127.0.0.1, .run.app). On static hosts like tradeheaven.net, Apache ignores ?w=,
+  // so keeping one canonical URL ensures 100% browser & proxy cache reuse across cards and modals.
+  const hostSupportsDynamicResize = (() => {
+    if (typeof window === 'undefined') return false;
+    const h = String(window.location.hostname || '').toLowerCase();
+    return h === 'localhost' || h === '127.0.0.1' || h.endsWith('.run.app');
+  })();
+
   const isLocalResizableAsset =
+    hostSupportsDynamicResize &&
     (base.startsWith('/assets/uploads/') || base.startsWith('/src/assets/images/')) &&
     !/\.(svg|gif|ico)$/i.test(base) &&
     queryParams.get('orig') !== '1';
@@ -309,6 +321,7 @@ const RAW_BUILTIN_BASE: Record<string, ProductImageOverrideEntry> = {
 };
 
 const DEFAULT_BUILTIN_OVERRIDES: Record<string, ProductImageOverrideEntry> = {
+  ...CRITICAL_BUILTIN_IMAGE_OVERRIDES,
   ...RAW_BUILTIN_BASE
 };
 

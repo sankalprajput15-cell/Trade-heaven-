@@ -420,7 +420,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         const leatherBeltPrimary = '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
         if (!list.includes(leatherBeltPrimary)) list.push(leatherBeltPrimary);
       } else if (pid.startsWith('prod-exc-')) {
-        const heavyMachinery = 'https://tradeheaven.net/assets/uploads/trade-heaven-cat-heavy-earth-moving-excavator-machinery-d1430e397be8.jpg';
+        const heavyMachinery = '/assets/uploads/trade-heaven-heavy-duty-hydraulic-crawler-excavat-28186b7115be.webp';
         if (!list.includes(heavyMachinery)) list.push(heavyMachinery);
       }
     }
@@ -468,48 +468,106 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         /\b(potato|potatoes|sweet\s*potato|vegetables?|produce|iqf|frozen\s*(?:food|veg|vegetable|vegetables|potato|potatoes|fruit|fruits|fries)|french\s*fries|onion|onions|tomato|tomatoes|carrot|carrots|ginger|garlic|mango|banana|apple|orange|lemon|citrus|pulses?|lentils?|chickpeas?|beans?|peas?|yam|cassava|mushroom|cashew|wheat|soybean|coffee|sugar|agro|agricult|food|corn|maize|nuts?|fruits?|seeds?|tea|cocoa|bamboo|jam|broccoli|avocado)\b/;
       const EXPLICIT_MACHINERY_RX =
         /\b(machin|cnc|weld|excavator|pump|valve|motor|compressor|tractor|crane|generator|genset|turbine|peeler|slicer|harvester|production\s*line|processing\s*line)\b/;
+      const pickPoolItem = (pool: string[]): string => {
+        if (pool.length === 1) return pool[0];
+        const key = String(productId || imageIndex || productTitle || alt || '');
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < key.length; i++) {
+          h ^= key.charCodeAt(i);
+          h = Math.imul(h, 16777619) >>> 0;
+        }
+        return pool[h % pool.length];
+      };
       let verifiedRealFallback: string = bundledHeroLogistics;
       if (/vanilla|pod|bean|extract|spice/.test(subjectText)) {
-        verifiedRealFallback = '/assets/uploads/auto-bourbon-gourmet-black-vanilla-beans-9fffd39ebbd3.jpg';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-740e336d72f4.jpg',
+          '/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-91a4a8e3bfe3.jpg'
+        ]);
       } else if (/kettle|teapot|coffee\s*maker/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/trade-heaven-hotel-guest-electric-water-kettle-30c6e33b021e.webp';
       } else if (/sunflower|cooking\s*oil|edible\s*oil|olive\s*oil|palm\s*oil|coconut\s*oil|biodiesel/.test(subjectText)) {
-        verifiedRealFallback = '/assets/uploads/cat-bulk-export-refined-sunflower-oil-in-60d356e150b6.webp';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/cat-bulk-export-refined-sunflower-oil-in-60d356e150b6.webp',
+          '/assets/uploads/trade-heaven-refined-sunflower-oil-rfso-biodiesel-186c16234175.webp'
+        ]);
       } else if (/shrimp|seafood|fish|lobster|crab|salmon|prawn/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/auto-high-quality-frozen-vannamei-shrimp--c9baf33d336a.jpg';
+        verifiedRealFallback = '/assets/uploads/auto-high-quality-frozen-vannamei-shrimp--c9baf33d336a.jpg';
       } else if (/rice|basmati|grain|flour/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/auto-indian-basmati-rice-1121-extra-long--b9611999a625.webp';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/auto-1121-xxl-steam-basmati-rice-293606c7efac.webp',
+          '/assets/uploads/auto-1121-xxl-steam-basmati-rice-36df390ed963.webp',
+          '/assets/uploads/auto-indian-basmati-rice-1121-extra-long--0a6f22b49b02.webp',
+          '/assets/uploads/auto-vietnamese-jasmine-rice-st25-white-r-0f67d23a3c70.jpg'
+        ]);
       } else if (AGRO_PRODUCE_RX.test(subjectText) && !EXPLICIT_MACHINERY_RX.test(subjectText)) {
         verifiedRealFallback = bundledBulkAgri;
       } else if (/patio\s*door|french.*door|hurricane.*door|door|window|brick|rebar|cement|concrete|construction|building|tile|marble|granite|glass|pipe|paper|wood|timber|chipper/.test(subjectText)) {
-        verifiedRealFallback = bundledHeroLogistics;
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/cat-building-construction-materials-d7691c70468c-1795702231440.webp',
+          '/assets/uploads/trade-heaven-crushed-stone-aggregate-washed-gravel-53324d024f35.webP'.toLowerCase().replace('.webp', '.webp'),
+          bundledHeroLogistics
+        ]);
       } else if (/pool|swim|spa|gunite|earthwork/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/trade-heaven-infinity-edge-custom-swimming-pool-d-54d4f0f56654.webp';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/trade-heaven-custom-luxury-swimming-pool-waterfalls-9d2430f5495f.webp',
+          '/assets/uploads/trade-heaven-geometric-luxury-swimming-pool-spa-400d128e97aa.webp'
+        ]);
       } else if (/\bcoal\b|anthracite|coking/.test(subjectText)) {
-        verifiedRealFallback = bundledCoalMineral;
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/trade-heaven-bulk-indonesian-thermal-coal-4200-ga-414f2552a6ae.webp',
+          bundledCoalMineral
+        ]);
       } else if (/jade|nephrite|cabochon|\bgold\b|bullion|dore|nugget|prod-au-|rfq-au-/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/trade-heaven-natural-hand-polished-black-jade-cabochon-030ac4d9198d.webp';
+        verifiedRealFallback = '/assets/uploads/trade-heaven-natural-hand-polished-black-jade-cabochon-030ac4d9198d.webp';
       } else if (/diesel|fuel|en590|en\s*590|jet\s*a1|petrol|crude|espo|lng|lpg|gasoline|bitumen|petroleum/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/cat-high-purity-en590-diesel-sourced-f-5bfc8ea6df2d.webp',
+          '/assets/uploads/cat-gsp-energy-bulk-en590-gas-oil-and--8371f5ca0faa.webp',
+          '/assets/uploads/trade-heaven-en590-10ppm-jp54-refined-petroleum-p-d27feb94e9b4.webp',
+          '/assets/uploads/trade-heaven-refinery-direct-bulk-en590-diesel-je-3d8636f06b1f.webp',
+          '/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-04e46d9549df.jpg',
+          '/assets/uploads/auto-large-stationary-fuel-storage-tanks--dcf305e5a5af.jpg',
+          '/assets/uploads/trade-heaven-espo-crude-oil-ocean-tanker-077c9b5aa27f.webp',
+          '/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg'
+        ]);
       } else if (/(?:solar|battery|lithium|\bess\b|renewable\s*energy|clean\s*energy|inverter|photovoltaic|solar\s*panel|monocryst|\bpv\b)/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-renewable-solar.jpg';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/auto-renewable-energy-solar-104de63a5ca6-1795371605066.webp',
+          '/assets/uploads/trade-heaven-lithium-iron-phosphate-lifepo4-batte-849f49dc0b88.webp'
+        ]);
       } else if (
         /\b(automotive|vehicle|sedan|suv|motorsport|tire|tyre|brake)\b/.test(subjectText) &&
         !/\b(pool|excavation|sewer|clearing|vegetable|slicing|aggregate|gravel|lounger|conveyor|scraper)\b/.test(subjectText)
       ) {
         verifiedRealFallback = bundledFactoryMachinery;
       } else if (/textile|apparel|fabric|garment|cotton|silk|yarn|saree|leather|clothing|shirt|jacket|denim|embroid/.test(subjectText)) {
-        verifiedRealFallback = bundledHeroLogistics;
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/auto-after-textiles-garments-fabrics-fb8fc8da50d5.jpg',
+          '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp'
+        ]);
       } else if (/semiconductor|microchip|silicon|pcb|circuit|electronic|chip|led|cable|sensor|server/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg';
+        verifiedRealFallback = bundledFactoryMachinery;
       } else if (/chemical|polymer|hdpe|ldpe|resin|petrochemical|solvent|acid|urea|fertilizer|plastic|pvc/.test(subjectText)) {
-        verifiedRealFallback = '/assets/uploads/category-chemicals-polymers.jpg';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/category-chemicals-polymers.jpg',
+          '/assets/uploads/trade-heaven-urea-46-prilled-granular-agricultura-2d1c2b80f34e.webp',
+          '/assets/uploads/cat-refinery-direct-bulk-en590-diesel--c92e6c70ac39.webp'
+        ]);
       } else if (/glove|medical|surgical|pharma|hospital|mask|syringe|diagnostic|mri|health/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-medical-diagnostics.jpg';
+        verifiedRealFallback = '/assets/uploads/auto-medical-diagnostic-supplies-091372446a61.jpg';
       } else if (/steel|metal|alumin|copper|iron|alloy|coil|wire|scrap|ingot|cathode|zinc|nickel/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/trade-heaven-electrolytic-copper-cathodes-grade-a-65785f901945.webp';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/auto-copper-wire-scrap-d9db2a79d9d1.jpg',
+          '/assets/uploads/trade-heaven-certified-copper-wire-scrap-millberr-0b794fe068fa.webp',
+          '/assets/uploads/cat-steel-edible-oils-commodities-22fd544e67aa-1795702704606.webp'
+        ]);
       } else if (EXPLICIT_MACHINERY_RX.test(subjectText) || /\b(industrial|equipment)\b/.test(subjectText)) {
-        verifiedRealFallback = 'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg';
+        verifiedRealFallback = pickPoolItem([
+          '/assets/uploads/category-machinery-industrial.jpg',
+          '/assets/uploads/auto-machinery-industrial-equipment-0730d685a807.webp',
+          '/assets/uploads/trade-heaven-heavy-duty-hydraulic-crawler-excavat-28186b7115be.webp'
+        ]);
       }
       if (verifiedRealFallback && !list.includes(verifiedRealFallback)) {
         list.push(verifiedRealFallback);
@@ -651,9 +709,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       setIsLoaded((prev) => prev);
     }
 
-    // Fast stall guard: if a slow external third-party URL hangs > 4.5s and a local fallback candidate exists, advance immediately
+    // Fast stall guard: ONLY applies to external third-party URLs (never own /assets/uploads/ photos)
     if (
       /^https?:\/\//i.test(currentCandidate) &&
+      !/\/assets\/uploads\//i.test(currentCandidate) &&
       effectiveAttemptIndex < candidates.length - 1
     ) {
       const stallTimer = setTimeout(() => {
@@ -662,7 +721,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           FAILED_IMAGE_URLS.add(currentCandidate);
           setAttemptIndex((prev) => (prev === effectiveAttemptIndex ? prev + 1 : prev));
         }
-      }, 4500);
+      }, 6500);
       return () => clearTimeout(stallTimer);
     }
   }, [currentCandidate, currentCandidateBase, effectiveAttemptIndex, candidates.length]);
@@ -893,7 +952,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           onLoad={handleLoad}
           onError={handleError}
           style={callerStyle}
-          className={`w-full h-full object-cover select-none [backface-visibility:hidden] [transform:translateZ(0)] ${imgClassName}`}
+          className={`w-full h-full object-cover select-none ${imgClassName}`}
           {...props}
         />
       )}

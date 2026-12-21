@@ -1322,6 +1322,32 @@ function th_load_merged_image_state($uploads_dir) {
     return $state;
 }
 
+function th_get_public_image_cache_paths($uploads_dir) {
+    $primary_dir = rtrim((string)$uploads_dir, '/');
+    if ($primary_dir !== '' && is_dir($primary_dir) && is_writable($primary_dir)) {
+        return [
+            $primary_dir . '/.product-image-public-cache.json',
+            $primary_dir . '/.product-image-public-cache.meta'
+        ];
+    }
+    $tmp = rtrim(sys_get_temp_dir(), '/\\');
+    $ns = substr(md5(__DIR__), 0, 10);
+    return [
+        $tmp . '/th_pimg_public_cache_' . $ns . '.json',
+        $tmp . '/th_pimg_public_cache_' . $ns . '.meta'
+    ];
+}
+
+function th_invalidate_public_image_cache($uploads_dir) {
+    list($cache_file, $meta_file) = th_get_public_image_cache_paths($uploads_dir);
+    @unlink($cache_file);
+    @unlink($meta_file);
+    $tmp = rtrim(sys_get_temp_dir(), '/\\');
+    $ns = substr(md5(__DIR__), 0, 10);
+    @unlink($tmp . '/th_pimg_public_cache_' . $ns . '.json');
+    @unlink($tmp . '/th_pimg_public_cache_' . $ns . '.meta');
+}
+
 function th_save_image_state_atomic($uploads_dir, $state) {
     $overrides_file = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
     $public_data_file = th_resolve_public_data_state_file();
@@ -1329,6 +1355,7 @@ function th_save_image_state_atomic($uploads_dir, $state) {
     if (is_dir(dirname($public_data_file)) || @mkdir(dirname($public_data_file), 0775, true)) {
         th_write_json_atomic($public_data_file, $state);
     }
+    th_invalidate_public_image_cache($uploads_dir);
     return $ok1;
 }
 
@@ -2585,9 +2612,22 @@ switch ($action) {
             return $clean_db;
         };
 
+        $rfq_limit = isset($_GET['limit']) ? max(0, min(2000, intval($_GET['limit']))) : 0;
+        if ($rfq_limit > 0 && !isset($_GET['_t'])) {
+            if (function_exists('header_remove')) {
+                @header_remove("Pragma");
+                @header_remove("Expires");
+            }
+            header("Cache-Control: public, max-age=30, stale-while-revalidate=120");
+        }
+
         if ($db_connected && $pdo) {
             try {
-                $stmt = $pdo->query("SELECT * FROM rfqs ORDER BY CASE WHEN source = 'auto_generated' OR sync_tag = 'market_sync' THEN 1 ELSE 0 END ASC, id DESC");
+                $sql = "SELECT * FROM rfqs ORDER BY CASE WHEN source = 'auto_generated' OR sync_tag = 'market_sync' THEN 1 ELSE 0 END ASC, id DESC";
+                if ($rfq_limit > 0) {
+                    $sql .= " LIMIT " . $rfq_limit;
+                }
+                $stmt = $pdo->query($sql);
                 $db_rfqs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
                 if (!empty($db_rfqs)) {
@@ -2705,7 +2745,11 @@ switch ($action) {
             }
         }
 
-        echo json_encode(["status" => "success", "data" => $rows]);
+        if ($rfq_limit > 0 && count($rows) > $rfq_limit) {
+            $rows = array_slice($rows, 0, $rfq_limit);
+        }
+
+        echo json_encode(["status" => "success", "data" => $rows], JSON_UNESCAPED_SLASHES);
         break;
 
     // -------------------------------------------------------------
@@ -5198,13 +5242,19 @@ switch ($action) {
     case 'get_product_images':
     case 'product_images':
         $req_include_media = !empty($_GET['includeMedia']) || (strpos((string)($_GET['__route'] ?? $_SERVER['REQUEST_URI'] ?? ''), 'admin/') !== false);
-        if ($req_include_media || isset($_GET['_t'])) {
+        $has_bust_ts = isset($_GET['_t']) || isset($_GET['t']);
+        if ($req_include_media || $has_bust_ts) {
             header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
             header("Pragma: no-cache");
             header("Expires: 0");
         } else {
+            if (function_exists('header_remove')) {
+                @header_remove("Pragma");
+                @header_remove("Expires");
+            }
             header("Cache-Control: public, max-age=60, stale-while-revalidate=300");
         }
+        header("Vary: Accept-Encoding");
         $uploads_dir = __DIR__ . '/assets/uploads';
         if (!is_dir($uploads_dir) && is_dir(__DIR__ . '/public/assets/uploads')) {
             $uploads_dir = __DIR__ . '/public/assets/uploads';
@@ -5212,9 +5262,41 @@ switch ($action) {
         if (!is_dir($uploads_dir)) {
             @mkdir($uploads_dir, 0775, true);
         }
-        $include_media = !empty($_GET['includeMedia']) || (strpos((string)($_GET['__route'] ?? $_SERVER['REQUEST_URI'] ?? ''), 'admin/') !== false);
+        $include_media = $req_include_media;
+
+        $alias_candidates = [$uploads_dir . '/virtual-image-aliases.json', __DIR__ . '/data/virtual-image-aliases.json', __DIR__ . '/public/data/virtual-image-aliases.json'];
+        $ov_file_src = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
+        $pub_data_src = th_resolve_public_data_state_file();
+        $sig_parts = [
+            'v2',
+            @filemtime($ov_file_src) . ':' . @filesize($ov_file_src),
+            @filemtime($pub_data_src) . ':' . @filesize($pub_data_src)
+        ];
+        foreach ($alias_candidates as $af) {
+            if (is_file($af)) {
+                $sig_parts[] = @filemtime($af) . ':' . @filesize($af);
+                break;
+            }
+        }
+        $source_sig = implode('|', $sig_parts);
+
+        if (!$include_media) {
+            list($cache_json_file, $cache_meta_file) = th_get_public_image_cache_paths($uploads_dir);
+            $cached_meta = @file_get_contents($cache_meta_file);
+            if ($cached_meta === $source_sig && is_file($cache_json_file) && @filesize($cache_json_file) > 32) {
+                $etag = '"th-pimg-' . substr(md5($source_sig . ':' . @filesize($cache_json_file)), 0, 16) . '"';
+                header("ETag: " . $etag);
+                if (!$has_bust_ts && isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+                    http_response_code(304);
+                    exit;
+                }
+                readfile($cache_json_file);
+                break;
+            }
+        }
+
         $aliases = [];
-        foreach ([$uploads_dir . '/virtual-image-aliases.json', __DIR__ . '/data/virtual-image-aliases.json', __DIR__ . '/public/data/virtual-image-aliases.json'] as $af) {
+        foreach ($alias_candidates as $af) {
             if (file_exists($af)) {
                 $parsed_a = json_decode(@file_get_contents($af), true);
                 if (is_array($parsed_a)) {
@@ -5281,7 +5363,7 @@ switch ($action) {
                 }
             }
             if (!$include_media) {
-                // Ultra-lean public payload (skip rate-limited alicdn sourceUrl & dead upload paths so browsers never stall on 404/429)
+                // Ultra-lean public payload (omit admin audit hashes & redundant metadata so storefront boots in one fast burst)
                 $slim_entry = ['primary' => $ov_entry['primary']];
                 if (!empty($ov_entry['gallery']) && is_array($ov_entry['gallery']) && count($ov_entry['gallery']) > 1) {
                     $slim_gal = [];
@@ -5291,17 +5373,19 @@ switch ($action) {
                     }
                     if (count($slim_gal) > 1) $slim_entry['gallery'] = $slim_gal;
                 }
-                if (!empty($ov_entry['locked'])) $slim_entry['locked'] = true;
-                if (!empty($ov_entry['serverVerified'])) $slim_entry['serverVerified'] = true;
+                $is_protected = !empty($ov_entry['locked']) || !empty($ov_entry['serverVerified']);
+                if ($is_protected) $slim_entry['locked'] = true;
                 if ($resolved_master_url !== '' && $resolved_master_url !== $ov_entry['primary']) {
                     $slim_entry['masterUrl'] = $resolved_master_url;
                 }
-                if (!empty($ov_entry['imageContentHash'])) {
-                    $slim_entry['imageContentHash'] = substr((string)$ov_entry['imageContentHash'], 0, 32);
+                if (!empty($ov_entry['updatedBy']) && ($ov_entry['updatedBy'] === 'auto-site-upload' || !$is_protected)) {
+                    $slim_entry['updatedBy'] = $ov_entry['updatedBy'];
                 }
-                if (!empty($ov_entry['updatedBy'])) $slim_entry['updatedBy'] = $ov_entry['updatedBy'];
-                if (!empty($ov_entry['updatedAt'])) $slim_entry['updatedAt'] = $ov_entry['updatedAt'];
-                if (!empty($ov_entry['imageUpdatedAt'])) $slim_entry['imageUpdatedAt'] = $ov_entry['imageUpdatedAt'];
+                if (!empty($ov_entry['imageUpdatedAt'])) {
+                    $slim_entry['imageUpdatedAt'] = $ov_entry['imageUpdatedAt'];
+                } elseif (!empty($ov_entry['updatedAt'])) {
+                    $slim_entry['updatedAt'] = $ov_entry['updatedAt'];
+                }
                 $clean_overrides[$ov_pid] = $slim_entry;
             } else {
                 $clean_overrides[$ov_pid] = $ov_entry;
@@ -5314,12 +5398,35 @@ switch ($action) {
             $state['mediaLibrary'] = [];
             $state['urlReplacements'] = [];
             $state['productActivityTimestamps'] = [];
+            $encoded_json = json_encode([
+                "status" => "success",
+                "success" => true,
+                "data" => $state
+            ], JSON_UNESCAPED_SLASHES);
+            if (is_string($encoded_json) && $encoded_json !== '') {
+                list($cache_json_file, $cache_meta_file) = th_get_public_image_cache_paths($uploads_dir);
+                $tmp_c = $cache_json_file . '.' . uniqid('', true) . '.tmp';
+                if (@file_put_contents($tmp_c, $encoded_json, LOCK_EX) !== false) {
+                    @rename($tmp_c, $cache_json_file);
+                    @file_put_contents($cache_meta_file, $source_sig, LOCK_EX);
+                } else {
+                    @unlink($tmp_c);
+                }
+                $etag = '"th-pimg-' . substr(md5($source_sig . ':' . strlen($encoded_json)), 0, 16) . '"';
+                header("ETag: " . $etag);
+                if (!$has_bust_ts && isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+                    http_response_code(304);
+                    exit;
+                }
+            }
+            echo $encoded_json;
+        } else {
+            echo json_encode([
+                "status" => "success",
+                "success" => true,
+                "data" => $state
+            ], JSON_UNESCAPED_SLASHES);
         }
-        echo json_encode([
-            "status" => "success",
-            "success" => true,
-            "data" => $state
-        ], JSON_UNESCAPED_SLASHES);
         break;
 
     case 'upload_product_image':

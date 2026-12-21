@@ -499,7 +499,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
           </div>
 
           <div className={`grid ${rfqGridColsClass} gap-3 sm:gap-4`}>
-            {sanitizedRfqs.map(rfq => {
+            {sanitizedRfqs.map((rfq, idx) => {
               const safeQty = Math.max(1, Number(rfq.targetQuantity || 20));
               const safeBids = Math.max(1, Number(rfq.quotesCount || 2));
               const safePrice = Number(rfq.targetPriceUsd || 0) > 0 ? Number(rfq.targetPriceUsd) : 120;
@@ -521,7 +521,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         category={rfq.category}
                         type="rfq"
                         isThumbnail={true}
-                        loading="eager"
+                        loading={idx < 4 ? 'eager' : 'lazy'}
                         decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
@@ -720,7 +720,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                                 category={prod.category}
                                 type="product"
                                 isThumbnail={true}
-                                loading="eager"
+                                loading="lazy"
                                 decoding="async"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
@@ -1014,7 +1014,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       category={media.productOfSupplyCategory || comp.businessType}
                       type="product"
                       isThumbnail={true}
-                      loading="eager"
+                      loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />

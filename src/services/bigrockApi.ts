@@ -26,6 +26,10 @@ const CLIENT_READ_CACHE_TTL_MS = 15000;
 let cachedRfqsData: RfqRequirement[] | null = null;
 let cachedRfqsAt = 0;
 let inFlightRfqsPromise: Promise<RfqRequirement[]> | null = null;
+let cachedLimitedRfqsData: RfqRequirement[] | null = null;
+let cachedLimitedRfqsAt = 0;
+let inFlightLimitedRfqsPromise: Promise<RfqRequirement[]> | null = null;
+let cachedLimitedRfqsLimit = 0;
 
 let cachedListingsData: any[] | null = null;
 let cachedListingsAt = 0;
@@ -38,6 +42,9 @@ let inFlightUsersPromise: Promise<any[]> | null = null;
 const invalidateRfqsCache = () => {
   cachedRfqsData = null;
   cachedRfqsAt = 0;
+  cachedLimitedRfqsData = null;
+  cachedLimitedRfqsAt = 0;
+  cachedLimitedRfqsLimit = 0;
 };
 const invalidateListingsCache = () => {
   cachedListingsData = null;
@@ -855,25 +862,40 @@ export const bigrockApi = {
   // ==========================================
   // 2. RFQS / BUYING REQUIREMENTS
   // ==========================================
-  async fetchRfqs(forceFresh = false): Promise<RfqRequirement[]> {
+  async fetchRfqs(forceFresh = false, limit?: number): Promise<RfqRequirement[]> {
+    const safeLimit = typeof limit === 'number' && Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 0;
+    // Full dataset cache always satisfies limited requests immediately
     if (!forceFresh && cachedRfqsData && Date.now() - cachedRfqsAt < CLIENT_READ_CACHE_TTL_MS) {
-      return cachedRfqsData;
+      return safeLimit > 0 ? cachedRfqsData.slice(0, safeLimit) : cachedRfqsData;
     }
-    if (inFlightRfqsPromise) {
+    if (safeLimit > 0) {
+      if (
+        !forceFresh &&
+        cachedLimitedRfqsData &&
+        cachedLimitedRfqsLimit >= safeLimit &&
+        Date.now() - cachedLimitedRfqsAt < CLIENT_READ_CACHE_TTL_MS
+      ) {
+        return cachedLimitedRfqsData;
+      }
+      if (inFlightLimitedRfqsPromise) {
+        return inFlightLimitedRfqsPromise;
+      }
+    } else if (inFlightRfqsPromise) {
       return inFlightRfqsPromise;
     }
 
+    const querySuffix = safeLimit > 0 ? `&limit=${safeLimit}` : '';
     const run = (async (): Promise<RfqRequirement[]> => {
       try {
         let response: Response;
         try {
-          response = await fetch(`${BIGROCK_API_URL}?action=get_rfqs`, {
+          response = await fetch(`${BIGROCK_API_URL}?action=get_rfqs${querySuffix}`, {
             method: 'GET',
             headers: { 'Accept': 'application/json' }
           });
         } catch (primaryErr) {
           if (DIRECT_BIGROCK_URL !== BIGROCK_API_URL) {
-            response = await fetch(`${DIRECT_BIGROCK_URL}?action=get_rfqs`, {
+            response = await fetch(`${DIRECT_BIGROCK_URL}?action=get_rfqs${querySuffix}`, {
               method: 'GET',
               headers: { 'Accept': 'application/json' }
             });
@@ -883,11 +905,11 @@ export const bigrockApi = {
         }
 
         if (!response.ok) {
-          return cachedRfqsData || [];
+          return cachedRfqsData || cachedLimitedRfqsData || [];
         }
 
         const json = await safeParseJson(response);
-        if (!json) return cachedRfqsData || [];
+        if (!json) return cachedRfqsData || cachedLimitedRfqsData || [];
         if (Array.isArray(json.deletedRfqIds) && typeof window !== 'undefined') {
           try {
             const cleanIds = Array.from(new Set(json.deletedRfqIds.map((x: any) => String(x || '').trim()).filter(Boolean)));
@@ -912,23 +934,37 @@ export const bigrockApi = {
 
         if (Array.isArray(rawList)) {
           const mapped = rawList.map((item, idx) => mapInquiryToRfq(item, idx));
-          cachedRfqsData = mapped;
-          cachedRfqsAt = Date.now();
+          if (safeLimit > 0) {
+            cachedLimitedRfqsData = mapped;
+            cachedLimitedRfqsAt = Date.now();
+            cachedLimitedRfqsLimit = safeLimit;
+          } else {
+            cachedRfqsData = mapped;
+            cachedRfqsAt = Date.now();
+          }
           return mapped;
         }
 
-        return cachedRfqsData || [];
+        return cachedRfqsData || cachedLimitedRfqsData || [];
       } catch (err) {
         if (!isAbortOrTimeoutError(err)) {
           console.warn('[BigRock API get_rfqs fetch]:', err);
         }
-        return cachedRfqsData || [];
+        return cachedRfqsData || cachedLimitedRfqsData || [];
       } finally {
-        inFlightRfqsPromise = null;
+        if (safeLimit > 0) {
+          inFlightLimitedRfqsPromise = null;
+        } else {
+          inFlightRfqsPromise = null;
+        }
       }
     })();
 
-    inFlightRfqsPromise = run;
+    if (safeLimit > 0) {
+      inFlightLimitedRfqsPromise = run;
+    } else {
+      inFlightRfqsPromise = run;
+    }
     return run;
   },
 
