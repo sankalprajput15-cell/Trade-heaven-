@@ -355,7 +355,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       if (document.visibilityState === 'visible') {
         void syncPersistentChatNotifications(true);
       }
-    }, 15000);
+    }, 25000);
 
     window.addEventListener('online', onOnlineOrFocus);
     window.addEventListener('focus', onOnlineOrFocus);
@@ -585,11 +585,15 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     void refreshDeliveryQueueStatus();
     void pollAdminAuthEvents();
     const queueIntervalId = setInterval(() => {
-      void refreshDeliveryQueueStatus();
-    }, 30000);
+      if (document.visibilityState === 'visible') {
+        void refreshDeliveryQueueStatus();
+      }
+    }, 45000);
     const authIntervalId = setInterval(() => {
-      void pollAdminAuthEvents();
-    }, 10000);
+      if (document.visibilityState === 'visible') {
+        void pollAdminAuthEvents();
+      }
+    }, 25000);
     return () => {
       clearInterval(queueIntervalId);
       clearInterval(authIntervalId);
@@ -709,7 +713,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] max-w-sm sm:max-w-md w-[calc(100vw-2rem)] bg-slate-900/95 backdrop-blur-md text-white p-4 rounded-2xl shadow-2xl border border-slate-700/80 flex items-start gap-3.5 animate-in fade-in slide-in-from-bottom-5 duration-200"
+          className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-[9999] max-w-sm sm:max-w-md w-[calc(100vw-2rem)] bg-slate-900/98 text-white p-4 rounded-2xl shadow-2xl border border-slate-700/80 flex items-start gap-3.5 animate-in fade-in slide-in-from-bottom-5 duration-200"
         >
           <div
             className={`p-2 rounded-xl shrink-0 mt-0.5 ${

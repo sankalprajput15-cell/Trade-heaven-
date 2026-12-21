@@ -297,12 +297,16 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         }
         return merged;
       });
-      // Clear local unread badge immediately after mark-read fetch
-      setConversations(prev =>
-        prev.map(c =>
+      // Clear local unread badge immediately after mark-read fetch only if actually non-zero
+      setConversations(prev => {
+        const target = prev.find(c => c.id === convId);
+        if (!target || ((target.unreadForAdmin || 0) === 0 && (target.unreadCount || 0) === 0)) {
+          return prev;
+        }
+        return prev.map(c =>
           c.id === convId ? { ...c, unreadForAdmin: 0, unreadCount: 0 } : c
-        )
-      );
+        );
+      });
     } catch {
       // Preserve only messages belonging to this conversation on transient network error
       if (selectedConvIdRef.current === convId) {
@@ -345,8 +349,57 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         fetchBuyerIdentities(),
         fetchChatConversations({ viewMode: 'admin' })
       ]);
-      setIdentities(idList);
-      setConversations(convList);
+      const prevConvs = conversationsRef.current;
+      const prevActiveObj = selectedConvIdRef.current
+        ? prevConvs.find(c => c.id === selectedConvIdRef.current) || null
+        : null;
+      setIdentities(prev => {
+        if (
+          prev.length === idList.length &&
+          prev.every((item, idx) => {
+            const n = idList[idx];
+            return (
+              n &&
+              item.id === n.id &&
+              item.buyerName === n.buyerName &&
+              item.companyName === n.companyName &&
+              item.email === n.email &&
+              item.phone === n.phone &&
+              item.icpoPdfUrl === n.icpoPdfUrl &&
+              item.verifiedBuyer === n.verifiedBuyer &&
+              item.createdAt === n.createdAt
+            );
+          })
+        ) {
+          return prev;
+        }
+        return idList;
+      });
+      setConversations(prev => {
+        if (
+          prev.length === convList.length &&
+          prev.every((c, idx) => {
+            const n = convList[idx];
+            return (
+              n &&
+              c.id === n.id &&
+              c.updatedAt === n.updatedAt &&
+              c.lastMessage === n.lastMessage &&
+              c.lastMessageIsRead === n.lastMessageIsRead &&
+              c.lastMessageSenderRole === n.lastMessageSenderRole &&
+              c.showPhone === n.showPhone &&
+              c.showEmail === n.showEmail &&
+              c.showCompany === n.showCompany &&
+              (c.unreadForAdmin || 0) === (n.unreadForAdmin || 0) &&
+              (c.unreadForSupplier || 0) === (n.unreadForSupplier || 0) &&
+              (c.unreadCount || 0) === (n.unreadCount || 0)
+            );
+          })
+        ) {
+          return prev;
+        }
+        return convList;
+      });
       conversationsRef.current = convList;
 
       const pendingFocus = consumeAdminBuyerDeskFocus();
@@ -401,7 +454,16 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         await loadMessagesForThread(selectedConvIdRef.current, true);
       }
       const activeConvObj = convList.find(c => c.id === targetConvId) || null;
-      void loadThreadInsight(activeConvObj);
+      const activeChanged =
+        !alsoReloadActiveMessages ||
+        !prevActiveObj ||
+        !activeConvObj ||
+        prevActiveObj.id !== activeConvObj.id ||
+        prevActiveObj.updatedAt !== activeConvObj.updatedAt ||
+        (prevActiveObj.unreadForAdmin || 0) !== (activeConvObj.unreadForAdmin || 0);
+      if (activeChanged) {
+        void loadThreadInsight(activeConvObj);
+      }
     } catch {
       // Preserve existing desk state on transient network error
     } finally {
@@ -435,15 +497,14 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     }
   }, [selectedConvId, loadMessagesForThread, loadThreadInsight]);
 
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
     const container = messagesContainerRef.current;
     if (container) {
       container.scrollTo({
         top: container.scrollHeight,
         behavior
       });
-    }
-    if (messagesEndRef.current) {
+    } else if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior, block: 'end' });
     }
   }, []);
@@ -455,16 +516,12 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     setIsScrolledUp(distanceToBottom > 160);
   }, []);
 
-  // Multi-pass auto-scroll to handle immediate render, microtasks, and dynamic font/media heights
+  // Crisp auto-scroll on thread switch or new message without prolonged smooth-scroll fighting
   useEffect(() => {
     scrollToBottom('auto');
-    const t1 = setTimeout(() => scrollToBottom('auto'), 40);
-    const t2 = setTimeout(() => scrollToBottom('smooth'), 150);
-    const t3 = setTimeout(() => scrollToBottom('smooth'), 450);
+    const t1 = setTimeout(() => scrollToBottom('auto'), 80);
     return () => {
       clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
     };
   }, [messages.length, selectedConvId, scrollToBottom]);
 
@@ -475,25 +532,32 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
       if (!container) return;
       const distanceToBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
       if (distanceToBottom < 320) {
-        scrollToBottom('smooth');
+        scrollToBottom('auto');
       }
     };
     window.addEventListener('tradeheaven_chat_media_loaded', handleMediaLoaded);
     return () => window.removeEventListener('tradeheaven_chat_media_loaded', handleMediaLoaded);
   }, [scrollToBottom]);
 
-  // ResizeObserver to track layout changes and auto-scroll if near bottom
+  // Only keep pinned to bottom when container scrollHeight grows while user is already near bottom
   useEffect(() => {
     const container = messagesContainerRef.current;
     if (!container) return;
 
-    let rafId: number;
+    let rafId = 0;
+    let lastScrollHeight = container.scrollHeight;
     const observer = new ResizeObserver(() => {
-      const distanceToBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-      if (distanceToBottom < 260) {
+      const nextScrollHeight = container.scrollHeight;
+      if (nextScrollHeight <= lastScrollHeight) {
+        lastScrollHeight = nextScrollHeight;
+        return;
+      }
+      const distanceToBottom = lastScrollHeight - container.scrollTop - container.clientHeight;
+      lastScrollHeight = nextScrollHeight;
+      if (distanceToBottom < 180) {
         cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(() => {
-          scrollToBottom('smooth');
+          scrollToBottom('auto');
         });
       }
     });
@@ -653,7 +717,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
         void refreshDeskData(true);
       }
     };
-    const intervalId = window.setInterval(syncNow, 10000);
+    const intervalId = window.setInterval(syncNow, 20000);
     window.addEventListener('focus', syncNow);
     document.addEventListener('visibilitychange', syncNow);
     return () => {

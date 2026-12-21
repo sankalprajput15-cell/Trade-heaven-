@@ -1,6 +1,6 @@
 import { CompanyProfile, Incoterm, Product, SupplierTier } from '../types';
 import { resolveRealisticB2bMoq } from '../utils/b2bTradeSanitizer';
-import { MOCK_PRODUCTS } from '../data/mockData';
+import { getCatalogProducts } from '../data/catalogLoader';
 import { productImageManagerService } from './productImageManagerService';
 import { isGenericOrPlaceholderImageUrl, isMismatchedProductImageUrl } from '../utils/imageUrlUtils';
 import {
@@ -128,7 +128,7 @@ function pickFallbackCatalogImage(hint: string, index: number, usedImages?: Set<
   const tokens = lower
     .split(/[^a-z0-9]+/)
     .filter(t => t.length >= 3 && !GENERIC_HINT_STOPWORDS.has(t));
-  const pool = Array.isArray(MOCK_PRODUCTS) ? MOCK_PRODUCTS : [];
+  const pool = getCatalogProducts();
 
   const isUnused = (url: string) => {
     const base = canonicalCatalogImgBase(url);

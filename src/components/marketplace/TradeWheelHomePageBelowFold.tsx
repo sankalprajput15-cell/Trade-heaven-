@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Product, Currency, RfqRequirement, ActiveView, AuthUser, CompanyProfile } from '../../types';
-import { CURRENCY_RATES, CATEGORIES_TREE, MOCK_COMPANIES } from '../../data/mockData';
+import { CURRENCY_RATES, CATEGORIES_TREE } from '../../data/coreLightData';
 import { getCatalogCompanies, getCatalogRfqs } from '../../data/catalogLoader';
 import { api, getAllSuppliersWithUsers } from '../../services/apiService';
 import { useSiteContent } from '../../context/SiteContentContext';
@@ -313,7 +313,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     layouts.newlyRegisteredCompanies || DEFAULT_SITE_SECTION_LAYOUTS.newlyRegisteredCompanies!;
   const newlyRegisteredLimit = clampGridInt(newlyRegisteredLayout.itemCount, 4, 8, 8);
   const newlyRegisteredCompanies = useMemo(() => {
-    const mockIds = new Set(MOCK_COMPANIES.map(c => c.id));
+    const mockIds = new Set(getCatalogCompanies().map(c => c.id));
     const scored = [...allVisibleSuppliers].sort((a, b) => {
       const aDyn = Number(!mockIds.has(a.id) || Boolean((a as any).isNewlyRegistered));
       const bDyn = Number(!mockIds.has(b.id) || Boolean((b as any).isNewlyRegistered));
@@ -667,7 +667,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                           key={sup.id}
                           type="button"
                           onClick={() => onOpenStorefront(sup.id)}
-                          className="w-full text-left flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-slate-950/35 hover:bg-white/15 backdrop-blur-2xs transition-colors cursor-pointer group"
+                          className="w-full text-left flex items-center justify-between gap-2 py-1 px-2 rounded-lg bg-slate-950/50 hover:bg-white/20 transition-colors cursor-pointer group"
                         >
                           <span className="inline-flex items-center gap-1.5 min-w-0 text-xs text-white group-hover:text-amber-300">
                             <CountryFlag country={sup.country} size="xs" />

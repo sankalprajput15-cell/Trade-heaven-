@@ -2012,7 +2012,7 @@ const MainApp: React.FC = () => {
     const intervalId = window.setInterval(() => {
       if (Date.now() - lastClientActivityMs >= INACTIVITY_LIMIT_MS) {
         triggerInactivityLogout();
-      } else {
+      } else if (document.visibilityState === 'visible') {
         void sendHeartbeat({ isPassivePing: true });
       }
     }, 30000);
@@ -4047,7 +4047,7 @@ const MainApp: React.FC = () => {
       <nav
         id="global-mobile-bottom-nav"
         aria-label="Mobile Marketplace Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-6px_20px_-6px_rgba(15,23,42,0.12)] px-1.5 py-1"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/98 border-t border-slate-200 shadow-[0_-6px_20px_-6px_rgba(15,23,42,0.12)] px-1.5 py-1"
       >
         <div className="grid grid-cols-5 items-center max-w-md mx-auto gap-0.5">
           <button
