@@ -1,6 +1,5 @@
-import React, { useState } from 'react';
-import { TRENDING_KEYWORDS, ALL_COUNTRY_ITEMS } from '../../data/countriesData';
-import { WORLD_COUNTRIES_LIST } from '../../data/worldCountriesAndBuyOrders';
+import React, { useEffect, useState } from 'react';
+import { TRENDING_KEYWORDS, ALL_COUNTRY_ITEMS } from '../../data/trendingRegionsLite';
 import { CountryFlag } from '../common/CountryFlag';
 import { Globe, MessageCircle, ShieldCheck, ChevronDown, ChevronUp, Search } from 'lucide-react';
 import { OFFICIAL_WHATSAPP_DATA } from '../common/TradeHeavenSocialBar';
@@ -20,10 +19,27 @@ export const SuppliersByRegionBar: React.FC<SuppliersByRegionBarProps> = ({
 }) => {
   const [showAllWorldCountries, setShowAllWorldCountries] = useState(false);
   const [countryFilter, setCountryFilter] = useState('');
+  const [worldCountriesList, setWorldCountriesList] = useState<Array<{ id: string; name: string; code: string }> | null>(null);
 
-  const baseList = showAllWorldCountries ? WORLD_COUNTRIES_LIST : ALL_COUNTRY_ITEMS;
+  useEffect(() => {
+    if ((!showAllWorldCountries && !countryFilter.trim()) || worldCountriesList) return;
+    let cancelled = false;
+    import('../../data/worldCountriesAndBuyOrders')
+      .then((mod) => {
+        if (!cancelled && Array.isArray(mod?.WORLD_COUNTRIES_LIST)) {
+          setWorldCountriesList(mod.WORLD_COUNTRIES_LIST);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [showAllWorldCountries, countryFilter, worldCountriesList]);
+
+  const activeWorldPool = worldCountriesList || ALL_COUNTRY_ITEMS;
+  const baseList = showAllWorldCountries ? activeWorldPool : ALL_COUNTRY_ITEMS;
   const displayedCountries = countryFilter.trim()
-    ? WORLD_COUNTRIES_LIST.filter(
+    ? activeWorldPool.filter(
         c =>
           c.name.toLowerCase().includes(countryFilter.toLowerCase()) ||
           c.code.toLowerCase().includes(countryFilter.toLowerCase())

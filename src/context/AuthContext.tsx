@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AuthUser, UserRole } from '../types';
 import { apiClient } from '../services/apiClient';
-import { setChatServiceAuthToken } from '../services/multiIdentityChatService';
 
 export interface LoginResult {
   success: boolean;
@@ -587,7 +586,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   useEffect(() => {
-    setChatServiceAuthToken(user?.token || null);
+    const token = user?.token || null;
+    if (typeof window !== 'undefined') {
+      (window as any).__TH_CHAT_AUTH_TOKEN__ = token;
+    }
+    if (!token) return;
+    import('../services/multiIdentityChatService')
+      .then((mod) => {
+        mod?.setChatServiceAuthToken?.(token);
+      })
+      .catch(() => {});
   }, [user?.token]);
 
   const isAdmin = Boolean(isAuthenticated && isStrictVerifiedRootAdmin(user));

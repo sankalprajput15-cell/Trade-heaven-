@@ -10,6 +10,16 @@ import type {
 import type { B2BTradeMetric } from './b2bTradeMetrics';
 import { sanitizeProductForB2B, sanitizeRfqForB2B } from '../utils/b2bTradeSanitizer';
 
+import {
+  HOMEPAGE_SEED_PRODUCTS,
+  HOMEPAGE_SEED_RFQS,
+  HOMEPAGE_SEED_COMPANIES,
+  HOMEPAGE_SEED_BUYERS,
+  HOMEPAGE_SEED_QUOTES,
+  HOMEPAGE_SEED_BANK_ACCOUNTS,
+  HOMEPAGE_SEED_TRADE_METRICS
+} from './homepageSeedData';
+
 export const FULL_CATALOG_LOADED_EVENT = 'tradeheaven:full-catalog-loaded';
 
 interface FullCatalogStore {
@@ -33,13 +43,13 @@ interface FullCatalogStore {
 
 const store: FullCatalogStore = {
   loaded: false,
-  products: [],
-  rfqs: [],
-  companies: [],
-  buyers: [],
-  quotes: [],
-  bankAccounts: [],
-  tradeMetrics: [],
+  products: HOMEPAGE_SEED_PRODUCTS,
+  rfqs: HOMEPAGE_SEED_RFQS,
+  companies: HOMEPAGE_SEED_COMPANIES,
+  buyers: HOMEPAGE_SEED_BUYERS,
+  quotes: HOMEPAGE_SEED_QUOTES,
+  bankAccounts: HOMEPAGE_SEED_BANK_ACCOUNTS,
+  tradeMetrics: HOMEPAGE_SEED_TRADE_METRICS,
   detailedVendorProfiles: {},
   getDetailedVendorProfileFn: null,
   normalizedDb: {

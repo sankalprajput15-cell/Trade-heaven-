@@ -19,7 +19,7 @@ import {
   resolveRealisticB2bMoq,
   singularizeUnit
 } from '../../utils/b2bTradeSanitizer';
-import { sortRfqsRealFirst } from '../../services/rfqMarketDemandService';
+import { sortRfqsRealFirst } from '../../utils/rfqSortLite';
 import { fetchLiveExternalRfqFeedCached } from '../../services/liveExternalRfqFetcher';
 import { productImageManagerService } from '../../services/productImageManagerService';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';

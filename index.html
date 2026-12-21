@@ -502,12 +502,12 @@
           return false;
         };
 
-        // If React has not mounted within 8 seconds, keep the loader visible with a Reload Now button (never blank the screen)
+        // If React has not mounted within 18 seconds, keep the loader visible with a Reload Now button (never blank the screen)
         var slowTimer = setTimeout(function () {
           if (isLoaderVisible()) {
             showFallback('Taking longer than expected to open. Please tap Reload Now.');
           }
-        }, 8000);
+        }, 18000);
 
         // Capture-phase listener catches <script type="module"> load errors that do not bubble
         window.addEventListener('error', function (e) {

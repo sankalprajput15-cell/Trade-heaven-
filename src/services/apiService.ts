@@ -41,7 +41,6 @@ import {
   sanitizeRealContactEmail,
   isSyntheticFakeRfqRecord
 } from '../utils/realContactValidator';
-import { buildClientTradeHeavenBuyers } from './clientTradeHeavenPatcher';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 // Safe fetch wrapper to avoid hanging requests if backend database/API fails to respond
@@ -1958,13 +1957,15 @@ export const api = {
   // ==========================================
   // PRODUCTS & LISTINGS (BIGROCK MYSQL + REST + SEEDED FALLBACK)
   // ==========================================
-  async getProducts(params?: { category?: string; country?: string; keyword?: string; tier?: string; forceFresh?: boolean }): Promise<Product[]> {
+  async getProducts(params?: { category?: string; country?: string; keyword?: string; tier?: string; forceFresh?: boolean; skipFullCatalog?: boolean }): Promise<Product[]> {
     // CRITICAL: Ensure server image overrides are hydrated from backend (especially for Incognito visitors)
     try {
       await productImageManagerService.ensureHydrated();
     } catch {}
 
-    await loadFullCatalogData();
+    if (!params?.skipFullCatalog) {
+      await loadFullCatalogData();
+    }
     const catalogProducts = getCatalogProducts();
     let baseProducts: Product[] = [...catalogProducts];
 
@@ -2666,17 +2667,17 @@ export const api = {
   // RFQS / BUY LEADS (BIGROCK PHP + MYSQL PERSISTENCE)
   // ==========================================
   async getRfqs(
-    paramsOrUser?: { category?: string; urgency?: string; status?: string; country?: string; limit?: number } | AuthUser | null,
+    paramsOrUser?: { category?: string; urgency?: string; status?: string; country?: string; limit?: number; skipFullCatalog?: boolean } | AuthUser | null,
     callerUser?: AuthUser | null
   ): Promise<RfqRequirement[]> {
-    let queryParams: { category?: string; urgency?: string; status?: string; country?: string; limit?: number } | undefined;
+    let queryParams: { category?: string; urgency?: string; status?: string; country?: string; limit?: number; skipFullCatalog?: boolean } | undefined;
     let actualUser: AuthUser | null = callerUser || null;
 
     if (paramsOrUser && ('role' in paramsOrUser || 'uid' in paramsOrUser || 'email' in paramsOrUser)) {
       actualUser = paramsOrUser as AuthUser;
       queryParams = undefined;
     } else if (paramsOrUser && typeof paramsOrUser === 'object') {
-      queryParams = paramsOrUser as { category?: string; urgency?: string; status?: string; country?: string; limit?: number };
+      queryParams = paramsOrUser as { category?: string; urgency?: string; status?: string; country?: string; limit?: number; skipFullCatalog?: boolean };
     }
 
     try {
@@ -2700,7 +2701,9 @@ export const api = {
         return deletedRfqIds.has(rid) || deletedRfqIds.has(stripped) || deletedRfqIds.has(`rfq-${stripped}`);
       };
 
-      await loadFullCatalogData();
+      if (!queryParams?.skipFullCatalog) {
+        await loadFullCatalogData();
+      }
       const baseCatalogRfqs = getCatalogRfqs();
       const map = new Map<string, RfqRequirement>();
       [...importedRealRfqs, ...baseCatalogRfqs, ...stored, ...rawList].forEach(rfq => {
@@ -3269,6 +3272,7 @@ export const api = {
 
     // Bulletproof fallback: if server returned gateway stub, 404, or empty list, synthesize verified Trade Heaven buyer demand with accurate B2B units
     if (rawBuyers.length === 0) {
+      const { buildClientTradeHeavenBuyers } = await import('./clientTradeHeavenPatcher');
       rawBuyers = buildClientTradeHeavenBuyers(effectiveQuery || 'Bulk Export Commodities', 6, {
         country: cleanCountry && cleanCountry.toUpperCase() !== 'ALL' ? cleanCountry : undefined,
         specNote: cleanSpec || undefined,

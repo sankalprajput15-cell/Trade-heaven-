@@ -740,40 +740,65 @@ class AutoSeoEngineService {
 
       this.saveToStorage();
 
-      // 5. Sync with backend 24/7/365 SEO & Sitemap daemon and update real HTTP telemetry counters
+      // 5. Sync with backend SEO & Sitemap daemon when running on Express backend or authenticated admin session
       if (typeof window !== 'undefined') {
-        fetch('/api/v1/seo/autonomous-cycle', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            source: triggeredBy,
-            totalRecords: totalOptimized
+        const host = window.location.hostname;
+        const isLocalExpress = host === 'localhost' || host === '127.0.0.1' || window.location.port === '3000';
+        const hasAdminSession = (() => {
+          try {
+            return Boolean(localStorage.getItem('th_verified_otp_session_v5_strict_admin'));
+          } catch {
+            return false;
+          }
+        })();
+        const endpointBlocked = (() => {
+          try {
+            return sessionStorage.getItem('th_seo_cycle_skip') === '1';
+          } catch {
+            return false;
+          }
+        })();
+
+        if (!endpointBlocked && (isLocalExpress || hasAdminSession)) {
+          fetch('/api/v1/seo/autonomous-cycle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              source: triggeredBy,
+              totalRecords: totalOptimized
+            })
           })
-        })
-          .then(res => (res.ok ? res.json() : null))
-          .then(json => {
-            if (json?.data) {
-              const srv = json.data;
-              const tel = srv.httpTelemetry;
-              const probed: LiveProbedRoute[] = Array.isArray(srv.probedRoutes) ? srv.probedRoutes : this.healthMetrics.probedRoutes;
-              const sitemapUrls = Number(srv.sitemapUrlsCount || 18);
-              const uploadedImgs = Number(srv.uploadedImagesCount || 0);
-              this.healthMetrics = {
-                status200: Math.max(Number(tel?.status200 || 0), sitemapUrls),
-                status301: Number(tel?.status301 || 0),
-                status404: Number(tel?.status404 || 0),
-                status500: Number(tel?.status500 || 0),
-                lastCrawlVelocity: totalOptimized + sitemapUrls + uploadedImgs,
-                avgLatencyMs: Number(tel?.avgLatencyMs || 12),
-                sitemapUrlsCount: sitemapUrls,
-                uploadedImagesCount: uploadedImgs,
-                probedRoutes: probed,
-                timestamp: new Date().toISOString()
-              };
-              this.saveToStorage();
-            }
-          })
-          .catch(() => {});
+            .then(res => {
+              if (res.status === 404 || res.status === 405 || res.status === 406) {
+                try { sessionStorage.setItem('th_seo_cycle_skip', '1'); } catch {}
+                return null;
+              }
+              return res.ok ? res.json() : null;
+            })
+            .then(json => {
+              if (json?.data) {
+                const srv = json.data;
+                const tel = srv.httpTelemetry;
+                const probed: LiveProbedRoute[] = Array.isArray(srv.probedRoutes) ? srv.probedRoutes : this.healthMetrics.probedRoutes;
+                const sitemapUrls = Number(srv.sitemapUrlsCount || 18);
+                const uploadedImgs = Number(srv.uploadedImagesCount || 0);
+                this.healthMetrics = {
+                  status200: Math.max(Number(tel?.status200 || 0), sitemapUrls),
+                  status301: Number(tel?.status301 || 0),
+                  status404: Number(tel?.status404 || 0),
+                  status500: Number(tel?.status500 || 0),
+                  lastCrawlVelocity: totalOptimized + sitemapUrls + uploadedImgs,
+                  avgLatencyMs: Number(tel?.avgLatencyMs || 12),
+                  sitemapUrlsCount: sitemapUrls,
+                  uploadedImagesCount: uploadedImgs,
+                  probedRoutes: probed,
+                  timestamp: new Date().toISOString()
+                };
+                this.saveToStorage();
+              }
+            })
+            .catch(() => {});
+        }
       }
     } catch {
       // Ensure daemon never crashes

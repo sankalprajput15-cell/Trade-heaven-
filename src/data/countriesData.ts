@@ -1,4 +1,6 @@
 import { WORLD_COUNTRIES_LIST, WorldCountryMeta } from './worldCountriesAndBuyOrders';
+import { TRENDING_KEYWORDS, ALL_COUNTRY_ITEMS } from './trendingRegionsLite';
+export { TRENDING_KEYWORDS, ALL_COUNTRY_ITEMS };
 
 export type CountrySupplierTier =
   | 'VIP Business'
@@ -110,76 +112,7 @@ export interface CountryTradeProfile extends CountryData {
   isCustomized?: boolean;
 }
 
-export const TRENDING_KEYWORDS = [
-  "Wholesale Wood Pellets",
-  "China Shoes Wholesale",
-  "China Phone Suppliers",
-  "Bulk Palm Oil Suppliers",
-  "Inflatable Pool Manufacturers",
-  "Raw Olives For Sale",
-  "Sportswear Buyers",
-  "Agarwood Buyers",
-  "Stocklot Buyers",
-  "Leather Jacket Importers",
-  "T-Shirts Buyers",
-  "Outdoor Furniture Importers",
-  "CNC Machinery Buyers",
-  "Buy Dermal Fillers",
-  "Wholesale Coffee Beans Suppliers",
-  "Personal Care Products Suppliers",
-  "Korean Cosmetics Suppliers",
-  "Home Appliances Suppliers",
-  "Wholesale Learning Toys",
-  "Bulk Rattan Furniture Supplier",
-  "Pet Products",
-  "Wholesale Mushroom Buyers",
-  "Bulk Firewood Buyers",
-  "Wood Pellet Importers",
-  "Human Hair Wigs Suppliers",
-  "Glass Tables",
-  "Crates",
-  "Sunglasses Manufacturers",
-  "Headwear Sellers",
-  "Grater Suppliers",
-  "Lubricant Oil Buyers"
-];
 
-export const ALL_COUNTRY_ITEMS: { id: string; name: string; code: string; flag: string }[] = [
-  { id: "australia", name: "Australia", code: "AU", flag: "🇦🇺" },
-  { id: "bangladesh", name: "Bangladesh", code: "BD", flag: "🇧🇩" },
-  { id: "brazil", name: "Brazil", code: "BR", flag: "🇧🇷" },
-  { id: "bulgaria", name: "Bulgaria", code: "BG", flag: "🇧🇬" },
-  { id: "canada", name: "Canada", code: "CA", flag: "🇨🇦" },
-  { id: "china", name: "China", code: "CN", flag: "🇨🇳" },
-  { id: "egypt", name: "Egypt", code: "EG", flag: "🇪🇬" },
-  { id: "france", name: "France", code: "FR", flag: "🇫🇷" },
-  { id: "germany", name: "Germany", code: "DE", flag: "🇩🇪" },
-  { id: "hong-kong", name: "Hong Kong", code: "HK", flag: "🇭🇰" },
-  { id: "india", name: "India", code: "IN", flag: "🇮🇳" },
-  { id: "indonesia", name: "Indonesia", code: "ID", flag: "🇮🇩" },
-  { id: "italy", name: "Italy", code: "IT", flag: "🇮🇹" },
-  { id: "japan", name: "Japan", code: "JP", flag: "🇯🇵" },
-  { id: "malaysia", name: "Malaysia", code: "MY", flag: "🇲🇾" },
-  { id: "netherlands", name: "Netherlands", code: "NL", flag: "🇳🇱" },
-  { id: "new-zealand", name: "New Zealand", code: "NZ", flag: "🇳🇿" },
-  { id: "pakistan", name: "Pakistan", code: "PK", flag: "🇵🇰" },
-  { id: "philippines", name: "Philippines", code: "PH", flag: "🇵🇭" },
-  { id: "poland", name: "Poland", code: "PL", flag: "🇵🇱" },
-  { id: "portugal", name: "Portugal", code: "PT", flag: "🇵🇹" },
-  { id: "turkiye", name: "Republic of Türkiye", code: "TR", flag: "🇹🇷" },
-  { id: "saudi-arabia", name: "Saudi Arabia", code: "SA", flag: "🇸🇦" },
-  { id: "singapore", name: "Singapore", code: "SG", flag: "🇸🇬" },
-  { id: "south-africa", name: "South Africa", code: "ZA", flag: "🇿🇦" },
-  { id: "south-korea", name: "South Korea", code: "KR", flag: "🇰🇷" },
-  { id: "sweden", name: "Sweden", code: "SE", flag: "🇸🇪" },
-  { id: "taiwan", name: "Taiwan", code: "TW", flag: "🇹🇼" },
-  { id: "thailand", name: "Thailand", code: "TH", flag: "🇹🇭" },
-  { id: "uae", name: "United Arab Emirates", code: "AE", flag: "🇦🇪" },
-  { id: "ukraine", name: "Ukraine", code: "UA", flag: "🇺🇦" },
-  { id: "uk", name: "United Kingdom", code: "GB", flag: "🇬🇧" },
-  { id: "usa", name: "USA", code: "US", flag: "🇺🇸" },
-  { id: "vietnam", name: "Vietnam", code: "VN", flag: "🇻🇳" }
-];
 
 export const COUNTRIES_DATA: Record<string, CountryData> = {
   "uk": {

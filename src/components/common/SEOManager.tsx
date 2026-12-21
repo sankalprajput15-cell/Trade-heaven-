@@ -1,8 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActiveView, Product } from '../../types';
 import { SEO } from './SEO';
-import { TRADE_ASSURANCE_FAQ_JSONLD } from '../services/TradeAssuranceProgramPage';
-import { autoSeoEngine } from '../../services/autoSeoEngine';
+import { TRADE_ASSURANCE_FAQ_JSONLD } from '../../data/tradeAssuranceFaqJsonLd';
 import { useSiteContent } from '../../context/SiteContentContext';
 
 interface SEOManagerProps {
@@ -17,18 +16,40 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
   products 
 }) => {
   const { siteContent } = useSiteContent();
+  const [autoSeoMod, setAutoSeoMod] = useState<typeof import('../../services/autoSeoEngine').autoSeoEngine | null>(null);
 
-  // Automatically register catalog with the 24/7/365 30-minute Unconditional Auto-SEO Engine (no permission required)
+  // Lazy-load Auto-SEO engine post-paint so countriesData/rfqMarketDemand stay out of initial boot bundle
   useEffect(() => {
-    if (products && products.length > 0) {
-      autoSeoEngine.registerCatalogForAutonomousSeo(products);
+    let cancelled = false;
+    const isHomepage = activeView === 'HOMEPAGE' || activeView === 'MARKETPLACE_HOME';
+    const delayMs = isHomepage && !selectedProduct ? 1800 : 120;
+    const timer = setTimeout(() => {
+      import('../../services/autoSeoEngine')
+        .then((mod) => {
+          if (!cancelled && mod?.autoSeoEngine) {
+            setAutoSeoMod(mod.autoSeoEngine);
+          }
+        })
+        .catch(() => {});
+    }, delayMs);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [activeView, selectedProduct]);
+
+  // Automatically register catalog with Auto-SEO Engine once loaded
+  useEffect(() => {
+    if (autoSeoMod && products && products.length > 0) {
+      autoSeoMod.registerCatalogForAutonomousSeo(products);
     }
-  }, [products]);
+  }, [autoSeoMod, products]);
 
   useEffect(() => {
+    if (!autoSeoMod) return;
     const syncJsonLdToHead = () => {
       try {
-        const nodes = autoSeoEngine.getTopJsonLdGraphNodes(12);
+        const nodes = autoSeoMod.getTopJsonLdGraphNodes(12);
         let script = document.getElementById('tradeheaven-auto-seo-jsonld') as HTMLScriptElement | null;
         if (!script) {
           script = document.createElement('script');
@@ -43,7 +64,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       } catch {}
     };
 
-    const timer = setTimeout(syncJsonLdToHead, 800);
+    const timer = setTimeout(syncJsonLdToHead, 400);
     const handleSeoUpdate = () => {
       syncJsonLdToHead();
     };
@@ -52,7 +73,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       clearTimeout(timer);
       window.removeEventListener('tradeheaven_auto_seo_updated', handleSeoUpdate);
     };
-  }, []);
+  }, [autoSeoMod]);
 
   // 1. Check if a specific product listing page is targeted (either via prop or URL param)
   const targetProduct = selectedProduct || (
@@ -70,7 +91,9 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
   );
 
   if (targetProduct) {
-    const autoRec = autoSeoEngine.getProductSeoRecord(targetProduct.id) || autoSeoEngine.previewProductSeo(targetProduct, false);
+    const autoRec = autoSeoMod
+      ? (autoSeoMod.getProductSeoRecord(targetProduct.id) || autoSeoMod.previewProductSeo(targetProduct, false))
+      : null;
     const price = targetProduct.fobPriceUsd || (targetProduct.priceTiers && targetProduct.priceTiers[0]?.priceUsd) || 0;
     const priceDisplay = price > 0 ? `$${price}` : 'Factory Direct';
     const moqDisplay = `${targetProduct.moq || targetProduct.minOrderQuantity || 100} ${targetProduct.moqUnit || 'units'}`;

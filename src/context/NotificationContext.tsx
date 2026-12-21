@@ -2,15 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef, useCallb
 import { AppNotification, DeliveryQueueHealthStatus } from '../types';
 import { Upload, Edit, Trash2, CheckCircle2, MessageSquare, X, ArrowRight } from 'lucide-react';
 import { useAuth } from './AuthContext';
-import {
-  fetchPersistentChatNotifications,
-  flushPendingChatOutbox,
-  markPersistentChatNotificationsRead,
-  ServerChatNotification,
-  setPendingAdminBuyerDeskFocus,
-  setPendingInboxConversationFocus,
-  subscribeMultiIdentityChatEvents
-} from '../services/multiIdentityChatService';
+import type { ServerChatNotification } from '../services/multiIdentityChatService';
 
 const DEFAULT_QUEUE_STATUS: DeliveryQueueHealthStatus = {
   minDelayMs: 2000,
@@ -276,6 +268,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       syncNotifInFlightRef.current = true;
       lastSyncNotifAtRef.current = Date.now();
       try {
+        const { fetchPersistentChatNotifications } = await import('../services/multiIdentityChatService');
         const role = isAdminUser ? 'ADMIN' : String(user.role || 'SUPPLIER').toUpperCase();
         const list = await fetchPersistentChatNotifications({
           role,
@@ -304,50 +297,59 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     const activeUser = currentUserRef.current;
     if (!isUserAuthenticated || !activeUser || !authUserKey) return;
 
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    let flushFn: ((token?: string) => Promise<any>) | null = null;
+
     // Initial pull from durable server store (no toast flood on initial mount) + flush any queued offline messages
     void syncPersistentChatNotifications(false);
-    void flushPendingChatOutbox(activeUser.token);
-
-    const unsub = subscribeMultiIdentityChatEvents((evt) => {
-      const user = currentUserRef.current;
-      if (!user) return;
-      if (evt.type === 'chat:connected') {
-        void flushPendingChatOutbox(user.token);
-        if (Date.now() - lastSyncNotifAtRef.current > 4000) {
-          void syncPersistentChatNotifications(false);
-        }
-      } else if (evt.type === 'chat:notifications_created') {
-        const incomingList: ServerChatNotification[] = Array.isArray(evt.payload?.notifications)
-          ? evt.payload.notifications
-          : [];
-        const matched = incomingList.filter((n) => doesServerNotifMatchCurrentUser(n, user));
-        if (matched.length > 0) {
-          mergeServerChatNotifications(matched, true);
-        }
-      } else if (evt.type === 'chat:new_message') {
-        // Fallback reconciliation if a broadcast came from another tab before server notification event
-        void syncPersistentChatNotifications(true);
-      } else if (evt.type === 'chat:messages_read') {
-        const convId = String(evt.payload?.conversationId || '');
-        const readerRole = String(evt.payload?.readerRole || '');
-        if (!convId) return;
-        const readByMe =
-          (isAdminUser && readerRole === 'buyer_identity') ||
-          (!isAdminUser && readerRole === 'supplier') ||
-          (!isAdminUser && String(user.role || '').toUpperCase() === 'BUYER' && readerRole === 'buyer_identity');
-        if (readByMe) {
-          setNotifications((prev) =>
-            prev.map((n) => (n.conversationId === convId && !n.isRead ? { ...n, isRead: true } : n))
-          );
-        }
-      }
-    });
+    import('../services/multiIdentityChatService')
+      .then((chatMod) => {
+        if (cancelled) return;
+        flushFn = chatMod.flushPendingChatOutbox;
+        void chatMod.flushPendingChatOutbox(activeUser.token);
+        unsub = chatMod.subscribeMultiIdentityChatEvents((evt) => {
+          const user = currentUserRef.current;
+          if (!user) return;
+          if (evt.type === 'chat:connected') {
+            void chatMod.flushPendingChatOutbox(user.token);
+            if (Date.now() - lastSyncNotifAtRef.current > 4000) {
+              void syncPersistentChatNotifications(false);
+            }
+          } else if (evt.type === 'chat:notifications_created') {
+            const incomingList: ServerChatNotification[] = Array.isArray(evt.payload?.notifications)
+              ? evt.payload.notifications
+              : [];
+            const matched = incomingList.filter((n) => doesServerNotifMatchCurrentUser(n, user));
+            if (matched.length > 0) {
+              mergeServerChatNotifications(matched, true);
+            }
+          } else if (evt.type === 'chat:new_message') {
+            // Fallback reconciliation if a broadcast came from another tab before server notification event
+            void syncPersistentChatNotifications(true);
+          } else if (evt.type === 'chat:messages_read') {
+            const convId = String(evt.payload?.conversationId || '');
+            const readerRole = String(evt.payload?.readerRole || '');
+            if (!convId) return;
+            const readByMe =
+              (isAdminUser && readerRole === 'buyer_identity') ||
+              (!isAdminUser && readerRole === 'supplier') ||
+              (!isAdminUser && String(user.role || '').toUpperCase() === 'BUYER' && readerRole === 'buyer_identity');
+            if (readByMe) {
+              setNotifications((prev) =>
+                prev.map((n) => (n.conversationId === convId && !n.isRead ? { ...n, isRead: true } : n))
+              );
+            }
+          }
+        });
+      })
+      .catch(() => {});
 
     const onOnlineOrFocus = () => {
       if (document.visibilityState === 'visible') {
         const user = currentUserRef.current;
         if (!user || Date.now() - lastSyncNotifAtRef.current < 3000) return;
-        void flushPendingChatOutbox(user.token);
+        if (flushFn) void flushFn(user.token);
         void syncPersistentChatNotifications(true);
       }
     };
@@ -362,7 +364,8 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     document.addEventListener('visibilitychange', onOnlineOrFocus);
 
     return () => {
-      unsub();
+      cancelled = true;
+      if (unsub) unsub();
       window.clearInterval(intervalId);
       window.removeEventListener('online', onOnlineOrFocus);
       window.removeEventListener('focus', onOnlineOrFocus);
@@ -606,14 +609,18 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
         prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
       );
       if (currentUser && isAuthenticated && id.startsWith('chatnotif-')) {
-        void markPersistentChatNotificationsRead({
-          ids: [id],
-          role: isAdminUser ? 'ADMIN' : String(currentUser.role || 'SUPPLIER').toUpperCase(),
-          userId: currentUser.id,
-          email: currentUser.email,
-          companyName: currentUser.companyName,
-          authToken: currentUser.token
-        });
+        void import('../services/multiIdentityChatService')
+          .then(({ markPersistentChatNotificationsRead }) =>
+            markPersistentChatNotificationsRead({
+              ids: [id],
+              role: isAdminUser ? 'ADMIN' : String(currentUser.role || 'SUPPLIER').toUpperCase(),
+              userId: currentUser.id,
+              email: currentUser.email,
+              companyName: currentUser.companyName,
+              authToken: currentUser.token
+            })
+          )
+          .catch(() => {});
       }
     },
     [currentUser, isAuthenticated, isAdminUser]
@@ -622,28 +629,36 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const markAllAsRead = useCallback(() => {
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     if (currentUser && isAuthenticated) {
-      void markPersistentChatNotificationsRead({
-        markAll: true,
-        role: isAdminUser ? 'ADMIN' : String(currentUser.role || 'SUPPLIER').toUpperCase(),
-        userId: currentUser.id,
-        email: currentUser.email,
-        companyName: currentUser.companyName,
-        authToken: currentUser.token
-      });
+      void import('../services/multiIdentityChatService')
+        .then(({ markPersistentChatNotificationsRead }) =>
+          markPersistentChatNotificationsRead({
+            markAll: true,
+            role: isAdminUser ? 'ADMIN' : String(currentUser.role || 'SUPPLIER').toUpperCase(),
+            userId: currentUser.id,
+            email: currentUser.email,
+            companyName: currentUser.companyName,
+            authToken: currentUser.token
+          })
+        )
+        .catch(() => {});
     }
   }, [currentUser, isAuthenticated, isAdminUser]);
 
   const clearAll = useCallback(() => {
     setNotifications([]);
     if (currentUser && isAuthenticated) {
-      void markPersistentChatNotificationsRead({
-        markAll: true,
-        role: isAdminUser ? 'ADMIN' : String(currentUser.role || 'SUPPLIER').toUpperCase(),
-        userId: currentUser.id,
-        email: currentUser.email,
-        companyName: currentUser.companyName,
-        authToken: currentUser.token
-      });
+      void import('../services/multiIdentityChatService')
+        .then(({ markPersistentChatNotificationsRead }) =>
+          markPersistentChatNotificationsRead({
+            markAll: true,
+            role: isAdminUser ? 'ADMIN' : String(currentUser.role || 'SUPPLIER').toUpperCase(),
+            userId: currentUser.id,
+            email: currentUser.email,
+            companyName: currentUser.companyName,
+            authToken: currentUser.token
+          })
+        )
+        .catch(() => {});
     }
   }, [currentUser, isAuthenticated, isAdminUser]);
 
@@ -653,10 +668,14 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       setActiveToast(null);
       if (notif.conversationId) {
         if (isAdminUser) {
-          setPendingAdminBuyerDeskFocus({
-            conversationId: notif.conversationId,
-            identityId: notif.identityId
-          });
+          void import('../services/multiIdentityChatService')
+            .then(({ setPendingAdminBuyerDeskFocus }) => {
+              setPendingAdminBuyerDeskFocus({
+                conversationId: notif.conversationId!,
+                identityId: notif.identityId
+              });
+            })
+            .catch(() => {});
           window.dispatchEvent(
             new CustomEvent('tradeheaven_open_admin_buyer_desk', {
               detail: {
@@ -667,7 +686,11 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
           );
           return;
         }
-        setPendingInboxConversationFocus(notif.conversationId);
+        void import('../services/multiIdentityChatService')
+          .then(({ setPendingInboxConversationFocus }) => {
+            setPendingInboxConversationFocus(notif.conversationId!);
+          })
+          .catch(() => {});
         window.dispatchEvent(
           new CustomEvent('tradeheaven_open_inbox_conversation', {
             detail: { conversationId: notif.conversationId }
