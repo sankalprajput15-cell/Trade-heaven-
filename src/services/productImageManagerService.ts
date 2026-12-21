@@ -634,6 +634,8 @@ class ProductImageManagerService {
     return false;
   }
 
+  private lastPersistedVisualHash = '';
+
   private rebuildUrlVersionMap(): void {
     const nextMap = new Map<string, string>();
     const overrides = this.state?.overrides;
@@ -677,8 +679,19 @@ class ProductImageManagerService {
         }
       }
     }
+    let changed = nextMap.size !== this.urlVersionMap.size;
+    if (!changed) {
+      for (const [k, v] of nextMap) {
+        if (this.urlVersionMap.get(k) !== v) {
+          changed = true;
+          break;
+        }
+      }
+    }
     this.urlVersionMap = nextMap;
-    normalizedAssetUrlCache.clear();
+    if (changed) {
+      normalizedAssetUrlCache.clear();
+    }
   }
 
   private getCanonicalVisualHash(st: ProductImageSystemState): string {
@@ -768,45 +781,69 @@ class ProductImageManagerService {
   private normalizeOverrideMap(rawMap: Record<string, any>): Record<string, ProductImageOverrideEntry> {
     const out: Record<string, ProductImageOverrideEntry> = {};
     if (!rawMap || typeof rawMap !== 'object') return out;
-    for (const [k, v] of Object.entries(rawMap)) {
+    const stripUploadQuery = (raw: string): string => {
+      if (raw.charCodeAt(0) === 47 && raw.startsWith('/assets/uploads/')) {
+        const q = raw.indexOf('?');
+        return q === -1 ? raw : raw.slice(0, q);
+      }
+      const nu = normalizeProductAssetUrl(raw);
+      return nu.startsWith('/assets/uploads/') ? nu.split('?')[0] : nu;
+    };
+    const entries = Object.entries(rawMap);
+    for (let i = 0; i < entries.length; i++) {
+      const k = entries[i][0];
+      const v = entries[i][1];
       if (!v || typeof v !== 'object' || !v.primary) continue;
-      const rawPrimary = normalizeProductAssetUrl(v.primary);
-      const primary = rawPrimary.startsWith('/assets/uploads/') ? rawPrimary.split('?')[0] : rawPrimary;
+      const primary = stripUploadQuery(String(v.primary));
       const isManual = (v.updatedBy || '') !== 'auto-site-upload';
       if (!primary || isBlockedAdminUploadedAssetUrl(primary) || (!isManual && this.isPlaceholderOverrideUrl(primary))) continue;
       const previousPrimary = v.previousPrimary && !isBlockedAdminUploadedAssetUrl(v.previousPrimary)
-        ? normalizeProductAssetUrl(v.previousPrimary).split('?')[0]
+        ? stripUploadQuery(String(v.previousPrimary))
         : undefined;
-      const gallery = Array.isArray(v.gallery) && v.gallery.length > 0
-        ? v.gallery
-            .map((u: string) => {
-              const nu = normalizeProductAssetUrl(u);
-              return nu.startsWith('/assets/uploads/') ? nu.split('?')[0] : nu;
-            })
-            .filter((u: string) => Boolean(u) && !isBlockedAdminUploadedAssetUrl(u) && (isManual || !this.isPlaceholderOverrideUrl(u)))
-        : [primary];
-      const numericImgTs = this.parseTimestampMs(v.imageUpdatedAt);
-      const replacedOldUrls: string[] | undefined = Array.isArray(v.replacedOldUrls)
+      let gallery: string[];
+      if (Array.isArray(v.gallery) && v.gallery.length > 0) {
+        if (v.gallery.length === 1 && String(v.gallery[0]) === v.primary) {
+          gallery = [primary];
+        } else {
+          const gOut: string[] = [];
+          for (let g = 0; g < v.gallery.length; g++) {
+            const rawG = v.gallery[g];
+            if (!rawG) continue;
+            const cleanG = stripUploadQuery(String(rawG));
+            if (cleanG && !isBlockedAdminUploadedAssetUrl(cleanG) && (isManual || !this.isPlaceholderOverrideUrl(cleanG))) {
+              gOut.push(cleanG);
+            }
+          }
+          gallery = gOut.length > 0 ? gOut : [primary];
+        }
+      } else {
+        gallery = [primary];
+      }
+      const numericImgTs = typeof v.imageUpdatedAt === 'number' && v.imageUpdatedAt > 0
+        ? v.imageUpdatedAt
+        : this.parseTimestampMs(v.imageUpdatedAt);
+      const replacedOldUrls: string[] | undefined = Array.isArray(v.replacedOldUrls) && v.replacedOldUrls.length > 0
         ? Array.from(new Set(v.replacedOldUrls.map((u: any) => String(u || '').trim().split('?')[0]).filter((u: string): u is string => Boolean(u))))
         : undefined;
-      out[k] = {
+      const entry: ProductImageOverrideEntry = {
         primary,
-        ...(previousPrimary ? { previousPrimary } : {}),
-        gallery: gallery.length > 0 ? gallery : [primary],
+        gallery,
         format: v.format || this.detectFormatFromUrl(primary),
         updatedAt: v.updatedAt || '2024-01-01T00:00:00.000Z',
-        ...(numericImgTs > 0 ? { imageUpdatedAt: numericImgTs } : {}),
-        updatedBy: v.updatedBy,
-        ...(v.locked === true ? { locked: true } : {}),
-        ...(v.serverVerified === true ? { serverVerified: true } : {}),
-        ...(v.verifiedAt ? { verifiedAt: String(v.verifiedAt) } : {}),
-        ...(v.imageSource ? { imageSource: String(v.imageSource) } : {}),
-        ...(v.sourceUrl ? { sourceUrl: String(v.sourceUrl) } : {}),
-        ...(v.masterUrl ? { masterUrl: String(v.masterUrl) } : {}),
-        ...(v.imageContentHash ? { imageContentHash: String(v.imageContentHash).trim() } : {}),
-        ...(v.pixelHash ? { pixelHash: String(v.pixelHash).trim() } : {}),
-        ...(replacedOldUrls && replacedOldUrls.length > 0 ? { replacedOldUrls } : {})
+        updatedBy: v.updatedBy
       };
+      if (previousPrimary) entry.previousPrimary = previousPrimary;
+      if (numericImgTs > 0) entry.imageUpdatedAt = numericImgTs;
+      if (v.locked === true) entry.locked = true;
+      if (v.serverVerified === true) entry.serverVerified = true;
+      if (v.verifiedAt) entry.verifiedAt = String(v.verifiedAt);
+      if (v.imageSource) entry.imageSource = String(v.imageSource);
+      if (v.sourceUrl) entry.sourceUrl = String(v.sourceUrl);
+      if (v.masterUrl) entry.masterUrl = String(v.masterUrl);
+      if (v.imageContentHash) entry.imageContentHash = String(v.imageContentHash).trim();
+      if (v.pixelHash) entry.pixelHash = String(v.pixelHash).trim();
+      if (replacedOldUrls && replacedOldUrls.length > 0) entry.replacedOldUrls = replacedOldUrls;
+      out[k] = entry;
     }
     return out;
   }
@@ -999,35 +1036,47 @@ class ProductImageManagerService {
   private flushPersistenceToStorage(): void {
     if (typeof window === 'undefined') return;
     const stateSnapshot = this.state;
-    this.saveToIndexedDb(stateSnapshot);
+    const currentHash = this.getCanonicalVisualHash(stateSnapshot);
+    if (currentHash === this.lastPersistedVisualHash) return;
+    this.lastPersistedVisualHash = currentHash;
+
+    // Defer IndexedDB structured clone onto a separate task so paint & interactions stay unblocked
+    window.setTimeout(() => {
+      void this.saveToIndexedDb(stateSnapshot);
+    }, 0);
 
     try {
-      const compactOverrides: Record<string, ProductImageOverrideEntry> = {};
-      for (const [k, v] of Object.entries(stateSnapshot.overrides || {})) {
-        if (!v?.primary || v.primary.startsWith('data:')) continue;
-        compactOverrides[k] = {
-          ...v,
-          gallery: Array.isArray(v.gallery) ? v.gallery.filter(u => u && !u.startsWith('data:')).slice(0, 4) : [v.primary]
+      const overrideKeys = Object.keys(stateSnapshot.overrides || {});
+      // When >1500 overrides exist, serialized JSON exceeds 2MB localStorage guard anyway — skip wasteful sync JSON.stringify on main thread
+      if (overrideKeys.length <= 1500) {
+        const compactOverrides: Record<string, ProductImageOverrideEntry> = {};
+        for (let i = 0; i < overrideKeys.length; i++) {
+          const k = overrideKeys[i];
+          const v = stateSnapshot.overrides[k];
+          if (!v?.primary || v.primary.startsWith('data:')) continue;
+          compactOverrides[k] = {
+            ...v,
+            gallery: Array.isArray(v.gallery) ? v.gallery.filter(u => u && !u.startsWith('data:')).slice(0, 4) : [v.primary]
+          };
+        }
+        const compactState: ProductImageSystemState = {
+          overrides: compactOverrides,
+          productActivityTimestamps: stateSnapshot.productActivityTimestamps || {},
+          globalDefaultImage:
+            stateSnapshot.globalDefaultImage && !stateSnapshot.globalDefaultImage.startsWith('data:')
+              ? stateSnapshot.globalDefaultImage
+              : null,
+          categoryOverrides: stateSnapshot.categoryOverrides || {},
+          urlReplacements: {},
+          mediaLibrary: (stateSnapshot.mediaLibrary || []).filter(m => m?.url && !m.url.startsWith('data:')).slice(0, 60)
         };
-      }
-      const compactState: ProductImageSystemState = {
-        overrides: compactOverrides,
-        productActivityTimestamps: stateSnapshot.productActivityTimestamps || {},
-        globalDefaultImage:
-          stateSnapshot.globalDefaultImage && !stateSnapshot.globalDefaultImage.startsWith('data:')
-            ? stateSnapshot.globalDefaultImage
-            : null,
-        categoryOverrides: stateSnapshot.categoryOverrides || {},
-        urlReplacements: {},
-        mediaLibrary: (stateSnapshot.mediaLibrary || []).filter(m => m?.url && !m.url.startsWith('data:')).slice(0, 60)
-      };
-      const serialized = JSON.stringify(compactState);
-      this.memoryStorage.set(STORAGE_KEY, serialized);
-      // Avoid blocking main thread with localStorage QuotaExceededError when state > 2MB (IndexedDB stores full state asynchronously)
-      if (serialized.length < 2_000_000) {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, serialized);
-        } catch {}
+        const serialized = JSON.stringify(compactState);
+        this.memoryStorage.set(STORAGE_KEY, serialized);
+        if (serialized.length < 2_000_000) {
+          try {
+            window.localStorage.setItem(STORAGE_KEY, serialized);
+          } catch {}
+        }
       }
       this.syncCachedProductsInLocalStorage();
     } catch (err) {
@@ -1043,7 +1092,7 @@ class ProductImageManagerService {
     // Emit UI update immediately without blocking clicks on multi-MB JSON serialization
     this.emitImageSavedEvent(context);
 
-    // Defer heavy IndexedDB & localStorage serialization so interaction latency stays near 0ms
+    // Defer heavy IndexedDB & localStorage serialization so startup & interaction latency stay near 0ms
     const isManualWrite = Boolean(context?.productId) || (context?.action && context.action !== 'sync_from_server');
     if (this.persistDebounceTimer !== null) {
       window.clearTimeout(this.persistDebounceTimer);
@@ -1052,11 +1101,11 @@ class ProductImageManagerService {
       this.persistDebounceTimer = null;
       const runFlush = () => this.flushPersistenceToStorage();
       if (typeof (window as any).requestIdleCallback === 'function' && !isManualWrite) {
-        (window as any).requestIdleCallback(runFlush, { timeout: 2500 });
+        (window as any).requestIdleCallback(runFlush, { timeout: 4000 });
       } else {
         runFlush();
       }
-    }, isManualWrite ? 150 : 1200);
+    }, isManualWrite ? 150 : 4000);
   }
 
   private emitImageSavedEvent(context?: { productId?: string; url?: string; gallery?: string[]; action?: string; details?: any }) {

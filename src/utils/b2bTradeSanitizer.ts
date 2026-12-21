@@ -234,6 +234,8 @@ function parsePriceFromRange(priceRange?: string | null): number {
   return Math.round((nums.reduce((a, b) => a + b, 0) / nums.length) * 100) / 100;
 }
 
+const realisticB2bMoqCache = new Map<string, RealisticB2bSpec>();
+
 export function resolveRealisticB2bMoq(item: {
   id?: string;
   title?: string;
@@ -250,6 +252,10 @@ export function resolveRealisticB2bMoq(item: {
   targetPriceUsd?: number;
   priceRangeUsd?: string;
 }): RealisticB2bSpec {
+  const cacheKey = `${item.id || ''}|${item.title || ''}|${item.productName || ''}|${item.category || ''}|${item.subCategory || ''}|${item.moq ?? ''}|${item.minOrderQuantity ?? ''}|${item.targetQuantity ?? ''}|${item.unit || ''}|${item.moqUnit || ''}|${item.quantityUnit || ''}|${item.fobPriceUsd ?? ''}|${item.targetPriceUsd ?? ''}|${item.priceRangeUsd || ''}`;
+  const cachedSpec = realisticB2bMoqCache.get(cacheKey);
+  if (cachedSpec) return cachedSpec;
+
   const seed = `${item.id || ''}|${item.title || item.productName || ''}|${item.category || ''}`;
   const titleText = `${item.productName || ''} ${item.title || ''}`.trim();
   const fullText = `${titleText} ${item.category || ''} ${item.subCategory || ''}`.trim();
@@ -910,17 +916,27 @@ export function resolveRealisticB2bMoq(item: {
 
   moq = Math.max(1, Math.round(moq));
   const unitSingular = singularizeUnit(unit);
-  return {
+  const specResult: RealisticB2bSpec = {
     moq,
     unit,
     unitSingular,
     minOrderQuantity: `${moq.toLocaleString()} ${moq === 1 ? unitSingular : unit}`,
     benchmarkUnitPriceUsd: roundPrice(Math.max(0.04, price))
   };
+  if (realisticB2bMoqCache.size > 4000) {
+    realisticB2bMoqCache.clear();
+  }
+  realisticB2bMoqCache.set(cacheKey, specResult);
+  return specResult;
 }
+
+const sanitizedProductCache = new WeakMap<object, any>();
+const sanitizedRfqCache = new WeakMap<object, any>();
 
 export function sanitizeProductForB2B<T extends Partial<Product> & Record<string, any>>(product: T): T {
   if (!product || typeof product !== 'object') return product;
+  const cached = sanitizedProductCache.get(product);
+  if (cached) return cached;
 
   const spec = resolveRealisticB2bMoq(product);
   const seed = `${product.id || ''}|${product.title || ''}`;
@@ -963,7 +979,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       ? product.supplierTrustScore
       : 89 + (hashSeed(`${seed}-trust`) % 10);
 
-  return {
+  const result = {
     ...product,
     moq: spec.moq,
     unit: spec.unit,
@@ -977,10 +993,15 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     rating,
     supplierTrustScore
   };
+  sanitizedProductCache.set(product, result);
+  sanitizedProductCache.set(result, result);
+  return result;
 }
 
 export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<string, any>>(rfq: T): T {
   if (!rfq || typeof rfq !== 'object') return rfq;
+  const cached = sanitizedRfqCache.get(rfq);
+  if (cached) return cached;
 
   const cleanTitle = String(rfq.title || rfq.productName || 'Wholesale Commodity Sourcing Requirement')
     .replace(/\[?auto[-_\s]?generated\]?/gi, '')
@@ -1029,7 +1050,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
       ? rfq.viewsCount
       : (hashSeed(`${seed}-v`) % 420) + 95;
 
-  return {
+  const result = {
     ...rfq,
     title: cleanTitle,
     productName: cleanProductName,
@@ -1047,4 +1068,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     preferredIncoterm: (rfq.preferredIncoterm || 'CIF') as any,
     status: rfq.status || 'OPEN'
   };
+  sanitizedRfqCache.set(rfq, result);
+  sanitizedRfqCache.set(result, result);
+  return result;
 }

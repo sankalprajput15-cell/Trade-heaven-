@@ -452,6 +452,33 @@ function snapImageWidthBucket(rawWidth?: number): number {
   return 1600;
 }
 
+const MAX_CONCURRENT_SHARP_JOBS = 4;
+let activeSharpJobs = 0;
+const sharpJobQueue: Array<() => void> = [];
+
+function runWithSharpSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (activeSharpJobs < MAX_CONCURRENT_SHARP_JOBS) {
+    activeSharpJobs++;
+    return fn().finally(() => {
+      activeSharpJobs = Math.max(0, activeSharpJobs - 1);
+      const next = sharpJobQueue.shift();
+      if (next) next();
+    });
+  }
+  return new Promise<T>((resolve, reject) => {
+    sharpJobQueue.push(() => {
+      activeSharpJobs++;
+      fn()
+        .then(resolve, reject)
+        .finally(() => {
+          activeSharpJobs = Math.max(0, activeSharpJobs - 1);
+          const next = sharpJobQueue.shift();
+          if (next) next();
+        });
+    });
+  });
+}
+
 function getOrBuildOptimizedImage(
   targetPath: string,
   filename: string,
@@ -479,7 +506,7 @@ function getOrBuildOptimizedImage(
   }
 
   let didGenerate = false;
-  const job = (async (): Promise<CachedOptimizedImage> => {
+  const job = runWithSharpSlot(async (): Promise<CachedOptimizedImage> => {
     try {
       const extLower = path.extname(filename).slice(1).toLowerCase();
       const origMime =
@@ -524,7 +551,7 @@ function getOrBuildOptimizedImage(
     } finally {
       inFlightImageOptimizations.delete(cacheKey);
     }
-  })();
+  });
 
   inFlightImageOptimizations.set(cacheKey, job);
   return job.then((entry) => ({ entry, newlyGenerated: didGenerate }));
@@ -21260,8 +21287,7 @@ function getOrBuildPublicBootPayload(): { sig: string; scriptTag: string; bootPa
     },
     criticalOverrides,
     categoryOverrides: slimImgState.categoryOverrides || {},
-    globalDefaultImage: slimImgState.globalDefaultImage ?? null,
-    deletedUrls: slimImgState.deletedUrls || []
+    globalDefaultImage: slimImgState.globalDefaultImage ?? null
   };
 
   let heroPreloadTag = '';
@@ -21278,7 +21304,9 @@ function getOrBuildPublicBootPayload(): { sig: string; scriptTag: string; bootPa
       ) {
         return '';
       }
-      return t.replace(/^\/assets\/aistudio\//, '/assets/uploads/');
+      return t
+        .replace(/^https?:\/\/(?:www\.)?tradeheaven\.net(?=\/(?:assets\/uploads|assets\/client-uploads|assets\/tradeheaven|src\/assets\/images)\/)/i, '')
+        .replace(/^\/assets\/aistudio\//, '/assets/uploads/');
     };
     const slide0 = Array.isArray((serverSiteContent as any)?.homepage?.heroSlides)
       ? (serverSiteContent as any).homepage.heroSlides[0]
@@ -21346,11 +21374,21 @@ function injectBootDataIntoHtml(rawHtml: string): string {
   if (rawHtml.includes('id="__th-boot-data"')) {
     return rawHtml;
   }
-  const headCloseIdx = rawHtml.lastIndexOf('</head>');
-  if (headCloseIdx !== -1) {
-    return rawHtml.slice(0, headCloseIdx) + scriptTag + rawHtml.slice(headCloseIdx);
+  let html = rawHtml;
+  if (
+    scriptTag.includes('rel="preload" as="image"') &&
+    !scriptTag.includes('b2b_global_logistics_hero_')
+  ) {
+    html = html.replace(
+      /\s*<link[^>]+rel=["']preload["'][^>]+b2b_global_logistics_hero_[^>]*\/?>/gi,
+      ''
+    );
   }
-  return rawHtml + scriptTag;
+  const headCloseIdx = html.lastIndexOf('</head>');
+  if (headCloseIdx !== -1) {
+    return html.slice(0, headCloseIdx) + scriptTag + html.slice(headCloseIdx);
+  }
+  return html + scriptTag;
 }
 
 function getOrBuildPublicBootstrapJsonCache(): PrecompressedJsonCacheEntry {

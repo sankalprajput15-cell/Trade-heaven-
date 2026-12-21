@@ -630,7 +630,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         <section
           id="homepage-sector-showcases"
           style={{ order: getOrder('sectorShowcases', 6) }}
-          className="space-y-4 sm:space-y-5"
+          className="space-y-4 sm:space-y-5 [content-visibility:auto] [contain-intrinsic-size:auto_1200px]"
         >
           {sectorShowcasesData.map((sector, sectorIdx) => {
             const sectorCityBg =
@@ -771,7 +771,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         <section
           id="homepage-inline-rfq-section"
           style={{ order: getOrder('inlineRfqForm', 7) }}
-          className="relative overflow-hidden bg-[#0F294D] text-white rounded-2xl p-5 sm:p-7 shadow-sm border border-blue-900/40"
+          className="relative overflow-hidden bg-[#0F294D] text-white rounded-2xl p-5 sm:p-7 shadow-sm border border-blue-900/40 [content-visibility:auto] [contain-intrinsic-size:auto_420px]"
         >
           <img
             src={inlineRfqPortBg}
@@ -902,7 +902,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         <section
           id="homepage-newly-registered-section"
           style={{ order: getOrder('newlyRegistered', 9) }}
-          className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-2xs space-y-4"
+          className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-2xs space-y-4 [content-visibility:auto] [contain-intrinsic-size:auto_360px]"
         >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3.5">
             <div className="space-y-0.5">
@@ -975,7 +975,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         <section
           id="homepage-verified-suppliers-section"
           style={{ order: getOrder('verifiedSuppliers', 10) }}
-          className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-2xs space-y-4 sm:space-y-5"
+          className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-7 shadow-2xs space-y-4 sm:space-y-5 [content-visibility:auto] [contain-intrinsic-size:auto_560px]"
         >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-slate-200 pb-3.5 sm:pb-4">
             <div className="space-y-1">

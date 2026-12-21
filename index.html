@@ -529,9 +529,18 @@
           showFallback('Could not finish starting the app. Please tap Reload Now.');
         }, true);
 
-        window.addEventListener('unhandledrejection', function () {
+        window.addEventListener('unhandledrejection', function (e) {
           if (!isLoaderVisible()) return;
-          showFallback('Could not finish starting the app. Please tap Reload Now.');
+          var reason = String((e && e.reason && (e.reason.message || e.reason)) || '').toLowerCase();
+          if (
+            reason.indexOf('dynamically imported module') !== -1 ||
+            reason.indexOf('importing a module script failed') !== -1 ||
+            reason.indexOf('loading chunk') !== -1
+          ) {
+            if (!tryOneAutoReload('Reconnecting to server...')) {
+              showFallback('Could not finish starting the app. Please tap Reload Now.');
+            }
+          }
         });
 
         // Clean up timer as soon as React replaces #trade-heaven-initial-loader inside #root

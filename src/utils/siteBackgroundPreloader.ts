@@ -250,21 +250,23 @@ export function startWholeSiteBackgroundPreload(options?: {
 
   const begin = () => {
     if (isConstrainedConnection()) return;
-    // Let initial LCP paint & hero settle before warming background chunks
+    // Let initial LCP paint, hero & image overrides settle before warming background chunks
     window.setTimeout(() => {
-      runLoaderWave(WAVE_1_CORE, 250, () => {
-        if (options?.getSeedImageUrls) {
-          enqueueBackgroundImagePreload(options.getSeedImageUrls(), 48);
-        }
-        runLoaderWave(WAVE_2_SECONDARY, 350, () => {
-          runLoaderWave(WAVE_3_EXTENDED, 450, () => {
-            if (options?.isAdmin) {
-              startAdminBackgroundPreload();
-            }
+      scheduleIdle(() => {
+        runLoaderWave(WAVE_1_CORE, 350, () => {
+          if (options?.getSeedImageUrls) {
+            enqueueBackgroundImagePreload(options.getSeedImageUrls(), 48);
+          }
+          runLoaderWave(WAVE_2_SECONDARY, 450, () => {
+            runLoaderWave(WAVE_3_EXTENDED, 550, () => {
+              if (options?.isAdmin) {
+                startAdminBackgroundPreload();
+              }
+            });
           });
         });
-      });
-    }, 1200);
+      }, 3000);
+    }, 4500);
   };
 
   if (document.readyState === 'complete') {

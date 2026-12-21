@@ -160,7 +160,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
       aria-label="Featured Company Advertisements"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-2xs"
+      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-2xs [content-visibility:auto] [contain-intrinsic-size:auto_320px]"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200">
@@ -399,7 +399,7 @@ export const GlidingTradeEventsSection: React.FC<GlidingTradeEventsProps> = ({
     <section
       id="gliding-trade-events-section"
       aria-label="Global Trade Events and B2B Exhibitions"
-      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-2xs overflow-hidden"
+      className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 space-y-4 shadow-2xs overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_280px]"
     >
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200">
