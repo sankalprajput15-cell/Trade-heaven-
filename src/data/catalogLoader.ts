@@ -8,16 +8,6 @@ import type {
   DetailedVendorProfile
 } from '../types';
 import type { B2BTradeMetric } from './b2bTradeMetrics';
-import {
-  MOCK_PRODUCTS,
-  MOCK_RFQS,
-  MOCK_COMPANIES,
-  MOCK_BUYER_PROFILES,
-  MOCK_QUOTES,
-  MOCK_BANK_ACCOUNTS,
-  GLOBAL_B2B_TRADE_METRICS,
-  NORMALIZED_B2B_DATABASE
-} from './mockData';
 import { sanitizeProductForB2B, sanitizeRfqForB2B } from '../utils/b2bTradeSanitizer';
 
 export const FULL_CATALOG_LOADED_EVENT = 'tradeheaven:full-catalog-loaded';
@@ -42,17 +32,17 @@ interface FullCatalogStore {
 }
 
 const store: FullCatalogStore = {
-  loaded: true,
-  products: MOCK_PRODUCTS.map(p => sanitizeProductForB2B(p)),
-  rfqs: MOCK_RFQS.map(r => sanitizeRfqForB2B(r)),
-  companies: [...MOCK_COMPANIES],
-  buyers: [...MOCK_BUYER_PROFILES],
-  quotes: [...MOCK_QUOTES],
-  bankAccounts: [...MOCK_BANK_ACCOUNTS],
-  tradeMetrics: [...(GLOBAL_B2B_TRADE_METRICS || [])],
+  loaded: false,
+  products: [],
+  rfqs: [],
+  companies: [],
+  buyers: [],
+  quotes: [],
+  bankAccounts: [],
+  tradeMetrics: [],
   detailedVendorProfiles: {},
   getDetailedVendorProfileFn: null,
-  normalizedDb: (NORMALIZED_B2B_DATABASE as any) || {
+  normalizedDb: {
     suppliers: [],
     buyers_rfqs: [],
     service_providers: []

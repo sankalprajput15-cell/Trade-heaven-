@@ -203,7 +203,11 @@ export default defineConfig(() => {
               // Let Rollup place any other library automatically into the lazy chunk that imports it!
               return undefined;
             }
-            if (id.includes('/src/utils/b2bTradeSanitizer')) {
+            if (
+              id.includes('/src/utils/b2bTradeSanitizer') ||
+              id.includes('/src/utils/buyerVisualsAndMetrics') ||
+              id.includes('/src/utils/realContactValidator')
+            ) {
               return 'b2b-sanitizer';
             }
             if (id.includes('/src/data/worldCountriesAndBuyOrders')) {

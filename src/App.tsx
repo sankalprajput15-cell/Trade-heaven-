@@ -24,7 +24,8 @@ import {
   getCatalogBuyers,
   getCatalogDetailedVendorProfiles,
   loadFullCatalogData,
-  upsertCatalogCompany
+  upsertCatalogCompany,
+  FULL_CATALOG_LOADED_EVENT
 } from './data/catalogLoader';
 import {
   getLiteCountriesList,
@@ -1656,8 +1657,8 @@ const MainApp: React.FC = () => {
 
   // 1. Fetch live data & vendor profiles in parallel without sequential waterfall
   const initializeData = async () => {
+    void loadFullCatalogData();
     await Promise.allSettled([
-      loadFullCatalogData(),
       fetchProducts(),
       fetchRFQs()
     ]);
@@ -1804,17 +1805,54 @@ const MainApp: React.FC = () => {
         handleProductImagesUpdated();
       }
     };
+    const handleFullCatalogLoaded = () => {
+      if (!isMounted) return;
+      const deletedSet = getDeletedProductIdsSet();
+      const catalogProds = getCatalogProducts().filter(
+        p => p && p.id && !deletedSet.has(String(p.id)) && !deletedSet.has(String(p.id).replace(/^prod-db-/, ''))
+      );
+      if (catalogProds.length > 0) {
+        setProducts(prev => {
+          const byId = new Map<string, Product>();
+          prev.forEach(p => {
+            if (p && p.id) byId.set(p.id, p);
+          });
+          catalogProds.forEach(cp => {
+            if (cp && cp.id && !byId.has(cp.id)) {
+              byId.set(cp.id, cp);
+            }
+          });
+          return applyOverridesIfChanged(Array.from(byId.values()));
+        });
+      }
+      const deletedRfqSet = getDeletedRfqIdsSet();
+      const catalogRfqs = getCatalogRfqs().filter(r => {
+        if (!r || !r.id) return false;
+        const rid = String(r.id).trim();
+        const stripped = rid.replace(/^rfq-/i, '');
+        return !deletedRfqSet.has(rid) && !deletedRfqSet.has(stripped) && !deletedRfqSet.has(`rfq-${stripped}`);
+      });
+      if (catalogRfqs.length > 0) {
+        setRfqs(prev => {
+          const merged = sortRfqsRealFirst(mergeRfqLists(catalogRfqs, prev));
+          setSelectedRfqId(currId => (currId && merged.some(r => r.id === currId)) ? currId : (merged[0]?.id || null));
+          return merged as any;
+        });
+      }
+    };
+
+    window.addEventListener(FULL_CATALOG_LOADED_EVENT, handleFullCatalogLoaded);
     window.addEventListener('tradeheaven_rfq_created', handleRfqRefresh);
     window.addEventListener('tradeheaven_rfqs_updated', handleRfqRefresh);
     window.addEventListener('tradeheaven_product_image_saved', handleProductImagesUpdated);
     window.addEventListener('tradeheaven_product_images_updated', handleProductImagesUpdated);
     window.addEventListener('tradeheaven_products_updated', handleProductsUpdated);
-
     return () => {
       isMounted = false;
       if (pendingImageUpdateTimer !== null) {
         window.clearTimeout(pendingImageUpdateTimer);
       }
+      window.removeEventListener(FULL_CATALOG_LOADED_EVENT, handleFullCatalogLoaded);
       window.removeEventListener('tradeheaven_rfq_created', handleRfqRefresh);
       window.removeEventListener('tradeheaven_rfqs_updated', handleRfqRefresh);
       window.removeEventListener('tradeheaven_product_image_saved', handleProductImagesUpdated);

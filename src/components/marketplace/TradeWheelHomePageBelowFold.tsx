@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Product, Currency, RfqRequirement, ActiveView, AuthUser, CompanyProfile } from '../../types';
 import { CURRENCY_RATES, CATEGORIES_TREE } from '../../data/coreLightData';
-import { getCatalogCompanies, getCatalogRfqs } from '../../data/catalogLoader';
+import { getCatalogCompanies, getCatalogRfqs, FULL_CATALOG_LOADED_EVENT } from '../../data/catalogLoader';
 import { api, getAllSuppliersWithUsers } from '../../services/apiService';
 import { useSiteContent } from '../../context/SiteContentContext';
 import {
@@ -162,11 +162,13 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         .catch(() => {});
     };
     syncSuppliers();
+    window.addEventListener(FULL_CATALOG_LOADED_EVENT, syncSuppliers);
     window.addEventListener('th-registered-companies-updated', syncSuppliers);
     window.addEventListener('tradeheaven_users_updated', syncSuppliers);
 
     return () => {
       active = false;
+      window.removeEventListener(FULL_CATALOG_LOADED_EVENT, syncSuppliers);
       window.removeEventListener('th-registered-companies-updated', syncSuppliers);
       window.removeEventListener('tradeheaven_users_updated', syncSuppliers);
     };
