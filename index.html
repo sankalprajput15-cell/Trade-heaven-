@@ -513,7 +513,10 @@
         window.addEventListener('error', function (e) {
           if (!isLoaderVisible()) return;
           var target = e && e.target;
-          var isScriptError = target && target.tagName === 'SCRIPT';
+          var isDomElement = target && target !== window && target.tagName;
+          var isScriptError = Boolean(isDomElement && target.tagName === 'SCRIPT');
+          // Ignore non-script asset failures (IMG/LINK/FONT/etc.) so one missing image never blocks startup
+          if (isDomElement && !isScriptError) return;
           var msg = String((e && e.message) || '').toLowerCase();
           var isModuleFetchErr =
             msg.indexOf('failed to fetch') !== -1 ||

@@ -1301,6 +1301,17 @@ app.use((req, res, next) => {
   if (req.path === '/api.php' || req.path.endsWith('.php')) {
     return next();
   }
+  if (
+    req.path.startsWith('/src/') &&
+    ('import' in req.query ||
+      'url' in req.query ||
+      'raw' in req.query ||
+      'inline' in req.query ||
+      'worker' in req.query ||
+      req.headers['sec-fetch-dest'] === 'script')
+  ) {
+    return next();
+  }
   return publicStaticMiddleware(req, res, next);
 });
 
