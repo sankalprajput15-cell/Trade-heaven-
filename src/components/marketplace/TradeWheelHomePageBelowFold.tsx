@@ -161,14 +161,31 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         })
         .catch(() => {});
     };
+    const mergeCatalogSuppliersLocally = () => {
+      if (!active) return;
+      try {
+        const merged = getAllSuppliersWithUsers();
+        if (merged.length > 0) {
+          setLiveSuppliers(merged);
+          return;
+        }
+      } catch {}
+      const cat = getCatalogCompanies();
+      if (cat.length > 0) {
+        setLiveSuppliers(prev => {
+          const seen = new Set(prev.map(c => c.id));
+          return [...prev, ...cat.filter(c => c && c.id && !seen.has(c.id))];
+        });
+      }
+    };
     syncSuppliers();
-    window.addEventListener(FULL_CATALOG_LOADED_EVENT, syncSuppliers);
+    window.addEventListener(FULL_CATALOG_LOADED_EVENT, mergeCatalogSuppliersLocally);
     window.addEventListener('th-registered-companies-updated', syncSuppliers);
     window.addEventListener('tradeheaven_users_updated', syncSuppliers);
 
     return () => {
       active = false;
-      window.removeEventListener(FULL_CATALOG_LOADED_EVENT, syncSuppliers);
+      window.removeEventListener(FULL_CATALOG_LOADED_EVENT, mergeCatalogSuppliersLocally);
       window.removeEventListener('th-registered-companies-updated', syncSuppliers);
       window.removeEventListener('tradeheaven_users_updated', syncSuppliers);
     };

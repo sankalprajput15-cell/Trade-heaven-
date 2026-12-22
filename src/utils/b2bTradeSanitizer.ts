@@ -1003,7 +1003,14 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
   const cached = sanitizedRfqCache.get(rfq);
   if (cached) return cached;
 
-  const cleanTitle = String(rfq.title || rfq.productName || 'Wholesale Commodity Sourcing Requirement')
+  const rawTitleFallback = (() => {
+    const cat = String(rfq.category || '').trim();
+    const port = String(rfq.destinationPort || '').trim();
+    if (cat && port) return `${cat} — Import Inquiry (${port})`;
+    if (cat) return `${cat} Procurement Inquiry`;
+    return 'Wholesale Commodity Sourcing Requirement';
+  })();
+  const cleanTitle = String(rfq.title || rfq.productName || rawTitleFallback)
     .replace(/\[?auto[-_\s]?generated\]?/gi, '')
     .replace(/\bFresh\s+Fresh\b/gi, 'Fresh')
     .replace(/\bCertified\s+Certified\b/gi, 'Certified')

@@ -2270,13 +2270,6 @@ class ProductImageManagerService {
           }
         }
       }
-      if (cleanId.startsWith('prod-leather-belt-')) {
-        const num = cleanId.replace('prod-leather-belt-', '');
-        return `/assets/uploads/verified-belt-${num}.webp`;
-      }
-      if (cleanId.startsWith('prod-exc-')) {
-        return `/assets/uploads/verified-${cleanId}.webp`;
-      }
     }
 
     // 2. Check productTitle override ONLY when no distinct catalog productId is supplied (prevents cross-item image bleed across separate IDs!)

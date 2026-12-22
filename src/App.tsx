@@ -1729,6 +1729,13 @@ const MainApp: React.FC = () => {
       });
 
     const hydrationPromise = runImageHydration();
+    // Kick off full catalog hydration non-blockingly right after first paint (parallel to API fetches)
+    // so it doesn't stall initial boot yet replaces the lightweight seed within ~1-2s instead of 6-8s.
+    const fullCatalogKickTimer = !needsFullCatalogAtBoot
+      ? window.setTimeout(() => {
+          if (isMounted) void loadFullCatalogData();
+        }, 150)
+      : null;
     const loadingFailsafeTimer = window.setTimeout(() => {
       if (isMounted) {
         setIsLoadingInitialData(false);
@@ -1762,21 +1769,11 @@ const MainApp: React.FC = () => {
         });
         window.setTimeout(() => {
           if (!isMounted) return;
-          if (!needsFullCatalogAtBoot) {
-            const kickFull = () => {
-              if (isMounted) void loadFullCatalogData();
-            };
-            if (typeof (window as any).requestIdleCallback === 'function') {
-              (window as any).requestIdleCallback(kickFull, { timeout: 2500 });
-            } else {
-              kickFull();
-            }
-          }
           if (!fullRfqsLoadedRef.current) {
             fullRfqsLoadedRef.current = true;
             void fetchRFQs();
           }
-        }, 2800);
+        }, 4000);
       }
     });
 
@@ -1894,6 +1891,9 @@ const MainApp: React.FC = () => {
     window.addEventListener('tradeheaven_products_updated', handleProductsUpdated);
     return () => {
       isMounted = false;
+      if (fullCatalogKickTimer !== null) {
+        window.clearTimeout(fullCatalogKickTimer);
+      }
       if (pendingImageUpdateTimer !== null) {
         window.clearTimeout(pendingImageUpdateTimer);
       }
