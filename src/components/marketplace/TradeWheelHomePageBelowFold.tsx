@@ -20,7 +20,10 @@ import {
   singularizeUnit
 } from '../../utils/b2bTradeSanitizer';
 import { sortRfqsRealFirst } from '../../utils/rfqSortLite';
-import { fetchLiveExternalRfqFeedCached } from '../../services/liveExternalRfqFetcher';
+import {
+  fetchLiveExternalRfqFeedCached,
+  clearClientLiveExternalRfqCache
+} from '../../services/liveExternalRfqFetcher';
 import { productImageManagerService } from '../../services/productImageManagerService';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { getFreshRfqDate } from '../../utils/rfqDateUtils';
@@ -143,14 +146,25 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
   useEffect(() => {
     let active = true;
-    fetchLiveExternalRfqFeedCached({ limit: 20, page: 1 })
-      .then(rfqs => {
-        if (!active || !Array.isArray(rfqs) || rfqs.length === 0) return;
-        setLiveFeedRfqs(rfqs.map((r: any) => sanitizeRfqForB2B(r)));
-      })
-      .catch(() => {});
+    const loadLiveRfqs = (forceRefresh = false) => {
+      if (forceRefresh) {
+        clearClientLiveExternalRfqCache();
+      }
+      fetchLiveExternalRfqFeedCached({ limit: 20, page: 1 })
+        .then(rfqs => {
+          if (!active || !Array.isArray(rfqs) || rfqs.length === 0) return;
+          setLiveFeedRfqs(rfqs.map((r: any) => sanitizeRfqForB2B(r)));
+        })
+        .catch(() => {});
+    };
+    loadLiveRfqs(false);
+    const handleImagesUpdated = () => loadLiveRfqs(true);
+    window.addEventListener('tradeheaven_product_images_updated', handleImagesUpdated);
+    window.addEventListener('tradeheaven_products_updated', handleImagesUpdated);
     return () => {
       active = false;
+      window.removeEventListener('tradeheaven_product_images_updated', handleImagesUpdated);
+      window.removeEventListener('tradeheaven_products_updated', handleImagesUpdated);
     };
   }, []);
 

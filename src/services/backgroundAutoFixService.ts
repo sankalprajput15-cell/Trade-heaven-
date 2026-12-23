@@ -18,7 +18,7 @@ export interface BackgroundAutoFixSessionChange {
   changedAt: number;
   action: 'UPLOAD' | 'AUTO_FIX' | 'URL';
   deletedOldCount: number;
-  imageSource?: 'alibaba' | 'google' | 'local';
+  imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
 }
 
 export interface BackgroundAutoFixSnapshot {
@@ -35,6 +35,7 @@ export interface BackgroundAutoFixSnapshot {
   deletedOld: number;
   alibabaFixed: number;
   googleFixed: number;
+  pickPhotoFixed: number;
   localFixed: number;
   leftForGoogleIds: string[];
   currentLabel: string;
@@ -52,6 +53,7 @@ export interface BackgroundAutoFixSnapshot {
     deletedOld: number;
     alibabaFixed?: number;
     googleFixed?: number;
+    pickPhotoFixed?: number;
     leftForGoogleCount?: number;
     sourceMode?: ImageAutoPatchSourceMode;
     at: number;
@@ -71,6 +73,7 @@ interface ServerJobPayload {
   deletedOld: number;
   alibabaFixed?: number;
   googleFixed?: number;
+  pickPhotoFixed?: number;
   localFixed?: number;
   leftForGoogleIds?: string[];
   currentLabel: string;
@@ -112,6 +115,7 @@ class BackgroundAutoFixService {
     deletedOld: 0,
     alibabaFixed: 0,
     googleFixed: 0,
+    pickPhotoFixed: 0,
     localFixed: 0,
     leftForGoogleIds: [],
     currentLabel: '',
@@ -149,11 +153,13 @@ class BackgroundAutoFixService {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
         const parsedMode: ImageAutoPatchSourceMode =
-          parsed.sourceMode === 'google_only'
-            ? 'google_only'
-            : parsed.sourceMode === 'alibaba_first'
-              ? 'alibaba_first'
-              : 'verified_clean_photo';
+          parsed.sourceMode === 'pick_photo_auto'
+            ? 'pick_photo_auto'
+            : parsed.sourceMode === 'google_only'
+              ? 'google_only'
+              : parsed.sourceMode === 'alibaba_first'
+                ? 'alibaba_first'
+                : 'verified_clean_photo';
         this.state = {
           ...this.state,
           jobId: typeof parsed.jobId === 'string' ? parsed.jobId : '',
@@ -289,7 +295,7 @@ class BackgroundAutoFixService {
       id: string;
       deletedOldCount?: number;
       action: 'UPLOAD' | 'AUTO_FIX' | 'URL';
-      imageSource?: 'alibaba' | 'google' | 'local';
+      imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
     }>
   ) {
     if (entries.length === 0) return;
@@ -396,6 +402,7 @@ class BackgroundAutoFixService {
   }
 
   private formatModeLabel(mode: ImageAutoPatchSourceMode): string {
+    if (mode === 'pick_photo_auto') return 'Pick Photo Auto';
     if (mode === 'verified_clean_photo') return 'Verified Clean Photo';
     if (mode === 'google_only') return 'Google / Web First';
     return 'Alibaba First → Google';
@@ -410,10 +417,12 @@ class BackgroundAutoFixService {
     deletedOld: number;
     alibabaFixed: number;
     googleFixed: number;
+    pickPhotoFixed: number;
     leftForGoogleCount: number;
   }): string {
     const modeLabel = this.formatModeLabel(params.sourceMode);
     const parts: string[] = [];
+    if (params.pickPhotoFixed > 0) parts.push(`Pick Photo: ${params.pickPhotoFixed}`);
     if (params.alibabaFixed > 0) parts.push(`Alibaba: ${params.alibabaFixed}`);
     if (params.googleFixed > 0) parts.push(`Google: ${params.googleFixed}`);
     const breakdown = parts.length > 0 ? ` [${parts.join(' · ')}]` : '';
@@ -438,6 +447,7 @@ class BackgroundAutoFixService {
     }
 
     const jobSourceMode: ImageAutoPatchSourceMode =
+      job.sourceMode === 'pick_photo_auto' ||
       job.sourceMode === 'verified_clean_photo' ||
       job.sourceMode === 'alibaba_only' ||
       job.sourceMode === 'google_only' ||
@@ -458,6 +468,7 @@ class BackgroundAutoFixService {
     this.state.deletedOld = Number(job.deletedOld || 0);
     this.state.alibabaFixed = Number(job.alibabaFixed || 0);
     this.state.googleFixed = Number(job.googleFixed || 0);
+    this.state.pickPhotoFixed = Number(job.pickPhotoFixed || 0);
     this.state.localFixed = Number(job.localFixed || 0);
     this.state.currentLabel = String(job.currentLabel || '');
     this.state.currentItemId = String(job.currentItemId || '');
@@ -510,6 +521,7 @@ class BackgroundAutoFixService {
           deletedOld: job.deletedOld,
           alibabaFixed: Number(job.alibabaFixed || 0),
           googleFixed: Number(job.googleFixed || 0),
+          pickPhotoFixed: Number(job.pickPhotoFixed || 0),
           leftForGoogleCount
         }),
         fixed: job.fixed,
@@ -518,6 +530,7 @@ class BackgroundAutoFixService {
         deletedOld: job.deletedOld,
         alibabaFixed: Number(job.alibabaFixed || 0),
         googleFixed: Number(job.googleFixed || 0),
+        pickPhotoFixed: Number(job.pickPhotoFixed || 0),
         leftForGoogleCount,
         sourceMode: jobSourceMode,
         at: Date.now()
@@ -534,6 +547,7 @@ class BackgroundAutoFixService {
           deletedOld: job.deletedOld,
           alibabaFixed: Number(job.alibabaFixed || 0),
           googleFixed: Number(job.googleFixed || 0),
+          pickPhotoFixed: Number(job.pickPhotoFixed || 0),
           leftForGoogleCount
         }),
         fixed: job.fixed,
@@ -542,6 +556,7 @@ class BackgroundAutoFixService {
         deletedOld: job.deletedOld,
         alibabaFixed: Number(job.alibabaFixed || 0),
         googleFixed: Number(job.googleFixed || 0),
+        pickPhotoFixed: Number(job.pickPhotoFixed || 0),
         leftForGoogleCount,
         sourceMode: jobSourceMode,
         at: Date.now()
@@ -764,6 +779,7 @@ class BackgroundAutoFixService {
       this.state.deletedOld = 0;
       this.state.alibabaFixed = 0;
       this.state.googleFixed = 0;
+      this.state.pickPhotoFixed = 0;
       this.state.localFixed = 0;
       this.state.currentItemId = this.localQueue[0].id;
       this.state.currentLabel = this.localQueue[0].title;
@@ -874,6 +890,7 @@ class BackgroundAutoFixService {
             this.state.fixed += 1;
             if (match.imageSource === 'alibaba') this.state.alibabaFixed += 1;
             else if (match.imageSource === 'google') this.state.googleFixed += 1;
+            else if (match.imageSource === 'pick_photo') this.state.pickPhotoFixed += 1;
             else this.state.localFixed += 1;
             const delCount = Array.isArray(match.deletedOldUrls) ? match.deletedOldUrls.length : 0;
             this.state.deletedOld += delCount;
@@ -919,6 +936,7 @@ class BackgroundAutoFixService {
           deletedOld: this.state.deletedOld,
           alibabaFixed: this.state.alibabaFixed,
           googleFixed: this.state.googleFixed,
+          pickPhotoFixed: this.state.pickPhotoFixed,
           leftForGoogleCount: this.state.leftForGoogleIds.length
         }),
         fixed: this.state.fixed,
@@ -927,6 +945,7 @@ class BackgroundAutoFixService {
         deletedOld: this.state.deletedOld,
         alibabaFixed: this.state.alibabaFixed,
         googleFixed: this.state.googleFixed,
+        pickPhotoFixed: this.state.pickPhotoFixed,
         leftForGoogleCount: this.state.leftForGoogleIds.length,
         sourceMode: this.state.sourceMode,
         at: Date.now()

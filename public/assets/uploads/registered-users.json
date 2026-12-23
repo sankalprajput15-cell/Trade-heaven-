@@ -1,5 +1,20 @@
 [
   {
+    "id": "user-supplier-mark-johnson",
+    "email": "mjohnson@atlanticpowerequip.com",
+    "passwordHash": "Atlantic@2026",
+    "name": "Mark Johnson (President)",
+    "role": "SUPPLIER",
+    "companyName": "Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.)",
+    "country": "United States",
+    "status": "ACTIVE",
+    "isVerified": true,
+    "isPremium": false,
+    "membershipStatus": "paid",
+    "tier": "Basic Plan",
+    "avatarUrl": ""
+  },
+  {
     "id": "user-supplier-catherine",
     "email": "catherine.w@ethicaloils.com",
     "passwordHash": "EthicalOils@2026",
@@ -15,21 +30,6 @@
     "membershipStatus": "paid",
     "tier": "Basic Plan",
     "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80"
-  },
-  {
-    "id": "user-supplier-mark-johnson",
-    "email": "mjohnson@atlanticpowerequip.com",
-    "passwordHash": "Atlantic@2026",
-    "name": "Mark Johnson (President)",
-    "role": "SUPPLIER",
-    "companyName": "Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.)",
-    "country": "United States",
-    "status": "ACTIVE",
-    "isVerified": true,
-    "isPremium": false,
-    "membershipStatus": "paid",
-    "tier": "Basic Plan",
-    "avatarUrl": ""
   },
   {
     "id": "user-admin-root",
@@ -238,6 +238,10 @@
     ],
     "description": "Asset Capital, LLC is a premier institutional finance and wholesale trade partner specializing in structured procurement, asset-backed commercial credit, and international commodity supply.",
     "role": "SUPPLIER",
-    "passwordHash": "managed_secure"
+    "passwordHash": "managed_secure",
+    "name": "John Tyshenko",
+    "tier": "Basic Plan",
+    "membershipStatus": "paid",
+    "isPremium": false
   }
 ]

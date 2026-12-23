@@ -996,11 +996,13 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
             'AUTO_FIX'
           );
           const srcLabel =
-            rowRes.imageSource === 'alibaba'
-              ? 'Alibaba'
-              : rowRes.imageSource === 'google'
-                ? 'Google / Web'
-                : 'Verified Catalog';
+            rowRes.imageSource === 'pick_photo'
+              ? 'Pick Photo Auto'
+              : rowRes.imageSource === 'alibaba'
+                ? 'Alibaba'
+                : rowRes.imageSource === 'google'
+                  ? 'Google / Web'
+                  : 'Verified Catalog';
           setStatusMessage({
             type: 'success',
             text: `Auto-fixed fresh from ${srcLabel} (${rowRes.newUrl})${
@@ -1023,7 +1025,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       const filterSequence: Array<'alibaba' | 'google'> =
         activeMode === 'alibaba_only'
           ? ['alibaba']
-          : activeMode === 'google_only'
+          : activeMode === 'google_only' || activeMode === 'pick_photo_auto'
             ? ['google']
             : ['alibaba', 'google'];
 
@@ -1490,6 +1492,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                   aria-label="Auto-Fix source priority"
                   className="bg-transparent text-xs font-bold text-orange-900 px-2 py-1.5 focus:outline-none cursor-pointer"
                 >
+                  <option value="pick_photo_auto">Pick Photo Auto (Best Match)</option>
                   <option value="alibaba_first">Alibaba First → Google</option>
                   <option value="alibaba_only">Alibaba Only</option>
                   <option value="google_only">Google Only</option>
@@ -1499,9 +1502,11 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                   disabled={isApplying || isUploading}
                   onClick={() => void handleAutoFix()}
                   className={`px-3 py-1.5 rounded-md text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
-                    autoFixSourceMode === 'google_only'
-                      ? 'bg-blue-600 hover:bg-blue-700'
-                      : 'bg-orange-600 hover:bg-orange-700'
+                    autoFixSourceMode === 'pick_photo_auto'
+                      ? 'bg-teal-600 hover:bg-teal-700'
+                      : autoFixSourceMode === 'google_only'
+                        ? 'bg-blue-600 hover:bg-blue-700'
+                        : 'bg-orange-600 hover:bg-orange-700'
                   }`}
                 >
                   <Wand2 className={`w-3.5 h-3.5 ${isApplying ? 'animate-spin' : ''}`} />

@@ -48,6 +48,7 @@ export interface SiteImageAutoFixItemInput {
 
 export type ImageAutoPatchSourceMode =
   | 'verified_clean_photo'
+  | 'pick_photo_auto'
   | 'alibaba_first'
   | 'alibaba_only'
   | 'google_only';
@@ -70,7 +71,7 @@ export interface SiteImageAutoFixRowResult {
   deletedOldUrls?: string[];
   updatedAt?: string;
   imageUpdatedAt?: number;
-  imageSource?: 'alibaba' | 'google' | 'local';
+  imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
   sourceUrl?: string;
   imageContentHash?: string;
   pixelHash?: string;
@@ -450,6 +451,50 @@ export async function autoFixSiteImages(
       continue;
     }
     try {
+      if (sourceMode === 'pick_photo_auto') {
+        const fetched = await fetchVisualPhotoCandidates({
+          title: item.title,
+          category: item.category,
+          page: 1,
+          limit: 12
+        });
+        let applied: Awaited<ReturnType<typeof applyPickedVisualCandidate>> | null = null;
+        for (const candidate of fetched.candidates.slice(0, 4)) {
+          if (!candidate?.url) continue;
+          try {
+            applied = await applyPickedVisualCandidate({
+              id: item.id,
+              type: item.type,
+              title: item.title,
+              category: item.category,
+              candidateUrl: candidate.url,
+              currentUrl: item.currentUrl,
+              fieldPath: item.fieldPath
+            });
+            if (applied?.success && applied.newUrl) break;
+          } catch {
+            // try next candidate
+          }
+        }
+        if (applied?.success && applied.newUrl) {
+          results.push({
+            id: item.id,
+            type: item.type,
+            success: true,
+            newUrl: applied.newUrl,
+            oldUrl: applied.oldUrl || item.currentUrl,
+            deletedOldUrls: applied.deletedOldUrls,
+            updatedAt: applied.updatedAt,
+            imageUpdatedAt: applied.imageUpdatedAt,
+            imageSource: 'pick_photo',
+            sourceUrl: applied.sourceUrl,
+            imageContentHash: applied.imageContentHash,
+            pixelHash: applied.pixelHash
+          });
+          continue;
+        }
+      }
+
       const recordTypeArg: 'PRODUCT' | 'RFQ' | 'CATEGORY' | 'OVERRIDE' =
         item.type === 'CATEGORY'
           ? 'CATEGORY'

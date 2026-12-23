@@ -956,6 +956,15 @@ export async function fetchLiveAlibabaRfqs(
 const clientLiveFeedCache = new Map<string, { expiresAt: number; rfqs: any[] }>();
 const clientLiveFeedInFlight = new Map<string, Promise<any[]>>();
 
+export function clearClientLiveExternalRfqCache(): void {
+  clientLiveFeedCache.clear();
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('tradeheaven_product_images_updated', clearClientLiveExternalRfqCache);
+  window.addEventListener('tradeheaven_products_updated', clearClientLiveExternalRfqCache);
+}
+
 export async function fetchLiveExternalRfqFeedCached(params: {
   keyword?: string;
   limit?: number;

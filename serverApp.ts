@@ -20820,6 +20820,9 @@ function invalidatePublicProductImagesCache() {
   adminProductImagesCache = null;
   cachedUploadsDirSet = null;
   cachedRuntimeCacheDirSet = null;
+  if (typeof liveRfqFeedCache !== 'undefined') {
+    liveRfqFeedCache.clear();
+  }
   invalidatePublicBootstrapCache();
 }
 
@@ -28414,16 +28417,16 @@ function getVisuallyVerifiedSectorFallbackUrls(subjectLower: string): string[] {
       'https://tradeheaven.net/assets/uploads/auto-aviation-turbine-fuel-e5461c22979f.jpg'
     ];
   }
-  if (/\b(?:en\s*-?\s*590|en590|ulsd|10\s*ppm|diesel|gas\s*oil|d2\s*diesel|d6\s*virgin|fuel\s*oil|crude\s*oil|petroleum|refiner|bitumen|lng|lpg)\b/i.test(subjectLower)) {
+  if (/\b(?:en\s*-?\s*590|en590|ulsd|10\s*ppm|diesel|gas\s*oil|d2\s*diesel|d6\s*virgin|fuel\s*oil|crude\s*oil|crude|petroleum|refiner|bitumen|lng|lpg|oil\s*(?:&|and)\s*gas|oilfield|gas\s*field|natural\s*gas|fuel|energy)\b/i.test(subjectLower)) {
     return [
-      'https://tradeheaven.net/assets/uploads/auto-en590-10ppm-jp54-petroleum-ed727d98d1c2-1795615933277.webp',
-      'https://tradeheaven.net/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-7d4be968b6c6.jpg',
+      '/assets/uploads/auto-en590-10ppm-jp54-petroleum-ed727d98d1c2-1795615933277.webp',
+      '/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-7d4be968b6c6.jpg',
       '/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-04e46d9549df.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg',
-      'https://tradeheaven.net/assets/uploads/Ultra-Low-Sulfur-Automotive-Diesel-Fuel-EN590-10PP-1794155038530.webp',
-      'https://tradeheaven.net/assets/uploads/auto-fuel-oil-1403dbf6aa6b.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-diesel-fuel-oil-0f1d4d0d90cf-1795418730878.webp',
-      'https://tradeheaven.net/assets/uploads/auto-buy-aviation-turbine-fuel-from-oil-c-ffb1e41b76cd.webp'
+      '/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg',
+      '/assets/uploads/auto-bulk-espo-blend-crude-oil-russia-ori-c6638be8499f.jpg',
+      '/assets/uploads/auto-fuel-oil-1403dbf6aa6b.jpg',
+      '/assets/uploads/auto-diesel-fuel-oil-0f1d4d0d90cf-1795418730878.webp',
+      '/assets/uploads/auto-large-stationary-fuel-storage-tanks--dcf305e5a5af.jpg'
     ];
   }
   if (/\b(?:coal|anthracite|coking|briquette|biomass)\b/i.test(subjectLower)) {
@@ -28434,8 +28437,12 @@ function getVisuallyVerifiedSectorFallbackUrls(subjectLower: string): string[] {
   }
   if (/\b(?:copper|cathode|millberry|steel|stainless|aluminum|aluminium|titanium|metal|scrap|rebar|alloy|brass|nickel|zinc)\b/i.test(subjectLower)) {
     return [
-      'https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-175e35ea6162.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-stainless-steel-heavy-coils-a1b457d9feb2-1795597240697.webp'
+      '/assets/uploads/cat-electrolytic-copper-cathodes-grade-ebfa817289cd.webp',
+      '/assets/uploads/trade-heaven-certified-copper-wire-scrap-millberr-0b794fe068fa.webp',
+      '/assets/uploads/auto-copper-wire-scrap-d9db2a79d9d1.jpg',
+      '/assets/uploads/trade-heaven-bulk-electrolytic-copper-powder-usa-a640c8719676.webp',
+      '/assets/uploads/auto-electrolytic-copper-powder-purity-e78c285ba11-1795596862378.webp',
+      '/assets/uploads/auto-stainless-steel-heavy-coils-a1b457d9feb2-1795597240697.webp'
     ];
   }
   if (/\b(?:leather|belt|apparel|garment|textile|cotton|fabric|denim|fashion|clothing|yarn)\b/i.test(subjectLower)) {
@@ -28448,6 +28455,16 @@ function getVisuallyVerifiedSectorFallbackUrls(subjectLower: string): string[] {
     return [
       'https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg',
       'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg'
+    ];
+  }
+  if (/\b(?:rice|basmati|sela|sella|jasmine\s*rice|ir64|parboiled\s*rice)\b/i.test(subjectLower) && !/\brice\s*husk\b/i.test(subjectLower)) {
+    return [
+      '/assets/uploads/auto-1121-xxl-steam-basmati-rice-293606c7efac.webp',
+      '/assets/uploads/auto-1121-xxl-steam-basmati-rice-36df390ed963.webp',
+      '/assets/uploads/auto-indian-basmati-rice-1121-extra-long--0a6f22b49b02.webp',
+      '/assets/uploads/auto-indian-basmati-rice-1121-extra-long--7e70044bfcef.jpg',
+      '/assets/uploads/trade-heaven-1121-xxl-steam-basmati-rice-8-35mm-g-bfd200b4ede5.webp',
+      '/assets/uploads/auto-vietnamese-jasmine-rice-st25-white-r-0f67d23a3c70.jpg'
     ];
   }
   if (/\b(?:potato|potatoes|sweet\s*potato(?:es)?|vegetables?|produce|onion|onions|tomato|tomatoes|carrot|carrots|ginger|garlic|mango|banana|apple|orange|lemon|citrus|iqf|frozen|french\s*fries|pulses?|lentils?|chickpeas?|beans?|peas?|yam|cassava|mushroom|starch|rice|basmati|sugar|wheat|grains?|coffee|cocoa|spices?|vanilla|cashew|nuts?|agro|agri|food|edible\s*oil|sunflower\s*oil|palm\s*oil|olive\s*oil|coconut\s*oil|cooking\s*oil|honey|sauce|ketchup|syrup|juice|butter|cheese|milk|dairy|chocolate|fruits?|snacks?|beverages?)\b/i.test(subjectLower)) {
@@ -29243,6 +29260,86 @@ const CONTINUOUS_LIVE_COMMODITY_SEEDS = [
 const liveRfqFeedCache = new Map<string, { expiresAt: number; rfqs: any[] }>();
 const liveRfqFeedInFlight = new Map<string, Promise<any[]>>();
 
+function normalizeOwnUploadPath(rawUrl: string): string {
+  const s = String(rawUrl || '').trim();
+  if (!s) return '';
+  const stripped = s.replace(/^https?:\/\/(?:www\.)?tradeheaven\.net(?=\/assets\/uploads\/)/i, '');
+  return stripped.startsWith('/assets/uploads/') ? stripped.split('?')[0] : s;
+}
+
+function applyServerImageOverridesToRfqList(rfqs: any[]): any[] {
+  if (!Array.isArray(rfqs) || rfqs.length === 0) return [];
+  const overrides = serverProductImageState?.overrides || {};
+  const usedBasePaths = new Set<string>();
+
+  // Reserve explicit saved override URLs first so fallback assignment never duplicates a manually chosen image
+  for (const r of rfqs) {
+    const rid = String(r?.id || '').trim();
+    const ov = rid ? overrides[rid] || overrides[rid.toLowerCase()] : undefined;
+    if (ov?.primary) {
+      const cleanOv = normalizeOwnUploadPath(String(ov.primary));
+      if (cleanOv) usedBasePaths.add(cleanOv);
+    }
+  }
+
+  return rfqs.map((r, idx) => {
+    if (!r || typeof r !== 'object') return r;
+    const rid = String(r.id || '').trim();
+    const ov = rid ? overrides[rid] || overrides[rid.toLowerCase()] : undefined;
+    if (ov?.primary) {
+      const primaryUrl = String(ov.primary).trim();
+      const gallery =
+        Array.isArray(ov.gallery) && ov.gallery.length > 0 ? ov.gallery : [primaryUrl];
+      return {
+        ...r,
+        image: primaryUrl,
+        image_url: primaryUrl,
+        images: gallery
+      };
+    }
+
+    const rawImg = String(r.image_url || r.image || r.images?.[0] || '').trim();
+    const cleanPath = normalizeOwnUploadPath(rawImg);
+    const subjectLower = `${r.productName || r.title || ''} ${r.category || ''}`.toLowerCase();
+    const isRiceMisroutedToCoffee =
+      /\b(?:rice|basmati|sela|sella)\b/i.test(subjectLower) && /coffee|arabica|category-agriculture-agro/i.test(cleanPath);
+    const isOilGasMisroutedToSteel =
+      /\b(?:oil\s*(?:&|and)\s*gas|crude|diesel|en\s*-?\s*590|fuel|petroleum|lpg|lng)\b/i.test(subjectLower) &&
+      /stainless-steel|cnc-milling/i.test(cleanPath);
+    const isDuplicateFallback = Boolean(cleanPath && usedBasePaths.has(cleanPath));
+    const isMissingLocal =
+      cleanPath.startsWith('/assets/uploads/') && !isLocalUploadPresentOnDisk(cleanPath);
+
+    let finalImg = cleanPath || rawImg;
+    if (
+      !finalImg ||
+      isDuplicateFallback ||
+      isRiceMisroutedToCoffee ||
+      isOilGasMisroutedToSteel ||
+      isMissingLocal
+    ) {
+      const pool = getVisuallyVerifiedSectorFallbackUrls(subjectLower)
+        .map(normalizeOwnUploadPath)
+        .filter(u => u && (!u.startsWith('/assets/uploads/') || isLocalUploadPresentOnDisk(u)));
+      const unused = pool.find(u => !usedBasePaths.has(u));
+      if (unused) {
+        finalImg = unused;
+      } else if (pool.length > 0) {
+        finalImg = pool[idx % pool.length];
+      }
+    }
+    if (finalImg) {
+      usedBasePaths.add(normalizeOwnUploadPath(finalImg));
+    }
+    return {
+      ...r,
+      image: finalImg || r.image,
+      image_url: finalImg || r.image_url,
+      images: finalImg ? [finalImg] : r.images
+    };
+  });
+}
+
 function buildFastLocalRfqFeedFallback(rawKw: string, limit: number, reqPage: number): any[] {
   const kwLower = rawKw.toLowerCase();
   const basePool = serverRfqsStore
@@ -29329,11 +29426,25 @@ async function computeLiveRfqFeedBatch(rawKw: string, limit: number, reqPage: nu
     const cleanTitle = cleanAlibabaTitleToTradeHeaven(String(s.productName || s.title || ''));
     const cleanSpecs = cleanAlibabaTitleToTradeHeaven(String(s.detailedRequirements || s.specifications || ''));
     let verifiedImg = '';
+    const savedOverride = serverProductImageState?.overrides?.[String(s.id || '').trim()] ||
+      serverProductImageState?.overrides?.[String(s.id || '').trim().toLowerCase()];
+    if (savedOverride?.primary) {
+      verifiedImg = String(savedOverride.primary).trim();
+      usedRfqFeedImages.add(normalizeOwnUploadPath(verifiedImg));
+    }
     const extImg = String(item?.image || item?.image_url || '').trim();
-    if (extImg && extImg.startsWith('/assets/uploads/') && !usedRfqFeedImages.has(extImg.split('?')[0]) && !isRejectedServerUploadUrl(extImg)) {
-      verifiedImg = extImg.split('?')[0];
+    const extLocalNormalized = normalizeOwnUploadPath(extImg);
+    if (
+      !verifiedImg &&
+      extLocalNormalized &&
+      extLocalNormalized.startsWith('/assets/uploads/') &&
+      isLocalUploadPresentOnDisk(extLocalNormalized) &&
+      !usedRfqFeedImages.has(extLocalNormalized) &&
+      !isRejectedServerUploadUrl(extLocalNormalized)
+    ) {
+      verifiedImg = extLocalNormalized;
       usedRfqFeedImages.add(verifiedImg);
-    } else if (extImg && /^https?:\/\//i.test(extImg)) {
+    } else if (!verifiedImg && extImg && /^https?:\/\//i.test(extImg)) {
       // Check if hashed local rehost already exists on disk without blocking on network download
       const hash = crypto.createHash('sha1').update(extImg).digest('hex').slice(0, 12);
       const safeSlug = String(cleanTitle || rawKw || 'trade')
@@ -29419,27 +29530,29 @@ app.get('/api/v1/rfqs/live-feed', async (req, res) => {
     };
 
     if (cached && cached.expiresAt > now) {
+      const freshRfqs = applyServerImageOverridesToRfqList(cached.rfqs);
       return res.json({
         success: true,
         source: 'Trade Heaven Verified Demand',
         cached: true,
         page: reqPage,
-        count: cached.rfqs.length,
-        rfqs: cached.rfqs
+        count: freshRfqs.length,
+        rfqs: freshRfqs
       });
     }
 
     // Stale-while-revalidate: serve stale cache instantaneously while refreshing in background
     if (cached && cached.rfqs.length > 0) {
       void startOrReuseRefresh();
+      const freshRfqs = applyServerImageOverridesToRfqList(cached.rfqs);
       return res.json({
         success: true,
         source: 'Trade Heaven Verified Demand',
         cached: true,
         stale: true,
         page: reqPage,
-        count: cached.rfqs.length,
-        rfqs: cached.rfqs
+        count: freshRfqs.length,
+        rfqs: freshRfqs
       });
     }
 
@@ -29450,10 +29563,11 @@ app.get('/api/v1/rfqs/live-feed', async (req, res) => {
       new Promise<typeof fallbackSentinel>(resolve => setTimeout(() => resolve(fallbackSentinel), 2600))
     ]);
 
-    const rfqsToServe =
+    const rawToServe =
       winner === fallbackSentinel
         ? buildFastLocalRfqFeedFallback(rawKw, limit, reqPage)
         : (winner as any[]);
+    const rfqsToServe = applyServerImageOverridesToRfqList(rawToServe);
 
     return res.json({
       success: true,
@@ -29718,18 +29832,12 @@ async function resolveProductMatchedBuyerImages(
     ]);
   } else if (/\b(?:copper|cathode|millberry|steel|stainless|aluminum|aluminium|metal|scrap|rebar|alloy|titanium)\b/i.test(subjectLower)) {
     addPool([
-      'https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-175e35ea6162.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-stainless-steel-heavy-coils-a1b457d9feb2-1795597240697.webp',
-      'https://tradeheaven.net/assets/uploads/th-live-buyer-copper-51244aa7851c.webp',
-      'https://tradeheaven.net/assets/uploads/th-live-buyer-copper-adb2c3b04bbe.webp',
-      'https://tradeheaven.net/assets/uploads/th-live-buyer-copper-d371dd49a004.webp',
-      'https://tradeheaven.net/assets/uploads/th-live-buyer-copper-fabfa2e28a6b.webp',
-      'https://tradeheaven.net/assets/uploads/auto-copper-cathodes-0e4f6f735063-1795597249063.webp',
+      '/assets/uploads/cat-electrolytic-copper-cathodes-grade-ebfa817289cd.webp',
+      '/assets/uploads/trade-heaven-certified-copper-wire-scrap-millberr-0b794fe068fa.webp',
       '/assets/uploads/auto-copper-wire-scrap-d9db2a79d9d1.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-464cb6ffe806.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-electrolytic-copper-cathodes-purity-094d7fc02-1795436353236.webp',
-      'https://tradeheaven.net/assets/uploads/auto-electrolytic-copper-cathodes-purity-3d628d580-1795597243191.webp',
-      'https://tradeheaven.net/assets/uploads/cat-electrolytic-copper-cathodes-020a8093f61d-1795702693795.webp'
+      '/assets/uploads/trade-heaven-bulk-electrolytic-copper-powder-usa-a640c8719676.webp',
+      '/assets/uploads/auto-electrolytic-copper-powder-purity-e78c285ba11-1795596862378.webp',
+      '/assets/uploads/auto-stainless-steel-heavy-coils-a1b457d9feb2-1795597240697.webp'
     ]);
   } else if (/\b(?:leather|belt|apparel|garment|textile|cotton|fabric|denim|fashion|clothing|yarn)\b/i.test(subjectLower)) {
     addPool([
@@ -29743,16 +29851,22 @@ async function resolveProductMatchedBuyerImages(
       'https://tradeheaven.net/assets/uploads/auto-new-textiles-garments-fabrics-53b088a4e21f.jpg',
       'https://tradeheaven.net/assets/uploads/auto-new-textiles-garments-fabrics-f83c09e1957a.jpg'
     ]);
-  } else if (/\b(?:rice|basmati|sugar|wheat|grain|coffee|cocoa|spice|vanilla|cashew|nut|agro|agri|food|edible\s*oil|sunflower\s*oil|palm\s*oil|jam)\b/i.test(subjectLower)) {
+  } else if (/\b(?:rice|basmati|sela|sella|jasmine\s*rice|ir64|parboiled\s*rice)\b/i.test(subjectLower) && !/\brice\s*husk\b/i.test(subjectLower)) {
     addPool([
-      'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg',
-      'https://tradeheaven.net/assets/uploads/auto-aged-green-arabica-coffee-beans-3e9f3b52181c.jpg',
-      'https://tradeheaven.net/assets/uploads/Continuous-Soybean---Sunflower-Seed-Oil-Extraction-1793992616340.webp',
-      'https://tradeheaven.net/assets/uploads/auto-100-pure-refined-sunflower-oil-670ed2e9c91a.jpg',
       '/assets/uploads/auto-1121-xxl-steam-basmati-rice-293606c7efac.webp',
       '/assets/uploads/auto-1121-xxl-steam-basmati-rice-36df390ed963.webp',
-      'https://tradeheaven.net/assets/uploads/auto-added-sugar-22eea3eca1b9.jpg',
-      'https://tradeheaven.net/assets/uploads/th-live-buyer-rfq-agriculture-food-10be7bcad8a3.webp'
+      '/assets/uploads/auto-indian-basmati-rice-1121-extra-long--0a6f22b49b02.webp',
+      '/assets/uploads/auto-indian-basmati-rice-1121-extra-long--7e70044bfcef.jpg',
+      '/assets/uploads/trade-heaven-1121-xxl-steam-basmati-rice-8-35mm-g-bfd200b4ede5.webp',
+      '/assets/uploads/auto-vietnamese-jasmine-rice-st25-white-r-0f67d23a3c70.jpg'
+    ]);
+  } else if (/\b(?:rice|basmati|sugar|wheat|grain|coffee|cocoa|spice|vanilla|cashew|nut|agro|agri|food|edible\s*oil|sunflower\s*oil|palm\s*oil|jam)\b/i.test(subjectLower)) {
+    addPool([
+      '/assets/uploads/category-agriculture-agro.jpg',
+      '/assets/uploads/auto-aged-green-arabica-coffee-beans-3e9f3b52181c.jpg',
+      '/assets/uploads/Continuous-Soybean---Sunflower-Seed-Oil-Extraction-1793992616340.webp',
+      '/assets/uploads/auto-100-pure-refined-sunflower-oil-670ed2e9c91a.jpg',
+      '/assets/uploads/auto-added-sugar-22eea3eca1b9.jpg'
     ]);
   } else if (/\b(?:medical|pharma|hospital|surgical|diagnostic|healthcare|glove)\b/i.test(subjectLower)) {
     addPool([
@@ -39669,10 +39783,24 @@ app.post('/api/v1/admin/site-images/apply-picked-candidate', async (req, res) =>
   }
 });
 
-type ImageAutoPatchSourceMode = 'verified_clean_photo' | 'alibaba_first' | 'alibaba_only' | 'google_only';
+type ImageAutoPatchSourceMode =
+  | 'verified_clean_photo'
+  | 'pick_photo_auto'
+  | 'alibaba_first'
+  | 'alibaba_only'
+  | 'google_only';
 
 function normalizeImageAutoPatchSourceMode(raw: unknown): ImageAutoPatchSourceMode {
   const s = String(raw || '').trim().toLowerCase();
+  if (
+    s === 'pick_photo_auto' ||
+    s === 'pick_photo' ||
+    s === 'pick-photo' ||
+    s === 'pick_photo_all' ||
+    s === 'visual_picker'
+  ) {
+    return 'pick_photo_auto';
+  }
   if (s === 'verified_clean_photo' || s === 'clean_photo' || s === 'clean' || s === 'verified_clean') return 'verified_clean_photo';
   if (s === 'alibaba_first' || s === 'alibaba-first') return 'alibaba_first';
   if (s === 'alibaba_only' || s === 'alibaba-only' || s === 'alibaba') return 'alibaba_only';
@@ -39689,7 +39817,7 @@ interface SiteImageAutoFixResultRow {
   deletedOldUrls?: string[];
   updatedAt?: string;
   imageUpdatedAt?: number;
-  imageSource?: 'alibaba' | 'google' | 'local';
+  imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
   sourceUrl?: string;
   imageContentHash?: string;
   pixelHash?: string;
@@ -39722,6 +39850,7 @@ interface BackgroundAutoFixJobState {
   deletedOld: number;
   alibabaFixed: number;
   googleFixed: number;
+  pickPhotoFixed: number;
   localFixed: number;
   leftForGoogleIds: string[];
   currentLabel: string;
@@ -39921,6 +40050,213 @@ async function assignZeroSkipCategoryFallback(
   }
 }
 
+async function applyPickPhotoAutoFix(
+  item: SiteImageAutoFixInputItem,
+  opts?: {
+    batchMode?: boolean;
+    fastBatchMode?: boolean;
+    preindexedFiles?: IndexedUploadFileEntry[];
+    sharedRegistry?: GlobalAttachedImageRegistry;
+  }
+): Promise<SiteImageAutoFixResultRow | null> {
+  const { id, type, title, category, currentUrl, fieldPath } = item;
+  if (!id || id === 'site-brand-logo') return null;
+
+  const effectiveTitle =
+    type === 'SITE_ASSET' || type === 'HERO_SLIDE'
+      ? `${title} Shipping Container Port Cargo Warehouse`
+      : title;
+
+  const registry = opts?.sharedRegistry || buildGlobalAttachedImageRegistry(id);
+  const existingOverride = serverProductImageState?.overrides?.[id] as any;
+  const cleanOld = currentUrl ? stripUrlQueryBase(currentUrl) : '';
+  const excludedSourceUrls = new Set<string>();
+  if (existingOverride?.sourceUrl) {
+    excludedSourceUrls.add(String(existingOverride.sourceUrl));
+  }
+  const replacedList = mergeReplacedOldUrls(
+    existingOverride?.replacedOldUrls,
+    cleanOld,
+    existingOverride?.primary,
+    existingOverride?.previousPrimary
+  );
+  for (const ex of replacedList) {
+    registry.claim({ localUrl: ex });
+  }
+
+  let mirroredLocal: string | null = null;
+  let pickedSourceUrl = '';
+
+  // Reuse the EXACT same candidate engine & ranking that powers VisualPhotoPickerModal (page 0, then page 1)
+  for (let page = 0; page <= 1 && !mirroredLocal; page++) {
+    const { candidates } = await fetchDisambiguatedCleanPhotoCandidates({
+      title: effectiveTitle,
+      category,
+      page,
+      limit: 24,
+      excludeAlibaba: true,
+      timeoutMs: opts?.fastBatchMode ? 3800 : 4500
+    });
+
+    let tried = 0;
+    for (const candidate of candidates) {
+      if (tried >= 6) break;
+      const candUrl = String(candidate?.url || '').trim();
+      if (!candUrl || !/^https?:\/\//i.test(candUrl)) continue;
+      if (excludedSourceUrls.has(candUrl)) continue;
+      if (registry.isCandidateUsed(candUrl)) continue;
+
+      tried++;
+      const downloaded = await mirrorExternalProductImageToLocalUploads({
+        externalUrl: candUrl,
+        productId: id,
+        productName: title,
+        category,
+        flushNow: false,
+        isManual: false,
+        skipBind: true,
+        rejectIfUsedByOther: registry
+      });
+
+      if (downloaded && downloaded.startsWith('/assets/uploads/') && downloaded !== cleanOld) {
+        mirroredLocal = downloaded;
+        pickedSourceUrl = candUrl;
+        break;
+      }
+    }
+  }
+
+  if (!mirroredLocal) return null;
+
+  const meta = mirroredAssetMetaByLocalUrl.get(mirroredLocal);
+  const contentHash = meta?.rawSha256 || getLocalUploadFileSha256(mirroredLocal) || '';
+  const pixelHash = meta?.pixelHash || '';
+
+  registry.claim({
+    localUrl: mirroredLocal,
+    sourceUrl: pickedSourceUrl,
+    contentHash: contentHash || undefined,
+    pixelHash: pixelHash || undefined
+  });
+
+  const activityMs = Date.now();
+  const nowIso = new Date(activityMs).toISOString();
+  const updatedReplacedOldUrls = mergeReplacedOldUrls(
+    existingOverride?.replacedOldUrls,
+    cleanOld,
+    existingOverride?.primary
+  ).filter(u => u && u !== mirroredLocal);
+
+  ensureUploadedUrlInMediaLibrary(mirroredLocal);
+  clearConflictingTitleOverridesForProductId(id, mirroredLocal);
+
+  (serverProductImageState.overrides[id] as any) = {
+    ...(serverProductImageState.overrides[id] || {}),
+    primary: mirroredLocal,
+    gallery: [mirroredLocal],
+    format: (path.extname(mirroredLocal.split('?')[0]).replace('.', '') || 'WEBP').toUpperCase(),
+    updatedAt: nowIso,
+    imageUpdatedAt: activityMs,
+    updatedBy: 'pick-photo-auto',
+    locked: true,
+    serverVerified: true,
+    verifiedAt: nowIso,
+    replacedOldUrls: updatedReplacedOldUrls,
+    sourceUrl: pickedSourceUrl,
+    ...(contentHash ? { imageContentHash: contentHash } : {}),
+    ...(pixelHash ? { pixelHash } : {})
+  };
+  delete (serverProductImageState.overrides[id] as any).previousPrimary;
+
+  recordServerProductActivityTimestamp(id, activityMs);
+  recordCurrentServerImageEdit(id, activityMs);
+
+  const matchedListing = serverListingsStore.find(
+    (l: any) => l && (`prod-db-${l.id}` === id || String(l.id) === id)
+  );
+  const matchedProduct = serverProductsStore.find((p: any) => p && p.id === id);
+  const matchedRfq = serverRfqsStore.find((r: any) => {
+    if (!r) return false;
+    const rid = typeof r.id === 'string' && r.id.startsWith('rfq-') ? r.id : `rfq-${r.id}`;
+    return rid === id || String(r.id) === id;
+  });
+
+  if (matchedListing) {
+    matchedListing.image_url = mirroredLocal;
+    matchedListing.images = [mirroredLocal];
+    matchedListing.updatedAt = activityMs;
+    matchedListing.imageUpdatedAt = activityMs;
+  }
+  if (matchedProduct) {
+    matchedProduct.image = mirroredLocal;
+    matchedProduct.image_url = mirroredLocal;
+    matchedProduct.images = [mirroredLocal];
+    matchedProduct.updatedAt = activityMs;
+    matchedProduct.imageUpdatedAt = activityMs;
+  }
+  if (matchedRfq) {
+    matchedRfq.image = mirroredLocal;
+    matchedRfq.image_url = mirroredLocal;
+    matchedRfq.images = [mirroredLocal];
+    matchedRfq.persisted = true;
+    matchedRfq.updatedAt = activityMs;
+    matchedRfq.imageUpdatedAt = activityMs;
+  }
+
+  let siteDirty = false;
+  const oldSiteUrls: string[] = [];
+  if (type === 'CATEGORY' || id.startsWith('cat-')) {
+    syncCategoryHeaderUrlIntoSiteContent(id, title, mirroredLocal);
+  } else if (type === 'HERO_SLIDE' && Array.isArray(serverSiteContent?.homepage?.heroSlides)) {
+    for (const slide of serverSiteContent.homepage.heroSlides) {
+      if (String(slide?.id || '') === id) {
+        if (slide.image) oldSiteUrls.push(slide.image);
+        slide.image = mirroredLocal;
+        siteDirty = true;
+      }
+    }
+  } else if (fieldPath) {
+    const prevV = setNestedSiteContentValue(serverSiteContent, fieldPath, mirroredLocal);
+    if (prevV) oldSiteUrls.push(prevV);
+    siteDirty = true;
+  }
+  if (siteDirty) {
+    (serverSiteContent as any).siteContentUpdatedAt = activityMs;
+    invalidateSiteContentResponseCache();
+    saveServerSiteContentToDisk();
+    void replicateSiteContentToLiveServer(serverSiteContent).catch(() => {});
+  }
+
+  const oldToDelete = Array.from(new Set([cleanOld, ...oldSiteUrls].filter(u => u && u !== mirroredLocal)));
+  const deletedOldUrls =
+    oldToDelete.length > 0
+      ? permanentlyDeleteReplacedUploadFiles(oldToDelete, [mirroredLocal], new Set([id]))
+      : [];
+
+  if (!opts?.batchMode) {
+    invalidatePublicProductImagesCache();
+    if (matchedListing || matchedProduct) saveServerProductsToDisk();
+    if (matchedRfq) saveRfqMarketStoreToDisk();
+    scheduleSaveOverridesState(true);
+    updateFullCatalogSnapshotRecords([{ id, imageUrl: mirroredLocal, gallery: [mirroredLocal] }]);
+  }
+
+  return {
+    id,
+    type,
+    success: true,
+    newUrl: mirroredLocal,
+    oldUrl: currentUrl,
+    deletedOldUrls,
+    updatedAt: nowIso,
+    imageUpdatedAt: activityMs,
+    imageSource: 'pick_photo',
+    sourceUrl: pickedSourceUrl,
+    imageContentHash: contentHash || undefined,
+    pixelHash: pixelHash || undefined
+  };
+}
+
 async function processSingleSiteImageAutoFix(
   item: SiteImageAutoFixInputItem,
   opts?: {
@@ -39945,6 +40281,19 @@ async function processSingleSiteImageAutoFix(
     };
   }
   try {
+    if (sourceMode === 'pick_photo_auto') {
+      const pickedRow = await applyPickPhotoAutoFix(item, {
+        batchMode: opts?.batchMode,
+        fastBatchMode: opts?.fastBatchMode,
+        preindexedFiles: opts?.preindexedFiles,
+        sharedRegistry: opts?.sharedRegistry
+      });
+      if (pickedRow) {
+        return pickedRow;
+      }
+      throw new Error('No unused clean Pick Photo candidate could be downloaded for this item.');
+    }
+
     const recordTypeArg: 'PRODUCT' | 'RFQ' | 'CATEGORY' | 'OVERRIDE' =
       type === 'CATEGORY' ? 'CATEGORY' : type === 'RFQ' ? 'RFQ' : type === 'PRODUCT' ? 'PRODUCT' : 'OVERRIDE';
 
@@ -40048,6 +40397,7 @@ function serializeBackgroundAutoFixJob(job: BackgroundAutoFixJobState) {
     deletedOld: job.deletedOld,
     alibabaFixed: job.alibabaFixed,
     googleFixed: job.googleFixed,
+    pickPhotoFixed: job.pickPhotoFixed,
     localFixed: job.localFixed,
     leftForGoogleIds: job.leftForGoogleIds.slice(0, 10000),
     currentLabel: job.currentLabel,
@@ -40272,6 +40622,7 @@ async function runBackgroundAutoFixJobWorker(job: BackgroundAutoFixJobState) {
         job.fixed += 1;
         if (resRow.imageSource === 'alibaba') job.alibabaFixed += 1;
         else if (resRow.imageSource === 'google') job.googleFixed += 1;
+        else if (resRow.imageSource === 'pick_photo') job.pickPhotoFixed += 1;
         else job.localFixed += 1;
         job.deletedOld += Array.isArray(resRow.deletedOldUrls) ? resRow.deletedOldUrls.length : 0;
         pendingSnapshotUpdates.push({ id: nextItem.id, imageUrl: resRow.newUrl, gallery: [resRow.newUrl] });
@@ -40431,6 +40782,7 @@ app.post('/api/v1/admin/site-images/auto-fix-jobs', (req, res) => {
       deletedOld: 0,
       alibabaFixed: 0,
       googleFixed: 0,
+      pickPhotoFixed: 0,
       localFixed: 0,
       leftForGoogleIds: [],
       currentLabel: normalizedItems[0].title || normalizedItems[0].id,
@@ -40543,6 +40895,7 @@ app.post('/api/v1/admin/site-images/auto-fix', async (req, res) => {
     let failedCount = 0;
     let alibabaFixedCount = 0;
     let googleFixedCount = 0;
+    let pickPhotoFixedCount = 0;
     let leftForGoogleCount = 0;
 
     for (const item of batchItems) {
@@ -40564,6 +40917,7 @@ app.post('/api/v1/admin/site-images/auto-fix', async (req, res) => {
         fixedCount++;
         if (rowRes.imageSource === 'alibaba') alibabaFixedCount++;
         else if (rowRes.imageSource === 'google') googleFixedCount++;
+        else if (rowRes.imageSource === 'pick_photo') pickPhotoFixedCount++;
         if (Array.isArray(rowRes.deletedOldUrls)) {
           allDeletedOldUrls.push(...rowRes.deletedOldUrls);
         }
@@ -40589,6 +40943,7 @@ app.post('/api/v1/admin/site-images/auto-fix', async (req, res) => {
       failedCount,
       alibabaFixedCount,
       googleFixedCount,
+      pickPhotoFixedCount,
       leftForGoogleCount,
       deletedOldUrls: Array.from(new Set(allDeletedOldUrls)),
       results
