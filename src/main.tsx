@@ -30,23 +30,25 @@ if (typeof window !== 'undefined' && typeof Response !== 'undefined' && Response
 }
 
 // Safely clear mock data and any cached/default auth sessions from local/session storage on boot
-try {
-  localStorage.removeItem('th_suppliers_store');
-  localStorage.removeItem('th_buyers_store');
-  localStorage.removeItem('th_rfqs_store');
-  localStorage.removeItem('th_quotes_store');
-  localStorage.removeItem('th_registered_users_store');
-  localStorage.removeItem('th_companies');
-  // Preserve user's customized product images and cached product edits across reloads
-  localStorage.removeItem('th_session_user');
-  localStorage.removeItem('tradeheaven_user');
-  localStorage.removeItem('tradeheaven_auth_user');
-  localStorage.removeItem('th_session_jwt_token');
-  localStorage.removeItem('th_admin_origin_user');
-  sessionStorage.removeItem('th_admin_origin_user');
-  sessionStorage.removeItem('th_session_user');
-} catch {
-  // Ignore storage restrictions in sandboxed third-party iframes
+if (typeof window !== 'undefined') {
+  try {
+    localStorage.removeItem('th_suppliers_store');
+    localStorage.removeItem('th_buyers_store');
+    localStorage.removeItem('th_rfqs_store');
+    localStorage.removeItem('th_quotes_store');
+    localStorage.removeItem('th_registered_users_store');
+    localStorage.removeItem('th_companies');
+    // Preserve user's customized product images and cached product edits across reloads
+    localStorage.removeItem('th_session_user');
+    localStorage.removeItem('tradeheaven_user');
+    localStorage.removeItem('tradeheaven_auth_user');
+    localStorage.removeItem('th_session_jwt_token');
+    localStorage.removeItem('th_admin_origin_user');
+    sessionStorage.removeItem('th_admin_origin_user');
+    sessionStorage.removeItem('th_session_user');
+  } catch {
+    // Ignore storage restrictions in sandboxed third-party iframes
+  }
 }
 
 // Automatically recover from stale chunk mismatches after new production deployments in Chrome

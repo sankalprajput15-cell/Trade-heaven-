@@ -264,7 +264,7 @@ class AutoSeoEngineService {
 
   private knowledgePanelConfig: GoogleKnowledgePanelConfig = {
     businessName: 'Trade Heaven',
-    legalName: 'Tradeheaven ECOM Solution LLP',
+    legalName: 'TradeHeaven Ecom Solution LLP',
     categoryLabel: 'Business to business service in New Delhi',
     ratingValue: '4.9',
     reviewCount: '1,940',
@@ -1574,13 +1574,6 @@ class AutoSeoEngineService {
           closes: cfg.closesAt || '19:00'
         }
       ],
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: String(cfg.ratingValue || '4.9'),
-        bestRating: '5',
-        worstRating: '1',
-        reviewCount: numericReviews
-      },
       sameAs: [
         'https://www.linkedin.com/in/trade-heaven-957bb633a/',
         'https://www.youtube.com/@tradeheaven-ce1eo',

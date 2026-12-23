@@ -29,18 +29,20 @@ interface SEOProps {
   ogType?: 'website' | 'article' | 'product';
   productData?: ProductSeoData;
   jsonLd?: Record<string, any>;
+  noindex?: boolean;
 }
 
 export const SEO: React.FC<SEOProps> = ({
   title = 'Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub',
   description = 'Trade Heaven is the premier global B2B marketplace. Source wholesale products, find verified manufacturers, and trade across borders with Verification-Backed Trade Assurance and bank-to-bank settlement.',
   keywords = 'B2B marketplace, wholesale sourcing, manufacturers, global trade, import export, Trade Heaven, RFQ, verification-backed trade assurance',
-  canonicalUrl = 'https://tradeheaven.net',
+  canonicalUrl = 'https://tradeheaven.net/',
   ogImage = 'https://tradeheaven.net/og-image.png',
   ogImageAlt,
   ogType = 'website',
   productData,
-  jsonLd
+  jsonLd,
+  noindex = false
 }) => {
   const { languageCode } = useLanguage();
   
@@ -209,12 +211,18 @@ export const SEO: React.FC<SEOProps> = ({
     }
   );
 
+  const effectiveCanonical = noindex ? undefined : canonicalUrl;
+
   return (
     <Helmet htmlAttributes={{ lang: languageCode }}>
       {/* Basic HTML Meta Tags */}
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <meta name="keywords" content={keywords} />
+      <meta
+        name="robots"
+        content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}
+      />
 
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={ogType} />
@@ -224,7 +232,7 @@ export const SEO: React.FC<SEOProps> = ({
       <meta property="og:image:secure_url" content={ogImage} />
       <meta property="og:image:alt" content={resolvedImageAlt} />
       <meta property="og:site_name" content={siteName} />
-      {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+      {effectiveCanonical && <meta property="og:url" content={effectiveCanonical} />}
 
       {/* Product-Specific OpenGraph Tags */}
       {ogType === 'product' && productData && (
@@ -265,17 +273,21 @@ export const SEO: React.FC<SEOProps> = ({
       )}
 
       {/* Canonical URL */}
-      {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+      {effectiveCanonical && <link rel="canonical" href={effectiveCanonical} />}
       
       {/* Alternate Language Links for SEO (Hreflang) */}
-      <link rel="alternate" hrefLang="en" href={buildLangUrl('en')} />
-      <link rel="alternate" hrefLang="zh-CN" href={buildLangUrl('zh')} />
-      <link rel="alternate" hrefLang="es" href={buildLangUrl('es')} />
-      <link rel="alternate" hrefLang="ar" href={buildLangUrl('ar')} />
-      <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
+      {!noindex && (
+        <>
+          <link rel="alternate" hrefLang="en" href={buildLangUrl('en')} />
+          <link rel="alternate" hrefLang="zh-CN" href={buildLangUrl('zh')} />
+          <link rel="alternate" hrefLang="es" href={buildLangUrl('es')} />
+          <link rel="alternate" hrefLang="ar" href={buildLangUrl('ar')} />
+          <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
+        </>
+      )}
 
       {/* JSON-LD Structured Data */}
-      {structuredData && (
+      {!noindex && structuredData && (
         <script type="application/ld+json">
           {JSON.stringify(structuredData)}
         </script>

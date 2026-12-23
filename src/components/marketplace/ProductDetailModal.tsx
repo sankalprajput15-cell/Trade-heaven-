@@ -103,7 +103,7 @@ export const ProductDetailModal: React.FC<Props> = ({
         target_price: matchedTier.priceUsd,
         incoterm: selectedIncoterm,
         destination_port: product.portOfDispatch || 'Port of Hamburg',
-        payment_terms: 'Trade Protection Certificate (Swiss Vault)',
+        payment_terms: 'Direct Bank-to-Bank Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD)',
         requirements: `Product ID: ${product.id} | Supplier: ${product.supplierName} (${product.supplierCountry}) | Incoterm: ${selectedIncoterm} | Target Unit Rate: $${matchedTier.priceUsd} | Buyer Note: ${customInquiryNote || 'Seeking FOB/CIF commercial quotation and lead times.'}`,
         name: 'Procurement Buyer',
         email: 'buyer@tradeheaven.net',

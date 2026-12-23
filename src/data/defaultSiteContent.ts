@@ -241,7 +241,7 @@ export const DEFAULT_SECTOR_SHOWCASES: SectorShowcaseDefinition[] = [
   {
     id: 'sector-agriculture',
     title: 'AGRICULTURE & FOOD',
-    keywords: ['agriculture', 'rice', 'grain', 'spice', 'food', 'seed', 'oil', 'agro', 'vanilla', 'shrimp', 'sugar', 'mango', 'cashew']
+    keywords: ['agriculture', 'rice', 'grain', 'spice', 'food', 'seed', 'edible oil', 'cooking oil', 'sunflower oil', 'palm oil', 'agro', 'vanilla', 'shrimp', 'sugar', 'mango', 'cashew']
   },
   {
     id: 'sector-machinery',
@@ -256,7 +256,7 @@ export const DEFAULT_SECTOR_SHOWCASES: SectorShowcaseDefinition[] = [
   {
     id: 'sector-beauty',
     title: 'BEAUTY, MEDICAL & PERSONAL CARE',
-    keywords: ['beauty', 'cosmetic', 'skin', 'care', 'hair', 'soap', 'essential', 'medical', 'health', 'diagnostic', 'surgical', 'glove', 'kevlar']
+    keywords: ['beauty', 'cosmetic', 'skin', 'personal care', 'hair', 'soap', 'medical', 'health', 'diagnostic', 'surgical', 'dermal']
   },
   {
     id: 'sector-packaging',
@@ -266,7 +266,7 @@ export const DEFAULT_SECTOR_SHOWCASES: SectorShowcaseDefinition[] = [
   {
     id: 'sector-home-garden',
     title: 'HOME, ELECTRONICS & SOLAR',
-    keywords: ['home', 'solar', 'electronic', 'led', 'battery', 'pcb', 'pool', 'swimming', 'spa', 'gas', 'generation']
+    keywords: ['home', 'solar', 'electronic', 'led', 'battery', 'pcb', 'pool', 'swimming', 'spa', 'inverter', 'generation']
   }
 ];
 
@@ -604,7 +604,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     heroHeadline: "Close Trade Deals With",
     heroHeadlineGradient: "Verified Global Buyers & Bulk RFQs",
-    heroSubheadline: "Connect your factory directly with 125,000+ verified international importers, secure verification-backed Trade Assurance, and scale your export revenue with zero friction.",
+    heroSubheadline: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for audited global suppliers and buyers.",
     heroTrustEyebrow: "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
     heroBgImage: "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
     heroSlides: DEFAULT_HERO_BANNER_SLIDES,
@@ -633,7 +633,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     supportedCountriesCount: "184+",
     supportedCountriesLabel: "Active Maritime Export Corridors",
     tradeVolumeGmv: "$142,850,000+",
-    tradeVolumeGmvLabel: "trade protection-Protected Container Orders (2025-26)",
+    tradeVolumeGmvLabel: "KYB-Verified Bank-to-Bank Container Orders (2025-26)",
     h2hHeadline: "Personalized International Export Management & Matchmaking",
     h2hSubheadline: "Unlike generic directory listings, Trade Heaven provides every enterprise exporter and high-volume buyer with a dedicated International Export Manager (IEM) to coordinate communication, verify contracts, and ensure smooth delivery.",
     h2hPillBadge: "Trade Heaven H2H (Human-to-Human) & IEM Advantage",
@@ -659,8 +659,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       },
       {
         number: "04",
-        title: "Verified Inspection & trade protection",
-        description: "On-site factory audits by SGS/TÜV and secure bank wire custody until verified Bill of Lading (B/L) release.",
+        title: "KYB Verification & SGS/Intertek Inspection",
+        description: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) paired with KYB verification and SGS/Intertek inspection support against verified Bill of Lading (B/L) release.",
         color: "bg-purple-600"
       }
     ],
@@ -859,8 +859,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         a: "Gold Verified Suppliers receive a verified audit badge, 30 daily high-priority quotes (compared to 3), instant WhatsApp buy lead notifications, top category rankings, and a dedicated bilingual Key Account Manager."
       },
       {
-        q: "How does the Trade Heaven Trade Protection Certificate work?",
-        a: "The buyer deposits invoice funds directly into a secure custodial trade protection account. The funds are only released to the supplier once SGS/Bureau Veritas inspects the cargo and verifies the ocean Bill of Lading (B/L)."
+        q: "How does the Trade Heaven Trade Assurance Certificate work?",
+        a: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support. Cargo payments settle directly between buyer and supplier once inspection and Bill of Lading documents are verified."
       },
       {
         q: "Can I pay via international bank wire (T/T)?",
@@ -921,12 +921,12 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     headerEscrowNotice: "100% trade protection & Trade Assurance Protected",
     headerCountriesNotice: "180+ Countries Sourcing",
     footerTagline: "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
-    footerMission: "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
-    footerCopyright: "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
+    footerMission: "Empowering transparent global trade through Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD), KYB Verification, and SGS/Intertek Inspection Support.",
+    footerCopyright: "© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.",
     footerIsoText: "Govt. Registered LLP (MCA) • GST Compliant Entity",
     footerSupportEmail: "support@tradeheaven.net",
     footerSupportPhone: "+91 93685 02627 / help@tradeheaven.net",
-    footerHeadquarters: "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
+    footerHeadquarters: "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
   },
   homepageDisplayConfig: { ...DEFAULT_HOMEPAGE_DISPLAY_CONFIG },
   customPages: []

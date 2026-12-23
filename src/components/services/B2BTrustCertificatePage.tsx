@@ -404,7 +404,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
 
   drawExecutivePdfFooter(
     doc,
-    'Trade Heaven (Tradeheaven ECOM Solution LLP)  |  Official B2B Trust Certificate Registry: www.tradeheaven.net',
+    'Trade Heaven (TradeHeaven Ecom Solution LLP)  |  Official B2B Trust Certificate Registry: www.tradeheaven.net',
     'Features & Benefits Brochure'
   );
 }

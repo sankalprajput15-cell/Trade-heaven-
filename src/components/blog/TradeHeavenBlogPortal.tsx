@@ -555,9 +555,27 @@ export const TradeHeavenBlogPortal: React.FC<TradeHeavenBlogPortalProps> = ({
     }
   };
 
-  // Safe DOMParser-based React element renderer (zero dangerouslySetInnerHTML)
+  // Safe DOMParser-based React element renderer (with clean SSR text fallback when window is undefined)
   const renderedArticleContent = useMemo(() => {
-    if (!activeArticle?.content_html || typeof window === 'undefined') return null;
+    if (!activeArticle?.content_html) return null;
+    if (typeof window === 'undefined') {
+      const blocks = activeArticle.content_html
+        .replace(/<\/(h2|h3|h4|p|li|tr)>/gi, '\n')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\n+/g, '\n')
+        .split('\n')
+        .map((line) => line.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+      return (
+        <div className="space-y-4">
+          {blocks.map((block, idx) => (
+            <p key={`ssr-b-${idx}`} className="text-slate-700 leading-relaxed text-[15px] sm:text-base">
+              {block}
+            </p>
+          ))}
+        </div>
+      );
+    }
 
     const parser = new DOMParser();
     const doc = parser.parseFromString(`<div>${activeArticle.content_html}</div>`, 'text/html');

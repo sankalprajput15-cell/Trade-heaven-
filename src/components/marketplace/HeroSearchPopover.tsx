@@ -73,12 +73,12 @@ const SITE_TOOLS: SiteToolResult[] = [
   },
   {
     id: 'tool-negotiation',
-    name: 'Direct Trade Negotiation Room & trade protection',
-    category: 'trade protection Services',
-    description: 'Chat directly with factory export directors, draft digital sales contracts & lock Swiss trade protection funds.',
+    name: 'Direct Trade Negotiation Room & Trade Assurance',
+    category: 'Trade Verification Services',
+    description: 'Chat directly with factory export directors, draft digital sales contracts & verify SWIFT MT103 / DLC / CAD bank-to-bank terms.',
     actionType: 'view',
     viewTarget: 'NEGOTIATION_ROOM',
-    badge: 'trade protection Safe'
+    badge: 'KYB + SGS'
   },
   {
     id: 'tool-suppliers',

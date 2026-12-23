@@ -197,8 +197,10 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const [rbacConfig, setRbacConfig] = useState<RbacMatrix>(() => {
     try {
-      const cached = localStorage.getItem(RBAC_STORAGE_KEY);
-      if (cached) return { ...DEFAULT_RBAC_CONFIG, ...JSON.parse(cached) };
+      if (typeof window !== 'undefined') {
+        const cached = localStorage.getItem(RBAC_STORAGE_KEY);
+        if (cached) return { ...DEFAULT_RBAC_CONFIG, ...JSON.parse(cached) };
+      }
     } catch {}
     return DEFAULT_RBAC_CONFIG;
   });
@@ -223,9 +225,11 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [siteContent, setSiteContent] = useState<SiteContent>(() => {
     let localParsed: any = null;
     try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) {
-        localParsed = JSON.parse(cached);
+      if (typeof window !== 'undefined') {
+        const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (cached) {
+          localParsed = JSON.parse(cached);
+        }
       }
     } catch {
       // Fallback
@@ -1015,7 +1019,7 @@ export const SiteContentProvider: React.FC<{ children: React.ReactNode }> = ({ c
       } catch {}
     } else {
       try {
-        if (localStorage.getItem('th_live_edit_mode') === 'true') {
+        if (typeof window !== 'undefined' && localStorage.getItem('th_live_edit_mode') === 'true') {
           setIsLiveEditModeState(true);
         }
       } catch {}

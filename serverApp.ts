@@ -49,6 +49,7 @@ import {
   type BlogTargetCountryCode,
   type BlogTargetRegion
 } from './src/data/b2bBlogDemoData';
+import { findCountryByUrlSegmentLite } from './src/utils/countryFlagLite';
 
 dotenv.config();
 
@@ -1298,7 +1299,7 @@ const publicStaticMiddleware = express.static(path.join(process.cwd(), 'public')
   }
 });
 app.use((req, res, next) => {
-  if (req.path === '/api.php' || req.path.endsWith('.php')) {
+  if (req.path === '/api.php' || req.path.endsWith('.php') || req.path === '/sitemap.xml' || req.path === '/robots.txt') {
     return next();
   }
   if (
@@ -1761,39 +1762,39 @@ function buildDynamicImageSitemapXml(): { xml: string; count: number; entries: D
 function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): { xml: string; count: number } {
   const todayIso = new Date().toISOString().slice(0, 10);
   const baseUrl = CANONICAL_SITE_ORIGIN;
+  const seenLocs = new Set<string>();
   const corePages: Array<{ loc: string; changefreq: string; priority: string }> = [
     { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
-    { loc: `${baseUrl}/open-orders`, changefreq: 'hourly', priority: '0.95' },
-    { loc: `${baseUrl}/blog`, changefreq: 'daily', priority: '0.95' },
-    { loc: `${baseUrl}/?view=PRODUCT_DIRECTORY`, changefreq: 'daily', priority: '0.95' },
-    { loc: `${baseUrl}/?view=SUPPLIERS_DIRECTORY`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/?view=BUYERS_DIRECTORY`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/?view=BUY_LEADS`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/?view=RFQ_HUB`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/?view=POST_SELL_OFFER`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/?view=PREMIUM_MEMBERSHIP`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/?view=PREMIUM_SERVICES`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/?view=ONBOARD_WITH_US`, changefreq: 'weekly', priority: '0.8' },
-    { loc: `${baseUrl}/?view=INCOTERMS_CALCULATOR`, changefreq: 'weekly', priority: '0.7' },
-    { loc: `${baseUrl}/?view=ABOUT_US`, changefreq: 'monthly', priority: '0.8' },
-    { loc: `${baseUrl}/?view=TRUST_SAFETY`, changefreq: 'monthly', priority: '0.8' },
-    { loc: `${baseUrl}/?view=TERMS_OF_USE`, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${baseUrl}/?view=PRIVACY_POLICY`, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${baseUrl}/?view=PRODUCT_LISTING_POLICY`, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${baseUrl}/?view=REFUND_POLICY`, changefreq: 'monthly', priority: '0.6' },
-    { loc: `${baseUrl}/?view=LANDING_PAGE`, changefreq: 'weekly', priority: '0.7' }
+    { loc: `${baseUrl}/shop`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/suppliers`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/rfqs`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/about-us`, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${baseUrl}/trade-assurance`, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${baseUrl}/verification-standards`, changefreq: 'monthly', priority: '0.85' },
+    { loc: `${baseUrl}/us-wholesale`, changefreq: 'weekly', priority: '0.9' },
+    { loc: `${baseUrl}/us-wholesale/leather-goods-belts`, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${baseUrl}/us-wholesale/basmati-rice-spices`, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${baseUrl}/us-wholesale/industrial-machinery-parts`, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${baseUrl}/us-wholesale/home-textiles-apparel`, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${baseUrl}/corridors`, changefreq: 'weekly', priority: '0.85' },
+    { loc: `${baseUrl}/blog`, changefreq: 'weekly', priority: '0.85' }
   ];
 
-  const rows: string[] = corePages.map(p =>
-    [
-      '  <url>',
-      `    <loc>${escapeXmlText(p.loc)}</loc>`,
-      `    <lastmod>${todayIso}</lastmod>`,
-      `    <changefreq>${p.changefreq}</changefreq>`,
-      `    <priority>${p.priority}</priority>`,
-      '  </url>'
-    ].join('\n')
-  );
+  const rows: string[] = [];
+  for (const p of corePages) {
+    if (seenLocs.has(p.loc)) continue;
+    seenLocs.add(p.loc);
+    rows.push(
+      [
+        '  <url>',
+        `    <loc>${escapeXmlText(p.loc)}</loc>`,
+        `    <lastmod>${todayIso}</lastmod>`,
+        `    <changefreq>${p.changefreq}</changefreq>`,
+        `    <priority>${p.priority}</priority>`,
+        '  </url>'
+      ].join('\n')
+    );
+  }
 
   // Include all published B2B SEO blog articles with exact <lastmod> dates
   try {
@@ -1801,15 +1802,18 @@ function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
     for (const post of publishedBlogs) {
       const cleanSlug = String(post.slug || '').trim().toLowerCase();
       if (!cleanSlug || !/^[a-z0-9-]+$/.test(cleanSlug)) continue;
+      const loc = `${baseUrl}/blog/${cleanSlug}`;
+      if (seenLocs.has(loc)) continue;
+      seenLocs.add(loc);
       const pubDate = String(post.published_at || '').slice(0, 10);
       const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(pubDate) ? pubDate : todayIso;
       rows.push(
         [
           '  <url>',
-          `    <loc>${escapeXmlText(`${baseUrl}/blog/${cleanSlug}`)}</loc>`,
+          `    <loc>${escapeXmlText(loc)}</loc>`,
           `    <lastmod>${escapeXmlText(lastmod)}</lastmod>`,
-          '    <changefreq>weekly</changefreq>',
-          '    <priority>0.88</priority>',
+          '    <changefreq>monthly</changefreq>',
+          '    <priority>0.75</priority>',
           '  </url>'
         ].join('\n')
       );
@@ -1825,45 +1829,27 @@ function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
       if (!cp || cp.status !== 'PUBLISHED' || cp.includeInSitemap === false) continue;
       const cleanSlug = String(cp.slug || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
       if (!cleanSlug) continue;
+      const loc = `${baseUrl}/p/${cleanSlug}`;
+      if (seenLocs.has(loc)) continue;
+      seenLocs.add(loc);
       const rawDate = String(cp.updatedAt || cp.publishedAt || '').slice(0, 10);
       const lastmod = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : todayIso;
       rows.push(
         [
           '  <url>',
-          `    <loc>${escapeXmlText(`${baseUrl}/p/${cleanSlug}`)}</loc>`,
+          `    <loc>${escapeXmlText(loc)}</loc>`,
           `    <lastmod>${escapeXmlText(lastmod)}</lastmod>`,
           '    <changefreq>weekly</changefreq>',
-          '    <priority>0.86</priority>',
+          '    <priority>0.8</priority>',
           '  </url>'
         ].join('\n')
       );
     }
   } catch {}
 
-  const productEntries = (imageEntries || collectDynamicImageSitemapEntries())
-    .filter(e => e.loc.includes('PRODUCT_DETAIL') || e.loc.includes('category='))
-    .slice(0, 2000);
-
-  for (const item of productEntries) {
-    rows.push(
-      [
-        '  <url>',
-        `    <loc>${escapeXmlText(item.loc)}</loc>`,
-        `    <lastmod>${escapeXmlText(item.lastmod)}</lastmod>`,
-        '    <changefreq>daily</changefreq>',
-        '    <priority>0.85</priority>',
-        '    <image:image>',
-        `      <image:loc>${escapeXmlText(item.imageUrl)}</image:loc>`,
-        `      <image:title>${escapeXmlText(item.title)} | Trade Heaven</image:title>`,
-        '    </image:image>',
-        '  </url>'
-      ].join('\n')
-    );
-  }
-
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     ...rows,
     '</urlset>'
   ].join('\n');
@@ -42710,7 +42696,12 @@ async function startServer() {
 
     // For runtime mutable JSON & uploaded media, check public/ FIRST so runtime updates never get shadowed by dist/
     if (req.path !== '/' && req.path !== '/index.html') {
-      const cleanRelPath = decodeURIComponent(req.path);
+      let cleanRelPath = req.path;
+      try {
+        cleanRelPath = decodeURIComponent(req.path);
+      } catch {
+        return res.status(400).send('Bad Request');
+      }
       const isRuntimeMutable =
         cleanRelPath.startsWith('/assets/uploads/') ||
         cleanRelPath === '/data/productImageSystemState.json' ||
@@ -42742,8 +42733,73 @@ async function startServer() {
       }
     }
 
-    // For SPA root or route requests (no file extension or .html), serve cached boot-injected gzipped/brotli dist/index.html
+    // Helper: identify valid clean SPA / pre-rendered routes vs unknown 404 paths
+    const hasSpaQueryParam = Boolean(
+      req.query?.view ||
+        req.query?.page ||
+        req.query?.country ||
+        req.query?.product ||
+        req.query?.productId ||
+        req.query?.supplier ||
+        req.query?.supplierId ||
+        req.query?.vendor ||
+        req.query?.buyer ||
+        req.query?.buyerId ||
+        req.query?.cert ||
+        req.query?.certificate ||
+        req.query?.q ||
+        req.query?.search ||
+        req.query?.query ||
+        req.query?.keyword ||
+        req.query?.category ||
+        req.query?.cat ||
+        req.query?.ms_trk
+    );
+
+    // For SPA root or route requests (no file extension or .html), serve pre-rendered route HTML or HTTP 404 for unknown routes
     if (req.path === '/' || req.path === '/index.html' || !path.extname(req.path)) {
+      const cleanRouteSeg = req.path.replace(/^\/+|\/+$/g, '').toLowerCase();
+      const prerenderedRouteFile =
+        cleanRouteSeg && cleanRouteSeg !== 'index.html' && !cleanRouteSeg.includes('..')
+          ? path.join(distPath, cleanRouteSeg, 'index.html')
+          : null;
+      const hasPrerenderedFile = Boolean(
+        prerenderedRouteFile &&
+          prerenderedRouteFile.startsWith(distPath) &&
+          fs.existsSync(prerenderedRouteFile)
+      );
+
+      // Serve pre-rendered directory index.html cleanly for known static routes (/shop, /suppliers, /rfqs, /about-us, /verification-standards, /us-wholesale/*, /corridors, /blog, /blog/*)
+      if (hasPrerenderedFile && prerenderedRouteFile) {
+        try {
+          const preHtmlRaw = fs.readFileSync(prerenderedRouteFile, 'utf-8');
+          const injectedPreHtml = injectBootDataIntoHtml(preHtmlRaw);
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          res.setHeader('Vary', 'Accept-Encoding');
+          const rawBuf = Buffer.from(injectedPreHtml, 'utf-8');
+          const acceptEncoding = String(req.headers['accept-encoding'] || '');
+          if (acceptEncoding.includes('br')) {
+            const br = zlib.brotliCompressSync(rawBuf, {
+              params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4, [zlib.constants.BROTLI_PARAM_MODE]: zlib.constants.BROTLI_MODE_TEXT }
+            });
+            res.setHeader('Content-Encoding', 'br');
+            res.setHeader('Content-Length', String(br.length));
+            return res.status(200).end(br);
+          }
+          if (acceptEncoding.includes('gzip')) {
+            const gz = zlib.gzipSync(rawBuf, { level: 5 });
+            res.setHeader('Content-Encoding', 'gzip');
+            res.setHeader('Content-Length', String(gz.length));
+            return res.status(200).end(gz);
+          }
+          res.setHeader('Content-Length', String(rawBuf.length));
+          return res.status(200).end(rawBuf);
+        } catch {
+          // Fall through to dist/index.html fallback below
+        }
+      }
+
       try {
         const htmlStat = fs.statSync(distIndexHtml);
         const { sig: bootSig } = getOrBuildPublicBootPayload();
@@ -42924,6 +42980,32 @@ async function startServer() {
             return res.status(200).send(customHtml);
           }
         }
+        // Strict 404 gate for unknown non-file routes in dist mode
+        const isRootPath = !cleanRouteSeg || cleanRouteSeg === 'index.html';
+        const isValidKnownDynamicPath =
+          isRootPath ||
+          (isRootPath && hasSpaQueryParam) ||
+          hasSpaQueryParam ||
+          cleanRouteSeg === 'buyers' ||
+          cleanRouteSeg === 'open-orders' ||
+          cleanRouteSeg === 'buy-leads' ||
+          (!cleanRouteSeg.includes('/') && Boolean(findCountryByUrlSegmentLite(cleanRouteSeg)));
+
+        if (!isValidKnownDynamicPath) {
+          const notFoundPath = path.join(distPath, '404.html');
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          res.setHeader('X-Robots-Tag', 'noindex, follow');
+          if (fs.existsSync(notFoundPath)) {
+            const nfHtml = injectBootDataIntoHtml(fs.readFileSync(notFoundPath, 'utf-8'));
+            return res.status(404).send(nfHtml);
+          }
+          const fallback404Html = servedDistHtmlCache.raw
+            .toString('utf-8')
+            .replace('</head>', '<meta name="robots" content="noindex, follow" />\n</head>');
+          return res.status(404).send(fallback404Html);
+        }
+
         res.setHeader('Content-Type', 'text/html; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.setHeader('Vary', 'Accept-Encoding');
@@ -43124,8 +43206,21 @@ async function startServer() {
       }
     }));
     app.get('*', (req, res) => {
+      const cleanSeg = req.path.replace(/^\/+|\/+$/g, '').toLowerCase();
+      const preFile = cleanSeg ? path.join(distPath, cleanSeg, 'index.html') : path.join(distPath, 'index.html');
       res.setHeader('Cache-Control', 'no-cache');
-      res.sendFile(path.join(distPath, 'index.html'));
+      if (cleanSeg === '' || cleanSeg === 'index.html') {
+        return res.sendFile(path.join(distPath, 'index.html'));
+      }
+      if (preFile.startsWith(distPath) && fs.existsSync(preFile)) {
+        return res.sendFile(preFile);
+      }
+      const notFoundFile = path.join(distPath, '404.html');
+      if (fs.existsSync(notFoundFile)) {
+        res.setHeader('X-Robots-Tag', 'noindex, follow');
+        return res.status(404).sendFile(notFoundFile);
+      }
+      return res.status(404).sendFile(path.join(distPath, 'index.html'));
     });
   }
 
@@ -43210,7 +43305,7 @@ async function startServer() {
         } catch {}
       }, 1500);
 
-      if (prewarmVite) {
+      if (prewarmVite && !fs.existsSync(path.join(distPath, 'index.html'))) {
         prewarmVite();
       }
     }, 600);

@@ -2,89 +2,48 @@
   RewriteEngine On
   RewriteBase /
 
-  # Preserve Authorization header for PHP FastCGI/CGI Bearer token verification
-  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  # 1. Canonical HTTPS + non-www enforcement for tradeheaven.net
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\.tradeheaven\.net$ [NC]
+  RewriteRule ^ https://tradeheaven.net%{REQUEST_URI} [R=301,L]
 
-  # Allow direct access to api.php without rewriting
+  # 2. Custom HTTP 404 document
+  ErrorDocument 404 /404.html
+
+  # 3. Direct passthrough for backend PHP gateway, API routes, and static assets
   RewriteRule ^api\.php$ - [L]
+  RewriteRule ^api(?:/|$) - [L]
+  RewriteRule ^assets(?:/|$) - [L]
+  RewriteRule ^data(?:/|$) - [L]
+  RewriteRule ^uploads(?:/|$) - [L]
+  RewriteRule ^(?:robots\.txt|sitemap\.xml|image-sitemap\.xml|site\.webmanifest|favicon\.ico|logo\.png|og-image\.png)$ - [L]
 
-  # Route ALL /api/* and /api/v1/* requests to api.php (never rewrite /api/ to index.html)
-  RewriteCond %{REQUEST_URI} ^/api(?:/.*)?$ [NC]
-  RewriteRule ^api(?:/(.*))?$ /api.php?__route=$1 [QSA,L,NC]
-
-  # Catch-all failsafe: Under NO circumstance rewrite /api requests to index.html
-  RewriteCond %{REQUEST_URI} ^/api [NC]
-  RewriteRule ^ - [R=404,L]
-
-  # Allow direct access to existing files and directories
-  RewriteCond %{REQUEST_FILENAME} -f [OR]
-  RewriteCond %{REQUEST_FILENAME} -d
+  # 4. Serve existing physical files (hashed JS/CSS/media/404.html) directly
+  RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
-  # Route virtual alias image requests in /assets/uploads/* that do not exist as physical files to api.php
-  RewriteCond %{REQUEST_URI} ^/assets/uploads/([^/?]+)$ [NC]
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteRule ^assets/uploads/([^/?]+)$ /api.php?action=serve_image&file=$1 [QSA,L,NC]
+  # 5. Serve pre-rendered directory index.html for static hubs (/shop, /suppliers, /rfqs, /about-us, /trade-assurance, /verification-standards, /us-wholesale/*, /corridors, /blog/*)
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.+?)/?$ /$1/index.html [L]
 
-  # Do NOT rewrite static assets to index.html (missing hashed chunks must return 404, never text/html)
-  RewriteCond %{REQUEST_URI} \.(js|mjs|css|png|jpg|jpeg|gif|webp|svg|woff|woff2|ttf|eot|ico|json)$ [NC,OR]
-  RewriteCond %{REQUEST_URI} ^/assets/ [NC]
-  RewriteCond %{REQUEST_FILENAME} !-f
+  # 6. Support valid query-parameterized SPA entry links (?view=..., ?country=..., ?q=..., ?product=..., ?ms_trk=...)
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:view|page|country|product|productId|supplier|supplierId|vendor|buyer|buyerId|cert|certificate|q|search|query|keyword|category|cat|ms_trk)= [NC]
+  RewriteRule ^$ /index.html [L]
+
+  # 7. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
+  RewriteRule ^(?:buyers|open-orders|buy-leads)/?$ /index.html [L]
+  RewriteRule ^p/[a-z0-9-]+/?$ /index.html [L]
+
+  # 8. Return genuine HTTP 404 (not soft-200) for all unknown non-file paths
   RewriteRule ^ - [R=404,L]
-
-  # Fallback client routes to index.html for React SPA Routing
-  RewriteRule . /index.html [L]
-</IfModule>
-
-<IfModule mod_brotli.c>
-  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/manifest+json image/svg+xml application/xml font/woff font/woff2 application/font-woff2 application/wasm
-</IfModule>
-
-<IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/manifest+json image/svg+xml image/x-icon application/xml font/woff font/woff2 application/font-woff2 application/wasm
-</IfModule>
-
-<IfModule mod_expires.c>
-  ExpiresActive On
-  ExpiresDefault "access plus 1 month"
-  ExpiresByType text/html "access plus 0 seconds"
-  ExpiresByType application/javascript "access plus 1 year"
-  ExpiresByType text/javascript "access plus 1 year"
-  ExpiresByType text/css "access plus 1 year"
-  ExpiresByType image/avif "access plus 1 year"
-  ExpiresByType image/webp "access plus 1 year"
-  ExpiresByType image/jpeg "access plus 1 year"
-  ExpiresByType image/png "access plus 1 year"
-  ExpiresByType image/gif "access plus 1 year"
-  ExpiresByType image/svg+xml "access plus 1 year"
-  ExpiresByType image/x-icon "access plus 1 year"
-  ExpiresByType font/woff2 "access plus 1 year"
-  ExpiresByType font/woff "access plus 1 year"
-  ExpiresByType application/font-woff2 "access plus 1 year"
 </IfModule>
 
 <IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
-  Header set X-Frame-Options "SAMEORIGIN"
-  Header set X-XSS-Protection "1; mode=block"
-  Header append Vary Accept-Encoding
-
-  # Prevent browsers (especially normal Chrome) from caching index.html after deployments
-  <FilesMatch "^(index\.html)?$">
-    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
-    Header set Pragma "no-cache"
-    Header set Expires "0"
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
-
-  # Prevent browsers from caching dynamic JSON state files (productImageSystemState.json, overrides)
-  <FilesMatch "\.json$">
-    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
-    Header set Pragma "no-cache"
-    Header set Expires "0"
-  </FilesMatch>
-
-  # Long-term immutable caching for hashed JavaScript, CSS, and web assets in /assets/
-  <FilesMatch "\.(js|mjs|css|woff|woff2|ttf|eot|avif|webp|jpg|jpeg|png|gif|svg|ico)$">
+  <FilesMatch "\.(js|css|webp|png|jpg|jpeg|svg|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>

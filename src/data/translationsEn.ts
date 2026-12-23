@@ -217,7 +217,7 @@ export const EN_TRANSLATIONS: Translations = {
   signOut: 'Sign Out',
   tradeAssurance: '100% trade protection & Trade Assurance',
 
-  heroBadge: '180+ Global Ports • 125,000+ Active Wholesale Buyers',
+  heroBadge: '180+ Global Ports • Verified Cross-Border Trade Network',
   heroTitle1: 'The Next-Generation',
   heroTitleGradient: 'Global B2B Marketplace',
   heroTitle2: '& Cross-Border Sourcing Platform',
@@ -307,9 +307,9 @@ export const EN_TRANSLATIONS: Translations = {
   viewRfqDetails: 'View Details',
   submitProposal: 'Submit Quotation',
 
-  reviewsTitle: 'Trusted by Over 125,000 Verified Importers & Exporters Worldwide',
-  reviewsSubtitle: 'Read verified testimonials from international trading houses, procurement officers, and tier-1 manufacturing exporters.',
-  trustScore: 'TrustScore 4.9/5.0 across 18,400+ international trades',
+  reviewsTitle: 'Verified Feedback from Global Importers & Exporters',
+  reviewsSubtitle: 'Read verified feedback and visit official Google, Trustpilot, LinkedIn, and Crunchbase profiles.',
+  trustScore: 'Verified Third-Party Profiles on Google, Trustpilot & LinkedIn',
   verifiedTrader: 'Verified Global Trader',
 
   footerAbout: 'About Trade Heaven',
@@ -324,7 +324,7 @@ export const EN_TRANSLATIONS: Translations = {
   escrowGuaranteed: '100% Verification-Backed Trade Assurance & Quality Guaranteed',
 
   ctaTitle: 'Ready to Expand Your International Wholesale Operations?',
-  ctaSubtitle: 'Join over 125,000 procurement officers, global trading houses, and manufacturing exporters trading securely on Trade Heaven.',
+  ctaSubtitle: 'Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support.',
   ctaButtonBuyer: 'Post a Free Buying Request',
   ctaButtonSupplier: 'Register as Verified Exporter'
 };

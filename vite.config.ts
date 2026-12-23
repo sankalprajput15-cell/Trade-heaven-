@@ -46,12 +46,6 @@ function oneShotHomepageGuardPlugin(): Plugin {
     buildStart() {
       const checks: Array<{ relPath: string; banned: Array<{ pattern: RegExp; reason: string }> }> = [
         {
-          relPath: 'index.html',
-          banned: [
-            { pattern: /\bth-ssr-shell\b/, reason: 'index.html must show the Trade Heaven glowing TH hologram loader (#trade-heaven-initial-loader), not #th-ssr-shell' },
-          ],
-        },
-        {
           relPath: 'src/App.tsx',
           banned: [
             { pattern: /\bisCleanHomepageBoot\b/, reason: 'Deferred homepage boot gate breaks one-shot loading' },
@@ -72,14 +66,6 @@ function oneShotHomepageGuardPlugin(): Plugin {
           ],
         },
       ];
-
-      const indexAbs = path.resolve(__dirname, 'index.html');
-      if (fs.existsSync(indexAbs)) {
-        const indexHtml = fs.readFileSync(indexAbs, 'utf8');
-        if (!indexHtml.includes('id="trade-heaven-initial-loader"')) {
-          this.error('[oneShotHomepageGuard] index.html must contain #trade-heaven-initial-loader (Trade Heaven glowing TH hologram)');
-        }
-      }
 
       for (const check of checks) {
         const abs = path.resolve(__dirname, check.relPath);
@@ -114,9 +100,14 @@ function oneShotHomepageGuardPlugin(): Plugin {
   };
 }
 
-export default defineConfig(() => {
+export default defineConfig(({ isSsrBuild }) => {
   return {
-    plugins: [react(), tailwindcss(), heroLcpPreloadPlugin(), oneShotHomepageGuardPlugin()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      ...(!isSsrBuild ? [heroLcpPreloadPlugin()] : []),
+      oneShotHomepageGuardPlugin(),
+    ],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
@@ -135,9 +126,9 @@ export default defineConfig(() => {
       chunkSizeWarningLimit: 1200,
       rollupOptions: {
         output: {
-          manualChunks(id) {
+          manualChunks: isSsrBuild ? undefined : (id) => {
             if (id.includes('vite/preload-helper') || id.includes('\0vite/')) {
-              return 'vendor-react';
+              return 'react-vendor';
             }
             if (id.includes('node_modules')) {
               // Strict minimal React core runtime ONLY (~145KB raw / ~48KB gzip)
@@ -151,7 +142,7 @@ export default defineConfig(() => {
                 id.includes('/node_modules/shallowequal/') ||
                 id.includes('/node_modules/object-assign/')
               ) {
-                return 'vendor-react';
+                return 'react-vendor';
               }
               // PDF / Canvas export & ALL its transitive dependencies
               if (
@@ -198,7 +189,7 @@ export default defineConfig(() => {
                 return 'vendor-charts';
               }
               if (id.includes('/lucide-react/')) {
-                return 'vendor-icons';
+                return 'ui-vendor';
               }
               // Let Rollup place any other library automatically into the lazy chunk that imports it!
               return undefined;
@@ -225,7 +216,7 @@ export default defineConfig(() => {
               return 'b2b-vendor-profiles';
             }
             if (id.includes('/src/utils/imageUrlUtils')) {
-              return 'vendor-react';
+              return 'react-vendor';
             }
             if (id.includes('/src/services/visualProductImageService')) {
               return 'visual-image-studio';

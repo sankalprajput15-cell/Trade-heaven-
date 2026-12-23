@@ -9,6 +9,13 @@
  */
 
 import { RFQ, Product, AuthUser } from '../types';
+import {
+  fetchWithTimeout,
+  DEFAULT_GET_TIMEOUT_MS,
+  SWR_CACHE_KEYS,
+  swrGetJson
+} from '../utils/resilientFetch';
+import { filterFreshListings, stripMismatchedCategoryModifiers } from '../utils/catalogIntegrity';
 
 export interface ApiResponse<T> {
   status: 'success' | 'error';
@@ -73,26 +80,11 @@ export interface RawListingPayload {
   status?: string;
 }
 
-// Safe fetch wrapper to avoid hanging requests if backend database/API fails to respond
-const nativeFetch = typeof window !== 'undefined' && typeof window.fetch === 'function'
-  ? window.fetch.bind(window)
-  : (typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : undefined);
-
+// Safe fetch wrapper: 5-second timeout for GET requests so slow endpoints never stall render; 15s for mutations
 const fetch = async (resource: RequestInfo | URL, options: RequestInit = {}): Promise<Response> => {
-  if (!nativeFetch) {
-    throw new Error('Fetch API is not available in the current environment');
-  }
-  const timeout = 25000; // 25 seconds timeout to prevent premature aborts on slow environments or cold starts
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeout);
-  try {
-    return await nativeFetch(resource, {
-      ...options,
-      signal: options.signal || controller.signal
-    });
-  } finally {
-    clearTimeout(id);
-  }
+  const method = String(options.method || 'GET').toUpperCase();
+  const timeoutMs = method === 'GET' || method === 'HEAD' ? DEFAULT_GET_TIMEOUT_MS : 15000;
+  return fetchWithTimeout(resource, options, timeoutMs);
 };
 
 const API_BASE = typeof window !== 'undefined' && window.location
@@ -274,30 +266,33 @@ export const apiClient = {
    * Fetch all active RFQ buying leads from MySQL backend via ./api.php?action=get_rfqs
    * Safely unwraps res.data || [] (always returns an array, never null or string)
    */
-  async getRfqs(params?: { limit?: number }): Promise<RFQ[]> {
+  async getRfqs(params?: { limit?: number; includeArchived?: boolean }): Promise<RFQ[]> {
     const safeLimit =
       params && typeof params.limit === 'number' && Number.isFinite(params.limit) && params.limit > 0
         ? Math.floor(params.limit)
         : 0;
     const limitQs = safeLimit > 0 ? `&limit=${safeLimit}` : '';
+    const cacheKey = `${SWR_CACHE_KEYS.ACTIVE_RFQS}:${safeLimit || 'all'}`;
     try {
-      const res = await fetch(`${API_BASE}?action=get_rfqs${limitQs}`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/json'
-        },
-        cache: safeLimit > 0 ? 'default' : 'no-cache'
+      const list = await swrGetJson<RFQ[]>({
+        cacheKey,
+        fetcher: async () => {
+          const res = await fetch(`${API_BASE}?action=get_rfqs${limitQs}`, {
+            method: 'GET',
+            headers: {
+              'Accept': 'application/json'
+            },
+            cache: safeLimit > 0 ? 'default' : 'no-cache'
+          });
+          if (!res.ok) return [];
+          const json: ApiResponse<RFQ[]> | null = await safeParseJson(res);
+          if (json && json.status === 'success' && Array.isArray(json.data)) {
+            return json.data;
+          }
+          return [];
+        }
       });
-
-      if (!res.ok) {
-        return [];
-      }
-
-      const json: ApiResponse<RFQ[]> | null = await safeParseJson(res);
-      if (json && json.status === 'success' && Array.isArray(json.data)) {
-        return json.data;
-      }
-      return [];
+      return filterFreshListings(list, { includeArchived: params?.includeArchived });
     } catch (e: any) {
       if (e?.name !== 'AbortError' && e?.name !== 'TimeoutError' && !/abort|timed?\s*out/i.test(String(e?.message || ''))) {
         console.warn('[apiClient] getRfqs network error, returning empty list:', e);
@@ -490,74 +485,84 @@ export const apiClient = {
   /**
    * Fetch all supplier product listings from MySQL
    */
-  async getListings(): Promise<Product[]> {
+  async getListings(options?: { includeArchived?: boolean }): Promise<Product[]> {
     try {
-      const res = await fetch(`${API_BASE}?action=get_listings`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-        cache: 'no-cache'
-      });
-      if (!res.ok) return [];
-      const json: ApiResponse<any[]> | null = await safeParseJson(res);
-      if (json && json.status === 'success' && Array.isArray(json.data)) {
-        return json.data.map(item => ({
-          id: `prod-db-${item.id}`,
-          title: item.title,
-          category: item.category || 'General',
-          subCategory: item.sub_category || 'Industrial Equipment',
-          images: (() => {
-            const parsed: string[] = [];
-            if (Array.isArray(item.images)) {
-              for (const u of item.images) {
-                if (typeof u === 'string' && u.trim() && !parsed.includes(u.trim())) parsed.push(u.trim());
-              }
-            } else if (typeof item.images === 'string' && item.images.trim().startsWith('[')) {
-              try {
-                const arr = JSON.parse(item.images);
-                if (Array.isArray(arr)) {
-                  for (const u of arr) {
-                    if (typeof u === 'string' && u.trim() && !parsed.includes(u.trim())) parsed.push(u.trim());
+      const list = await swrGetJson<Product[]>({
+        cacheKey: SWR_CACHE_KEYS.FEATURED_PRODUCTS,
+        fetcher: async () => {
+          const res = await fetch(`${API_BASE}?action=get_listings`, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-cache'
+          });
+          if (!res.ok) return [];
+          const json: ApiResponse<any[]> | null = await safeParseJson(res);
+          if (json && json.status === 'success' && Array.isArray(json.data)) {
+            return json.data.map(item => {
+              const cleanTitle = stripMismatchedCategoryModifiers(item.title, item.category, item.sub_category);
+              const cleanDesc = stripMismatchedCategoryModifiers(item.description || item.title, item.category, item.sub_category);
+              return {
+                id: `prod-db-${item.id}`,
+                title: cleanTitle || item.title,
+                category: item.category || 'General',
+                subCategory: item.sub_category || 'Industrial Equipment',
+                images: (() => {
+                  const parsed: string[] = [];
+                  if (Array.isArray(item.images)) {
+                    for (const u of item.images) {
+                      if (typeof u === 'string' && u.trim() && !parsed.includes(u.trim())) parsed.push(u.trim());
+                    }
+                  } else if (typeof item.images === 'string' && item.images.trim().startsWith('[')) {
+                    try {
+                      const arr = JSON.parse(item.images);
+                      if (Array.isArray(arr)) {
+                        for (const u of arr) {
+                          if (typeof u === 'string' && u.trim() && !parsed.includes(u.trim())) parsed.push(u.trim());
+                        }
+                      }
+                    } catch {}
                   }
-                }
-              } catch {}
-            }
-            if (item.image_url && String(item.image_url).trim() && !parsed.includes(String(item.image_url).trim())) {
-              parsed.unshift(String(item.image_url).trim());
-            }
-            return parsed;
-          })(),
-          moq: Number(item.moq || 1),
-          moqUnit: item.moq_unit || 'Pieces',
-          priceTiers: [
-            { minUnits: Number(item.moq || 1), priceUsd: Number(item.price || 100) }
-          ],
-          supportedIncoterms: ['FOB', 'CIF', 'EXW'] as any,
-          portOfDispatch: item.location || 'Port of Shanghai',
-          leadTimeDays: 14,
-          supplyAbilityPerMonth: '50,000 Units',
-          packagingDetails: 'Standard seaworthy export packaging',
-          supplierId: `supp-${item.id}`,
-          supplierName: item.supplier_name || 'Verified Exporter',
-          supplierCountry: item.supplier_country || 'China',
-          supplierTier: 'GOLD' as any,
-          supplierTrustScore: 95,
-          sampleAvailable: true,
-          samplePriceUsd: 50,
-          certifications: ['ISO 9001:2015', 'CE Certified'],
-          customizationAvailable: true,
-          featured: true,
-          createdDate: new Date().toISOString().split('T')[0],
-          hsCode: '8457.10.00',
-          warrantyMonths: 24,
-          isFeatured: true,
-          specifications: [
-            { name: 'Category', value: item.category || 'General' },
-            { name: 'MOQ', value: `${item.moq || 1} ${item.moq_unit || 'Pieces'}` }
-          ],
-          description: item.description || item.title
-        }));
-      }
-      return [];
+                  if (item.image_url && String(item.image_url).trim() && !parsed.includes(String(item.image_url).trim())) {
+                    parsed.unshift(String(item.image_url).trim());
+                  }
+                  return parsed;
+                })(),
+                moq: Number(item.moq || 1),
+                moqUnit: item.moq_unit || 'Pieces',
+                priceTiers: [
+                  { minUnits: Number(item.moq || 1), priceUsd: Number(item.price || 100) }
+                ],
+                supportedIncoterms: ['FOB', 'CIF', 'EXW'] as any,
+                portOfDispatch: item.location || 'Port of Shanghai',
+                leadTimeDays: 14,
+                supplyAbilityPerMonth: '50,000 Units',
+                packagingDetails: 'Standard seaworthy export packaging',
+                supplierId: `supp-${item.id}`,
+                supplierName: item.supplier_name || 'Verified Exporter',
+                supplierCountry: item.supplier_country || 'China',
+                supplierTier: 'GOLD' as any,
+                supplierTrustScore: 95,
+                sampleAvailable: true,
+                samplePriceUsd: 50,
+                certifications: ['ISO 9001:2015', 'CE Certified'],
+                customizationAvailable: true,
+                featured: true,
+                createdDate: item.created_at ? String(item.created_at).slice(0, 10) : new Date().toISOString().split('T')[0],
+                hsCode: '8457.10.00',
+                warrantyMonths: 24,
+                isFeatured: true,
+                specifications: [
+                  { name: 'Category', value: item.category || 'General' },
+                  { name: 'MOQ', value: `${item.moq || 1} ${item.moq_unit || 'Pieces'}` }
+                ],
+                description: cleanDesc || cleanTitle || item.title
+              };
+            });
+          }
+          return [];
+        }
+      });
+      return filterFreshListings(list, { includeArchived: options?.includeArchived });
     } catch (e) {
       console.warn('[apiClient] getListings error:', e);
       return [];

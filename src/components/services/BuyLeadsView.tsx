@@ -9,6 +9,7 @@ import { useSiteContent } from '../../context/SiteContentContext';
 import { DEFAULT_SITE_SECTION_LAYOUTS } from '../../data/defaultSiteContent';
 import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../utils/gridLayoutUtils';
 import { singularizeUnit } from '../../utils/b2bTradeSanitizer';
+import { filterFreshListings } from '../../utils/catalogIntegrity';
 import { 
   Radio, 
   Search, 
@@ -606,9 +607,9 @@ export const BuyLeadsView: React.FC<Props> = ({
     return counts;
   }, [rfqs]);
 
-  // Robust multi-token filtering & sorting
+  // Robust multi-token filtering & sorting (hides >60-day stale listings from default feed)
   const filtered = useMemo(() => {
-    let list = [...rfqs];
+    let list = filterFreshListings([...rfqs]);
 
     const q = sanitizeSearchKeyword(searchTerm).trim();
     if (q) {

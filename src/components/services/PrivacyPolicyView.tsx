@@ -84,7 +84,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
       title: '1. Corporate Ownership & Acceptance of Terms',
       badge: 'Ownership & Scope',
       icon: Building2,
-      summary: 'Ownership by Tradeheaven ECOM Solution LLP and conditions of accessing the Trade Heaven B2B network.',
+      summary: 'Ownership by TradeHeaven Ecom Solution LLP and conditions of accessing the Trade Heaven B2B network.',
       content: (
         <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
@@ -96,7 +96,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
               <span>Owning &amp; Operating Legal Entity</span>
             </div>
             <p className="text-xs text-slate-800">
-              <strong>Tradeheaven ECOM Solution LLP</strong> is the registered legal entity that owns and operates the network of B2B e-commerce websites and trade solutions, which includes <strong>Trade Heaven</strong>.
+              <strong>TradeHeaven Ecom Solution LLP</strong> is the registered legal entity that owns and operates the network of B2B e-commerce websites and trade solutions, which includes <strong>Trade Heaven</strong>.
             </p>
           </div>
           <p>
@@ -227,7 +227,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
       content: (
         <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
-            <strong>Tradeheaven ECOM Solution LLP</strong> reserves the right to disclose Information Gathered when required to do so by applicable law, court order, subpoena, or governmental regulatory authority, or when we reasonably believe in good faith that such disclosure is necessary to:
+            <strong>TradeHeaven Ecom Solution LLP</strong> reserves the right to disclose Information Gathered when required to do so by applicable law, court order, subpoena, or governmental regulatory authority, or when we reasonably believe in good faith that such disclosure is necessary to:
           </p>
           <ul className="space-y-2 text-xs text-slate-700 pl-2">
             <li className="flex items-start gap-2">
@@ -399,7 +399,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
       title: '13. Data Protection Desk & Registered Corporate Address',
       badge: 'Contact & Registered Office',
       icon: MapPin,
-      summary: 'Official registered address for Tradeheaven ECOM Solution LLP and Data Protection Officer contacts.',
+      summary: 'Official registered address for TradeHeaven Ecom Solution LLP and Data Protection Officer contacts.',
       content: (
         <div className="space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
           <p>
@@ -413,7 +413,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
                 <span>Registered Corporate Entity</span>
               </div>
               <div className="font-bold text-slate-900 text-sm">
-                Tradeheaven ECOM Solution LLP
+                TradeHeaven Ecom Solution LLP
               </div>
               <div className="text-xs text-slate-600 space-y-1">
                 <div className="flex items-start gap-2">
@@ -475,7 +475,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
   }, [searchQuery, sections]);
 
   const handleCopyPolicy = () => {
-    const textToCopy = `TRADE HEAVEN - PRIVACY POLICY\nLegal Entity: Tradeheaven ECOM Solution LLP\nRegistered Address: B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh - 206244, India\nWebsite: https://tradeheaven.net/?view=PRIVACY_POLICY\nContact: help@tradeheaven.net | Phone/WhatsApp: ${OFFICIAL_WHATSAPP_DATA.phone}\n\nThis Privacy Policy describes the terms of commitment of Trade Heaven to your privacy. Tradeheaven ECOM Solution LLP owns and operates Trade Heaven.\n\nKey Highlights:\n- Business Information is used to connect you with verified international B2B buyers and sellers.\n- Payment details are submitted directly to secure payment gateways and are never stored on our servers.\n- Profile modifications or deletion requests are executed within 48-72 business hours via help@tradeheaven.net.`;
+    const textToCopy = `TRADE HEAVEN - PRIVACY POLICY\nLegal Entity: TradeHeaven Ecom Solution LLP\nRegistered Address: B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh - 206244, India\nWebsite: https://tradeheaven.net/?view=PRIVACY_POLICY\nContact: help@tradeheaven.net | Phone/WhatsApp: ${OFFICIAL_WHATSAPP_DATA.phone}\n\nThis Privacy Policy describes the terms of commitment of Trade Heaven to your privacy. TradeHeaven Ecom Solution LLP owns and operates Trade Heaven.\n\nKey Highlights:\n- Business Information is used to connect you with verified international B2B buyers and sellers.\n- Payment details are submitted directly to secure payment gateways and are never stored on our servers.\n- Profile modifications or deletion requests are executed within 48-72 business hours via help@tradeheaven.net.`;
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -511,7 +511,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30">
               <Building2 className="w-3.5 h-3.5 text-blue-400" />
-              <span>Tradeheaven ECOM Solution LLP</span>
+              <span>TradeHeaven Ecom Solution LLP</span>
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -524,7 +524,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
           </h1>
 
           <p className="text-xs sm:text-sm lg:text-base text-slate-300 max-w-3xl leading-relaxed font-normal">
-            This Privacy Policy outlines our uncompromising commitment to protecting your privacy, securing B2B trade data, and maintaining transparent practices across the <strong>Trade Heaven</strong> ecosystem owned by <strong>Tradeheaven ECOM Solution LLP</strong>.
+            This Privacy Policy outlines our uncompromising commitment to protecting your privacy, securing B2B trade data, and maintaining transparent practices across the <strong>Trade Heaven</strong> ecosystem owned by <strong>TradeHeaven Ecom Solution LLP</strong>.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3 text-xs">
@@ -727,7 +727,7 @@ export const PrivacyPolicyView: React.FC<Props> = ({
             Have Questions or Need to Raise a Data Request?
           </h3>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
-            Our Data Protection Officers at <strong>Tradeheaven ECOM Solution LLP</strong> are available to assist with inquiries, account closures, and regulatory compliance queries.
+            Our Data Protection Officers at <strong>TradeHeaven Ecom Solution LLP</strong> are available to assist with inquiries, account closures, and regulatory compliance queries.
           </p>
         </div>
 

@@ -4,22 +4,18 @@
  */
 
 import { RfqRequirement, AuthUser, SupplierTier, MembershipStatus } from '../types';
+import {
+  fetchWithTimeout,
+  DEFAULT_GET_TIMEOUT_MS,
+  isAbortOrTimeoutError,
+  readSessionSwrCache,
+  writeSessionSwrCache,
+  SWR_CACHE_KEYS
+} from '../utils/resilientFetch';
 
 export const BIGROCK_API_URL = '/api.php';
 
 export const DIRECT_BIGROCK_URL = '/api.php';
-
-// Safe fetch wrapper to avoid hanging requests if backend database/API fails to respond
-const nativeFetch = typeof window !== 'undefined' && typeof window.fetch === 'function'
-  ? window.fetch.bind(window)
-  : (typeof globalThis !== 'undefined' && typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : undefined);
-
-const isAbortOrTimeoutError = (err: any): boolean =>
-  Boolean(
-    err?.name === 'AbortError' ||
-      err?.name === 'TimeoutError' ||
-      /abort|timed?\s*out/i.test(String(err?.message || ''))
-  );
 
 // In-flight deduplication + short client TTL cache to prevent concurrent component mounts from stampeding /api.php
 const CLIENT_READ_CACHE_TTL_MS = 15000;
@@ -56,35 +52,9 @@ const invalidateUsersCache = () => {
 };
 
 const fetch = async (resource: RequestInfo | URL, options: RequestInit = {}): Promise<Response> => {
-  if (!nativeFetch) {
-    throw new Error('Fetch API is not available in the current environment');
-  }
-  const timeout = 15000; // 15 seconds timeout (server caches upstream reads for fast responses)
-  const controller = new AbortController();
-  let timedOut = false;
-  const id = setTimeout(() => {
-    timedOut = true;
-    try {
-      controller.abort(new DOMException('Request timed out', 'TimeoutError'));
-    } catch {
-      controller.abort();
-    }
-  }, timeout);
-  try {
-    return await nativeFetch(resource, {
-      ...options,
-      signal: options.signal || controller.signal
-    });
-  } catch (err: any) {
-    if (timedOut) {
-      const timeoutErr = new Error('BigRock API request timed out');
-      timeoutErr.name = 'TimeoutError';
-      throw timeoutErr;
-    }
-    throw err;
-  } finally {
-    clearTimeout(id);
-  }
+  const method = String(options.method || 'GET').toUpperCase();
+  const timeoutMs = method === 'GET' || method === 'HEAD' ? DEFAULT_GET_TIMEOUT_MS : 15000;
+  return fetchWithTimeout(resource, options, timeoutMs);
 };
 
 /**
@@ -254,15 +224,15 @@ export interface DbSiteSetting {
 export const INITIAL_FAQS: DbFaq[] = [
   {
     id: 'faq-1',
-    question: 'How does Trade Heaven Trade Protection & Trade Assurance protect buyers?',
-    answer: 'Buyer deposit funds are held in secure, neutral Swiss trade protection accounts. Payment is only released to the supplier once verified shipping documents (Bill of Lading) and independent SGS/TÜV quality inspection reports are confirmed.',
-    category: 'Trade Protection & Payments',
+    question: 'How does Trade Heaven Verification-Backed Trade Assurance protect buyers?',
+    answer: 'Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support. Cargo payments settle directly between buyer and supplier via approved banking rails once verified shipping documents (Bill of Lading) and inspection reports are confirmed.',
+    category: 'Trade Assurance & Settlement',
     display_order: 1
   },
   {
     id: 'faq-2',
     question: 'What is the difference between Gold and Silver verified factories?',
-    answer: 'Gold suppliers have undergone comprehensive on-site physical factory audits, verified business licenses, environmental compliance, and carry an trade protection guarantee of up to $1,000,000 USD. Silver suppliers have completed standard legal KYC and tax verification.',
+    answer: 'Gold suppliers have undergone comprehensive on-site physical factory audits, verified business licenses, environmental compliance, and support Trade Assurance coverage up to $1,000,000 USD. Silver suppliers have completed standard legal KYB and tax verification.',
     category: 'Factory Verification',
     display_order: 2
   },
@@ -290,12 +260,12 @@ export const INITIAL_FAQS: DbFaq[] = [
 ];
 
 export const INITIAL_SETTINGS: Record<string, string> = {
-  site_title: 'Trade Heaven - Global B2B Marketplace & trade protection Hub',
-  announcement_banner: '⚡ Live Global B2B Trading Hub: $480M+ Active Wholesale RFQs • 100% Swiss Trade Protection Guaranteed • 0% Platform Fees for Free Registered Accounts',
+  site_title: 'Trade Heaven - Global B2B Marketplace & Trade Verification Hub',
+  announcement_banner: '⚡ Live Global B2B Trading Hub: Verified Active Wholesale RFQs • Direct Bank-to-Bank Settlement + KYB & SGS Inspection Support • 0% Platform Fees for Free Registered Accounts',
   support_phone: '+91 8532934479',
   support_email: 'help@tradeheaven.net',
   whatsapp_number: '+91 8532934479',
-  headquarters_address: 'Trade Heaven Global Operations & Treasury, Zurich, Switzerland & London, UK',
+  headquarters_address: 'TradeHeaven Ecom Solution LLP • Global Trade Desk (India, UK & International Corridors)',
   trade_protection_limit: '$1,000,000 USD'
 };
 
@@ -370,7 +340,7 @@ export function mapInquiryToRfq(raw: any, index: number = 0): RfqRequirement {
     targetDeliveryDate: raw.targetDeliveryDate || '2026-10-31',
     preferredIncoterm,
     destinationPort: raw.destinationPort || destinationPort,
-    paymentTerms: raw.paymentTerms || raw.payment_terms || 'Trade Protection Certificate (Swiss Vault)',
+    paymentTerms: raw.paymentTerms || raw.payment_terms || 'Direct Bank-to-Bank Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD)',
     detailedRequirements: raw.detailedRequirements || raw.specifications || raw.requirements || raw.detailed_requirements || raw.message || `Procurement inquiry for ${raw.product_name || raw.subject || 'wholesale products'}. Factory compliance audit and commercial invoice required.`,
     detailedDescription: raw.detailedDescription || raw.specifications || raw.requirements || raw.detailed_requirements || raw.message || 'Commercial quotation requested for volume container delivery.',
     urgency: (raw.urgency || 'STANDARD') as any,
@@ -531,6 +501,9 @@ export const bigrockApi = {
     const getDeletedSet = (): { ids: Set<string>; emails: Set<string> } => {
       const ids = new Set<string>();
       const emails = new Set<string>();
+      if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+        return { ids, emails };
+      }
       try {
         const raw = localStorage.getItem('th_permanently_deleted_users_v1');
         if (raw) {
@@ -723,57 +696,58 @@ export const bigrockApi = {
     const cleanEmail = String(user.email || '').toLowerCase().trim();
     let uid = user.id ? String(user.id) : '';
 
-    // Always persist user into th_registered_users_store for immediate & durable availability
-    try {
-      const USERS_STORAGE_KEY = 'th_registered_users_store';
-      const saved = localStorage.getItem(USERS_STORAGE_KEY);
-      const store = saved ? JSON.parse(saved) : {};
-      let existingKey = uid && store[uid] ? uid : '';
-      if (!existingKey && cleanEmail) {
-        for (const [k, v] of Object.entries(store)) {
-          if (v && typeof v === 'object' && String((v as any).email || '').toLowerCase().trim() === cleanEmail) {
-            existingKey = k;
-            if (!uid) uid = String((v as any).id || k);
-            break;
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      try {
+        const USERS_STORAGE_KEY = 'th_registered_users_store';
+        const saved = localStorage.getItem(USERS_STORAGE_KEY);
+        const store = saved ? JSON.parse(saved) : {};
+        let existingKey = uid && store[uid] ? uid : '';
+        if (!existingKey && cleanEmail) {
+          for (const [k, v] of Object.entries(store)) {
+            if (v && typeof v === 'object' && String((v as any).email || '').toLowerCase().trim() === cleanEmail) {
+              existingKey = k;
+              if (!uid) uid = String((v as any).id || k);
+              break;
+            }
           }
         }
+        if (!uid) uid = `user-${Date.now()}`;
+        const targetKey = existingKey || uid;
+        const prevUser = store[targetKey] || {};
+        const authUser = {
+          ...prevUser,
+          id: prevUser.id || uid,
+          name: user.name || prevUser.name,
+          email: user.email || prevUser.email,
+          role: user.role || prevUser.role || 'BUYER',
+          companyName: user.company_name || user.company || prevUser.companyName || 'Enterprise Trading Firm',
+          country: user.country || prevUser.country || 'Global',
+          status: user.status || prevUser.status || 'ACTIVE',
+          isVerified: user.is_verified ?? prevUser.isVerified ?? true,
+          isPremium: user.is_premium !== undefined ? Boolean(user.is_premium) : Boolean(prevUser.isPremium),
+          membershipStatus:
+            user.membership_status ||
+            (user as any).membershipStatus ||
+            prevUser.membershipStatus ||
+            (user.is_premium ? 'paid' : 'verified'),
+          tier: user.tier || prevUser.tier || (user.is_premium ? 'VIP' : 'Verified Supplier'),
+          joinedDate: prevUser.joinedDate || new Date().toISOString().split('T')[0]
+        };
+        store[targetKey] = authUser;
+        const serialized = JSON.stringify(store);
+        try {
+          localStorage.setItem(USERS_STORAGE_KEY, serialized);
+        } catch {
+          localStorage.removeItem('th_suppliers_store');
+          localStorage.removeItem('th_rfqs_store');
+          localStorage.removeItem('th_buyers_store');
+          localStorage.removeItem('th_quotes_store');
+          localStorage.setItem(USERS_STORAGE_KEY, serialized);
+        }
+        window.dispatchEvent(new Event('tradeheaven_users_updated'));
+      } catch (e) {
+        console.warn('[upsertUser local persistence warning]:', e);
       }
-      if (!uid) uid = `user-${Date.now()}`;
-      const targetKey = existingKey || uid;
-      const prevUser = store[targetKey] || {};
-      const authUser = {
-        ...prevUser,
-        id: prevUser.id || uid,
-        name: user.name || prevUser.name,
-        email: user.email || prevUser.email,
-        role: user.role || prevUser.role || 'BUYER',
-        companyName: user.company_name || user.company || prevUser.companyName || 'Enterprise Trading Firm',
-        country: user.country || prevUser.country || 'Global',
-        status: user.status || prevUser.status || 'ACTIVE',
-        isVerified: user.is_verified ?? prevUser.isVerified ?? true,
-        isPremium: user.is_premium !== undefined ? Boolean(user.is_premium) : Boolean(prevUser.isPremium),
-        membershipStatus:
-          user.membership_status ||
-          (user as any).membershipStatus ||
-          prevUser.membershipStatus ||
-          (user.is_premium ? 'paid' : 'verified'),
-        tier: user.tier || prevUser.tier || (user.is_premium ? 'VIP' : 'Verified Supplier'),
-        joinedDate: prevUser.joinedDate || new Date().toISOString().split('T')[0]
-      };
-      store[targetKey] = authUser;
-      const serialized = JSON.stringify(store);
-      try {
-        localStorage.setItem(USERS_STORAGE_KEY, serialized);
-      } catch {
-        localStorage.removeItem('th_suppliers_store');
-        localStorage.removeItem('th_rfqs_store');
-        localStorage.removeItem('th_buyers_store');
-        localStorage.removeItem('th_quotes_store');
-        localStorage.setItem(USERS_STORAGE_KEY, serialized);
-      }
-      window.dispatchEvent(new Event('tradeheaven_users_updated'));
-    } catch (e) {
-      console.warn('[upsertUser local persistence warning]:', e);
     }
 
     const enrichedUser: DbUser = { ...user, id: uid || `user-${Date.now()}` };
@@ -864,7 +838,8 @@ export const bigrockApi = {
   // ==========================================
   async fetchRfqs(forceFresh = false, limit?: number): Promise<RfqRequirement[]> {
     const safeLimit = typeof limit === 'number' && Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 0;
-    // Full dataset cache always satisfies limited requests immediately
+    const swrKey = `${SWR_CACHE_KEYS.ACTIVE_RFQS}:bigrock:${safeLimit || 'all'}`;
+
     if (!forceFresh && cachedRfqsData && Date.now() - cachedRfqsAt < CLIENT_READ_CACHE_TTL_MS) {
       return safeLimit > 0 ? cachedRfqsData.slice(0, safeLimit) : cachedRfqsData;
     }
@@ -905,11 +880,13 @@ export const bigrockApi = {
         }
 
         if (!response.ok) {
-          return cachedRfqsData || cachedLimitedRfqsData || [];
+          return cachedRfqsData || cachedLimitedRfqsData || readSessionSwrCache<RfqRequirement[]>(swrKey)?.data || [];
         }
 
         const json = await safeParseJson(response);
-        if (!json) return cachedRfqsData || cachedLimitedRfqsData || [];
+        if (!json) {
+          return cachedRfqsData || cachedLimitedRfqsData || readSessionSwrCache<RfqRequirement[]>(swrKey)?.data || [];
+        }
         if (Array.isArray(json.deletedRfqIds) && typeof window !== 'undefined') {
           try {
             const cleanIds = Array.from(new Set(json.deletedRfqIds.map((x: any) => String(x || '').trim()).filter(Boolean)));
@@ -942,15 +919,18 @@ export const bigrockApi = {
             cachedRfqsData = mapped;
             cachedRfqsAt = Date.now();
           }
+          if (mapped.length > 0) {
+            writeSessionSwrCache(swrKey, mapped);
+          }
           return mapped;
         }
 
-        return cachedRfqsData || cachedLimitedRfqsData || [];
+        return cachedRfqsData || cachedLimitedRfqsData || readSessionSwrCache<RfqRequirement[]>(swrKey)?.data || [];
       } catch (err) {
         if (!isAbortOrTimeoutError(err)) {
           console.warn('[BigRock API get_rfqs fetch]:', err);
         }
-        return cachedRfqsData || cachedLimitedRfqsData || [];
+        return cachedRfqsData || cachedLimitedRfqsData || readSessionSwrCache<RfqRequirement[]>(swrKey)?.data || [];
       } finally {
         if (safeLimit > 0) {
           inFlightLimitedRfqsPromise = null;
@@ -960,10 +940,15 @@ export const bigrockApi = {
       }
     })();
 
+    const swrHit = !forceFresh ? readSessionSwrCache<RfqRequirement[]>(swrKey, 15 * 60 * 1000) : null;
     if (safeLimit > 0) {
       inFlightLimitedRfqsPromise = run;
     } else {
       inFlightRfqsPromise = run;
+    }
+    if (swrHit && Array.isArray(swrHit.data) && swrHit.data.length > 0) {
+      void run;
+      return swrHit.data;
     }
     return run;
   },
@@ -1016,7 +1001,7 @@ export const bigrockApi = {
       incoterm: payload.incoterm || payload.incoterms || payload.preferred_incoterm || 'FOB',
       incoterms: payload.incoterms || payload.incoterm || payload.preferred_incoterm || 'FOB',
       destination_port: payload.destination_port || 'Port of Hamburg',
-      payment_terms: payload.payment_terms || 'Trade Protection Certificate (Swiss Vault)',
+      payment_terms: payload.payment_terms || 'Direct Bank-to-Bank Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD)',
       requirements: payload.requirements || payload.detailed_requirements || payload.message || 'Standard export quality specification required.',
       status: payload.status || 'OPEN',
       source: payload.source || 'user',
@@ -1099,6 +1084,7 @@ export const bigrockApi = {
   // 3. PRODUCT LISTINGS / OFFERS
   // ==========================================
   async fetchListings(forceFresh = false): Promise<DbListing[]> {
+    const swrKey = `${SWR_CACHE_KEYS.FEATURED_PRODUCTS}:bigrock`;
     if (!forceFresh && cachedListingsData && Date.now() - cachedListingsAt < CLIENT_READ_CACHE_TTL_MS) {
       return cachedListingsData;
     }
@@ -1117,6 +1103,9 @@ export const bigrockApi = {
             const resolved = Array.isArray(list) ? list : [];
             cachedListingsData = resolved;
             cachedListingsAt = Date.now();
+            if (resolved.length > 0) {
+              writeSessionSwrCache(swrKey, resolved);
+            }
             return resolved;
           }
         }
@@ -1127,9 +1116,14 @@ export const bigrockApi = {
       } finally {
         inFlightListingsPromise = null;
       }
-      return cachedListingsData || [];
+      return cachedListingsData || readSessionSwrCache<DbListing[]>(swrKey)?.data || [];
     })();
+    const swrHit = !forceFresh ? readSessionSwrCache<DbListing[]>(swrKey, 15 * 60 * 1000) : null;
     inFlightListingsPromise = run;
+    if (swrHit && Array.isArray(swrHit.data) && swrHit.data.length > 0) {
+      void run;
+      return swrHit.data;
+    }
     return run;
   },
 

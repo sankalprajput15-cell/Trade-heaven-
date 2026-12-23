@@ -1,4 +1,8 @@
 import { Product, RfqRequirement } from '../types';
+import {
+  stripMismatchedCategoryModifiers,
+  sanitizeProductSpecifications
+} from './catalogIntegrity';
 
 function hashSeed(input: string): number {
   let h = 2166136261;
@@ -938,8 +942,25 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
   const cached = sanitizedProductCache.get(product);
   if (cached) return cached;
 
-  const spec = resolveRealisticB2bMoq(product);
-  const seed = `${product.id || ''}|${product.title || ''}`;
+  const cleanTitle = stripMismatchedCategoryModifiers(
+    product.title || '',
+    product.category,
+    product.subCategory
+  );
+  const cleanDescription = stripMismatchedCategoryModifiers(
+    product.description || '',
+    product.category,
+    product.subCategory
+  );
+  const cleanSpecs = sanitizeProductSpecifications(
+    product.specifications,
+    cleanTitle || product.title,
+    product.category,
+    product.subCategory
+  );
+
+  const spec = resolveRealisticB2bMoq({ ...product, title: cleanTitle || product.title });
+  const seed = `${product.id || ''}|${cleanTitle || product.title || ''}`;
   const effectiveFob = spec.benchmarkUnitPriceUsd;
 
   const low = roundPrice(Math.max(0.04, effectiveFob * 0.92));
@@ -981,6 +1002,9 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
 
   const result = {
     ...product,
+    ...(cleanTitle ? { title: cleanTitle } : {}),
+    ...(cleanDescription ? { description: cleanDescription } : {}),
+    ...(cleanSpecs !== undefined ? { specifications: cleanSpecs } : {}),
     moq: spec.moq,
     unit: spec.unit,
     moqUnit: spec.unit,
@@ -1010,7 +1034,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     if (cat) return `${cat} Procurement Inquiry`;
     return 'Wholesale Commodity Sourcing Requirement';
   })();
-  const cleanTitle = String(rfq.title || rfq.productName || rawTitleFallback)
+  const rawCleanTitle = String(rfq.title || rfq.productName || rawTitleFallback)
     .replace(/\[?auto[-_\s]?generated\]?/gi, '')
     .replace(/\bFresh\s+Fresh\b/gi, 'Fresh')
     .replace(/\bCertified\s+Certified\b/gi, 'Certified')
@@ -1018,8 +1042,9 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     .replace(/\bPremium\s+Export\s+Grade\s+Premium\b/gi, 'Premium Export Grade')
     .replace(/\s+/g, ' ')
     .trim();
+  const cleanTitle = stripMismatchedCategoryModifiers(rawCleanTitle, rfq.category);
 
-  const cleanProductName = String(rfq.productName || cleanTitle)
+  const rawCleanProductName = String(rfq.productName || cleanTitle)
     .replace(/\[?auto[-_\s]?generated\]?/gi, '')
     .replace(/\bFresh\s+Fresh\b/gi, 'Fresh')
     .replace(/\bCertified\s+Certified\b/gi, 'Certified')
@@ -1027,6 +1052,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     .replace(/\bPremium\s+Export\s+Grade\s+Premium\b/gi, 'Premium Export Grade')
     .replace(/\s+/g, ' ')
     .trim();
+  const cleanProductName = stripMismatchedCategoryModifiers(rawCleanProductName, rfq.category);
 
   const seed = `${rfq.id || ''}|${cleanProductName}|${rfq.buyerCountry || ''}`;
   const spec = resolveRealisticB2bMoq({

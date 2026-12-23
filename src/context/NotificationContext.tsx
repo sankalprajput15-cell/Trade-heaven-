@@ -131,7 +131,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const lastNotifiedAlertIdRef = useRef<string | null>(
     (() => {
       try {
-        return localStorage.getItem('tradeheaven_last_queue_alert_id');
+        return typeof window !== 'undefined' ? localStorage.getItem('tradeheaven_last_queue_alert_id') : null;
       } catch {
         return null;
       }
@@ -511,7 +511,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   const lastSeenAuthEventIdRef = useRef<string | null>(
     (() => {
       try {
-        return localStorage.getItem('tradeheaven_last_auth_event_id');
+        return typeof window !== 'undefined' ? localStorage.getItem('tradeheaven_last_auth_event_id') : null;
       } catch {
         return null;
       }

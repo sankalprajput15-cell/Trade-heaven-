@@ -9578,7 +9578,7 @@ export class AutomatedSmtpService {
     doc.setTextColor(0, 0, 0);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.8);
-    doc.text('Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road,', centerX, 252.5, {
+    doc.text('TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road,', centerX, 252.5, {
       align: 'center'
     });
     doc.text('In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India', centerX, 257.5, {
@@ -9680,7 +9680,7 @@ export class AutomatedSmtpService {
       '',
       'Warm regards,',
       'Trade Heaven Verification & Trade Assurance Desk',
-      'Tradeheaven ECOM Solution LLP',
+      'TradeHeaven Ecom Solution LLP',
       'B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India',
       '+91-8532934479 | support@tradeheaven.net | www.tradeheaven.net'
     ].join('\n');
@@ -9827,7 +9827,7 @@ export class AutomatedSmtpService {
                 TRADE HEAVEN
               </div>
               <div style="font-size: 11px; color: #000000; line-height: 1.4; margin-top: 4px;">
-                Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road,<br/>
+                TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road,<br/>
                 In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India
               </div>
               <div style="font-size: 11px; font-weight: 600; color: #000000; margin-top: 5px;">
@@ -10133,7 +10133,7 @@ export class AutomatedSmtpService {
           <div style="border-top: 1px solid #e2e8f0; padding-top: 18px; margin-top: 24px; font-size: 12px; color: #64748b; line-height: 1.6;">
             <div>Yours faithfully,</div>
             <div style="font-weight: 800; color: #0f172a; margin-top: 4px;">Directorate of Verification-Backed Trade Assurance &amp; Bank Settlement</div>
-            <div>Tradeheaven ECOM Solution LLP &bull; London &bull; Singapore &bull; Sydney &bull; New Delhi</div>
+            <div>TradeHeaven Ecom Solution LLP &bull; London &bull; Singapore &bull; Sydney &bull; New Delhi</div>
             <div>Direct Desk: <a href="mailto:help@tradeheaven.net" style="color: #0f172a;">help@tradeheaven.net</a> &bull; WhatsApp Desk: +91 85329 34479</div>
           </div>
 

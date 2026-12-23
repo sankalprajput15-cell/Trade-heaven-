@@ -401,7 +401,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           serviceType: 'B2B Trade Protection, Factory Audit Certification & Verification-Backed Trade Assurance',
           provider: {
             '@type': 'Organization',
-            name: 'Trade Heaven (Tradeheaven ECOM Solution LLP)',
+            name: 'Trade Heaven (TradeHeaven Ecom Solution LLP)',
             url: 'https://tradeheaven.net'
           },
           areaServed: 'Global (190+ Countries)',
@@ -579,7 +579,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
     const content = [
       '====================================================================',
       '        TRADE HEAVEN OFFICIAL TRADE ASSURANCE CERTIFICATE           ',
-      '             Issued by Tradeheaven ECOM Solution LLP                ',
+      '             Issued by TradeHeaven Ecom Solution LLP                ',
       '                  Official Portal: tradeheaven.net                  ',
       '====================================================================',
       '',
@@ -739,7 +739,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           </div>
 
           <div style="background: #f8fafc; border-top: 1px solid #e2e8f0; padding: 14px 24px; text-align: center; font-size: 12px; color: #64748b;">
-            Issued by Tradeheaven ECOM Solution LLP • <a href="mailto:help@tradeheaven.net" style="color: #0f172a;">help@tradeheaven.net</a> • +91 8532934479 • <a href="https://www.tradeheaven.net" style="color: #0f172a;">www.tradeheaven.net</a>
+            Issued by TradeHeaven Ecom Solution LLP • <a href="mailto:help@tradeheaven.net" style="color: #0f172a;">help@tradeheaven.net</a> • +91 8532934479 • <a href="https://www.tradeheaven.net" style="color: #0f172a;">www.tradeheaven.net</a>
           </div>
         </div>
       `;

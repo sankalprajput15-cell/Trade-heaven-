@@ -1,19 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { ActiveView, Product } from '../../types';
 import { SEO } from './SEO';
+import { PageHead, HOME_ORGANIZATION_AND_WEBSITE_JSONLD } from './PageHead';
 import { TRADE_ASSURANCE_FAQ_JSONLD } from '../../data/tradeAssuranceFaqJsonLd';
+import { VERIFICATION_STANDARDS_JSONLD } from '../services/VerificationStandardsPage';
+import { CORRIDORS_FAQ_JSONLD } from '../services/CorridorsHubPage';
+import {
+  US_WHOLESALE_CATEGORIES,
+  buildUsWholesaleArticleJsonLd,
+} from '../services/UsWholesaleHubPage';
+import { DEMO_B2B_BLOG_POSTS } from '../../data/b2bBlogDemoData';
 import { useSiteContent } from '../../context/SiteContentContext';
 
 interface SEOManagerProps {
   activeView: ActiveView | string;
   selectedProduct?: Product | null;
   products?: Product[];
+  selectedBlogSlug?: string | null;
+  selectedWholesaleSlug?: string | null;
 }
 
-export const SEOManager: React.FC<SEOManagerProps> = ({ 
-  activeView, 
+export const SEOManager: React.FC<SEOManagerProps> = ({
+  activeView,
   selectedProduct,
-  products 
+  products,
+  selectedBlogSlug,
+  selectedWholesaleSlug,
 }) => {
   const { siteContent } = useSiteContent();
   const [autoSeoMod, setAutoSeoMod] = useState<typeof import('../../services/autoSeoEngine').autoSeoEngine | null>(null);
@@ -97,7 +109,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     const price = targetProduct.fobPriceUsd || (targetProduct.priceTiers && targetProduct.priceTiers[0]?.priceUsd) || 0;
     const priceDisplay = price > 0 ? `$${price}` : 'Factory Direct';
     const moqDisplay = `${targetProduct.moq || targetProduct.minOrderQuantity || 100} ${targetProduct.moqUnit || 'units'}`;
-    const cleanDesc = targetProduct.description 
+    const cleanDesc = targetProduct.description
       ? targetProduct.description.slice(0, 160).trim()
       : `Buy ${targetProduct.title} in bulk directly from verified international factories.`;
     const fullDesc = autoRec?.metaDescription || `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqDisplay}. FOB Price: ${priceDisplay}. Verification-Backed Trade Assurance on Trade Heaven.`;
@@ -111,7 +123,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         title={autoRec?.seoTitle || `${targetProduct.title} - Wholesale ${targetProduct.category} | Trade Heaven`}
         description={fullDesc}
         keywords={autoRec?.keywords?.join(', ') || `${targetProduct.title}, wholesale ${targetProduct.category}, ${targetProduct.subCategory ? `bulk ${targetProduct.subCategory}, ` : ''}${targetProduct.supplierCountry} manufacturers, factory direct ${targetProduct.title}, custom OEM ${targetProduct.title}, buy ${targetProduct.title} in bulk, ${targetProduct.title} supplier MOQ ${targetProduct.moq || 100}, verified ${targetProduct.supplierName}, international B2B sourcing, export container pricing, FOB wholesale rates, Trade Heaven`}
-        canonicalUrl={`https://tradeheaven.net/?view=PRODUCT_DIRECTORY&productId=${encodeURIComponent(targetProduct.id)}`}
+        canonicalUrl={`https://tradeheaven.net/shop?product=${encodeURIComponent(targetProduct.id)}`}
         ogImage={productOgImage}
         ogType="product"
         productData={{
@@ -133,159 +145,295 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     );
   }
 
-
-  // 2. View-specific standard SEO tags
+  // 2. View-specific standard SEO tags with strict self-referencing canonicals
   switch (activeView) {
     case 'HOMEPAGE':
     case 'MARKETPLACE_HOME':
-      return <SEO 
-        title="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub" 
-        description="Trade Heaven is the premier global B2B marketplace. Source wholesale products, find verified manufacturers, and trade across borders with Verification-Backed Trade Assurance and bank-to-bank settlement."
-        keywords="Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, supply chain sourcing network, verification-backed trade assurance, bulk purchase import export, verified global vendors"
-      />;
+      return (
+        <PageHead
+          title="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub"
+          description="Trade Heaven is the global B2B wholesale marketplace connecting KYB-verified manufacturers and importers with SGS inspection and direct bank-to-bank settlement."
+          canonicalPath="/"
+          keywords="Trade Heaven, TradeHeaven, global B2B marketplace, US wholesale suppliers, verified factory manufacturers, cross border trade portal, bank-to-bank trade settlement, SWIFT MT103 DLC"
+          jsonLd={HOME_ORGANIZATION_AND_WEBSITE_JSONLD}
+        />
+      );
+    case 'NOT_FOUND':
+      return (
+        <PageHead
+          title="404 Page Not Found | Trade Heaven"
+          description="The requested Trade Heaven page or listing path could not be found. Browse active wholesale categories, verified suppliers, or post a sourcing RFQ."
+          noindex={true}
+        />
+      );
     case 'PRODUCT_DIRECTORY':
-      return <SEO 
-        title="Global Wholesale Products Directory | Trade Heaven"
-        description="Browse thousands of wholesale products from verified international suppliers. Get factory-direct pricing on electronics, apparel, machinery, and more."
-        keywords="wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, manufacturing inventory, wholesale electronics suppliers, industrial machinery exporters, chemical suppliers direct, raw materials wholesale, OEM ODM private label products, container load wholesale pricing, minimum order quantity MOQ sourcing, direct from manufacturer, bulk commercial supplies, Trade Heaven"
-        canonicalUrl="https://tradeheaven.net/?view=PRODUCT_DIRECTORY"
-      />;
+      return (
+        <SEO
+          title="Global Wholesale Products Directory | Trade Heaven"
+          description="Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories."
+          keywords="wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, OEM ODM private label products, container load wholesale pricing, Trade Heaven"
+          canonicalUrl="https://tradeheaven.net/shop"
+        />
+      );
     case 'SUPPLIERS_DIRECTORY':
-      return <SEO 
-        title="Verified B2B Suppliers & Manufacturers Directory | Trade Heaven"
-        description="Find trusted, audited international suppliers and factories. View inspection reports, production capacities, and compliance certifications."
-        keywords="verified global suppliers, international manufacturer directory, audited factory exporters, ISO certified manufacturers, OEM ODM custom manufacturing partners, top exporters directory, verified Chinese manufacturers, Indian export suppliers, European wholesale factories, verified African suppliers, North American manufacturing partners, factory audit reports, wholesale supplier directory, Trade Heaven"
-        canonicalUrl="https://tradeheaven.net/?view=SUPPLIERS_DIRECTORY"
-      />;
+      return (
+        <SEO
+          title="Verified B2B Suppliers & Manufacturers Directory | Trade Heaven"
+          description="Find audited international suppliers and export factories screened under Trade Heaven KYB standards. Inspect capabilities, primary categories, and compliance records."
+          keywords="verified global suppliers, international manufacturer directory, audited factory exporters, ISO certified manufacturers, US wholesale suppliers, Trade Heaven"
+          canonicalUrl="https://tradeheaven.net/suppliers"
+        />
+      );
     case 'BUYERS_DIRECTORY':
-      return <SEO 
-        title="Global Wholesale Buyers Directory | Trade Heaven"
-        description="Connect with active international wholesale buyers, importers, and procurement agents looking to source products."
-        keywords="international importers directory, verified wholesale buyers, global procurement officers, corporate purchasing agents, vetted trade importers, commodity buyers list, retail chain sourcing buyers, distributor network directory, international purchasing consortiums, high volume procurement leads, verified trade buyers, Trade Heaven"
-        canonicalUrl="https://tradeheaven.net/?view=BUYERS_DIRECTORY"
-      />;
+      return (
+        <SEO
+          title="Global Wholesale Buyers Directory | Trade Heaven"
+          description="Connect with active international wholesale buyers, importers, and procurement officers sourcing across US, Canadian, European, and global corridors."
+          keywords="international importers directory, verified wholesale buyers, global procurement officers, corporate purchasing agents, Trade Heaven"
+          canonicalUrl="https://tradeheaven.net/?view=BUYERS_DIRECTORY"
+        />
+      );
     case 'BUY_LEADS':
     case 'RFQ_HUB':
-      return <SEO 
-        title="Live B2B Buy Leads & RFQs | Trade Heaven"
-        description="Access real-time Request for Quotations (RFQs) and buy leads from active global importers. Quote directly and win international contracts."
-        keywords="live B2B RFQs, request for quotation tenders, active manufacturing tenders, global procurement tenders, wholesale buy leads, international sourcing requests, bulk buyer inquiries, contract manufacturing RFQ, government and enterprise trade tenders, supplier quote submissions, industrial supply RFQ, commercial procurement bids, Trade Heaven RFQ hub"
-        canonicalUrl="https://tradeheaven.net/?view=RFQ_HUB"
-      />;
+      return (
+        <SEO
+          title="Active B2B Buy Leads & RFQs (<60 Days) | Trade Heaven"
+          description="Access current commercial Request for Quotations (RFQs) and wholesale buy orders from global importers with transparent MOQ, destination port, and Incoterms."
+          keywords="live B2B RFQs, request for quotation tenders, active wholesale buy leads, US import sourcing requests, bulk buyer inquiries, Trade Heaven"
+          canonicalUrl="https://tradeheaven.net/rfqs"
+        />
+      );
     case 'POST_BUY_REQUIREMENT':
-      return <SEO 
-        title="Post a Sourcing RFQ | Trade Heaven"
-        description="Submit your product sourcing requirements. Reach thousands of verified manufacturers and get competitive factory-direct quotes."
-        keywords="post buy requirement, submit B2B sourcing request, create RFQ for manufacturers, request factory quotes, custom manufacturing quotes, find suppliers for my product, bulk procurement request, private label OEM inquiry, free RFQ submission, reverse auction sourcing, factory price discovery, Trade Heaven"
-      />;
+      return (
+        <SEO
+          title="Post a Sourcing RFQ | Trade Heaven"
+          description="Submit your bulk product sourcing requirements. Reach verified international factories and receive factory-direct FOB/CIF quotes."
+          canonicalUrl="https://tradeheaven.net/?view=POST_BUY_REQUIREMENT"
+          keywords="post buy requirement, submit B2B sourcing request, create RFQ for manufacturers, request factory quotes, Trade Heaven"
+        />
+      );
     case 'POST_SELL_OFFER':
-      return <SEO 
-        title="Post B2B Cargo Offers | Trade Heaven"
-        description="Broadcast your ready-to-ship inventory and cargo offers to thousands of active wholesale buyers globally."
-        keywords="post sell offer, list wholesale products, export products online, B2B product listing portal, find international buyers for my products, factory excess inventory sale, bulk stocklot offers, direct manufacturer catalog publishing, wholesale supply broadcasting, global trade leads, Trade Heaven"
-      />;
+      return (
+        <SEO
+          title="Post B2B Cargo Offers | Trade Heaven"
+          description="Broadcast your ready-to-ship wholesale inventory and factory production capacity to verified importers globally."
+          canonicalUrl="https://tradeheaven.net/?view=POST_SELL_OFFER"
+          keywords="post sell offer, list wholesale products, export products online, B2B product listing portal, Trade Heaven"
+        />
+      );
     case 'INCOTERMS_CALCULATOR':
     case 'TRADE_TOOLS':
-      return <SEO 
-        title="Incoterms 2020 Calculator & Trade Tools | Trade Heaven"
-        description="Calculate international shipping costs, FOB, CIF, EXW pricing, and manage your logistics with our B2B trade calculators."
-        keywords="Incoterms 2020 calculator, FOB vs CIF freight calculator, EXW DDP cost estimator, international shipping risk transfer, ocean freight cost calculator, air cargo tariff estimator, customs duty and freight estimator, landed cost calculation tool, container shipping volume calculator, port to port logistics estimator, Trade Heaven trade tools"
-        canonicalUrl="https://tradeheaven.net/?view=INCOTERMS_CALCULATOR"
-      />;
+      return (
+        <SEO
+          title="Incoterms 2020 Calculator & Trade Tools | Trade Heaven"
+          description="Calculate international shipping cost allocation and risk transfer points across FOB, CIF, EXW, and DDP Incoterms 2020 rules."
+          keywords="Incoterms 2020 calculator, FOB vs CIF freight calculator, EXW DDP cost estimator, landed cost tool, Trade Heaven"
+          canonicalUrl="https://tradeheaven.net/?view=INCOTERMS_CALCULATOR"
+        />
+      );
     case 'PREMIUM_SERVICES':
     case 'PREMIUM_MEMBERSHIP':
-      return <SEO 
-        title="Premium B2B Supplier Memberships | Trade Heaven"
-        description="Upgrade your supplier storefront. Get priority ranking, verified badges, and direct access to high-value RFQs."
-        keywords="B2B premium supplier membership, verified exporter badge, priority RFQ access, top search ranking for manufacturers, global buyer contact reveals, trade matchmaking services, export marketing packages, verified trust seal certification, VIP supplier portal, high conversion B2B storefront, Trade Heaven Pro"
-        canonicalUrl="https://tradeheaven.net/?view=PREMIUM_MEMBERSHIP"
-      />;
+      return (
+        <SEO
+          title="Verified B2B Supplier Memberships | Trade Heaven"
+          description="Upgrade your supplier storefront with KYB verification, priority RFQ placement, and direct buyer inquiry visibility."
+          keywords="B2B supplier membership, verified exporter badge, priority RFQ access, Trade Heaven Pro"
+          canonicalUrl="https://tradeheaven.net/?view=PREMIUM_MEMBERSHIP"
+        />
+      );
     case 'ABOUT_US':
-      return <SEO 
-        title="About Trade Heaven | Global B2B Trade Engine"
-        description="Learn how Trade Heaven facilitates cross-border trade with verified factory audits, Inspection-Triggered Bank Settlement, and transparent supply chain tools."
-        keywords="about Trade Heaven, Tradeheaven ECOM Solution LLP, global trade facilitation platform, international B2B mission, cross-border commerce vision, world trade network, trusted B2B trade marketplace, international export ecosystem"
-        canonicalUrl="https://tradeheaven.net/?view=ABOUT_US"
-      />;
+      return (
+        <PageHead
+          title="About Trade Heaven | TradeHeaven Ecom Solution LLP — Global B2B Sourcing"
+          description="Trade Heaven (TradeHeaven Ecom Solution LLP) connects KYB-verified global manufacturers and US, Canada, and EU buyers via bank-to-bank settlement."
+          canonicalPath="/about-us"
+          keywords="about Trade Heaven, TradeHeaven Ecom Solution LLP, global trade facilitation platform, physical wholesale marketplace, bank-to-bank settlement"
+        />
+      );
+    case 'VERIFICATION_STANDARDS':
+      return (
+        <PageHead
+          title="Supplier Verification Standards, KYB Audits & Bank Settlement | Trade Heaven"
+          description="Review Trade Heaven's 4-stage KYB corporate screening, SGS/Intertek pre-shipment cargo inspection, and direct bank-to-bank SWIFT MT103 / DLC / SBLC / CAD settlement standards."
+          canonicalPath="/verification-standards"
+          keywords="B2B supplier verification, KYB audit standards, SGS pre-shipment inspection, SWIFT MT103 DLC bank settlement, Trade Heaven"
+          jsonLd={VERIFICATION_STANDARDS_JSONLD}
+        />
+      );
+    case 'US_WHOLESALE_HUB': {
+      const catSpec = selectedWholesaleSlug
+        ? US_WHOLESALE_CATEGORIES.find((c) => c.slug === selectedWholesaleSlug) || null
+        : null;
+      if (catSpec) {
+        return (
+          <PageHead
+            title={catSpec.metaTitle}
+            description={catSpec.metaDescription}
+            canonicalPath={`/us-wholesale/${catSpec.slug}`}
+            ogType="article"
+            publishedTime={catSpec.publishedAt}
+            articleSection="US Wholesale Sourcing"
+            keywords={`${catSpec.title}, ${catSpec.htsChapter}, US wholesale importers, ${catSpec.keywords.join(', ')}, Trade Heaven`}
+            jsonLd={buildUsWholesaleArticleJsonLd(catSpec)}
+          />
+        );
+      }
+      return (
+        <PageHead
+          title="US Wholesale Directories & Import Playbooks | Trade Heaven"
+          description="US wholesale category guides and verified overseas factories for leather goods, Basmati rice & spices, CNC machinery parts, and home textiles—with HTSUS, FDA, and ISF 10+2 checklists."
+          canonicalPath="/us-wholesale"
+          keywords="US wholesale sourcing, wholesale leather belts suppliers, Basmati rice importers USA, industrial CNC machinery OEM, home textiles UFLPA compliance, Trade Heaven"
+        />
+      );
+    }
+    case 'CORRIDORS':
+      return (
+        <PageHead
+          title="US, Canada & EU Trade Corridors, Incoterms & ISF 10+2 Guide | Trade Heaven"
+          description="Cross-border B2B logistics playbooks covering FOB vs CIF vs DDP contracts, US Customs ISF 10+2 checklist, and platform comparisons vs Alibaba, ThomasNet, and Kompass."
+          canonicalPath="/corridors"
+          keywords="US trade corridors, FOB vs CIF vs DDP Incoterms, ISF 10+2 customs checklist, Trade Heaven vs Alibaba ThomasNet Kompass, Trade Heaven"
+          jsonLd={CORRIDORS_FAQ_JSONLD}
+        />
+      );
     case 'TRUST_SAFETY':
-      return <SEO 
-        title="Trust & Safety | Verification-Backed Trade Assurance | Trade Heaven"
-        description="Discover our Verification-Backed Trade Assurance, SGS factory audits, and Inspection-Triggered Bank Settlement protecting buyers and sellers in global trade."
-        keywords="B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, fraud prevention in international trade, dispute resolution for exporters, supplier credit background check, trade assurance guarantee, letter of credit handling, cargo inspection SGS compliance, safe international trade, Trade Heaven trust safety"
-        canonicalUrl="https://tradeheaven.net/?view=TRUST_SAFETY"
-      />;
-    case 'SEO_BLOG':
-      return <SEO 
-        title="Trade Heaven Global Trade Intelligence | B2B Sourcing Guides"
-        description="Verified B2B sourcing, customs compliance, FDA Prior Notice, CBSA CARM, and EU CBAM guides for wholesale buyers and importers in the USA, Canada, and Europe."
-        keywords="Trade Heaven blog, B2B sourcing guides USA Canada Europe, USA FDA Prior Notice wholesale, Canada CARM import duties, EU CBAM compliance, Incoterms 2020 wholesale buyers, Trade Heaven"
-        canonicalUrl="https://tradeheaven.net/blog"
-        ogType="website"
-      />;
+      return (
+        <SEO
+          title="Trust & Safety | Verification-Backed Trade Assurance | Trade Heaven"
+          description="Discover Trade Heaven KYB supplier checks, SGS factory audits, and direct bank-to-bank settlement coordination protecting B2B buyers and exporters."
+          keywords="B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, Trade Heaven trust safety"
+          canonicalUrl="https://tradeheaven.net/?view=TRUST_SAFETY"
+        />
+      );
+    case 'SEO_BLOG': {
+      const matchedPost = selectedBlogSlug
+        ? DEMO_B2B_BLOG_POSTS.find((p) => p.slug === selectedBlogSlug) || null
+        : null;
+      if (matchedPost) {
+        const canonicalPath = `/blog/${matchedPost.slug}`;
+        const url = `https://tradeheaven.net${canonicalPath}`;
+        let parsedSchema: any = null;
+        try {
+          parsedSchema = matchedPost.schema_json_ld ? JSON.parse(matchedPost.schema_json_ld) : null;
+        } catch {
+          parsedSchema = null;
+        }
+        const breadcrumbNode = {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: 'https://tradeheaven.net/' },
+            { '@type': 'ListItem', position: 2, name: 'Trade Intelligence Blog', item: 'https://tradeheaven.net/blog' },
+            { '@type': 'ListItem', position: 3, name: matchedPost.title, item: url },
+          ],
+        };
+        const mergedJsonLd =
+          parsedSchema && Array.isArray(parsedSchema['@graph'])
+            ? {
+                ...parsedSchema,
+                '@graph': [breadcrumbNode, ...parsedSchema['@graph']],
+              }
+            : breadcrumbNode;
+
+        return (
+          <PageHead
+            title={`${matchedPost.seo_title || matchedPost.title} | Trade Heaven`}
+            description={matchedPost.meta_description}
+            canonicalPath={canonicalPath}
+            ogType="article"
+            publishedTime={matchedPost.published_at}
+            articleSection={`${matchedPost.target_region} B2B Trade Intelligence`}
+            keywords={[matchedPost.primary_keyword, ...(matchedPost.long_tail_keywords || [])].join(', ')}
+            jsonLd={mergedJsonLd}
+          />
+        );
+      }
+      return (
+        <PageHead
+          title="Trade Heaven Global Trade Intelligence | B2B Sourcing Guides"
+          description="Verified B2B sourcing, customs compliance, FDA Prior Notice, CBSA CARM, and EU CBAM guides for wholesale buyers and importers in the USA, Canada, and Europe."
+          canonicalPath="/blog"
+          keywords="Trade Heaven blog, B2B sourcing guides USA Canada Europe, USA FDA Prior Notice wholesale, Canada CARM import duties, EU CBAM compliance, Trade Heaven"
+        />
+      );
+    }
     case 'INSIGHTS':
-      return <SEO 
-        title="Trade Finance & MT700 DLC Risk Insights | Trade Heaven"
-        description="Is your cargo truly financeable? Understand MT700 DLC bankability, vessel risk, trade compliance, sanctions screening, and bulk export financing with Trade Heaven."
-        keywords="Trade Finance MT700, Letter of Credit DLC bankable, cargo financing risk, bulk export transaction compliance, vessel sanctions screening, OFAC maritime compliance, bill of lading discrepancies, UCP 600 banking rules, trade risk mitigation, shipping document compliance, cargo financibility, international trade execution platform, Trade Heaven insights"
-        canonicalUrl="https://tradeheaven.net/?view=INSIGHTS"
-        ogType="article"
-      />;
+      return (
+        <SEO
+          title="Trade Finance & MT700 DLC Risk Insights | Trade Heaven"
+          description="Understand MT700 DLC bankability, vessel risk, trade compliance, sanctions screening, and bulk export financing with Trade Heaven."
+          keywords="Trade Finance MT700, Letter of Credit DLC, UCP 600 banking rules, OFAC maritime compliance, Trade Heaven insights"
+          canonicalUrl="https://tradeheaven.net/?view=INSIGHTS"
+          ogType="article"
+        />
+      );
     case 'LANDING_PAGE':
-      return <SEO 
-        title="Trade Heaven Marketplace"
-        description="Join the world's most secure B2B trading platform."
-        keywords="Trade Heaven, B2B wholesale marketplace, verified factories, international procurement, factory direct inventory, trade assurance, global B2B exporters"
-      />;
+      return (
+        <SEO
+          title="Trade Heaven Marketplace"
+          description="Connect directly with verified global factories and institutional wholesale buyers."
+          canonicalUrl="https://tradeheaven.net/?view=LANDING_PAGE"
+          keywords="Trade Heaven, B2B wholesale marketplace, verified factories, international procurement"
+        />
+      );
     case 'PRODUCT_LISTING_POLICY':
-      return <SEO 
-        title="Product Listing Policy & Prohibited Items | Trade Heaven"
-        description="Learn about Trade Heaven's product listing rules, prohibited categories, intellectual property compliance, and zero-tolerance policies."
-        keywords="product listing policy, prohibited B2B items, export compliance guidelines, restricted trade commodities, intellectual property rights IPR protection, anti-counterfeit policy, trade sanctions screening rules, Trade Heaven"
-        canonicalUrl="https://tradeheaven.net/?view=PRODUCT_LISTING_POLICY"
-      />;
+      return (
+        <SEO
+          title="Product Listing Policy & Prohibited Items | Trade Heaven"
+          description="Learn about Trade Heaven's product listing rules, prohibited categories, intellectual property compliance, and sanctions enforcement."
+          canonicalUrl="https://tradeheaven.net/?view=PRODUCT_LISTING_POLICY"
+        />
+      );
     case 'PRIVACY_POLICY':
-      return <SEO 
-        title="Privacy Policy | Tradeheaven ECOM Solution LLP | Trade Heaven"
-        description="Review Trade Heaven's privacy policy, data collection terms, B2B account protection, and data subject rights by Tradeheaven ECOM Solution LLP."
-        keywords="Trade Heaven privacy policy, Tradeheaven ECOM Solution LLP data protection, B2B corporate privacy, GDPR data subject rights, international business data security, secure user authentication, trade confidentiality"
-        canonicalUrl="https://tradeheaven.net/?view=PRIVACY_POLICY"
-      />;
+      return (
+        <SEO
+          title="Privacy Policy | TradeHeaven Ecom Solution LLP | Trade Heaven"
+          description="Review Trade Heaven's privacy policy, data collection terms, B2B account protection, and data subject rights by TradeHeaven Ecom Solution LLP."
+          canonicalUrl="https://tradeheaven.net/?view=PRIVACY_POLICY"
+        />
+      );
     case 'TERMS_OF_USE':
-      return <SEO 
-        title="Terms of Use Agreement | Tradeheaven ECOM Solution LLP | Trade Heaven"
-        description="Read Trade Heaven's terms of use, membership rights, investigation-based refund policy, and trade dispute terms operated by Tradeheaven ECOM Solution LLP."
-        keywords="Trade Heaven terms of use, B2B user agreement, membership rights, trade dispute mediation, commercial trade platform terms, Tradeheaven ECOM Solution LLP contract terms"
-        canonicalUrl="https://tradeheaven.net/?view=TERMS_OF_USE"
-      />;
+      return (
+        <SEO
+          title="Terms of Use Agreement | TradeHeaven Ecom Solution LLP | Trade Heaven"
+          description="Read Trade Heaven's terms of use, membership rights, investigation-based refund policy, and trade dispute terms operated by TradeHeaven Ecom Solution LLP."
+          canonicalUrl="https://tradeheaven.net/?view=TERMS_OF_USE"
+        />
+      );
     case 'REFUND_POLICY':
-      return <SEO 
-        title="Return & Refund Policy | Investigation & Dispute Terms | Trade Heaven"
-        description="Review Trade Heaven's investigation-based refund conditions, service continuation terms, and dispute mediation rules."
-        keywords="Trade Heaven refund policy, trade dispute resolution terms, supplier cancellation policy, investigation-based refund conditions, inspection failure claims, trade assurance refund terms"
-        canonicalUrl="https://tradeheaven.net/?view=REFUND_POLICY"
-      />;
+      return (
+        <SEO
+          title="Return & Refund Policy | Investigation & Dispute Terms | Trade Heaven"
+          description="Review Trade Heaven's investigation-based refund conditions, service continuation terms, and dispute mediation rules."
+          canonicalUrl="https://tradeheaven.net/?view=REFUND_POLICY"
+        />
+      );
     case 'TRADE_ASSURANCE_CERTIFICATE':
-      return <SEO 
-        title="Trade Assurance Certificate Registry & Verification | Trade Heaven"
-        description="Request an official Trade Heaven Trade Assurance Certificate ($150k–$2M USD Verification-Backed Trade Assurance coverage) or verify any certificate serial number online."
-        keywords="Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number, THC-2026 certificate lookup, apply for trade assurance certificate, B2B trade assurance certificate, SGS factory audit certificate, TradeHeaven certificate verification, supplier compliance credential"
-        canonicalUrl="https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE"
-      />;
+      return (
+        <SEO
+          title="Trade Assurance Certificate Registry & Verification | Trade Heaven"
+          description="Request an official Trade Heaven Trade Assurance Certificate or verify any certificate serial number online before executing a cross-border transaction."
+          canonicalUrl="https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE"
+        />
+      );
     case 'TRADE_ASSURANCE_PROGRAM':
-      return <SEO 
-        title="Trade Heaven Trade Assurance Certificate — Program & Pricing"
-        description="Modular, transaction-specific Trade Assurance Certificates for B2B buyers and suppliers. View pricing factors, itemized quote rules, verification, and FAQs."
-        keywords="Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, modular trade protection, SGS Intertek inspection, Incoterms bank-to-bank settlement coverage, verify Trade Heaven certificate"
-        canonicalUrl="https://tradeheaven.net/trade-assurance"
-        jsonLd={TRADE_ASSURANCE_FAQ_JSONLD}
-      />;
+      return (
+        <PageHead
+          title="Trade Heaven Trade Assurance Certificate — Program & Pricing"
+          description="Modular, transaction-specific Trade Assurance Certificates for B2B buyers and suppliers. View pricing factors, itemized quote rules, verification, and FAQs."
+          canonicalPath="/trade-assurance"
+          keywords="Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, SGS Intertek inspection, bank-to-bank settlement coverage"
+          jsonLd={TRADE_ASSURANCE_FAQ_JSONLD}
+        />
+      );
     case 'B2B_TRUST_CERTIFICATE':
-      return <SEO 
-        title="B2B Trust Certificate (7-Day Audit) | Trade Heaven"
-        description="Apply for the official Trade Heaven Independent B2B Trust Certificate (7-day complete audit). Verifies ISO 9001, SOC 2, and country-specific government documents."
-        keywords="Trade Heaven B2B Trust Certificate, B2B trust seal verification, ISO 9001 SOC 2 B2B certificate, country specific government registration check, GST IEC EIN VAT EORI verification, corporate verification, TradeHeaven trust badge"
-        canonicalUrl="https://tradeheaven.net/?view=B2B_TRUST_CERTIFICATE"
-      />;
+      return (
+        <SEO
+          title="B2B Trust Certificate (7-Day Audit) | Trade Heaven"
+          description="Apply for the official Trade Heaven Independent B2B Trust Certificate (7-day complete audit) verifying ISO 9001 and government corporate registrations."
+          canonicalUrl="https://tradeheaven.net/?view=B2B_TRUST_CERTIFICATE"
+        />
+      );
     case 'CUSTOM_PAGE': {
       const pathMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/p\/([^/]+)\/?$/i) : null;
       const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
@@ -310,9 +458,23 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
           />
         );
       }
-      return <SEO />;
+      return (
+        <PageHead
+          title="404 Page Not Found | Trade Heaven"
+          description="The requested custom page could not be found on Trade Heaven."
+          noindex={true}
+        />
+      );
     }
     default:
-      return <SEO />;
+      return (
+        <PageHead
+          title="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub"
+          description="Trade Heaven connects KYB-verified global manufacturers and international wholesale buyers with SGS inspection and direct bank-to-bank settlement."
+          canonicalPath="/"
+          jsonLd={HOME_ORGANIZATION_AND_WEBSITE_JSONLD}
+        />
+      );
   }
 };
+

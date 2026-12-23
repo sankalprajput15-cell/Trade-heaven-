@@ -277,6 +277,45 @@ export const TradeHeavenFooter: React.FC<Props> = ({
                 </a>
               </li>
               <li>
+                <a
+                  href="/verification-standards"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('VERIFICATION_STANDARDS');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-blue-600 transition-colors text-left cursor-pointer font-medium text-slate-700 inline-block"
+                >
+                  Verification Standards &amp; KYB
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/us-wholesale"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('US_WHOLESALE_HUB');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-blue-600 transition-colors text-left cursor-pointer font-medium text-slate-700 inline-block"
+                >
+                  US Wholesale Directories
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/corridors"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('CORRIDORS');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="hover:text-blue-600 transition-colors text-left cursor-pointer font-medium text-slate-700 inline-block"
+                >
+                  Trade Corridors &amp; ISF Guides
+                </a>
+              </li>
+              <li>
                 <button onClick={() => onNavigate('TRADE_ASSURANCE_CERTIFICATE')} className="hover:text-blue-600 transition-colors text-left cursor-pointer font-semibold text-emerald-700">
                   Trade Assurance Certificate &amp; Lookup
                 </button>
@@ -401,7 +440,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
         {/* Corporate Trust & Legal Strip */}
         <div className="mt-10 pt-6 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-            <span className="font-bold text-slate-900">{hf?.footerCopyright || '© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.'}</span>
+            <span className="font-bold text-slate-900">{hf?.footerCopyright || '© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.'}</span>
             <span className="hidden sm:inline text-slate-300">•</span>
             <span className="text-slate-700 font-medium">{hf?.footerIsoText || 'Govt. Registered LLP (MCA) • GST Compliant Entity'}</span>
             <span className="hidden sm:inline text-slate-300">•</span>

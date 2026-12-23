@@ -176,6 +176,9 @@ const TradeAssuranceCertificateView = lazyWithRetry(() => import('./components/s
 const TradeAssuranceProgramPage = lazyWithRetry(() => import('./components/services/TradeAssuranceProgramPage'), 'TradeAssuranceProgramPage');
 const B2BTrustCertificatePage = lazyWithRetry(() => import('./components/services/B2BTrustCertificatePage'), 'B2BTrustCertificatePage');
 const CustomPageRenderer = lazyWithRetry(() => import('./components/cms/CustomPageRenderer'), 'CustomPageRenderer');
+const VerificationStandardsPage = lazyWithRetry(() => import('./components/services/VerificationStandardsPage'), 'VerificationStandardsPage');
+const UsWholesaleHubPage = lazyWithRetry(() => import('./components/services/UsWholesaleHubPage'), 'UsWholesaleHubPage');
+const CorridorsHubPage = lazyWithRetry(() => import('./components/services/CorridorsHubPage'), 'CorridorsHubPage');
 
 // Core Interactive Modals - Lazy loaded on-demand to keep initial load lightweight
 const ProductDetailModal = lazyWithRetry(() => import('./components/marketplace/ProductDetailModal'), 'ProductDetailModal');
@@ -425,9 +428,38 @@ function parseIncomingEmailLinkParams(rawSearch: string): ParsedEmailLinkRoute {
   };
 }
 
-const MainApp: React.FC = () => {
-  const { 
-    currentUser, 
+const VALID_US_WHOLESALE_SLUGS = new Set([
+  'leather-goods-belts',
+  'basmati-rice-spices',
+  'industrial-machinery-parts',
+  'home-textiles-apparel',
+]);
+
+function splitPathAndSearch(rawPathOrUrl?: string): { pathname: string; search: string } {
+  if (rawPathOrUrl) {
+    try {
+      const parsed = new URL(rawPathOrUrl, 'https://tradeheaven.net');
+      return { pathname: parsed.pathname || '/', search: parsed.search || '' };
+    } catch {
+      const qIdx = rawPathOrUrl.indexOf('?');
+      if (qIdx >= 0) {
+        return { pathname: rawPathOrUrl.slice(0, qIdx) || '/', search: rawPathOrUrl.slice(qIdx) };
+      }
+      return { pathname: rawPathOrUrl || '/', search: '' };
+    }
+  }
+  if (typeof window !== 'undefined') {
+    return {
+      pathname: window.location.pathname || '/',
+      search: window.location.search || '',
+    };
+  }
+  return { pathname: '/', search: '' };
+}
+
+const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
+  const {
+    currentUser,
     setCurrentUser,
     isAuthenticated,
     isAdmin,
@@ -436,7 +468,7 @@ const MainApp: React.FC = () => {
     stopImpersonation
   } = useAuth();
 
-  const { 
+  const {
     siteContent,
     activeQuickEditSection,
     closeQuickEdit
@@ -444,10 +476,10 @@ const MainApp: React.FC = () => {
 
   const { addNotification } = useNotifications();
 
+  const initialLoc = splitPathAndSearch(initialPath);
+
   // Capture initial URL search string before any startup effects can mutate or strip query params
-  const initialEmailSearchRef = useRef<string>(
-    typeof window !== 'undefined' ? window.location.search : ''
-  );
+  const initialEmailSearchRef = useRef<string>(initialLoc.search);
   const initialParsedEmailRoute = parseIncomingEmailLinkParams(initialEmailSearchRef.current);
   const emailLinkForcedViewRef = useRef<ActiveView | null>(initialParsedEmailRoute.forcedView);
   const hasRecordedEmailClickRef = useRef<boolean>(false);
@@ -455,25 +487,22 @@ const MainApp: React.FC = () => {
 
   // Navigation & Currency State - Initialize from URL / Email Link / Country Slug if present
   const getInitialCountryHubId = (): string => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const paramCountry = params.get('country');
-      if (paramCountry) {
-        const matched = findCountryByUrlSegment(paramCountry);
-        if (matched) return matched.id;
-      }
-      const pathSeg = window.location.pathname.replace(/^\/+|\/+$/g, '');
-      if (pathSeg && !pathSeg.includes('/')) {
-        const matchedPath = findCountryByUrlSegment(pathSeg);
-        if (matchedPath) return matchedPath.id;
-      }
+    const params = new URLSearchParams(initialLoc.search);
+    const paramCountry = params.get('country');
+    if (paramCountry) {
+      const matched = findCountryByUrlSegment(paramCountry);
+      if (matched) return matched.id;
+    }
+    const pathSeg = initialLoc.pathname.replace(/^\/+|\/+$/g, '');
+    if (pathSeg && !pathSeg.includes('/')) {
+      const matchedPath = findCountryByUrlSegment(pathSeg);
+      if (matchedPath) return matchedPath.id;
     }
     return 'uk';
   };
 
   const getInitialCustomPageSlug = (): string | null => {
-    if (typeof window === 'undefined') return null;
-    const match = window.location.pathname.match(/^\/p\/([^/]+)\/?$/i);
+    const match = initialLoc.pathname.match(/^\/p\/([^/]+)\/?$/i);
     if (match && match[1]) {
       try {
         return decodeURIComponent(match[1]).trim().toLowerCase();
@@ -481,7 +510,7 @@ const MainApp: React.FC = () => {
         return match[1].trim().toLowerCase();
       }
     }
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(initialLoc.search);
     const rawSlug = params.get('slug') || params.get('page') || '';
     if (rawSlug && !/^\d+$/.test(rawSlug.trim())) {
       return rawSlug.trim().toLowerCase();
@@ -489,38 +518,78 @@ const MainApp: React.FC = () => {
     return null;
   };
 
-  const getInitialView = (): ActiveView => {
-    if (typeof window !== 'undefined') {
-      const customPathMatch = window.location.pathname.match(/^\/p\/([^/]+)\/?$/i);
-      if (customPathMatch && customPathMatch[1]) {
-        return 'CUSTOM_PAGE';
-      }
-      const parsed = parseIncomingEmailLinkParams(window.location.search);
-      if (parsed.forcedView) {
-        return parsed.forcedView;
-      }
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('country') && findCountryByUrlSegment(params.get('country'))) {
-        return 'COUNTRY_HUB';
-      }
-      const pathSeg = window.location.pathname.replace(/^\/+|\/+$/g, '');
-      const lowerPathSeg = pathSeg.toLowerCase();
-      if (lowerPathSeg === 'blog' || lowerPathSeg.startsWith('blog/')) {
-        return 'SEO_BLOG';
-      }
-      if (lowerPathSeg === 'trade-assurance') {
-        return 'TRADE_ASSURANCE_PROGRAM';
-      }
-      if (pathSeg && !pathSeg.includes('/') && findCountryByUrlSegment(pathSeg)) {
-        return 'COUNTRY_HUB';
-      }
+  const getInitialWholesaleSlug = (): string | null => {
+    const match = initialLoc.pathname.match(/^\/us-wholesale\/([^/]+)\/?$/i);
+    if (match && match[1]) {
+      const slug = decodeURIComponent(match[1]).trim().toLowerCase();
+      return VALID_US_WHOLESALE_SLUGS.has(slug) ? slug : null;
     }
-    return 'HOMEPAGE';
+    return null;
+  };
+
+  const getInitialView = (): ActiveView => {
+    const customPathMatch = initialLoc.pathname.match(/^\/p\/([^/]+)\/?$/i);
+    if (customPathMatch && customPathMatch[1]) {
+      return 'CUSTOM_PAGE';
+    }
+    const parsed = parseIncomingEmailLinkParams(initialLoc.search);
+    if (parsed.forcedView) {
+      return parsed.forcedView;
+    }
+    const params = new URLSearchParams(initialLoc.search);
+    if (params.get('country') && findCountryByUrlSegment(params.get('country'))) {
+      return 'COUNTRY_HUB';
+    }
+    const pathSeg = initialLoc.pathname.replace(/^\/+|\/+$/g, '');
+    const lowerPathSeg = pathSeg.toLowerCase();
+    if (!lowerPathSeg || lowerPathSeg === 'index.html') {
+      return 'HOMEPAGE';
+    }
+    if (lowerPathSeg === 'shop') {
+      return 'PRODUCT_DIRECTORY';
+    }
+    if (lowerPathSeg === 'suppliers') {
+      return 'SUPPLIERS_DIRECTORY';
+    }
+    if (lowerPathSeg === 'buyers') {
+      return 'BUYERS_DIRECTORY';
+    }
+    if (lowerPathSeg === 'rfqs' || lowerPathSeg === 'open-orders' || lowerPathSeg === 'buy-leads') {
+      return 'BUY_LEADS';
+    }
+    if (lowerPathSeg === 'about-us') {
+      return 'ABOUT_US';
+    }
+    if (lowerPathSeg === 'trade-assurance') {
+      return 'TRADE_ASSURANCE_PROGRAM';
+    }
+    if (lowerPathSeg === 'verification-standards') {
+      return 'VERIFICATION_STANDARDS';
+    }
+    if (lowerPathSeg === 'corridors') {
+      return 'CORRIDORS';
+    }
+    if (lowerPathSeg === 'us-wholesale') {
+      return 'US_WHOLESALE_HUB';
+    }
+    if (lowerPathSeg.startsWith('us-wholesale/')) {
+      const wSlug = lowerPathSeg.replace(/^us-wholesale\//, '').replace(/\/+$/, '');
+      return VALID_US_WHOLESALE_SLUGS.has(wSlug) ? 'US_WHOLESALE_HUB' : 'NOT_FOUND';
+    }
+    if (lowerPathSeg === 'blog' || lowerPathSeg.startsWith('blog/')) {
+      return 'SEO_BLOG';
+    }
+    if (lowerPathSeg === '404' || lowerPathSeg === '404.html' || lowerPathSeg === '404-not-found') {
+      return 'NOT_FOUND';
+    }
+    if (pathSeg && !pathSeg.includes('/') && findCountryByUrlSegment(pathSeg)) {
+      return 'COUNTRY_HUB';
+    }
+    return 'NOT_FOUND';
   };
 
   const getInitialBlogSlug = (): string | null => {
-    if (typeof window === 'undefined') return null;
-    const match = window.location.pathname.match(/^\/blog\/([^/]+)\/?$/i);
+    const match = initialLoc.pathname.match(/^\/blog\/([^/]+)\/?$/i);
     if (match && match[1]) {
       try {
         return decodeURIComponent(match[1]);
@@ -528,12 +597,13 @@ const MainApp: React.FC = () => {
         return match[1];
       }
     }
-    const slugParam = new URLSearchParams(window.location.search).get('slug');
+    const slugParam = new URLSearchParams(initialLoc.search).get('slug');
     return slugParam ? slugParam.trim() : null;
   };
 
   const [activeView, setActiveView] = useState<ActiveView>(getInitialView());
   const [selectedBlogSlug, setSelectedBlogSlug] = useState<string | null>(getInitialBlogSlug());
+  const [selectedWholesaleSlug, setSelectedWholesaleSlug] = useState<string | null>(getInitialWholesaleSlug());
   const [selectedCustomPageSlug, setSelectedCustomPageSlug] = useState<string | null>(getInitialCustomPageSlug());
   const [selectedCountryHubId, setSelectedCountryHubId] = useState<string>(getInitialCountryHubId());
   const [selectedCurrency, setSelectedCurrency] = useState<Currency>('USD');
@@ -939,6 +1009,7 @@ const MainApp: React.FC = () => {
       ];
 
       const pathSlugMatch = window.location.pathname.match(/^\/blog\/([^/]+)\/?$/i);
+      const wholesaleSlugMatch = window.location.pathname.match(/^\/us-wholesale\/([^/]+)\/?$/i);
       const customPageSlugMatch = window.location.pathname.match(/^\/p\/([^/]+)\/?$/i);
       const cleanPath = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
 
@@ -969,12 +1040,37 @@ const MainApp: React.FC = () => {
         setSelectedBlogSlug(pathSlugMatch?.[1] ? decodeURIComponent(pathSlugMatch[1]) : null);
       } else if (cleanPath === 'trade-assurance') {
         setActiveView('TRADE_ASSURANCE_PROGRAM');
+      } else if (cleanPath === 'verification-standards') {
+        setActiveView('VERIFICATION_STANDARDS');
+      } else if (cleanPath === 'corridors') {
+        setActiveView('CORRIDORS');
+      } else if (cleanPath === 'us-wholesale') {
+        setActiveView('US_WHOLESALE_HUB');
+        setSelectedWholesaleSlug(null);
+      } else if (wholesaleSlugMatch && wholesaleSlugMatch[1]) {
+        const wSlug = decodeURIComponent(wholesaleSlugMatch[1]).trim().toLowerCase();
+        if (VALID_US_WHOLESALE_SLUGS.has(wSlug)) {
+          setActiveView('US_WHOLESALE_HUB');
+          setSelectedWholesaleSlug(wSlug);
+        } else {
+          setActiveView('NOT_FOUND');
+        }
+      } else if (cleanPath === 'about-us') {
+        setActiveView('ABOUT_US');
+      } else if (cleanPath === 'shop') {
+        setActiveView('PRODUCT_DIRECTORY');
+      } else if (cleanPath === 'suppliers') {
+        setActiveView('SUPPLIERS_DIRECTORY');
+      } else if (cleanPath === 'rfqs' || cleanPath === 'open-orders' || cleanPath === 'buy-leads') {
+        setActiveView('BUY_LEADS');
       } else if (params.get('article') || params.get('post')) {
         setActiveView('INSIGHTS');
       } else if (buyerIdParam) {
         setActiveView('BUYER_PROFILE');
-      } else {
+      } else if (!cleanPath || cleanPath === 'index.html') {
         setActiveView('HOMEPAGE');
+      } else {
+        setActiveView('NOT_FOUND');
       }
 
       if (buyerIdParam) {
@@ -1043,11 +1139,34 @@ const MainApp: React.FC = () => {
   // Update URL when activeView, storefrontCompanyId, selectedProduct, selectedRfqForModal, selectedBuyerId, category, or search changes
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      if (activeView === 'NOT_FOUND') {
+        return;
+      }
       const url = new URL(window.location.href);
+      const cleanPathViews = new Set<string>([
+        'SEO_BLOG',
+        'CUSTOM_PAGE',
+        'TRADE_ASSURANCE_PROGRAM',
+        'VERIFICATION_STANDARDS',
+        'US_WHOLESALE_HUB',
+        'CORRIDORS',
+        'ABOUT_US',
+        'PRODUCT_DIRECTORY',
+        'SUPPLIERS_DIRECTORY',
+        'BUY_LEADS',
+      ]);
+
       if (activeView === 'SEO_BLOG') {
         url.pathname = selectedBlogSlug
           ? `/blog/${encodeURIComponent(selectedBlogSlug)}`
           : '/blog';
+        url.searchParams.delete('view');
+        url.searchParams.delete('slug');
+        url.searchParams.delete('page');
+      } else if (activeView === 'US_WHOLESALE_HUB') {
+        url.pathname = selectedWholesaleSlug
+          ? `/us-wholesale/${encodeURIComponent(selectedWholesaleSlug)}`
+          : '/us-wholesale';
         url.searchParams.delete('view');
         url.searchParams.delete('slug');
         url.searchParams.delete('page');
@@ -1063,17 +1182,37 @@ const MainApp: React.FC = () => {
         url.searchParams.delete('view');
         url.searchParams.delete('slug');
         url.searchParams.delete('page');
+      } else if (activeView === 'VERIFICATION_STANDARDS') {
+        url.pathname = '/verification-standards';
+        url.searchParams.delete('view');
+      } else if (activeView === 'CORRIDORS') {
+        url.pathname = '/corridors';
+        url.searchParams.delete('view');
+      } else if (activeView === 'ABOUT_US') {
+        url.pathname = '/about-us';
+        url.searchParams.delete('view');
+      } else if (activeView === 'PRODUCT_DIRECTORY') {
+        url.pathname = '/shop';
+        url.searchParams.delete('view');
+      } else if (activeView === 'SUPPLIERS_DIRECTORY') {
+        url.pathname = '/suppliers';
+        url.searchParams.delete('view');
+      } else if (activeView === 'BUY_LEADS') {
+        url.pathname = '/rfqs';
+        url.searchParams.delete('view');
       } else {
+        const lowerPath = url.pathname.toLowerCase().replace(/\/+$/, '');
         if (
-          url.pathname.toLowerCase().startsWith('/blog') ||
-          url.pathname.toLowerCase().startsWith('/p/') ||
-          url.pathname.toLowerCase().replace(/\/+$/, '') === '/trade-assurance'
+          lowerPath.startsWith('/blog') ||
+          lowerPath.startsWith('/p/') ||
+          lowerPath.startsWith('/us-wholesale') ||
+          ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads'].includes(lowerPath)
         ) {
           url.pathname = '/';
         }
         if (activeView === 'HOMEPAGE') {
           url.searchParams.delete('view');
-        } else {
+        } else if (!cleanPathViews.has(activeView)) {
           url.searchParams.set('view', activeView);
         }
       }
@@ -1174,7 +1313,7 @@ const MainApp: React.FC = () => {
         }
       }
     }
-  }, [activeView, selectedBlogSlug, selectedCustomPageSlug, storefrontCompanyId, selectedProduct, selectedRfqForModal, selectedBuyerId, catalogCategory, catalogSearch]);
+  }, [activeView, selectedBlogSlug, selectedWholesaleSlug, selectedCustomPageSlug, storefrontCompanyId, selectedProduct, selectedRfqForModal, selectedBuyerId, catalogCategory, catalogSearch]);
 
   // Global listener for tradeheaven_open_share custom event
   useEffect(() => {
@@ -2239,83 +2378,83 @@ const MainApp: React.FC = () => {
         case 'HOMEPAGE':
         case 'LANDING_PAGE':
         case 'MARKETPLACE_HOME':
-          title = 'Trade Heaven | Secure Global B2B Wholesale Marketplace';
-          description = 'Discover verified factory inventory, connect with global suppliers, and trade securely with Trade Heaven.';
-          keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, supply chain sourcing network, verification-backed trade assurance, bulk purchase import export, verified global vendors';
-          canonical = 'https://tradeheaven.net';
+          title = 'Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub';
+          description = 'Trade Heaven is the global B2B wholesale marketplace connecting KYB-verified manufacturers and importers with SGS inspection and direct bank-to-bank settlement.';
+          keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, US wholesale suppliers, verified factory manufacturers, cross border trade portal, bank-to-bank trade settlement, SWIFT MT103 DLC';
+          canonical = 'https://tradeheaven.net/';
           break;
         case 'PRODUCT_DIRECTORY':
-          title = 'Global Product Catalog & Wholesale Directory | Trade Heaven';
-          description = 'Browse verified factory inventory across industrial sectors. Compare tiered volume pricing and source high-quality products.';
-          keywords = 'wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, manufacturing inventory, wholesale electronics suppliers, industrial machinery exporters, chemical suppliers direct, raw materials wholesale, OEM ODM private label products, container load wholesale pricing, minimum order quantity MOQ sourcing, direct from manufacturer, bulk commercial supplies, Trade Heaven';
-          canonical = 'https://tradeheaven.net/?view=PRODUCT_DIRECTORY';
+          title = 'Global Wholesale Products Directory | Trade Heaven';
+          description = 'Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
+          keywords = 'wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, container load wholesale pricing, Trade Heaven';
+          canonical = 'https://tradeheaven.net/shop';
           break;
         case 'RFQ_HUB':
-          title = 'Live B2B RFQs & Tenders | Trade Heaven';
-          description = 'View live Requests for Quotation (RFQs), submit wholesale quotes, and connect with verified buyers worldwide.';
-          keywords = 'live B2B RFQs, request for quotation tenders, active manufacturing tenders, global procurement tenders, wholesale buy leads, international sourcing requests, bulk buyer inquiries, contract manufacturing RFQ, government and enterprise trade tenders, supplier quote submissions, industrial supply RFQ, commercial procurement bids, Trade Heaven RFQ hub';
-          canonical = 'https://tradeheaven.net/?view=RFQ_HUB';
+          title = 'Active B2B Buy Leads & RFQs (<60 Days) | Trade Heaven';
+          description = 'Access current commercial Request for Quotations (RFQs) and wholesale buy orders from global importers with transparent MOQ, destination port, and Incoterms.';
+          keywords = 'live B2B RFQs, request for quotation tenders, active wholesale buy leads, Trade Heaven RFQ hub';
+          canonical = 'https://tradeheaven.net/rfqs';
           break;
         case 'SUPPLIERS_DIRECTORY':
-          title = 'Verified Global Suppliers & Exporters | Trade Heaven';
-          description = 'Find and partner with verified manufacturers, exporters, and wholesale suppliers from around the globe.';
-          keywords = 'verified global suppliers, international manufacturer directory, audited factory exporters, ISO certified manufacturers, OEM ODM custom manufacturing partners, top exporters directory, verified Chinese manufacturers, Indian export suppliers, European wholesale factories, verified African suppliers, North American manufacturing partners, factory audit reports, wholesale supplier directory, Trade Heaven';
-          canonical = 'https://tradeheaven.net/?view=SUPPLIERS_DIRECTORY';
+          title = 'Verified B2B Suppliers & Manufacturers Directory | Trade Heaven';
+          description = 'Find audited international suppliers and export factories screened under Trade Heaven KYB standards. Inspect capabilities, primary categories, and compliance records.';
+          keywords = 'verified global suppliers, international manufacturer directory, audited factory exporters, US wholesale suppliers, Trade Heaven';
+          canonical = 'https://tradeheaven.net/suppliers';
           break;
         case 'BUYERS_DIRECTORY':
           title = 'Verified Global Buyers & Importers | Trade Heaven';
           description = 'Connect with verified international buyers and importers actively seeking wholesale product sourcing.';
-          keywords = 'international importers directory, verified wholesale buyers, global procurement officers, corporate purchasing agents, vetted trade importers, commodity buyers list, retail chain sourcing buyers, distributor network directory, international purchasing consortiums, high volume procurement leads, verified trade buyers, Trade Heaven';
+          keywords = 'international importers directory, verified wholesale buyers, global procurement officers, corporate purchasing agents, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=BUYERS_DIRECTORY';
           break;
         case 'BUY_LEADS':
-          title = 'Active Wholesale Buy Leads | Trade Heaven';
-          description = 'Access active buy leads from verified global importers. Quote on RFQs and grow your export business.';
-          keywords = 'verified buy leads, urgent purchase orders, international buyer leads, active import requirements, wholesale purchase tenders, verified procurement managers, corporate purchase orders, bulk commodity buy leads, high volume sourcing inquiries, export leads for manufacturers, international buyers seeking suppliers, Trade Heaven buy leads';
-          canonical = 'https://tradeheaven.net/?view=BUY_LEADS';
+          title = 'Active B2B Buy Leads & RFQs (<60 Days) | Trade Heaven';
+          description = 'Access current commercial Request for Quotations (RFQs) and wholesale buy orders from global importers with transparent MOQ, destination port, and Incoterms.';
+          keywords = 'verified buy leads, urgent purchase orders, international buyer leads, active import requirements, Trade Heaven buy leads';
+          canonical = 'https://tradeheaven.net/rfqs';
           break;
         case 'POST_BUY_REQUIREMENT':
           title = 'Post Buy Requirement & Source Products | Trade Heaven';
-          description = 'Submit your bulk product sourcing requirements. Reach thousands of verified manufacturers and receive fast factory-direct quotes.';
-          keywords = 'post buy requirement, submit B2B sourcing request, create RFQ for manufacturers, request factory quotes, custom manufacturing quotes, find suppliers for my product, bulk procurement request, private label OEM inquiry, free RFQ submission, reverse auction sourcing, factory price discovery, Trade Heaven';
+          description = 'Submit your bulk product sourcing requirements. Reach verified manufacturers and receive fast factory-direct quotes.';
+          keywords = 'post buy requirement, submit B2B sourcing request, create RFQ for manufacturers, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=POST_BUY_REQUIREMENT';
           break;
         case 'POST_SELL_OFFER':
           title = 'Post Sell Offer & Export Wholesale Cargo | Trade Heaven';
           description = 'Broadcast your factory-direct inventory and ready-to-ship wholesale cargo offers to verified international buyers.';
-          keywords = 'post sell offer, list wholesale products, export products online, B2B product listing portal, find international buyers for my products, factory excess inventory sale, bulk stocklot offers, direct manufacturer catalog publishing, wholesale supply broadcasting, global trade leads, Trade Heaven';
+          keywords = 'post sell offer, list wholesale products, export products online, B2B product listing portal, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=POST_SELL_OFFER';
           break;
         case 'TRUST_SAFETY':
           title = 'Trust & Safety Center | Trade Heaven';
           description = 'Learn how Trade Heaven supports secure international B2B transactions through supplier verification and Verification-Backed Trade Assurance.';
-          keywords = 'B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, fraud prevention in international trade, dispute resolution for exporters, supplier credit background check, trade assurance guarantee, letter of credit handling, cargo inspection SGS compliance, safe international trade, Trade Heaven trust safety';
+          keywords = 'B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, Trade Heaven trust safety';
           canonical = 'https://tradeheaven.net/?view=TRUST_SAFETY';
           break;
         case 'INSIGHTS':
           title = 'Trade Finance & MT700 DLC Risk Insights | Trade Heaven';
-          description = 'Is your cargo truly financeable? Understand MT700 DLC bankability, vessel risk, trade compliance, sanctions screening, and bulk export financing with Trade Heaven.';
-          keywords = 'Trade Finance MT700, Letter of Credit DLC bankable, cargo financing risk, bulk export transaction compliance, vessel sanctions screening, OFAC maritime compliance, bill of lading discrepancies, UCP 600 banking rules, trade risk mitigation, shipping document compliance, cargo financibility, international trade execution platform, Trade Heaven insights';
+          description = 'Understand MT700 DLC bankability, vessel risk, trade compliance, sanctions screening, and bulk export financing with Trade Heaven.';
+          keywords = 'Trade Finance MT700, Letter of Credit DLC, UCP 600 banking rules, Trade Heaven insights';
           canonical = 'https://tradeheaven.net/?view=INSIGHTS';
           break;
         case 'PREMIUM_MEMBERSHIP':
         case 'PREMIUM_SERVICES':
           title = 'Premium B2B Supplier Membership | Trade Heaven';
           description = 'Upgrade your supplier profile to access priority RFQs, verified buyer data, and enhanced storefront visibility.';
-          keywords = 'B2B premium supplier membership, verified exporter badge, priority RFQ access, top search ranking for manufacturers, global buyer contact reveals, trade matchmaking services, export marketing packages, verified trust seal certification, VIP supplier portal, high conversion B2B storefront, Trade Heaven Pro';
+          keywords = 'B2B premium supplier membership, verified exporter badge, priority RFQ access, Trade Heaven Pro';
           canonical = 'https://tradeheaven.net/?view=PREMIUM_MEMBERSHIP';
           break;
         case 'INCOTERMS_CALCULATOR':
         case 'TRADE_TOOLS':
           title = 'Incoterms Cost & Risk Calculator | Trade Heaven';
           description = 'Calculate shipping costs and understand risk transfers for global trade using our interactive Incoterms tool.';
-          keywords = 'Incoterms 2020 calculator, FOB vs CIF freight calculator, EXW DDP cost estimator, international shipping risk transfer, ocean freight cost calculator, air cargo tariff estimator, customs duty and freight estimator, landed cost calculation tool, container shipping volume calculator, port to port logistics estimator, Trade Heaven trade tools';
+          keywords = 'Incoterms 2020 calculator, FOB vs CIF freight calculator, EXW DDP cost estimator, Trade Heaven trade tools';
           canonical = 'https://tradeheaven.net/?view=INCOTERMS_CALCULATOR';
           break;
         case 'NEGOTIATION_ROOM':
           title = 'B2B Trade Negotiation Room | Trade Heaven';
           description = 'Negotiate wholesale trade terms, draft proforma invoices, and establish Inspection-Triggered Bank Settlement milestones.';
-          keywords = 'B2B price negotiation, counter offer supplier room, formal proforma invoice generator, purchase contract drafting, bank-to-bank payment milestone tracking, international trade negotiation platform, wholesale order contract terms, trade milestone verification, secure supplier messaging, Trade Heaven';
+          keywords = 'B2B price negotiation, proforma invoice generator, bank-to-bank payment milestone tracking, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=NEGOTIATION_ROOM';
           break;
         case 'COUNTRY_HUB': {
@@ -2324,75 +2463,100 @@ const MainApp: React.FC = () => {
           const activePort = (activeCountryMeta as any).port || activeCountryMeta.name;
           title = `${activeCountryMeta.name} B2B Buyers, Suppliers & Wholesale Exporters | Trade Heaven`;
           description = `Explore verified B2B suppliers, manufacturers, wholesale products, and active import buy offers in ${activeCountryMeta.name} (${activePort}) on Trade Heaven.`;
-          keywords = `${activeCountryMeta.name} B2B suppliers, ${activeCountryMeta.name} verified buyers, ${activeCountryMeta.name} wholesale exporters, ${activeCountryMeta.name} import buy offers, ${activeCountryMeta.name} manufacturers directory, ${activePort} trade hub, Trade Heaven`;
+          keywords = `${activeCountryMeta.name} B2B suppliers, ${activeCountryMeta.name} verified buyers, ${activeCountryMeta.name} wholesale exporters, ${activePort} trade hub, Trade Heaven`;
           canonical = `https://tradeheaven.net/?view=COUNTRY_HUB&country=${activeCountrySlug}`;
           break;
         }
         case 'ABOUT_US':
-          title = 'About Trade Heaven | Verified B2B Marketplace';
-          description = 'Learn about Trade Heaven\'s mission to connect global wholesale buyers and verified suppliers safely.';
-          keywords = 'about Trade Heaven, Tradeheaven ECOM Solution LLP, global trade facilitation platform, international B2B mission, cross-border commerce vision, world trade network, trusted B2B trade marketplace, international export ecosystem';
-          canonical = 'https://tradeheaven.net/?view=ABOUT_US';
+          title = 'About Trade Heaven | TradeHeaven Ecom Solution LLP — Global B2B Sourcing';
+          description = 'Trade Heaven (operated by TradeHeaven Ecom Solution LLP) connects KYB-verified global manufacturers and US, Canadian, and European wholesale buyers via direct bank-to-bank settlement.';
+          keywords = 'about Trade Heaven, TradeHeaven Ecom Solution LLP, global trade facilitation platform, physical wholesale marketplace';
+          canonical = 'https://tradeheaven.net/about-us';
+          break;
+        case 'VERIFICATION_STANDARDS':
+          title = 'Supplier Verification Standards, KYB Audits & Bank Settlement | Trade Heaven';
+          description = 'Review Trade Heaven’s 4-stage KYB corporate screening, SGS/Intertek pre-shipment cargo inspection, and direct bank-to-bank SWIFT MT103 / DLC / SBLC / CAD settlement standards.';
+          keywords = 'B2B supplier verification, KYB audit standards, SGS pre-shipment inspection, SWIFT MT103 DLC bank settlement, Trade Heaven';
+          canonical = 'https://tradeheaven.net/verification-standards';
+          break;
+        case 'US_WHOLESALE_HUB':
+          title = selectedWholesaleSlug
+            ? `${selectedWholesaleSlug.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())} — US Wholesale | Trade Heaven`
+            : 'US Wholesale Directories & Import Playbooks | Trade Heaven';
+          description = 'US wholesale category guides and verified overseas factories with HTSUS, FDA, and ISF 10+2 checklists.';
+          canonical = selectedWholesaleSlug
+            ? `https://tradeheaven.net/us-wholesale/${selectedWholesaleSlug}`
+            : 'https://tradeheaven.net/us-wholesale';
+          break;
+        case 'CORRIDORS':
+          title = 'US, Canada & EU Trade Corridors, Incoterms & ISF 10+2 Guide | Trade Heaven';
+          description = 'Cross-border B2B logistics playbooks covering FOB vs CIF vs DDP contracts, US Customs ISF 10+2 checklist, and platform comparisons vs Alibaba, ThomasNet, and Kompass.';
+          canonical = 'https://tradeheaven.net/corridors';
+          break;
+        case 'NOT_FOUND':
+          title = '404 Page Not Found | Trade Heaven';
+          description = 'The requested Trade Heaven page or listing path could not be found.';
+          canonical = '';
           break;
         case 'CONTACT_US':
         case 'ONBOARD_WITH_US':
           title = 'Contact & Onboard with Trade Heaven | Global Trade Desk';
           description = 'Get in touch with Trade Heaven trade advisors for supplier verification, buyer onboarding, and wholesale sourcing support.';
-          keywords = 'contact Trade Heaven, B2B support helpdesk, supplier onboarding support, trade advisor consultation, international trade desk phone, WhatsApp trade support, register as global exporter, become verified buyer, supplier onboarding assistance';
+          keywords = 'contact Trade Heaven, B2B support helpdesk, supplier onboarding support, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=CONTACT_US';
           break;
         case 'PRODUCT_LISTING_POLICY':
           title = 'Product Listing Policy & Prohibited Items | Trade Heaven';
           description = 'Review Trade Heaven\'s terms of listing products, restricted items, IPR compliance, and regulatory sanctions.';
-          keywords = 'product listing policy, prohibited B2B items, export compliance guidelines, restricted trade commodities, intellectual property rights IPR protection, anti-counterfeit policy, trade sanctions screening rules, Trade Heaven';
+          keywords = 'product listing policy, prohibited B2B items, export compliance guidelines, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=PRODUCT_LISTING_POLICY';
           break;
         case 'PRIVACY_POLICY':
-          title = 'Privacy Policy | Tradeheaven ECOM Solution LLP | Trade Heaven';
-          description = 'Review Trade Heaven\'s privacy terms, data protection commitment, and B2B user rights managed by Tradeheaven ECOM Solution LLP.';
-          keywords = 'Trade Heaven privacy policy, Tradeheaven ECOM Solution LLP data protection, B2B corporate privacy, GDPR data subject rights, international business data security, secure user authentication, trade confidentiality';
+          title = 'Privacy Policy | TradeHeaven Ecom Solution LLP | Trade Heaven';
+          description = 'Review Trade Heaven\'s privacy terms, data protection commitment, and B2B user rights managed by TradeHeaven Ecom Solution LLP.';
+          keywords = 'Trade Heaven privacy policy, TradeHeaven Ecom Solution LLP data protection';
           canonical = 'https://tradeheaven.net/?view=PRIVACY_POLICY';
           break;
         case 'TERMS_OF_USE':
-          title = 'Terms of Use Agreement | Tradeheaven ECOM Solution LLP | Trade Heaven';
-          description = 'Review Trade Heaven\'s user terms of use, membership rights, trade guidelines, and refund policy operated by Tradeheaven ECOM Solution LLP.';
-          keywords = 'Trade Heaven terms of use, B2B user agreement, membership rights, trade dispute mediation, commercial trade platform terms, Tradeheaven ECOM Solution LLP contract terms';
+          title = 'Terms of Use Agreement | TradeHeaven Ecom Solution LLP | Trade Heaven';
+          description = 'Review Trade Heaven\'s user terms of use, membership rights, trade guidelines, and refund policy operated by TradeHeaven Ecom Solution LLP.';
+          keywords = 'Trade Heaven terms of use, TradeHeaven Ecom Solution LLP contract terms';
           canonical = 'https://tradeheaven.net/?view=TERMS_OF_USE';
           break;
         case 'REFUND_POLICY':
           title = 'Return & Refund Policy | Dispute Terms | Trade Heaven';
           description = 'Review Trade Heaven\'s investigation-based refund conditions, inspection failure terms, and dispute mediation rules.';
-          keywords = 'Trade Heaven refund policy, trade dispute resolution terms, supplier cancellation policy, investigation-based refund conditions, inspection failure claims, trade assurance refund terms';
+          keywords = 'Trade Heaven refund policy, trade dispute resolution terms';
           canonical = 'https://tradeheaven.net/?view=REFUND_POLICY';
           break;
         case 'VENDOR_PROFILE':
           title = 'Verified Supplier Storefront | Trade Heaven';
           description = 'View verified supplier profiles, browse product catalogs, and review manufacturing certifications on Trade Heaven.';
-          keywords = 'verified supplier storefront, audited factory profile, manufacturer catalog, factory facility inspection reports, supplier trust rating score, export transaction history, supplier MOQ and factory lead time, OEM ODM production capacity, certified manufacturer profile, Trade Heaven';
+          keywords = 'verified supplier storefront, audited factory profile, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=VENDOR_PROFILE';
           break;
         case 'BUYER_PROFILE':
           title = 'Verified Global Buyer Profile | Trade Heaven';
           description = 'View verified buyer company profiles, procurement volume requirements, and sourcing history on Trade Heaven.';
-          keywords = 'verified buyer profile, importer purchasing history, corporate sourcing criteria, buyer credit rating, target procurement volume, annual import requirements, verified KYC importer, corporate purchasing profile, Trade Heaven';
+          keywords = 'verified buyer profile, importer purchasing history, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=BUYER_PROFILE';
           break;
         case 'TRADE_ASSURANCE_CERTIFICATE':
           title = 'Trade Assurance Certificate Registry & Verification | Trade Heaven';
-          description = 'Apply for an official Trade Heaven Trade Assurance Certificate ($150k–$2M USD Verification-Backed Trade Assurance) or search and verify any certificate serial number online.';
-          keywords = 'Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number, THC-2026 certificate lookup, apply for trade assurance certificate, B2B trade assurance certificate, SGS factory audit certificate, TradeHeaven certificate verification';
+          description = 'Apply for an official Trade Heaven Trade Assurance Certificate or search and verify any certificate serial number online.';
+          keywords = 'Trade Heaven Trade Assurance Certificate, verify trade assurance certificate number';
           canonical = 'https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE';
           break;
         case 'TRADE_ASSURANCE_PROGRAM':
           title = 'Trade Heaven Trade Assurance Certificate — Program & Pricing';
           description = 'Modular, transaction-specific Trade Assurance Certificates for B2B buyers and suppliers. View pricing factors, itemized quote rules, verification, and FAQs.';
-          keywords = 'Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, modular trade protection, SGS Intertek inspection, Incoterms bank-to-bank settlement coverage, verify Trade Heaven certificate';
+          keywords = 'Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, SGS Intertek inspection';
           canonical = 'https://tradeheaven.net/trade-assurance';
           break;
         case 'B2B_TRUST_CERTIFICATE':
           title = 'B2B Trust Certificate (7-Day Audit) | Trade Heaven';
           description = 'Apply for the official Trade Heaven Independent B2B Trust Certificate (7-day complete audit). Verifies ISO 9001, SOC 2, and country-specific government documents.';
-          keywords = 'Trade Heaven B2B Trust Certificate, B2B trust seal verification, ISO 9001 SOC 2 B2B certificate, country specific government registration check, GST IEC EIN VAT EORI verification, corporate verification';
+          keywords = 'Trade Heaven B2B Trust Certificate, B2B trust seal verification';
           canonical = 'https://tradeheaven.net/?view=B2B_TRUST_CERTIFICATE';
           break;
       }
@@ -2494,15 +2658,21 @@ const MainApp: React.FC = () => {
       setMetaTag('name', 'keywords', keywords);
     }
 
-    // 6. Update or create canonical link tag
+    // 6. Update or create canonical link tag (omit on 404/NOT_FOUND routes)
     let canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) {
-      canonicalLink.setAttribute('href', canonical);
+    if (canonical) {
+      if (canonicalLink) {
+        canonicalLink.setAttribute('href', canonical);
+      } else {
+        canonicalLink = document.createElement('link');
+        canonicalLink.setAttribute('rel', 'canonical');
+        canonicalLink.setAttribute('href', canonical);
+        document.head.appendChild(canonicalLink);
+      }
+      setMetaTag('name', 'robots', 'index, follow, max-image-preview:large');
     } else {
-      canonicalLink = document.createElement('link');
-      canonicalLink.setAttribute('rel', 'canonical');
-      canonicalLink.setAttribute('href', canonical);
-      document.head.appendChild(canonicalLink);
+      if (canonicalLink) canonicalLink.remove();
+      setMetaTag('name', 'robots', 'noindex, follow');
     }
 
     // 7. Dynamic Schema.org Product Structured Data injection for search engines
@@ -2552,7 +2722,7 @@ const MainApp: React.FC = () => {
         ldScript.remove();
       }
     }
-  }, [activeView, selectedCountryHubId, selectedProduct, storefrontCompanyId, selectedRfqForModal, products, siteContent]);
+  }, [activeView, selectedCountryHubId, selectedWholesaleSlug, selectedProduct, storefrontCompanyId, selectedRfqForModal, products, siteContent]);
 
   // Handlers
   const handleSelectProduct = (product: Product) => {
@@ -2614,7 +2784,7 @@ const MainApp: React.FC = () => {
           targetPriceUsd: newRfq.targetPriceUsd || 100,
           preferredIncoterm: newRfq.preferredIncoterm || 'FOB',
           destinationPort: newRfq.destinationPort || 'Port of Hamburg',
-          paymentTerms: newRfq.paymentTerms || 'Trade Protection Certificate (Swiss Vault)',
+          paymentTerms: newRfq.paymentTerms || 'Direct Bank-to-Bank Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD)',
           detailedRequirements: newRfq.detailedRequirements || newRfq.detailedDescription || '',
           urgency: 'STANDARD',
           quotesCount: 0,
@@ -3065,6 +3235,19 @@ const MainApp: React.FC = () => {
       setActiveView('TRADE_ASSURANCE_PROGRAM');
       return;
     }
+    if (target === 'VERIFICATION_STANDARDS') {
+      setActiveView('VERIFICATION_STANDARDS');
+      return;
+    }
+    if (target === 'US_WHOLESALE_HUB' || target === 'US_WHOLESALE') {
+      setSelectedWholesaleSlug(options?.slug ? String(options.slug) : null);
+      setActiveView('US_WHOLESALE_HUB');
+      return;
+    }
+    if (target === 'CORRIDORS' || target === 'TRADE_CORRIDORS') {
+      setActiveView('CORRIDORS');
+      return;
+    }
     if (target === 'TRADE_ASSURANCE_CERTIFICATE' || target === 'TRADE_ASSURANCE' || target === 'TRADE_PROTECTION' || target === 'VERIFY_CERTIFICATE' || target === 'CERTIFICATE') {
       setActiveView('TRADE_ASSURANCE_CERTIFICATE');
       return;
@@ -3211,6 +3394,8 @@ const MainApp: React.FC = () => {
         activeView={activeView}
         selectedProduct={selectedProduct}
         products={products}
+        selectedBlogSlug={selectedBlogSlug}
+        selectedWholesaleSlug={selectedWholesaleSlug}
       />
 
       {/* Active Admin Impersonation Banner */}
@@ -3981,6 +4166,42 @@ const MainApp: React.FC = () => {
                   />
                 );
 
+              case 'VERIFICATION_STANDARDS':
+                return (
+                  <VerificationStandardsPage
+                    onNavigate={handleNavigate}
+                  />
+                );
+
+              case 'US_WHOLESALE_HUB':
+                return (
+                  <UsWholesaleHubPage
+                    slug={selectedWholesaleSlug}
+                    products={products}
+                    onNavigate={handleNavigate}
+                    onSelectSlug={(nextSlug) => setSelectedWholesaleSlug(nextSlug)}
+                    onSelectProduct={handleSelectProduct}
+                    onOpenCreateRfq={handleOpenCreateRfq}
+                  />
+                );
+
+              case 'CORRIDORS':
+                return (
+                  <CorridorsHubPage
+                    onNavigate={handleNavigate}
+                    onOpenCreateRfq={handleOpenCreateRfq}
+                  />
+                );
+
+              case 'NOT_FOUND':
+                return (
+                  <NotFoundView
+                    attemptedView={typeof window !== 'undefined' ? window.location.pathname : initialPath}
+                    onNavigate={handleNavigate}
+                    onOpenContactModal={() => handleOpenContactModal({ targetType: 'GENERAL' })}
+                  />
+                );
+
               case 'B2B_TRUST_CERTIFICATE':
                 return (
                   <B2BTrustCertificatePage
@@ -4003,10 +4224,9 @@ const MainApp: React.FC = () => {
                 if (!canViewPage || !matchedCustomPage) {
                   return (
                     <NotFoundView
-                      onNavigateHome={() => handleNavigate('HOMEPAGE')}
-                      onNavigateProducts={() => handleNavigate('PRODUCT_DIRECTORY')}
-                      onNavigateSuppliers={() => handleNavigate('SUPPLIERS_DIRECTORY')}
-                      onNavigateRfqs={() => handleNavigate('BUY_LEADS')}
+                      attemptedView={targetSlug}
+                      onNavigate={handleNavigate}
+                      onOpenContactModal={() => handleOpenContactModal({ targetType: 'GENERAL' })}
                     />
                   );
                 }
@@ -4572,14 +4792,14 @@ const MainApp: React.FC = () => {
   );
 };
 
-export default function App() {
+export default function App({ initialPath }: { initialPath?: string } = {}) {
   return (
     <GlobalErrorBoundary fallbackTitle="TradeHeaven Marketplace Recovery">
       <GuardedRootView>
         <AuthProvider>
           <SiteContentProvider>
             <LanguageProvider>
-              <NotificationProvider><MainApp /></NotificationProvider>
+              <NotificationProvider><MainApp initialPath={initialPath} /></NotificationProvider>
             </LanguageProvider>
           </SiteContentProvider>
         </AuthProvider>

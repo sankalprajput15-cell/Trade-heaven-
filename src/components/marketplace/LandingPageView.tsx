@@ -319,7 +319,7 @@ export const LandingPageView: React.FC<Props> = ({
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-                <span>{isZh ? '180+ 国际战略港口 • 125,000+ 活跃批发采购商' : '180+ Global Ports • 125,000+ Active Wholesale Buyers'}</span>
+                <span>{isZh ? '180+ 国际战略港口 • 认证全球批发采购网络' : '180+ Global Ports • Verified Wholesale Trade Network'}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15]">
@@ -344,8 +344,8 @@ export const LandingPageView: React.FC<Props> = ({
 
               <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed font-normal">
                 {isZh
-                  ? '连接全球认证生产工厂、外贸出口商与国际批发采购商。提供全球采购需求(RFQ)即时广播、透明FOB/CIF离岸到岸比价与第三方资金托管履约保障。'
-                  : 'Connecting verified manufacturers, exporters, and wholesale buyers worldwide with direct RFQ broadcasting, transparent FOB/CIF pricing, and custodial trade protection.'}
+                  ? '连接全球认证生产工厂、外贸出口商与国际批发采购商。支持直接银行间结算 (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB企业核验与SGS/Intertek验货支持。'
+                  : 'Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support.'}
               </p>
 
               {/* Dual CTAs */}

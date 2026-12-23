@@ -605,7 +605,7 @@ export const AuthModal: React.FC<Props> = ({
                       <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-0.5 transition-all" />
                     </div>
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Manage RBAC users, custodial trade protection vaults, and data gating.
+                      Manage RBAC users, Trade Assurance settlement verification, and data gating.
                     </p>
                   </button>
 

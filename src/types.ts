@@ -559,7 +559,11 @@ export type ActiveView =
   | 'MAIL_DELIVERY_HISTORY'
   | 'SUPPLIER_MESSAGES'
   | 'SEO_BLOG'
-  | 'CUSTOM_PAGE';
+  | 'CUSTOM_PAGE'
+  | 'VERIFICATION_STANDARDS'
+  | 'US_WHOLESALE_HUB'
+  | 'CORRIDORS'
+  | 'NOT_FOUND';
 
 export * from './types/planPricingTypes';
 

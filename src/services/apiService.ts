@@ -41,22 +41,15 @@ import {
   sanitizeRealContactEmail,
   isSyntheticFakeRfqRecord
 } from '../utils/realContactValidator';
+import { fetchWithTimeout, DEFAULT_GET_TIMEOUT_MS } from '../utils/resilientFetch';
+import { filterFreshListings, isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
-// Safe fetch wrapper to avoid hanging requests if backend database/API fails to respond
-const originalFetch = window.fetch;
+// Safe fetch wrapper: SSR-safe and enforces 5s timeout on GET requests
 const fetch = async (resource: RequestInfo | URL, options: RequestInit = {}): Promise<Response> => {
-  const timeout = 25000; // 25 seconds timeout to prevent premature aborts on slow environments or cold starts
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeout);
-  try {
-    return await originalFetch(resource, {
-      ...options,
-      signal: options.signal || controller.signal
-    });
-  } finally {
-    clearTimeout(id);
-  }
+  const method = String(options.method || 'GET').toUpperCase();
+  const timeoutMs = method === 'GET' || method === 'HEAD' ? DEFAULT_GET_TIMEOUT_MS : 15000;
+  return fetchWithTimeout(resource, options, timeoutMs);
 };
 
 // Storage keys for reactive state persistence
@@ -1171,7 +1164,7 @@ export const api = {
         productionLines: 6,
         logoUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, userId),
         bannerUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, `${userId}-banner`),
-        description: `Verified manufacturer & exporter specializing in ${(application.primaryCategories || []).join(', ') || 'industrial manufacturing'}. Audited facility with guaranteed compliance and Swiss trade protection backing.`,
+        description: `Verified manufacturer & exporter specializing in ${(application.primaryCategories || []).join(', ') || 'industrial manufacturing'}. KYB verified facility supporting direct bank-to-bank settlement and SGS/Intertek inspection.`,
         contactPerson: application.fullName,
         contactEmail: application.corporateEmail,
         contactPhone: application.phoneOrWhatsapp,
@@ -2178,6 +2171,10 @@ export const api = {
       );
     }
 
+    baseProducts = filterFreshListings(baseProducts, {
+      includeArchived: Boolean((params as any)?.includeArchived)
+    });
+
     // 3. Apply filters if specified
     if (params?.category && params.category !== 'ALL') {
       baseProducts = baseProducts.filter(p => p.category === params.category);
@@ -2712,16 +2709,19 @@ export const api = {
         }
       });
 
-      let list = Array.from(map.values())
-        .filter(r => !isDeletedRfq(r) && !isSyntheticFakeRfqRecord(r))
-        .map(r => {
-          const cleanRfq = sanitizeRfqForB2B(r);
-          return {
-            ...cleanRfq,
-            buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
-            buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
-          };
-        });
+      let list = filterFreshListings(
+        Array.from(map.values())
+          .filter(r => !isDeletedRfq(r) && !isSyntheticFakeRfqRecord(r))
+          .map(r => {
+            const cleanRfq = sanitizeRfqForB2B(r);
+            return {
+              ...cleanRfq,
+              buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
+              buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
+            };
+          }),
+        { includeArchived: Boolean((queryParams as any)?.includeArchived) }
+      );
 
       if (queryParams?.category && queryParams.category !== 'ALL') {
         list = list.filter(r => (r.category || '').toLowerCase() === queryParams!.category!.toLowerCase());
@@ -2745,17 +2745,18 @@ export const api = {
     } catch (err) {
       console.warn('[api.getRfqs fetch]:', err);
       const deletedRfqIds = getDeletedRfqIdsSet();
-      return getCatalogRfqs()
-        .filter(r => r?.id && !isSyntheticFakeRfqRecord(r) && !deletedRfqIds.has(String(r.id)) && !deletedRfqIds.has(String(r.id).replace(/^rfq-/i, '')))
-        .map(r => {
-          const cleanRfq = sanitizeRfqForB2B(r);
-          return {
-            ...cleanRfq,
-            buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
-            buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
-          };
-        })
-        .map(rfq => securityService.gateRfqRequirement(rfq, actualUser || null));
+      return filterFreshListings(
+        getCatalogRfqs()
+          .filter(r => r?.id && !isSyntheticFakeRfqRecord(r) && !deletedRfqIds.has(String(r.id)) && !deletedRfqIds.has(String(r.id).replace(/^rfq-/i, '')))
+          .map(r => {
+            const cleanRfq = sanitizeRfqForB2B(r);
+            return {
+              ...cleanRfq,
+              buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
+              buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
+            };
+          })
+      ).map(rfq => securityService.gateRfqRequirement(rfq, actualUser || null));
     }
   },
 
@@ -2783,7 +2784,7 @@ export const api = {
       targetDeliveryDate: rfq.targetDeliveryDate || '2026-10-31',
       preferredIncoterm: rfq.preferredIncoterm || 'FOB',
       destinationPort: rfq.destinationPort || 'Port of Hamburg / Los Angeles',
-      paymentTerms: 'Trade Protection Certificate (Swiss Vault)',
+      paymentTerms: 'Direct Bank-to-Bank Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD)',
       detailedRequirements: rfq.detailedRequirements || rfq.detailedDescription || 'Standard export quality specification required.',
       detailedDescription: rfq.detailedDescription || rfq.detailedRequirements || 'Standard export quality specification required.',
       urgency: rfq.urgency || 'STANDARD',
@@ -2976,7 +2977,9 @@ export const api = {
       }
     } catch {}
 
-    const mergedSuppliers = getAllSuppliersWithUsers();
+    const mergedSuppliers = getAllSuppliersWithUsers().filter(
+      c => !isSyntheticOrMismatchedCatalogEntry(c)
+    );
     return mergedSuppliers.map(company => 
       securityService.gateCompanyProfile(company, callerUser || null)
     );

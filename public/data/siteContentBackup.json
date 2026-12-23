@@ -17,7 +17,7 @@
     "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     "heroHeadline": "Close Trade Deals With",
     "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
-    "heroSubheadline": "Connect your factory directly with 125,000+ verified international importers, secure verification-backed Trade Assurance, and scale your export revenue with zero friction.",
+    "heroSubheadline": "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for audited global suppliers and buyers.",
     "heroTrustEyebrow": "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
     "heroBgImage": "https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg",
     "searchPlaceholder": "Search 500,000+ products, factory OEM services, CAS numbers, or HS codes...",
@@ -264,8 +264,8 @@
         "a": "Gold Verified Suppliers receive a verified audit badge, 30 daily high-priority quotes (compared to 3), instant WhatsApp buy lead notifications, top category rankings, and a dedicated bilingual Key Account Manager."
       },
       {
-        "q": "How does the Trade Heaven Trade Protection Certificate work?",
-        "a": "The buyer deposits invoice funds directly into a secure custodial trade protection account. The funds are only released to the supplier once SGS/Bureau Veritas inspects the cargo and verifies the ocean Bill of Lading (B/L)."
+        "q": "How does the Trade Heaven Trade Assurance Certificate work?",
+        "a": "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support. Cargo payments settle directly between buyer and supplier once inspection and Bill of Lading documents are verified."
       },
       {
         "q": "Can I pay via international bank wire (T/T)?",
@@ -277,16 +277,16 @@
     "vipConsultingButtonText": "Schedule VIP Consultation"
   },
   "escrowPolicy": {
-    "title": "100% Trade Assurance & Custodial trade protection Protection",
-    "subtitle": "Every cross-border transaction is safeguarded by strict multi-stage custodial protocols, third-party SGS factory inspections, and ocean Bill of Lading verification.",
-    "bankRailNotice": "Funds deposited in segregated institutional custodial bank accounts cleared by State Bank Of India.",
-    "guaranteeNotice": "100% Refund Guarantee if products fail verified third-party laboratory specifications or if shipping containers fail to dispatch by agreed contractual deadline.",
+    "title": "100% Verification-Backed Trade Assurance & Bank-to-Bank Settlement",
+    "subtitle": "Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after agreed SGS/Intertek/BV inspection and document verification.",
+    "bankRailNotice": "Cargo payments settle directly between buyer and supplier through verified Tier-1 banking rails (SWIFT MT103, DLC, SBLC, or Documentary Collection).",
+    "guaranteeNotice": "Verification-Backed Trade Assurance coverage terms, inspection triggers (SGS / Intertek / BV), and claim procedures are specified in writing on each issued certificate.",
     "milestones": [
       {
         "step": "01",
-        "title": "Proforma Invoice & Trade Protection Deposit",
-        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract. Buyer locks deposit in Trade Heaven custodial trade protection",
-        "tag": "Funds Safeguarded"
+        "title": "Proforma Invoice & Bank-to-Bank Instrument Setup",
+        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract and agree on an approved bank-to-bank payment instrument (SWIFT MT103, DLC, SBLC, or CAD).",
+        "tag": "Terms Verified"
       },
       {
         "step": "02",
@@ -297,17 +297,17 @@
       {
         "step": "03",
         "title": "Container Loading & Bill of Lading",
-        "description": "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and uploaded to platform.",
-        "tag": "Transit Locked"
+        "description": "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and verified alongside pre-shipment inspection records.",
+        "tag": "Transit Verified"
       },
       {
         "step": "04",
-        "title": "Customs Clearance & Funds Release",
-        "description": "Buyer confirms container arrival and receipt of commercial documents. trade protection automatically releases balance to supplier.",
+        "title": "Customs Clearance & Direct Bank Settlement",
+        "description": "Upon verified SGS/Intertek/BV inspection and compliant shipping documents, the issuing bank settles payment directly to the supplier per contract.",
         "tag": "Final Settlement"
       }
     ],
-    "refundTermsSnippet": "In the event of contractual non-performance or shipment cancellation before container lading, 100% of trade protection principal is remitted back to buyer within 48 banking hours."
+    "refundTermsSnippet": "Coverage caps, claim triggers for documented non-shipment or verified inspection deviation, and dispute timelines are governed strictly by the written Trade Assurance Certificate."
   },
   "clientAdminPage": {
     "title": "Client Billing & Treasury Operations",
@@ -326,12 +326,12 @@
     "headerEscrowNotice": "100% trade protection & Trade Assurance Protected",
     "headerCountriesNotice": "180+ Countries Sourcing",
     "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
-    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
-    "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
+    "footerMission": "Empowering transparent global trade through Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD), KYB Verification, and SGS/Intertek Inspection Support.",
+    "footerCopyright": "© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.",
     "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
     "footerSupportEmail": "support@tradeheaven.net",
     "footerSupportPhone": "+91 93685 02627 / help@tradeheaven.net",
-    "footerHeadquarters": "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
+    "footerHeadquarters": "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
   },
   "homepageDisplayConfig": {
     "featuredProductsMode": "PINNED_FIRST",

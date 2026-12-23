@@ -33,7 +33,7 @@ export const RefundPolicyView: React.FC<Props> = ({ onOpenContactModal }) => {
           Trade Heaven Return &amp; Refund Policy
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-normal">
-          Official policy governing membership services, platform subscriptions, dispute mediation, and investigation-based refund authorizations under Tradeheaven ECOM Solution LLP.
+          Official policy governing membership services, platform subscriptions, dispute mediation, and investigation-based refund authorizations under TradeHeaven Ecom Solution LLP.
         </p>
       </div>
 

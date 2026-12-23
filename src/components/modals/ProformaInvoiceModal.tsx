@@ -183,7 +183,7 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
                   Global B2B Trade Facilitation &amp; Trade Assurance Desk
                 </div>
                 <div className="text-xs text-slate-300">
-                  Tradeheaven ECOM Solution LLP • www.tradeheaven.net • help@tradeheaven.net
+                  TradeHeaven Ecom Solution LLP • www.tradeheaven.net • help@tradeheaven.net
                 </div>
               </div>
             </div>

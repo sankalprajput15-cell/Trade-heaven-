@@ -133,7 +133,7 @@ export const TermsOfUseView: React.FC<Props> = ({
       category: 'Preamble & Scope',
       badge: 'Legal Definitions',
       icon: FileText,
-      summary: 'Definitions of Trade Heaven, Tradeheaven ECOM Solution LLP, Website Content, Users, and the "Verified" stamp.',
+      summary: 'Definitions of Trade Heaven, TradeHeaven Ecom Solution LLP, Website Content, Users, and the "Verified" stamp.',
       content: (
         <div className="space-y-4 text-slate-700 leading-relaxed">
           <p>
@@ -146,7 +146,7 @@ export const TermsOfUseView: React.FC<Props> = ({
                 <span>Company / Website</span>
               </strong>
               <p className="text-xs text-slate-600 leading-relaxed">
-                <strong>Tradeheaven ECOM Solution LLP</strong> is the registered legal entity that owns and operates the network of sites, which includes <strong>Trade Heaven</strong> (TradeHeaven.net). This website, its agents, owners, operators, and employees are referred to collectively herein as "Website", "Trade Heaven", or "Company".
+                <strong>TradeHeaven Ecom Solution LLP</strong> is the registered legal entity that owns and operates the network of sites, which includes <strong>Trade Heaven</strong> (TradeHeaven.net). This website, its agents, owners, operators, and employees are referred to collectively herein as "Website", "Trade Heaven", or "Company".
               </p>
             </div>
 
@@ -207,7 +207,7 @@ export const TermsOfUseView: React.FC<Props> = ({
             This website is an online web-based B2B platform whereby anyone—whether registered or unregistered buyers, suppliers, or trade intermediaries—can search, browse, and interact with each other at or through the website. The Website has no direct or indirect role to play between different users or the terms and conditions of any negotiation, sales, purchase, or dealings.
           </p>
           <div className="not-prose p-4 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm text-slate-700 space-y-1">
-            <strong className="text-slate-900 font-bold">No Agency or Partnership:</strong> This agreement does not create any form of partnership, joint venture, agency, franchiser-franchisee, employer-employee, and/or buyer-seller relationship between any user and the website or Tradeheaven ECOM Solution LLP.
+            <strong className="text-slate-900 font-bold">No Agency or Partnership:</strong> This agreement does not create any form of partnership, joint venture, agency, franchiser-franchisee, employer-employee, and/or buyer-seller relationship between any user and the website or TradeHeaven Ecom Solution LLP.
           </div>
           <p className="text-slate-500 text-xs">
             The headings given in this agreement are for the purpose of reference only and in no way define, limit, construe, or describe the scope or extent of such section.
@@ -513,7 +513,7 @@ export const TermsOfUseView: React.FC<Props> = ({
             When this website designs, develops, hosts, or maintains a showcase website for a user (“Client Website”), the user will continue to be the owner of the domain name registered in their name.
           </p>
           <p>
-            The website’s underlying code, structure, databases, frameworks, and technical setup used to build and run the Client Website remain the exclusive intellectual property of <strong>Tradeheaven ECOM Solution LLP</strong>.
+            The website’s underlying code, structure, databases, frameworks, and technical setup used to build and run the Client Website remain the exclusive intellectual property of <strong>TradeHeaven Ecom Solution LLP</strong>.
           </p>
           <p>
             The User is given a limited right to use the website while their service relationship is active. If services are terminated, the right to use the code ends and cannot be transferred or shared.
@@ -592,14 +592,14 @@ export const TermsOfUseView: React.FC<Props> = ({
       category: 'Legal & Governance',
       badge: 'Copyright',
       icon: Lock,
-      summary: 'All software, branding, and designs are copyrighted by Tradeheaven ECOM Solution LLP.',
+      summary: 'All software, branding, and designs are copyrighted by TradeHeaven Ecom Solution LLP.',
       content: (
         <div className="space-y-3 text-slate-700 leading-relaxed">
           <p>
-            <strong>Tradeheaven ECOM Solution LLP</strong> is the sole owner or lawful licensee of all the rights to the website and its content. The website content embodies trade secrets and intellectual property rights protected under worldwide copyright and other laws.
+            <strong>TradeHeaven Ecom Solution LLP</strong> is the sole owner or lawful licensee of all the rights to the website and its content. The website content embodies trade secrets and intellectual property rights protected under worldwide copyright and other laws.
           </p>
           <p className="text-xs text-slate-500">
-            All content on this web site is the copyright of Tradeheaven ECOM Solution LLP except third party content and links to third party websites.
+            All content on this web site is the copyright of TradeHeaven Ecom Solution LLP except third party content and links to third party websites.
           </p>
         </div>
       )
@@ -644,7 +644,7 @@ export const TermsOfUseView: React.FC<Props> = ({
                 <span>Registered Legal Entity</span>
               </div>
               <div className="font-bold text-slate-900 text-sm">
-                Tradeheaven ECOM Solution LLP
+                TradeHeaven Ecom Solution LLP
               </div>
               <div className="text-xs text-slate-600 space-y-1">
                 <div className="flex items-start gap-2">
@@ -804,7 +804,7 @@ export const TermsOfUseView: React.FC<Props> = ({
   }, [searchQuery, sections]);
 
   const handleCopyTerms = () => {
-    const textToCopy = `TRADE HEAVEN - TERMS OF USE AGREEMENT\nLegal Entity: Tradeheaven ECOM Solution LLP\nRegistered Office: B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh - 206244, India\nWebsite: https://tradeheaven.net/?view=TERMS_OF_USE\nContact: help@tradeheaven.net | Phone/WhatsApp: ${OFFICIAL_WHATSAPP_DATA.phone}\n\nImportant Highlights:\n- Consideration for access: acceptance of Terms of Use and Privacy Policy is required for anyone whether registered or unregistered.\n- Trade Heaven is an independent B2B information & matchmaking platform accessible to both registered and unregistered users.\n- Zero tolerance for fraudulent schemes, 419 sample scams, scraping, and prohibited items.\n- Instant Termination for Off-Record Secret Communication (Registered or Unregistered): If any supplier (whether he is registered or unregistered) tries to communicate outside the record with buyers (like any other social media not known to the Export Manager and not under his eyes) and they deal secretly, services are terminated instantly as Trade Heaven will not be accountable for any loss due to supplier's greed.\n- Refunds are available only upon formal investigation and explicit Trade Heaven approval. If rejected after investigation, no refund is granted and services continue as Trade Heaven has already invested in providing services.\n- Single user account policy with strict geolocation verification.\n- Governing Law: Laws of India (Uttar Pradesh / New Delhi jurisdiction).`;
+    const textToCopy = `TRADE HEAVEN - TERMS OF USE AGREEMENT\nLegal Entity: TradeHeaven Ecom Solution LLP\nRegistered Office: B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh - 206244, India\nWebsite: https://tradeheaven.net/?view=TERMS_OF_USE\nContact: help@tradeheaven.net | Phone/WhatsApp: ${OFFICIAL_WHATSAPP_DATA.phone}\n\nImportant Highlights:\n- Consideration for access: acceptance of Terms of Use and Privacy Policy is required for anyone whether registered or unregistered.\n- Trade Heaven is an independent B2B information & matchmaking platform accessible to both registered and unregistered users.\n- Zero tolerance for fraudulent schemes, 419 sample scams, scraping, and prohibited items.\n- Instant Termination for Off-Record Secret Communication (Registered or Unregistered): If any supplier (whether he is registered or unregistered) tries to communicate outside the record with buyers (like any other social media not known to the Export Manager and not under his eyes) and they deal secretly, services are terminated instantly as Trade Heaven will not be accountable for any loss due to supplier's greed.\n- Refunds are available only upon formal investigation and explicit Trade Heaven approval. If rejected after investigation, no refund is granted and services continue as Trade Heaven has already invested in providing services.\n- Single user account policy with strict geolocation verification.\n- Governing Law: Laws of India (Uttar Pradesh / New Delhi jurisdiction).`;
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -889,7 +889,7 @@ export const TermsOfUseView: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30">
               <Building2 className="w-3.5 h-3.5 text-blue-400" />
-              <span>Tradeheaven ECOM Solution LLP</span>
+              <span>TradeHeaven Ecom Solution LLP</span>
             </span>
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -902,7 +902,7 @@ export const TermsOfUseView: React.FC<Props> = ({
           </h1>
 
           <p className="text-xs sm:text-sm lg:text-base text-slate-300 max-w-3xl leading-relaxed font-normal">
-            Please read these Terms of Use carefully. By visiting, browsing, registering, or transacting on <strong>Trade Heaven</strong> (operated by <strong>Tradeheaven ECOM Solution LLP</strong>), you agree to be bound by all provisions set forth in this document and the Privacy Policy.
+            Please read these Terms of Use carefully. By visiting, browsing, registering, or transacting on <strong>Trade Heaven</strong> (operated by <strong>TradeHeaven Ecom Solution LLP</strong>), you agree to be bound by all provisions set forth in this document and the Privacy Policy.
           </p>
 
           <div className="pt-2 flex flex-wrap items-center gap-3 text-xs">
@@ -1273,7 +1273,7 @@ export const TermsOfUseView: React.FC<Props> = ({
               </div>
               <h4 className="font-bold text-slate-900 text-xs sm:text-sm font-display">Privacy Policy</h4>
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Review how Tradeheaven ECOM Solution LLP safeguards your business data and handles deletion requests.
+                Review how TradeHeaven Ecom Solution LLP safeguards your business data and handles deletion requests.
               </p>
             </div>
 
@@ -1315,7 +1315,7 @@ export const TermsOfUseView: React.FC<Props> = ({
                 Need Legal Clarification or Account Assistance?
               </h3>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
-                Our compliance and customer success team at <strong>Tradeheaven ECOM Solution LLP</strong> is ready to assist you with contract inquiries, member verification, or dispute assistance.
+                Our compliance and customer success team at <strong>TradeHeaven Ecom Solution LLP</strong> is ready to assist you with contract inquiries, member verification, or dispute assistance.
               </p>
             </div>
 

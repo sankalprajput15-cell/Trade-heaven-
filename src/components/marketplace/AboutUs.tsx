@@ -3,7 +3,7 @@ import { Building2, Globe2, Target, Award, ArrowRight } from 'lucide-react';
 
 export const AboutUs: React.FC<{ onNavigate?: (view: string) => void }> = ({ onNavigate }) => {
   useEffect(() => {
-    document.title = "About Us | Trade Heaven Official";
+    document.title = "About Trade Heaven | TradeHeaven Ecom Solution LLP — Global B2B Sourcing";
   }, []);
 
   return (
@@ -24,29 +24,33 @@ export const AboutUs: React.FC<{ onNavigate?: (view: string) => void }> = ({ onN
       <div className="py-20">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <article className="prose prose-lg prose-slate max-w-none">
-            <h2 className="text-3xl font-bold text-slate-900 mb-8 font-display">A Commitment to Verified Trade</h2>
+            <h2 className="text-3xl font-bold text-slate-900 mb-8 font-display">Our Operating Philosophy &amp; Trade Execution Model</h2>
             
             <p className="text-slate-600 leading-relaxed mb-6">
-              In the rapidly expanding world of global commerce, finding reliable manufacturing partners and buyers can be a daunting task. For years, the B2B marketplace industry has struggled with fake listings, unverified suppliers, and poor lead quality. Enter <strong>Trade Heaven (tradeheaven.net)</strong>—a next-generation B2B marketplace platform built specifically to restore trust, transparency, and efficiency to international trade.
+              <strong>Trade Heaven (tradeheaven.net)</strong> is a global B2B wholesale marketplace and cross-border trade facilitation platform owned and operated by <strong>TradeHeaven Ecom Solution LLP</strong>. We connect verified international manufacturers, commodity exporters, and industrial factories directly with wholesale importers, retail chains, and corporate procurement departments across the United States, Canada, Europe, the Middle East, and Asia-Pacific.
+            </p>
+
+            <p className="text-slate-600 leading-relaxed mb-6">
+              For years, traditional B2B directories struggled with stale inquiries older than six months, mislabeled supplier categories, and unverified intermediaries. Trade Heaven addresses these supply-chain bottlenecks through strict primary-category hygiene, 60-day active listing and RFQ freshness controls, and transparent four-stage Know Your Business (KYB) corporate screening prior to onboarding exporters.
             </p>
 
             <p className="text-slate-600 leading-relaxed mb-10">
-              Unlike legacy directories that suffer from cluttered interfaces and outdated listings, Trade Heaven is designed to be a streamlined, enterprise-grade engine for serious businesses. The platform focuses strictly on connecting legitimate manufacturers, exporters, and buyers globally.
+              Trade Heaven operates strictly as a B2B trade facilitation, supplier verification, and inspection-coordination platform—not a bank, licensed escrow depository, or custodial fund holder. Every cross-border commercial shipment settles directly bank-to-bank between buyer and supplier via approved banking instruments including SWIFT MT103 / T/T, Irrevocable Documentary Letters of Credit (DLC / MT700), Standby Letters of Credit (SBLC), and Cash Against Documents (CAD / D/P), backed by optional pre-shipment SGS, Intertek, or Bureau Veritas inspections.
             </p>
 
             <div className="bg-blue-50 border-l-4 border-blue-600 p-8 rounded-r-2xl mb-10">
               <p className="text-xl italic text-slate-800 font-medium m-0">
-                "Our primary mission is to create a secure ecosystem where businesses can source products and close deals without the fear of bad actors. We understand the risks businesses face in cross-border logistics, which is why we are investing heavily in a secure platform architecture and transparent pricing models."
-                <br /><span className="text-sm text-slate-500 mt-4 block not-italic">— Official Statement from Trade Heaven</span>
+                "Our mission at TradeHeaven Ecom Solution LLP is to restore verifiable counterparty data, clean category taxonomy, and transparent bank-to-bank commercial execution to cross-border B2B wholesale procurement."
+                <br /><span className="text-sm text-slate-500 mt-4 block not-italic">— Executive Statement, TradeHeaven Ecom Solution LLP</span>
               </p>
             </div>
 
-            <h2 className="text-3xl font-bold text-slate-900 mb-8 font-display">Clearing the Confusion: A Physical Goods Marketplace</h2>
-            <p className="text-slate-600 leading-relaxed mb-10">
-              In the digital age, brand confusion can happen. Trade Heaven wants to make it abundantly clear to its global user base: <strong>Trade Heaven (tradeheaven.net) is strictly a B2B marketplace for physical goods, manufacturing, and international export.</strong>
+            <h2 className="text-3xl font-bold text-slate-900 mb-8 font-display">Clearing Brand Confusion: Strictly Physical Wholesale Trade</h2>
+            <p className="text-slate-600 leading-relaxed mb-6">
+              Trade Heaven wishes to clarify for international customs brokers, commercial banks, and corporate compliance officers: <strong>Trade Heaven (tradeheaven.net) is exclusively a B2B marketplace and sourcing directory for physical wholesale goods, raw materials, machinery, agricultural commodities, and manufactured exports.</strong>
             </p>
             <p className="text-slate-600 leading-relaxed mb-10">
-              The company has no affiliation whatsoever with unregulated financial speculation, forex trading software, or cryptocurrency brokers (such as the unrelated entity "Trade Heaven FX"). By maintaining a strict focus on physical supply chains and wholesale commerce, Trade Heaven ensures its users are engaging in tangible, legitimate business growth.
+              TradeHeaven Ecom Solution LLP maintains zero affiliation with retail foreign-exchange trading, speculative financial brokers, cryptocurrency schemes, or similarly named domains (such as "Trade Heaven FX"). Our infrastructure is dedicated solely to physical cargo supply chains covering Incoterms 2020 logistics, US FDA Prior Notice &amp; ISF 10+2 compliance readiness, Canadian CARM import protocols, and European EORI/CBAM trade standards.
             </p>
 
             <h2 className="text-3xl font-bold text-slate-900 mb-8 font-display">Corporate Structure &amp; Regulatory Compliance</h2>
@@ -56,7 +60,7 @@ export const AboutUs: React.FC<{ onNavigate?: (view: string) => void }> = ({ onN
                   <Building2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-slate-900">Tradeheaven ECOM Solution LLP</h3>
+                  <h3 className="text-lg font-bold text-slate-900">TradeHeaven Ecom Solution LLP</h3>
                   <p className="text-xs text-slate-500">Owning &amp; Operating Legal Entity</p>
                 </div>
               </div>

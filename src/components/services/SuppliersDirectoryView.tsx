@@ -22,6 +22,7 @@ import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../ut
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
 import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndMetrics';
+import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
   Search, 
@@ -179,6 +180,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
     return [10, 25, 50, 75, 100];
   }, []);
   const [savedSupplierIds, setSavedSupplierIds] = useState<string[]>(() => {
+    if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') return [];
     try {
       const raw = localStorage.getItem(SAVED_SUPPLIERS_KEY);
       return raw ? JSON.parse(raw) : [];
@@ -239,7 +241,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
     const seenIds = new Set<string>();
     const combinedSuppliers: CompanyProfile[] = [];
     for (const c of [...companies, ...getAllSuppliersWithUsers(), ...(instantBundle?.suppliers || [])]) {
-      if (c && c.id && !seenIds.has(c.id)) {
+      if (c && c.id && !seenIds.has(c.id) && !isSyntheticOrMismatchedCatalogEntry(c)) {
         seenIds.add(c.id);
         combinedSuppliers.push(c);
       }

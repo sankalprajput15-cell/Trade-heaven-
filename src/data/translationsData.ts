@@ -72,7 +72,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: '退出',
     tradeAssurance: '100% 核验背书贸易保障体系',
 
-    heroBadge: '覆盖全球 180+ 国际枢纽港口 • 125,000+ 活跃国际采购商',
+    heroBadge: '覆盖全球 180+ 国际枢纽港口 • 认证全球批发采购网络',
     heroTitle1: '新一代数字化',
     heroTitleGradient: '全球B2B跨境贸易',
     heroTitle2: '与大宗商品源头直采平台',
@@ -162,9 +162,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: '查看详情',
     submitProposal: '提交报价方案',
 
-    reviewsTitle: '赢得全球 125,000+ 认证进出口商与跨国企业的信赖',
+    reviewsTitle: '全球认证进出口商与跨国企业的第三方公开评价',
     reviewsSubtitle: '阅读来自跨国商社、集团采购部与一级外贸制造企业的真实合作评价与信保反馈。',
-    trustScore: '跨国贸易信誉评分 4.9/5.0 (累计 18,400+ 笔真实履约)',
+    trustScore: 'Google、Trustpilot 与 LinkedIn 认证企业档案',
     verifiedTrader: '认证全球外贸商',
 
     footerAbout: '关于 Trade Heaven',
@@ -179,7 +179,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% 核验背书贸易保障与SGS质检履约核验',
 
     ctaTitle: '准备好拓展您的全球大宗批发与外贸出行业务了吗？',
-    ctaSubtitle: '立即加入全球超过 125,000 名采购主管、跨国贸易商社与品牌制造工厂的跨境网络。',
+    ctaSubtitle: '加入认证采购主管、跨国贸易商社与合规制造工厂的跨境贸易网络，支持SWIFT与信用证银行间直接结算。',
     ctaButtonBuyer: '免费发布国际采购需求',
     ctaButtonSupplier: '入驻成为认证出口供应商'
   },
@@ -251,7 +251,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'Cerrar Sesión',
     tradeAssurance: '100% Protección Comercial Respaldada por Verificación',
 
-    heroBadge: '180+ Puertos Globales • 125.000+ Compradores Activos',
+    heroBadge: '180+ Puertos Globales • Red Comercial B2B Verificada',
     heroTitle1: 'La Próxima Generación de',
     heroTitleGradient: 'Mercado B2B Global',
     heroTitle2: 'y Abastecimiento Transfronterizo',
@@ -341,9 +341,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'Ver Detalles',
     submitProposal: 'Enviar Cotización',
 
-    reviewsTitle: 'Con la Confianza de Más de 125.000 Importadores y Exportadores',
+    reviewsTitle: 'Reseñas Verificadas de Importadores y Exportadores Globales',
     reviewsSubtitle: 'Lea testimonios verificados de casas de comercio internacional, directores de compras y fábricas exportadoras.',
-    trustScore: 'Puntuación de Confianza 4.9/5.0 en más de 18.400 operaciones',
+    trustScore: 'Perfiles verificados en Google, Trustpilot y LinkedIn',
     verifiedTrader: 'Operador Comercial Verificado',
 
     footerAbout: 'Acerca de Trade Heaven',
@@ -358,7 +358,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% Protección Comercial Verificada y Calidad SGS',
 
     ctaTitle: '¿Listo para Expandir sus Operaciones Mayoristas Internacionales?',
-    ctaSubtitle: 'Únase a más de 125.000 profesionales de compras y exportadores que comercian con total seguridad.',
+    ctaSubtitle: 'Únase a compradores verificados y fabricantes auditados que operan mediante liquidación bancaria directa.',
     ctaButtonBuyer: 'Publicar Solicitud de Compra Gratis',
     ctaButtonSupplier: 'Registrarse como Exportador Verificado'
   },
@@ -430,7 +430,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'تسجيل الخروج',
     tradeAssurance: '100% حماية تجارية وتوثيق معتمد للصفقات',
 
-    heroBadge: '180+ ميناء عالمي • 125,000+ مشترٍ دولي معتمد',
+    heroBadge: '180+ ميناء عالمي • شبكة تجارة دولية معتمدة',
     heroTitle1: 'الجيل القادم من',
     heroTitleGradient: 'سوق التجارة العالمية B2B',
     heroTitle2: 'ومنصة التوريد الدولي الموثوقة',
@@ -520,9 +520,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'عرض التفاصيل',
     submitProposal: 'تقديم عرض سعر',
 
-    reviewsTitle: 'موثوق من قبل أكثر من 125,000 مستورد ومصدر عالمي',
+    reviewsTitle: 'تقييمات موثقة من المستوردين والمصدرين العالميين',
     reviewsSubtitle: 'اقرأ تقييمات موثقة من بيوت التجارة الدولية ومدراء المشتريات والمصانع الكبرى.',
-    trustScore: 'مؤشر الثقة 4.9/5.0 في أكثر من 18,400 صفقة دولية',
+    trustScore: 'ملفات تجارية موثقة على Google و Trustpilot و LinkedIn',
     verifiedTrader: 'تاجر دولي معتمد',
 
     footerAbout: 'عن Trade Heaven',
@@ -537,7 +537,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% حماية تجارية مدعومة بالتحقق وفحص SGS',
 
     ctaTitle: 'هل أنت مستعد لتوسيع عملياتك التجارية الدولية بالجملة؟',
-    ctaSubtitle: 'انضم إلى أكثر من 125,000 من مسؤولي المشتريات والمصدرين الذين يتداولون بأمان كامل.',
+    ctaSubtitle: 'انضم إلى شبكة المشترين الموثقين والمصانع المعتمدة للتداول عبر التسوية المصرفية المباشرة.',
     ctaButtonBuyer: 'نشر طلب شراء مجاني',
     ctaButtonSupplier: 'التسجيل كمصدر معتمد'
   },
@@ -589,7 +589,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'Abmelden',
     tradeAssurance: '100% Verifizierte Handelsabsicherung & Lieferantenaudit',
 
-    heroBadge: '180+ Welthäfen • 125.000+ aktive Großhandelskäufer',
+    heroBadge: '180+ Welthäfen • Geprüftes B2B-Handelsnetzwerk',
     heroTitle1: 'Die nächste Generation des',
     heroTitleGradient: 'globalen B2B-Marktplatzes',
     heroTitle2: '& grenzüberschreitenden Einkaufs',
@@ -679,9 +679,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'Details anzeigen',
     submitProposal: 'Angebot einreichen',
 
-    reviewsTitle: 'Von über 125.000 verifizierten Händlern weltweit geschätzt',
+    reviewsTitle: 'Verifizierte Bewertungen von Importeuren & Exporteuren weltweit',
     reviewsSubtitle: 'Erfahrungsberichte von internationalen Handelshäusern, Einkaufsleitern und Fabrikexporteuren.',
-    trustScore: 'TrustScore 4.9/5.0 bei über 18.400 abgeschlossenen Transaktionen',
+    trustScore: 'Verifizierte Profile auf Google, Trustpilot & LinkedIn',
     verifiedTrader: 'Geprüfter Welthändler',
 
     footerAbout: 'Über Trade Heaven',
@@ -696,7 +696,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% Verifizierte Handelsabsicherung & SGS-Qualitätsprüfung',
 
     ctaTitle: 'Bereit, Ihre internationalen Großhandelsaktivitäten zu skalieren?',
-    ctaSubtitle: 'Schließen Sie sich über 125.000 Einkäufern und Herstellern an, die sicher über Trade Heaven handeln.',
+    ctaSubtitle: 'Vernetzen Sie sich mit geprüften Einkäufern und auditierten Herstellern über direkte Bank-zu-Bank-Abwicklung.',
     ctaButtonBuyer: 'Kostenlose Kaufanfrage aufgeben',
     ctaButtonSupplier: 'Als geprüfter Exporteur registrieren'
   },
@@ -840,7 +840,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
 
     reviewsTitle: 'Recommandé par plus de 125 000 Importateurs & Exportateurs',
     reviewsSubtitle: 'Découvrez les retours d\'expérience de centrales d\'achat et d\'industriels exportateurs.',
-    trustScore: 'Score de Confiance 4.9/5.0 sur 18 400+ transactions',
+    trustScore: 'Profils vérifiés sur Google, Trustpilot & LinkedIn',
     verifiedTrader: 'Opérateur Mondial Vérifié',
 
     footerAbout: 'À propos de Trade Heaven',
@@ -907,7 +907,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'Sair',
     tradeAssurance: '100% Proteção Comercial Baseada em Verificação',
 
-    heroBadge: '180+ Portos Globais • 125.000+ Compradores Ativos',
+    heroBadge: '180+ Portos Globais • Rede Comercial B2B Verificada',
     heroTitle1: 'A Nova Geração do',
     heroTitleGradient: 'Mercado B2B Global',
     heroTitle2: 'e Comércio Transfronteiriço',
@@ -997,9 +997,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'Ver Detalhes',
     submitProposal: 'Enviar Proposta',
 
-    reviewsTitle: 'Recomendado por mais de 125.000 Importadores e Exportadores',
+    reviewsTitle: 'Avaliações Verificadas de Importadores e Exportadores Globais',
     reviewsSubtitle: 'Depoimentos reais de tradings, diretores de suprimentos e indústrias exportadoras.',
-    trustScore: 'Classificação de Confiança 4.9/5.0 em 18.400+ operações',
+    trustScore: 'Perfis verificados no Google, Trustpilot e LinkedIn',
     verifiedTrader: 'Operador Global Verificado',
 
     footerAbout: 'Sobre a Trade Heaven',
@@ -1014,7 +1014,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% Garantia Comercial Verificada e Qualidade SGS',
 
     ctaTitle: 'Pronto para Expandir suas Importações e Exportações no Atacado?',
-    ctaSubtitle: 'Junte-se a mais de 125.000 profissionais de comércio exterior que negociam com total segurança.',
+    ctaSubtitle: 'Conecte-se a compradores verificados e fabricantes auditados com liquidação bancária direta.',
     ctaButtonBuyer: 'Publicar Demanda de Compra Grátis',
     ctaButtonSupplier: 'Cadastrar-se como Exportador Verificado'
   },
@@ -1178,7 +1178,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
 
     reviewsTitle: 'Выбор более 125 000 импортеров и экспортеров по всему миру',
     reviewsSubtitle: 'Отзывы международных торговых домов, директоров по закупкам и заводов-экспортеров.',
-    trustScore: 'Рейтинг надежности 4.9/5.0 на основе 18 400+ сделок',
+    trustScore: 'Подтверждённые профили на Google, Trustpilot и LinkedIn',
     verifiedTrader: 'Проверенный участник ВЭД',
 
     footerAbout: 'О платформе Trade Heaven',
@@ -1245,7 +1245,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'ログアウト',
     tradeAssurance: '100% 認証裏付け取引保証プログラム',
 
-    heroBadge: '世界180以上の主要港湾 • 125,000社以上のアクティブ卸売バイヤー',
+    heroBadge: '世界180以上の主要港湾 • 認証グローバルB2Bネットワーク',
     heroTitle1: '次世代のデジタル',
     heroTitleGradient: 'グローバルB2B貿易',
     heroTitle2: '＆越境調達プラットフォーム',
@@ -1335,9 +1335,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: '詳細を見る',
     submitProposal: '見積提案を提出',
 
-    reviewsTitle: '世界125,000社以上の認証バイヤー＆輸出企業から支持',
+    reviewsTitle: '世界中の認証バイヤー＆輸出企業からの第三者評価',
     reviewsSubtitle: '国際商社、調達統括部門、一流製造企業からの評価とフィードバック。',
-    trustScore: '取引信頼度スコア 4.9/5.0（18,400件以上の取引実績）',
+    trustScore: 'Google、Trustpilot、LinkedIn の認証済み企業プロフィール',
     verifiedTrader: '認証国際貿易事業者',
 
     footerAbout: 'Trade Heavenについて',
@@ -1352,7 +1352,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% 認証裏付け貿易保証＆SGS品質確認',
 
     ctaTitle: '国際卸売・貿易ビジネスを拡大する準備はできましたか？',
-    ctaSubtitle: '安全に取引を行う世界125,000社以上の調達担当者や製造工場ネットワークに今すぐ参加しましょう。',
+    ctaSubtitle: 'KYB認証バイヤーと監査済み製造工場のネットワークに参加し、銀行間決済で安全に取引しましょう。',
     ctaButtonBuyer: '無料で調達案件を投稿する',
     ctaButtonSupplier: '認証サプライヤーとして登録'
   },
@@ -1404,7 +1404,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'साइन आउट',
     tradeAssurance: '100% व्यापार सुरक्षा और ट्रेड एश्योरेंस',
 
-    heroBadge: '180+ वैश्विक बंदरगाह • 125,000+ सक्रिय थोक खरीदार',
+    heroBadge: '180+ वैश्विक बंदरगाह • सत्यापित वैश्विक व्यापार नेटवर्क',
     heroTitle1: 'अगली पीढ़ी का',
     heroTitleGradient: 'ग्लोबल B2B थोक बाज़ार',
     heroTitle2: 'और अंतर्राष्ट्रीय सोर्सिंग प्लेटफ़ॉर्म',
@@ -1494,9 +1494,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'विवरण देखें',
     submitProposal: 'कोटेशन भेजें',
 
-    reviewsTitle: 'दुनिया भर के 125,000+ सत्यापित व्यापारियों का भरोसा',
+    reviewsTitle: 'दुनिया भर के सत्यापित व्यापारियों की तृतीय-पक्ष समीक्षाएं',
     reviewsSubtitle: 'अंतर्राष्ट्रीय ट्रेडिंग हाउसों, खरीद प्रमुखों और निर्यातक कारखानों की समीक्षाएं।',
-    trustScore: '18,400+ ट्रेडों पर ट्रस्ट स्कोर 4.9/5.0',
+    trustScore: 'Google, Trustpilot और LinkedIn पर सत्यापित प्रोफ़ाइल',
     verifiedTrader: 'सत्यापित ग्लोबल ट्रेडर',
 
     footerAbout: 'Trade Heaven के बारे में',
@@ -1511,7 +1511,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% सत्यापन-आधारित ट्रेड एश्योरेंस और SGS गुणवत्ता गारंटी',
 
     ctaTitle: 'क्या आप अपने अंतर्राष्ट्रीय थोक व्यापार को विस्तार देने के लिए तैयार हैं?',
-    ctaSubtitle: 'उन 125,000+ खरीद अधिकारियों और निर्यातकों से जुड़ें जो Trade Heaven पर सुरक्षित व्यापार करते हैं।',
+    ctaSubtitle: 'प्रत्यक्ष बैंक-टू-बैंक निपटान और KYB सत्यापन के साथ काम करने वाले खरीदारों और निर्यातकों से जुड़ें।',
     ctaButtonBuyer: 'मुफ़्त खरीद मांग दर्ज करें',
     ctaButtonSupplier: 'सत्यापित निर्यातक के रूप में पंजीकरण करें'
   },
@@ -1563,7 +1563,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'Çıkış',
     tradeAssurance: '%100 Doğrulama Destekli Ticaret Güvencesi',
 
-    heroBadge: '180+ Küresel Liman • 125.000+ Aktif Toptan Alıcı',
+    heroBadge: '180+ Küresel Liman • Onaylı Küresel B2B Ticaret Ağı',
     heroTitle1: 'Yeni Nesil',
     heroTitleGradient: 'Küresel B2B Pazaryeri',
     heroTitle2: 've Sınır Ötesi Tedarik Platformu',
@@ -1653,9 +1653,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'Detayları Gör',
     submitProposal: 'Teklif Gönder',
 
-    reviewsTitle: 'Dünya Çapında 125.000+ İthalatçı ve İhracatçının Tercihi',
+    reviewsTitle: 'Küresel İthalatçı ve İhracatçıların Doğrulanmış Değerlendirmeleri',
     reviewsSubtitle: 'Uluslararası dış ticaret şirketleri ve üretici fabrikalardan doğrulanmış referanslar.',
-    trustScore: '18.400+ işlemde Güven Puanı 4.9/5.0',
+    trustScore: 'Google, Trustpilot ve LinkedIn Doğrulanmış Profiller',
     verifiedTrader: 'Onaylı Küresel Tüccar',
 
     footerAbout: 'Trade Heaven Hakkında',
@@ -1670,7 +1670,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '%100 Doğrulama Destekli Ticaret Güvencesi & SGS Kalite',
 
     ctaTitle: 'Uluslararası Toptan Ticaretinizi Büyütmeye Hazır mısınız?',
-    ctaSubtitle: 'Trade Heaven\'da güvenle ticaret yapan 125.000\'den fazla satın alma yetkilisi ve fabrikaya katılın.',
+    ctaSubtitle: 'Doğrudan bankadan bankaya mutabakat ve KYB doğrulamasıyla işlem yapan küresel alıcı ve üreticilere katılın.',
     ctaButtonBuyer: 'Ücretsiz Alım Talebi Oluştur',
     ctaButtonSupplier: 'Onaylı İhracatçı Olarak Kaydol'
   },
@@ -1722,7 +1722,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     signOut: 'Đăng xuất',
     tradeAssurance: '100% Bảo vệ giao dịch & Đảm bảo thương mại',
 
-    heroBadge: '180+ Cảng biển toàn cầu • 125.000+ Người mua bán buôn',
+    heroBadge: '180+ Cảng biển toàn cầu • Mạng lưới giao thương B2B xác minh',
     heroTitle1: 'Thế Hệ Mới Của',
     heroTitleGradient: 'Sàn Thương Mại B2B Toàn Cầu',
     heroTitle2: '& Nền Tảng Nguồn Hàng Xuyên Biên Giới',
@@ -1812,9 +1812,9 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     viewRfqDetails: 'Xem chi tiết',
     submitProposal: 'Gửi báo giá',
 
-    reviewsTitle: 'Được hơn 125.000 Doanh Nghiệp Xuất Nhập Khẩu Toàn Cầu Tin Dùng',
+    reviewsTitle: 'Đánh Giá Xác Minh Từ Doanh Nghiệp Xuất Nhập Khẩu Toàn Cầu',
     reviewsSubtitle: 'Đánh giá thực tế từ các tập đoàn thương mại, giám đốc thu mua và nhà máy xuất khẩu.',
-    trustScore: 'Điểm tin cậy 4.9/5.0 trên 18.400+ giao dịch quốc tế',
+    trustScore: 'Hồ sơ doanh nghiệp xác minh trên Google, Trustpilot & LinkedIn',
     verifiedTrader: 'Doanh nghiệp thương mại xác minh',
 
     footerAbout: 'Về Trade Heaven',
@@ -1829,7 +1829,7 @@ export const BASE_TRANSLATIONS: Partial<Record<LanguageCode, Translations>> = {
     escrowGuaranteed: '100% Đảm Bảo Thương Mại Xác Minh & Cam Kết SGS',
 
     ctaTitle: 'Sẵn Sàng Mở Rộng Hoạt Động Thương Mại Bán Buôn Toàn Cầu?',
-    ctaSubtitle: 'Tham gia cùng hơn 125.000 chuyên gia thu mua và nhà máy giao dịch an toàn trên Trade Heaven.',
+    ctaSubtitle: 'Kết nối với người mua xác minh KYB và nhà máy kiểm định giao dịch qua thanh toán liên ngân hàng trực tiếp.',
     ctaButtonBuyer: 'Đăng Yêu Cầu Mua Hàng Miễn Phí',
     ctaButtonSupplier: 'Đăng Ký Làm Nhà Xuất Khẩu Xác Minh'
   }

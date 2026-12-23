@@ -108,7 +108,7 @@ export const UnifiedContactInquiryModal: React.FC<UnifiedContactModalProps> = ({
       target_price: Number(quotedPrice) || 0,
       incoterm: incoterm || 'FOB',
       destination_port: 'Port of Dispatch',
-      payment_terms: 'Trade Protection Certificate (Swiss Vault)',
+      payment_terms: 'Direct Bank-to-Bank Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD)',
       requirements: structuredMsg,
       status: 'pending',
       name: name || 'Trade Heaven Buyer / Supplier',

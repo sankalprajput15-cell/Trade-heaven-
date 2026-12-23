@@ -113,7 +113,7 @@ export const ClassicTradeAssuranceCertificateCard: React.FC<
 > = ({
   certificate,
   marketplaceBrandName = 'Trade Heaven',
-  marketplaceAddressLine1 = 'Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road,',
+  marketplaceAddressLine1 = 'TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road,',
   marketplaceAddressLine2 = 'In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India',
   marketplacePhone = '+91-8532934479',
   marketplaceEmail = 'support@tradeheaven.net',

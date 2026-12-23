@@ -24,6 +24,11 @@ import { fetchLiveExternalRfqFeedCached } from '../../services/liveExternalRfqFe
 import { productImageManagerService } from '../../services/productImageManagerService';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { getFreshRfqDate } from '../../utils/rfqDateUtils';
+import {
+  belongsToPrimarySector,
+  filterFreshListings,
+  isSyntheticOrMismatchedCatalogEntry
+} from '../../utils/catalogIntegrity';
 import { PlatformAnnouncementBanner } from './PlatformAnnouncementBanner';
 import { FeaturedProductsCarousel, sortTopRatedProducts } from './FeaturedProductsCarousel';
 import { SlidingCompanyAdsSection, GlidingTradeEventsSection } from './GlidingAdsAndEvents';
@@ -208,11 +213,11 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     [curr]
   );
 
-  // Full sanitized product pool (with latest image overrides applied)
+  // Full sanitized product pool (with latest image overrides applied + 60-day freshness filter)
   const sanitizedProductsPool = useMemo(() => {
     const hidden = new Set(displayCfg.hiddenProductIds || []);
     const base = productImageManagerService.applyOverridesToProductList(products || []);
-    return base
+    return filterFreshListings(base)
       .filter(p => p && p.id && !hidden.has(p.id))
       .map(p => sanitizeProductForB2B(p));
   }, [products, displayCfg.hiddenProductIds]);
@@ -265,7 +270,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const base = rfqs && rfqs.length > 0 ? rfqs : getCatalogRfqs();
     const hidden = new Set(displayCfg.hiddenRfqIds || []);
     const mergedMap = new Map<string, RfqRequirement>();
-    [...liveFeedRfqs, ...base].forEach(item => {
+    filterFreshListings([...liveFeedRfqs, ...base]).forEach(item => {
       if (item && item.id && !hidden.has(item.id) && !mergedMap.has(item.id)) {
         mergedMap.set(item.id, sanitizeRfqForB2B(item));
       }
@@ -297,7 +302,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
   const allVisibleSuppliers = useMemo(() => {
     const hidden = new Set(displayCfg.hiddenSupplierIds || []);
     const pool = liveSuppliers && liveSuppliers.length > 0 ? liveSuppliers : getCatalogCompanies();
-    return pool.filter(c => c && c.id && !hidden.has(c.id));
+    return pool.filter(c => c && c.id && !hidden.has(c.id) && !isSyntheticOrMismatchedCatalogEntry(c));
   }, [liveSuppliers, displayCfg.hiddenSupplierIds]);
 
   // Audited Global Manufacturers & Suppliers (strictly bounded, unique product-of-supply media)
@@ -375,6 +380,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
       const matchingProds = sanitizedProductsPool.filter(p => {
         if (hiddenProds.has(p.id)) return false;
+        if (!belongsToPrimarySector(p, sec.id)) return false;
         const hay = `${p.title || ''} ${p.category || ''} ${p.description || ''}`.toLowerCase();
         return sec.keywords.some(kw => hay.includes(kw));
       });
@@ -382,7 +388,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       const byProdId = new Map(sanitizedProductsPool.map(p => [p.id, p]));
       const pinnedProds = (cfg.pinnedProductIds || [])
         .map(id => byProdId.get(id))
-        .filter((p): p is Product => Boolean(p && !hiddenProds.has(p.id)));
+        .filter((p): p is Product => Boolean(p && !hiddenProds.has(p.id) && belongsToPrimarySector(p, sec.id)));
       const pinnedProdIds = new Set(pinnedProds.map(p => p.id));
 
       const freshProds = matchingProds.filter(p => !pinnedProdIds.has(p.id) && !usedProductIds.has(p.id));
@@ -394,13 +400,14 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
       const matchingSups = allVisibleSuppliers.filter(c => {
         if (hiddenSups.has(c.id)) return false;
+        if (!belongsToPrimarySector(c, sec.id)) return false;
         const hay = `${c.companyName || ''} ${c.businessType || ''} ${c.description || ''}`.toLowerCase();
         return sec.keywords.some(kw => hay.includes(kw));
       });
       const bySupId = new Map(allVisibleSuppliers.map(c => [c.id, c]));
       const pinnedSups = (cfg.pinnedSupplierIds || [])
         .map(id => bySupId.get(id))
-        .filter((c): c is CompanyProfile => Boolean(c && !hiddenSups.has(c.id)));
+        .filter((c): c is CompanyProfile => Boolean(c && !hiddenSups.has(c.id) && belongsToPrimarySector(c, sec.id)));
       const pinnedSupIds = new Set(pinnedSups.map(c => c.id));
       const chosenSups = [...pinnedSups, ...matchingSups.filter(c => !pinnedSupIds.has(c.id))]
         .slice(0, supplierCap);
@@ -408,7 +415,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       return {
         ...sec,
         products: chosenProds,
-        suppliers: chosenSups.length > 0 ? chosenSups : allVisibleSuppliers.slice(0, Math.min(4, supplierCap))
+        suppliers: chosenSups
       };
     }).filter(sec => sec.products.length > 0);
   }, [sanitizedProductsPool, allVisibleSuppliers, displayCfg.sectorShowcasesConfig]);
@@ -427,7 +434,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       },
       {
         q: 'What payment and trade protection options are supported?',
-        a: 'Buyers and exporters can settle transactions via institutional L/C, international wire transfer (T/T), and milestone-based Trade Assurance custody tied to Bill of Lading verification.'
+        a: 'Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support tied to verified Bill of Lading documents.'
       }
     ];
   }, [siteContent?.premiumPlansPage?.faqs]);

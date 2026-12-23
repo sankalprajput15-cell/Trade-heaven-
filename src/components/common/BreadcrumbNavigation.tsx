@@ -64,7 +64,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
       case 'PRODUCT_DIRECTORY':
         list.push({
           name: 'Product Catalog',
-          url: 'https://tradeheaven.net/?view=PRODUCT_DIRECTORY',
+          url: 'https://tradeheaven.net/shop',
           view: 'PRODUCT_DIRECTORY',
           onClick: () => {
             if (selectedProduct && onClearProduct) {
@@ -79,7 +79,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
         if (catalogCategory && catalogCategory !== 'ALL') {
           list.push({
             name: catalogCategory,
-            url: `https://tradeheaven.net/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(catalogCategory)}`,
+            url: `https://tradeheaven.net/shop?category=${encodeURIComponent(catalogCategory)}`,
             view: 'PRODUCT_DIRECTORY',
             category: catalogCategory,
             onClick: () => {
@@ -94,7 +94,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
         if (catalogSearch) {
           list.push({
             name: `Search: "${catalogSearch}"`,
-            url: `https://tradeheaven.net/?view=PRODUCT_DIRECTORY&search=${encodeURIComponent(catalogSearch)}`,
+            url: `https://tradeheaven.net/shop?search=${encodeURIComponent(catalogSearch)}`,
             view: 'PRODUCT_DIRECTORY'
           });
         }
@@ -102,7 +102,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
         if (selectedProduct) {
           list.push({
             name: selectedProduct.title,
-            url: `https://tradeheaven.net/?view=PRODUCT_DIRECTORY&productId=${encodeURIComponent(selectedProduct.id)}`,
+            url: `https://tradeheaven.net/shop?productId=${encodeURIComponent(selectedProduct.id)}`,
             productId: selectedProduct.id
           });
         }
@@ -111,14 +111,14 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
       case 'RFQ_HUB':
         list.push({
           name: 'Sourcing & RFQ Hub',
-          url: 'https://tradeheaven.net/?view=RFQ_HUB',
+          url: 'https://tradeheaven.net/rfqs',
           view: 'RFQ_HUB',
           onClick: () => onNavigate('RFQ_HUB')
         });
         if (selectedRfq) {
           list.push({
             name: selectedRfq.productName || selectedRfq.title || 'RFQ Details',
-            url: `https://tradeheaven.net/?view=RFQ_HUB&rfqId=${encodeURIComponent(selectedRfq.id)}`
+            url: `https://tradeheaven.net/rfqs?rfqId=${encodeURIComponent(selectedRfq.id)}`
           });
         }
         break;
@@ -126,7 +126,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
       case 'BUY_LEADS':
         list.push({
           name: 'Global Buy Leads',
-          url: 'https://tradeheaven.net/?view=BUY_LEADS',
+          url: 'https://tradeheaven.net/rfqs',
           view: 'BUY_LEADS',
           onClick: () => onNavigate('BUY_LEADS')
         });
@@ -135,14 +135,14 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
       case 'SUPPLIERS_DIRECTORY':
         list.push({
           name: 'Verified Suppliers Directory',
-          url: 'https://tradeheaven.net/?view=SUPPLIERS_DIRECTORY',
+          url: 'https://tradeheaven.net/suppliers',
           view: 'SUPPLIERS_DIRECTORY',
           onClick: () => onNavigate('SUPPLIERS_DIRECTORY')
         });
         if (storefrontCompanyId) {
           list.push({
             name: 'Supplier Storefront',
-            url: `https://tradeheaven.net/?view=SUPPLIERS_DIRECTORY&supplier=${encodeURIComponent(storefrontCompanyId)}`
+            url: `https://tradeheaven.net/suppliers?supplier=${encodeURIComponent(storefrontCompanyId)}`
           });
         }
         break;
@@ -282,13 +282,60 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
       case 'ABOUT_US':
         list.push({
           name: 'Company',
-          url: 'https://tradeheaven.net/?view=ABOUT_US',
+          url: 'https://tradeheaven.net/about-us',
           view: 'ABOUT_US',
           onClick: () => onNavigate('ABOUT_US')
         });
         list.push({
           name: 'About Trade Heaven',
-          url: 'https://tradeheaven.net/?view=ABOUT_US'
+          url: 'https://tradeheaven.net/about-us'
+        });
+        break;
+
+      case 'VERIFICATION_STANDARDS':
+        list.push({
+          name: 'Trust & Governance',
+          url: 'https://tradeheaven.net/verification-standards',
+          view: 'VERIFICATION_STANDARDS',
+          onClick: () => onNavigate('VERIFICATION_STANDARDS')
+        });
+        list.push({
+          name: 'Supplier Verification Standards & KYB',
+          url: 'https://tradeheaven.net/verification-standards'
+        });
+        break;
+
+      case 'US_WHOLESALE_HUB':
+        list.push({
+          name: 'US Wholesale Sourcing',
+          url: 'https://tradeheaven.net/us-wholesale',
+          view: 'US_WHOLESALE_HUB',
+          onClick: () => onNavigate('US_WHOLESALE_HUB')
+        });
+        break;
+
+      case 'CORRIDORS':
+        list.push({
+          name: 'Trade Corridors & Guides',
+          url: 'https://tradeheaven.net/corridors',
+          view: 'CORRIDORS',
+          onClick: () => onNavigate('CORRIDORS')
+        });
+        break;
+
+      case 'TRADE_ASSURANCE_PROGRAM':
+        list.push({
+          name: 'Trade Assurance Program',
+          url: 'https://tradeheaven.net/trade-assurance',
+          view: 'TRADE_ASSURANCE_PROGRAM',
+          onClick: () => onNavigate('TRADE_ASSURANCE_PROGRAM')
+        });
+        break;
+
+      case 'NOT_FOUND':
+        list.push({
+          name: 'Page Not Found',
+          url: 'https://tradeheaven.net/'
         });
         break;
 
@@ -529,11 +576,13 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
 
   return (
     <div id="tradeheaven-breadcrumb-container" className="w-full mb-4 sm:mb-6">
-      {/* Schema.org BreadcrumbList JSON-LD injection */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaBreadcrumbList) }}
-      />
+      {/* Schema.org BreadcrumbList JSON-LD injection (omitted on 404 pages) */}
+      {activeView !== 'NOT_FOUND' && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaBreadcrumbList) }}
+        />
+      )}
 
       <nav
         aria-label="Breadcrumb"

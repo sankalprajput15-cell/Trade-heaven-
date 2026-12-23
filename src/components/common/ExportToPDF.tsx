@@ -690,7 +690,7 @@ export const generateCertificatePDF = (
   doc.setTextColor(0, 0, 0);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.8);
-  doc.text('Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road,', centerX, 252.5, {
+  doc.text('TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road,', centerX, 252.5, {
     align: 'center'
   });
   doc.text('In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India', centerX, 257.5, {
@@ -757,7 +757,7 @@ export const generatePaymentReceiptPDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.2);
   doc.text(
-    'Issuing Entity: Tradeheaven ECOM Solution LLP  |   portal: www.tradeheaven.net  |  help@tradeheaven.net',
+    'Issuing Entity: TradeHeaven Ecom Solution LLP  |   portal: www.tradeheaven.net  |  help@tradeheaven.net',
     margin + 4.5,
     31.2
   );
@@ -1396,7 +1396,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.text(
-    'Issued by Tradeheaven ECOM Solution LLP  •  Verification-Backed Trade Assurance, SGS/ISO Audit & Client Protection',
+    'Issued by TradeHeaven Ecom Solution LLP  •  Verification-Backed Trade Assurance, SGS/ISO Audit & Client Protection',
     pageWidth / 2,
     33.5,
     { align: 'center' }
@@ -1599,7 +1599,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.text(
-    'Page 1 of 2  •  Tradeheaven ECOM Solution LLP  •  Features of Trade Heaven & How It Benefits Clients',
+    'Page 1 of 2  •  TradeHeaven Ecom Solution LLP  •  Features of Trade Heaven & How It Benefits Clients',
     pageWidth / 2,
     pageHeight - 11,
     { align: 'center' }
@@ -1787,7 +1787,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   doc.text(
-    'Page 2 of 2  •  Issued by Tradeheaven ECOM Solution LLP  •  help@tradeheaven.net  •  +91 8532934479  •  www.tradeheaven.net',
+    'Page 2 of 2  •  Issued by TradeHeaven Ecom Solution LLP  •  help@tradeheaven.net  •  +91 8532934479  •  www.tradeheaven.net',
     pageWidth / 2,
     pageHeight - 11,
     { align: 'center' }

@@ -665,9 +665,9 @@ export const RfqCreationModal: React.FC<Props> = ({
             <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
               <div className="text-xs text-emerald-950 space-y-0.5">
-                <div className="font-bold">Trade Heaven Trade Protection Protection Included</div>
+                <div className="font-bold">Verification-Backed Trade Assurance Support</div>
                 <p className="text-emerald-800 text-[11px] leading-relaxed">
-                  Supplier quotations are verified for ISO/CE compliance. Deposit funds remain in neutral Swiss trade protection until pre-shipment SGS inspection sign-off.
+                  Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification &amp; SGS/Intertek Inspection Support.
                 </p>
               </div>
             </div>
