@@ -33,8 +33,13 @@ import {
   Zap,
   UserPlus,
   UserCheck,
-  Share2
+  Share2,
+  Pencil
 } from 'lucide-react';
+import {
+  isStrictAdminSessionActive,
+  openAdminImageInspector
+} from '../../utils/adminImageInspectorEvent';
 import {
   claimDailyFreeLead,
   fetchSupplierDailyMessageQuota,
@@ -357,6 +362,28 @@ export const RfqDetailModal: React.FC<Props> = ({
               <Share2 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Share RFQ</span>
             </button>
+
+            {isAdminUser && isStrictAdminSessionActive() && (
+              <button
+                type="button"
+                data-admin-edit-photo="true"
+                onClick={() => {
+                  openAdminImageInspector({
+                    id: rfq.id,
+                    title: rfq.productName || rfq.title || rfq.id,
+                    category: rfq.category,
+                    currentUrl: String((rfq as any).image || (rfq as any).images?.[0] || (rfq as any).image_url || ''),
+                    type: 'RFQ',
+                    siteLocationLabel: 'RFQ Detail Modal'
+                  });
+                }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-md transition-all cursor-pointer"
+                title="Admin: Edit or auto-fix this RFQ photo live"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit Photo</span>
+              </button>
+            )}
 
             <button
               onClick={onClose}

@@ -1,7 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { User, Building2, Package, Upload, X, CheckCircle2 } from 'lucide-react';
+import { User, Building2, Package, Upload, X, CheckCircle2, Pencil } from 'lucide-react';
 import { getAutoAltText } from '../../utils/imageSeo';
+import {
+  isStrictAdminSessionActive,
+  openAdminImageInspector
+} from '../../utils/adminImageInspectorEvent';
 import {
   productImageManagerService,
   PRODUCT_IMAGE_SAVED_EVENT,
@@ -41,6 +45,9 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   targetWidth?: number;
   type?: 'product' | 'logo' | 'avatar' | 'category' | 'rfq';
   disableLiveUpload?: boolean;
+  enableAdminImageEdit?: boolean;
+  onAdminOpenTarget?: () => void;
+  siteLocationLabel?: string;
 }
 
 export const optimizeUnsplashUrl = (
@@ -83,7 +90,9 @@ function checkIsAdminLiveEditActive(): boolean {
 // Shared singleton listener hub so 50+ cards only register ONE set of window listeners
 const overrideSubscribers = new Set<() => void>();
 const liveModeSubscribers = new Set<(active: boolean) => void>();
+const adminAuthSubscribers = new Set<(active: boolean) => void>();
 let cachedLiveMode = typeof window !== 'undefined' ? checkIsAdminLiveEditActive() : false;
+let cachedStrictAdmin = typeof window !== 'undefined' ? isStrictAdminSessionActive() : false;
 let hubInitialized = false;
 let pendingOverrideFlush = false;
 
@@ -117,12 +126,14 @@ function initSafeImageGlobalHub() {
   };
 
   const notifyAuthChanged = () => {
+    cachedStrictAdmin = isStrictAdminSessionActive();
+    adminAuthSubscribers.forEach(cb => cb(cachedStrictAdmin));
     notifyLiveMode();
     notifyOverrides();
   };
 
   window.addEventListener(PRODUCT_IMAGE_SAVED_EVENT, notifyOverrides);
-  window.addEventListener('storage', notifyOverrides);
+  window.addEventListener('storage', notifyAuthChanged);
   window.addEventListener('tradeheaven_live_edit_mode_changed', notifyLiveMode);
   window.addEventListener('tradeheaven_auth_changed', notifyAuthChanged);
 
@@ -147,6 +158,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   targetWidth,
   type = 'product',
   disableLiveUpload = false,
+  enableAdminImageEdit,
+  onAdminOpenTarget,
+  siteLocationLabel,
   loading: callerLoading,
   decoding: callerDecoding,
   fetchPriority: callerFetchPriority,
@@ -163,6 +177,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const [isLiveUploadActive, setIsLiveUploadActive] = useState<boolean>(() => {
     initSafeImageGlobalHub();
     return cachedLiveMode;
+  });
+  const [isVerifiedAdminActive, setIsVerifiedAdminActive] = useState<boolean>(() => {
+    initSafeImageGlobalHub();
+    return cachedStrictAdmin;
   });
   const [showLiveUploadModal, setShowLiveUploadModal] = useState<boolean>(false);
   const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
@@ -234,14 +252,17 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     };
 
     const handleLive = (active: boolean) => setIsLiveUploadActive(active);
+    const handleAdminAuth = (active: boolean) => setIsVerifiedAdminActive(active);
 
     overrideSubscribers.add(checkRefresh);
     liveModeSubscribers.add(handleLive);
+    adminAuthSubscribers.add(handleAdminAuth);
     // Catch any override hydration that completed between initial render and effect mount
     checkRefresh();
     return () => {
       overrideSubscribers.delete(checkRefresh);
       liveModeSubscribers.delete(handleLive);
+      adminAuthSubscribers.delete(handleAdminAuth);
     };
   }, [src, productId, productTitle, category, imageIndex, isLogoOrAvatar]);
 
@@ -904,7 +925,38 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     }
   };
 
-  const showLiveButton = isLiveUploadActive && !disableLiveUpload && !isThumbnail && !isLogoOrAvatar;
+  const hasInspectableTarget = Boolean(productId || (src && !src.startsWith('data:')));
+  const showAdminQuickEdit =
+    isVerifiedAdminActive &&
+    !disableLiveUpload &&
+    !isLogoOrAvatar &&
+    hasInspectableTarget &&
+    (enableAdminImageEdit === true || !isThumbnail);
+  const showLiveButton = isLiveUploadActive && !disableLiveUpload && !isThumbnail && !isLogoOrAvatar && !showAdminQuickEdit;
+
+  const handleOpenFullAdminInspector = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const resolvedType: 'PRODUCT' | 'CATEGORY' | 'RFQ' | 'HERO_SLIDE' | 'SITE_ASSET' =
+      type === 'rfq'
+        ? 'RFQ'
+        : type === 'category'
+          ? 'CATEGORY'
+          : type === 'product'
+            ? 'PRODUCT'
+            : 'SITE_ASSET';
+    const rawTargetUrl = String(src || currentCandidate || '').trim();
+    openAdminImageInspector({
+      id: String(productId || rawTargetUrl || `site-img-${Math.random().toString(36).slice(2, 8)}`),
+      title: String(productTitle || alt || resolvedAlt || productId || 'Site Image'),
+      category,
+      currentUrl: rawTargetUrl,
+      type: resolvedType,
+      siteLocationLabel: siteLocationLabel || (resolvedType === 'RFQ' ? 'Buyer RFQ Showcase' : 'Marketplace Catalog'),
+      onOpenTarget: onAdminOpenTarget
+    });
+  };
+
   const effectiveLoading = callerLoading || (priority ? 'eager' : 'lazy');
   const effectiveDecoding = callerDecoding || (priority ? 'sync' : 'async');
   const effectiveFetchPriority = callerFetchPriority || (priority ? 'high' : undefined);
@@ -951,10 +1003,26 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           {...(effectiveFetchPriority ? { fetchPriority: effectiveFetchPriority } : {})}
           onLoad={handleLoad}
           onError={handleError}
+          onClick={showAdminQuickEdit ? handleOpenFullAdminInspector : props.onClick}
           style={callerStyle}
-          className={`w-full h-full object-cover select-none ${imgClassName}`}
+          title={showAdminQuickEdit ? 'Admin: Click to edit / replace this photo directly' : props.title}
+          className={`w-full h-full object-cover select-none ${showAdminQuickEdit ? 'cursor-pointer' : ''} ${imgClassName}`}
           {...props}
         />
+      )}
+
+      {/* Admin-only Direct Click-to-Fix Photo Button (completely absent for non-admin visitors) */}
+      {showAdminQuickEdit && (
+        <button
+          type="button"
+          data-admin-edit-photo="true"
+          onClick={handleOpenFullAdminInspector}
+          className="absolute top-1.5 left-1.5 z-30 px-2 py-1 rounded-md bg-slate-950/85 hover:bg-blue-700 text-white text-[10px] font-bold shadow-md border border-white/25 flex items-center gap-1 cursor-pointer transition-colors"
+          title="Admin: Edit, upload, or auto-fix this image live"
+        >
+          <Pencil className="w-2.5 h-2.5 shrink-0" />
+          <span>Edit Photo</span>
+        </button>
       )}
 
       {/* Real-Time Live Edit & Upload Overlay Button (Admin Live Edit Only) */}

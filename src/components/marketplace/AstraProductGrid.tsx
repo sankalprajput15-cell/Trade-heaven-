@@ -35,6 +35,10 @@ export const AstraProductGrid: React.FC<Props> = ({
               alt={product.title}
               category={product.category}
               productId={product.id}
+              productTitle={product.title}
+              enableAdminImageEdit={true}
+              siteLocationLabel="Astra Commodities Grid"
+              onAdminOpenTarget={() => onSelectProduct(product)}
               targetWidth={480}
               className="w-full h-full"
               imgClassName="w-full h-full object-cover hover:scale-105 transition-transform duration-300"

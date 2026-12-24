@@ -1422,6 +1422,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                     productId={product.id}
                     productTitle={product.title}
                     category={product.category}
+                    disableLiveUpload={true}
                     className="w-full h-full object-contain bg-slate-100"
                   />
                 )}

@@ -559,6 +559,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         category={rfq.category}
                         type="rfq"
                         isThumbnail={true}
+                        enableAdminImageEdit={true}
+                        siteLocationLabel="Homepage Recent RFQs"
+                        onAdminOpenTarget={() => (onSelectRfq ? onSelectRfq(rfq) : onNavigate('BUY_LEADS'))}
                         loading={idx < 4 ? 'eager' : 'lazy'}
                         decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -758,6 +761,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                                 category={prod.category}
                                 type="product"
                                 isThumbnail={true}
+                                enableAdminImageEdit={true}
+                                siteLocationLabel="Homepage Sector Showcase"
+                                onAdminOpenTarget={() => onSelectProduct(prod)}
                                 loading="lazy"
                                 decoding="async"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -1052,6 +1058,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       category={media.productOfSupplyCategory || comp.businessType}
                       type="product"
                       isThumbnail={true}
+                      enableAdminImageEdit={true}
+                      siteLocationLabel="Verified Suppliers Showcase"
+                      onAdminOpenTarget={() => onOpenStorefront(comp.id)}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

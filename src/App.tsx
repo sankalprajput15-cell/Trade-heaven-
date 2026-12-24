@@ -149,6 +149,7 @@ const MailDeliveryHistoryPage = lazyWithRetry(() => import('./components/admin/M
 const ClientAdminView = lazyWithRetry(() => import('./components/services/ClientAdminView'), 'ClientAdminView');
 const PlanPricingAdminModule = lazyWithRetry(() => import('./components/admin/PlanPricingAdminModule'), 'PlanPricingAdminModule');
 const BulkEntityCrmModule = lazyWithRetry(() => import('./components/admin/BulkEntityCrmModule'), 'BulkEntityCrmModule');
+const AdminQuickImageInspectorModal = lazyWithRetry(() => import('./components/admin/AdminQuickImageInspectorModal'), 'AdminQuickImageInspectorModal');
 const AboutUs = lazyWithRetry(() => import('./components/marketplace/AboutUs'), 'AboutUs');
 const TrustAndSafety = lazyWithRetry(() => import('./components/marketplace/TrustAndSafety'), 'TrustAndSafety');
 const InsightsBlog = lazyWithRetry(() => import('./components/marketplace/InsightsBlog'), 'InsightsBlog');
@@ -252,6 +253,11 @@ import { EditableText } from './components/EditableText';
 import { EditableImage } from './components/EditableImage';
 import { getDynamicHeroImageForView } from './utils/heroImageOptimization';
 import { OptimizedHeroImage } from './components/common/OptimizedHeroImage';
+import {
+  OPEN_ADMIN_IMAGE_INSPECTOR_EVENT,
+  AdminImageInspectorRequest,
+  isStrictAdminSessionActive
+} from './utils/adminImageInspectorEvent';
 
 interface ParsedEmailLinkRoute {
   isEmailLink: boolean;
@@ -867,6 +873,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     }
     return null;
   });
+
+  const [activeAdminImageInspector, setActiveAdminImageInspector] = useState<AdminImageInspectorRequest | null>(null);
 
   const [storefrontCompanyId, setStorefrontCompanyId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
@@ -1669,6 +1677,12 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       setActiveView('SUPPLIER_MESSAGES');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+    const handleOpenAdminImageInspector = (e: Event) => {
+      if (!isAdmin || !isStrictAdminSessionActive()) return;
+      const customEvent = e as CustomEvent<AdminImageInspectorRequest>;
+      if (!customEvent?.detail?.id) return;
+      setActiveAdminImageInspector(customEvent.detail);
+    };
     window.addEventListener('tradeheaven_open_register', handleRegisterEvent);
     window.addEventListener('tradeheaven_open_login', handleLoginEvent);
     window.addEventListener('tradeheaven_open_auth', handleOpenAuthEvent);
@@ -1679,6 +1693,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     window.addEventListener('tradeheaven_open_contact_buyer', handleOpenContactBuyerEvent);
     window.addEventListener('tradeheaven_open_admin_buyer_desk', handleOpenAdminBuyerDeskEvent);
     window.addEventListener('tradeheaven_open_inbox_conversation', handleOpenInboxConversationEvent);
+    window.addEventListener(OPEN_ADMIN_IMAGE_INSPECTOR_EVENT, handleOpenAdminImageInspector);
     return () => {
       window.removeEventListener('tradeheaven_open_register', handleRegisterEvent);
       window.removeEventListener('tradeheaven_open_login', handleLoginEvent);
@@ -1690,8 +1705,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       window.removeEventListener('tradeheaven_open_contact_buyer', handleOpenContactBuyerEvent);
       window.removeEventListener('tradeheaven_open_admin_buyer_desk', handleOpenAdminBuyerDeskEvent);
       window.removeEventListener('tradeheaven_open_inbox_conversation', handleOpenInboxConversationEvent);
+      window.removeEventListener(OPEN_ADMIN_IMAGE_INSPECTOR_EVENT, handleOpenAdminImageInspector);
     };
-  }, [currentUser]);
+  }, [currentUser, isAdmin]);
 
   // Exponential backoff helper to prevent application crashes when backend/database is slow to respond
   const fetchWithRetry = async <T,>(
@@ -4759,6 +4775,76 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
             onClose={() => setDirectChatTarget(null)}
             lead={directChatTarget}
             currentUser={currentUser}
+          />
+        )}
+
+        {activeAdminImageInspector && isAdmin && isStrictAdminSessionActive() && (
+          <AdminQuickImageInspectorModal
+            product={{
+              id: activeAdminImageInspector.id,
+              title: activeAdminImageInspector.title,
+              category: activeAdminImageInspector.category || 'Global Sourcing',
+              description: activeAdminImageInspector.title,
+              images: activeAdminImageInspector.currentUrl ? [activeAdminImageInspector.currentUrl] : [],
+              companyId: 'admin',
+              pricePerUnit: 0,
+              currency: 'USD',
+              moq: 1,
+              moqUnit: 'Unit',
+              priceTiers: [],
+              inStock: true,
+              originCountry: 'Global',
+              leadTimeDays: 7,
+              createdAt: new Date().toISOString()
+            } as Product}
+            currentImageUrl={activeAdminImageInspector.currentUrl}
+            targetType={activeAdminImageInspector.type || 'PRODUCT'}
+            fieldPath={activeAdminImageInspector.fieldPath}
+            siteLocationLabel={activeAdminImageInspector.siteLocationLabel}
+            liveHref={activeAdminImageInspector.liveHref}
+            onCheckLiveOnSite={() => {
+              const target = activeAdminImageInspector;
+              setActiveAdminImageInspector(null);
+              if (target.onOpenTarget) {
+                target.onOpenTarget();
+              } else if (target.type === 'RFQ') {
+                const foundRfq = resolveRfq(target.id, rfqs);
+                if (foundRfq) {
+                  setSelectedRfqId(foundRfq.id);
+                  setSelectedRfqForModal(foundRfq);
+                }
+              } else {
+                const foundProd = resolveProduct(target.id, products);
+                if (foundProd) {
+                  setSelectedProduct(foundProd);
+                }
+              }
+            }}
+            onImageDeleted={(deletedId) => {
+              setProducts(prev => prev.map(p => (p.id === deletedId ? { ...p, images: [] } : p)));
+              setRfqs(prev => prev.map(r => (r.id === deletedId ? ({ ...r, image: '', images: [] } as RfqRequirement) : r)));
+              setSelectedProduct(prev => (prev && prev.id === deletedId ? { ...prev, images: [] } : prev));
+              setSelectedRfqForModal(prev =>
+                prev && prev.id === deletedId ? ({ ...prev, image: '', images: [] } as RfqRequirement) : prev
+              );
+              window.dispatchEvent(new CustomEvent('tradeheaven_product_images_updated', { detail: { id: deletedId, url: '' } }));
+            }}
+            onClose={() => setActiveAdminImageInspector(null)}
+            onImageUpdated={(updatedId, newUrl) => {
+              const cleanUrl = String(newUrl || '').trim();
+              setProducts(prev => prev.map(p => (p.id === updatedId ? { ...p, images: [cleanUrl] } : p)));
+              setRfqs(prev =>
+                prev.map(r => (r.id === updatedId ? ({ ...r, image: cleanUrl, images: [cleanUrl] } as RfqRequirement) : r))
+              );
+              setSelectedProduct(prev => (prev && prev.id === updatedId ? { ...prev, images: [cleanUrl] } : prev));
+              setSelectedRfqForModal(prev =>
+                prev && prev.id === updatedId ? ({ ...prev, image: cleanUrl, images: [cleanUrl] } as RfqRequirement) : prev
+              );
+              setActiveAdminImageInspector(prev => (prev && prev.id === updatedId ? { ...prev, currentUrl: cleanUrl } : prev));
+              window.dispatchEvent(
+                new CustomEvent('tradeheaven_product_images_updated', { detail: { id: updatedId, url: cleanUrl } })
+              );
+            }}
           />
         )}
 

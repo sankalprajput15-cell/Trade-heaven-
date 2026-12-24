@@ -343,6 +343,9 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
               category={prod.category}
               type="product"
               isThumbnail={true}
+              enableAdminImageEdit={true}
+              siteLocationLabel="Featured Wholesale Products"
+              onAdminOpenTarget={() => onSelectProduct(prod)}
               priority={isHighPriority}
               loading={isAboveFold ? 'eager' : 'lazy'}
               decoding="async"
