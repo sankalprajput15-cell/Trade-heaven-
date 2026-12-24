@@ -444,7 +444,7 @@ export const Header: React.FC<Props> = ({
   });
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/98 border-b border-slate-200/90 shadow-2xs">
+    <header className="sticky top-0 z-40 w-full bg-white border-b border-slate-200/90 shadow-2xs">
       {/* TradeWheel-Style Top Green Registration Strip */}
       {!currentUser && (
         <div className="w-full bg-[#65A30D] text-white px-3 sm:px-6 py-1.5 flex items-center justify-center gap-3 text-xs font-bold">

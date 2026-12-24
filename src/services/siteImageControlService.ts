@@ -3,6 +3,7 @@ import {
   normalizeProductAssetUrl
 } from './productImageManagerService';
 import {
+  fetchVisualProductImages,
   fixSingleCatalogImage,
   isSyntheticSpecCardOrPlaceholder,
   validateRealImageUrlLoads
@@ -184,9 +185,19 @@ async function syncSiteContentFallback(
 function isUnmatchedGatewayResponse(res: Response, json: any): boolean {
   if (res.status === 404 || res.status === 405) return true;
   if (!json || typeof json !== 'object') return true;
+  if (json.status === 'fallback' || /received html response/i.test(String(json.message || ''))) return true;
   if (typeof json.service === 'string' && !('newUrl' in json) && !('results' in json) && !('deletedUrl' in json)) {
     return true;
   }
+  return false;
+}
+
+function isHtmlFallbackPayload(res: Response | null, json: any): boolean {
+  const ct = String(res?.headers?.get('content-type') || '').toLowerCase();
+  if (ct.includes('text/html')) return true;
+  if (!json || typeof json !== 'object') return true;
+  if (json.status === 'fallback') return true;
+  if (/received html response/i.test(String(json.message || ''))) return true;
   return false;
 }
 
@@ -822,27 +833,89 @@ export async function fetchVisualPhotoCandidates(params: {
   page: number;
   candidates: VisualPhotoCandidate[];
 }> {
-  const res = await fetch('/api/v1/admin/site-images/visual-candidates', {
-    method: 'POST',
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({
-      title: params.title,
-      category: params.category || '',
-      customQuery: params.customQuery || '',
-      page: params.page || 1,
-      limit: params.limit || 18
-    })
-  });
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success) {
-    throw new Error(json?.message || `Failed to load candidate photos (HTTP ${res.status}).`);
+  const page = Math.max(1, Number(params.page || 1));
+  const limit = Math.max(6, Math.min(36, Number(params.limit || 18)));
+  const queryText = String(params.customQuery || params.title || '').trim();
+  let primaryErrorMsg = '';
+  let sawHtmlOrMissingRoute = false;
+
+  try {
+    const res = await fetch('/api/v1/admin/site-images/visual-candidates', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        title: params.title,
+        category: params.category || '',
+        customQuery: params.customQuery || '',
+        page,
+        limit
+      })
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success && Array.isArray(json.candidates)) {
+      return {
+        queryUsed: String(json.queryUsed || queryText),
+        page: Number(json.page || page),
+        candidates: json.candidates
+      };
+    }
+    if (isHtmlFallbackPayload(res, json) || isUnmatchedGatewayResponse(res, json)) {
+      sawHtmlOrMissingRoute = true;
+    } else if (json?.message) {
+      primaryErrorMsg = String(json.message);
+    }
+  } catch (err: any) {
+    sawHtmlOrMissingRoute = true;
+    primaryErrorMsg = String(err?.message || '');
   }
-  return {
-    queryUsed: String(json.queryUsed || params.customQuery || params.title || ''),
-    page: Number(json.page || params.page || 1),
-    candidates: Array.isArray(json.candidates) ? json.candidates : []
-  };
+
+  // Fallback for live hosts (e.g. tradeheaven.net cPanel/PHP or older server build) where visual-candidates route isn't deployed yet
+  if (sawHtmlOrMissingRoute) {
+    try {
+      const fb = await fetchVisualProductImages({
+        productName: queryText,
+        category: params.category || '',
+        count: Math.max(24, limit),
+        searchPage: Math.max(0, page - 1),
+        forceRefresh: page > 1
+      });
+      const rawPool = Array.isArray(fb?.pool) && fb.pool.length > 0 ? fb.pool : fb?.images || [];
+      const seen = new Set<string>();
+      const blockedWatermarkRx = /shutterstock|istockphoto|gettyimages|dreamstime|123rf|alamy|depositphotos|vecteezy|watermark|alicdn\.com/i;
+      const mapped: VisualPhotoCandidate[] = [];
+      for (const item of rawPool) {
+        const u = String(item?.url || '').trim();
+        if (!u || seen.has(u) || blockedWatermarkRx.test(u) || isSyntheticSpecCardOrPlaceholder(item)) {
+          continue;
+        }
+        seen.add(u);
+        mapped.push({
+          url: u,
+          thumbUrl: String(item?.thumbnailUrl || u).trim(),
+          title: String(item?.title || queryText || params.title),
+          source: 'openverse',
+          width: item?.width,
+          height: item?.height
+        });
+        if (mapped.length >= limit) break;
+      }
+      if (mapped.length > 0) {
+        return {
+          queryUsed: String(fb?.queryUsed || queryText),
+          page,
+          candidates: mapped
+        };
+      }
+    } catch {
+      // Fall through to clean plain-language message below
+    }
+    throw new Error(
+      'Photo search could not reach the live Pick Photo API on this domain (the server returned a webpage instead of JSON). Tap Retry, or redeploy the latest server build on tradeheaven.net.'
+    );
+  }
+
+  throw new Error(primaryErrorMsg || 'Failed to load candidate photos. Please try again.');
 }
 
 /**
@@ -868,47 +941,116 @@ export async function applyPickedVisualCandidate(params: {
   imageContentHash?: string;
   pixelHash?: string;
 }> {
-  const res = await fetch('/api/v1/admin/site-images/apply-picked-candidate', {
-    method: 'POST',
-    cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(params)
-  });
-  const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.success || !json?.newUrl) {
-    throw new Error(json?.message || `Failed to apply picked photo (HTTP ${res.status}).`);
-  }
-  const cleanNewUrl = normalizeProductAssetUrl(String(json.newUrl)).split('?')[0];
-  const deletedOldUrls: string[] = Array.isArray(json.deletedOldUrls) ? json.deletedOldUrls : [];
-  productImageManagerService.applyServerOverrideSnapshot([
-    {
-      id: params.id,
-      url: cleanNewUrl,
-      updatedAt: String(json.updatedAt || new Date().toISOString()),
-      updatedBy: 'admin-visual-picker',
-      locked: true,
-      serverVerified: true,
-      deletedOldUrls,
-      ...(json.sourceUrl ? { sourceUrl: String(json.sourceUrl) } : {}),
-      ...(json.imageContentHash ? { imageContentHash: String(json.imageContentHash) } : {}),
-      ...(json.pixelHash ? { pixelHash: String(json.pixelHash) } : {})
+  let sawHtmlOrMissingRoute = false;
+  let primaryErrorMsg = '';
+
+  try {
+    const res = await fetch('/api/v1/admin/site-images/apply-picked-candidate', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(params)
+    });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.success && json?.newUrl) {
+      const cleanNewUrl = normalizeProductAssetUrl(String(json.newUrl)).split('?')[0];
+      const deletedOldUrls: string[] = Array.isArray(json.deletedOldUrls) ? json.deletedOldUrls : [];
+      productImageManagerService.applyServerOverrideSnapshot([
+        {
+          id: params.id,
+          url: cleanNewUrl,
+          updatedAt: String(json.updatedAt || new Date().toISOString()),
+          updatedBy: 'admin-visual-picker',
+          locked: true,
+          serverVerified: true,
+          deletedOldUrls,
+          ...(json.sourceUrl ? { sourceUrl: String(json.sourceUrl) } : {}),
+          ...(json.imageContentHash ? { imageContentHash: String(json.imageContentHash) } : {}),
+          ...(json.pixelHash ? { pixelHash: String(json.pixelHash) } : {})
+        }
+      ]);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('tradeheaven_product_images_updated'));
+        window.dispatchEvent(new Event('tradeheaven_products_updated'));
+      }
+      return {
+        success: true,
+        newUrl: cleanNewUrl,
+        oldUrl: json.oldUrl,
+        deletedOldUrls,
+        updatedAt: String(json.updatedAt || new Date().toISOString()),
+        imageUpdatedAt: Number(json.imageUpdatedAt || Date.now()),
+        sourceUrl: json.sourceUrl,
+        imageContentHash: json.imageContentHash,
+        pixelHash: json.pixelHash
+      };
     }
-  ]);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('tradeheaven_product_images_updated'));
-    window.dispatchEvent(new Event('tradeheaven_products_updated'));
+    if (isHtmlFallbackPayload(res, json) || isUnmatchedGatewayResponse(res, json)) {
+      sawHtmlOrMissingRoute = true;
+    } else if (json?.message) {
+      primaryErrorMsg = String(json.message);
+    }
+  } catch (err: any) {
+    sawHtmlOrMissingRoute = true;
+    primaryErrorMsg = String(err?.message || '');
   }
-  return {
-    success: true,
-    newUrl: cleanNewUrl,
-    oldUrl: json.oldUrl,
-    deletedOldUrls,
-    updatedAt: String(json.updatedAt || new Date().toISOString()),
-    imageUpdatedAt: Number(json.imageUpdatedAt || Date.now()),
-    sourceUrl: json.sourceUrl,
-    imageContentHash: json.imageContentHash,
-    pixelHash: json.pixelHash
-  };
+
+  // Fallback to universal replaceSiteImage (supports /api.php?action=site_images_replace and legacy PHP gateways)
+  if (sawHtmlOrMissingRoute) {
+    try {
+      const replaced = await replaceSiteImage({
+        targetId: params.id,
+        targetType: params.type,
+        fieldPath: params.fieldPath,
+        title: params.title,
+        category: params.category,
+        oldImageUrl: params.currentUrl,
+        imageUrl: params.candidateUrl
+      });
+      if (replaced?.success && replaced?.newUrl) {
+        const cleanNewUrl = normalizeProductAssetUrl(String(replaced.newUrl)).split('?')[0];
+        productImageManagerService.applyServerOverrideSnapshot([
+          {
+            id: params.id,
+            url: cleanNewUrl,
+            updatedAt: replaced.updatedAt,
+            updatedBy: 'admin-visual-picker',
+            locked: true,
+            serverVerified: true,
+            deletedOldUrls: replaced.deletedOldUrls
+          }
+        ]);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('tradeheaven_product_images_updated'));
+          window.dispatchEvent(new Event('tradeheaven_products_updated'));
+        }
+        return {
+          success: true,
+          newUrl: cleanNewUrl,
+          oldUrl: params.currentUrl,
+          deletedOldUrls: replaced.deletedOldUrls,
+          updatedAt: replaced.updatedAt,
+          imageUpdatedAt: replaced.imageUpdatedAt,
+          sourceUrl: params.candidateUrl
+        };
+      }
+    } catch (fbErr: any) {
+      const msg = String(fbErr?.message || '');
+      if (/received html response/i.test(msg)) {
+        throw new Error(
+          'Could not save this photo because the live server returned a webpage instead of JSON. Please redeploy the latest build on tradeheaven.net or use Upload.'
+        );
+      }
+      throw fbErr;
+    }
+  }
+
+  if (/received html response/i.test(primaryErrorMsg)) {
+    throw new Error(
+      'Could not save this photo because the live server returned a webpage instead of JSON. Please redeploy the latest build on tradeheaven.net or use Upload.'
+    );
+  }
+  throw new Error(primaryErrorMsg || 'Failed to apply picked photo. Please try another photo.');
 }
 
 

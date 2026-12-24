@@ -1,0 +1,4034 @@
+{
+  "jam": {
+    "keyword": "jam",
+    "products": [
+      {
+        "id": "prod-live-jam-1",
+        "title": "Wholesale Premium Strawberry Fruit Jam Puree Good Taste for Dessert and",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-1",
+        "supplierName": "Jam Global Food & Agro Exports Ltd.",
+        "supplierCountry": "United Arab Emirates",
+        "supplierTier": "GOLD",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 65,
+        "tradeAssurance": true,
+        "fobPriceUsd": 16.92,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 16.92
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 16.07
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 15.23
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Jebel Ali Port, UAE",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-2868dbe241c1.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-2868dbe241c1.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-2868dbe241c1.webp",
+        "description": "Factory-direct bulk wholesale supply of Wholesale Premium Strawberry Fruit Jam Puree Good Taste for Dessert and from Jam Global Food & Agro Exports Ltd. (Dubai, United Arab Emirates — GOLD Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Jebel Ali Port, UAE.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.9% Min / Export Grade A"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ISO 9001:2015 & SGS Pre-Shipment Inspected"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Dubai, United Arab Emirates"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Jebel Ali Port, UAE"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "GOLD Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-2",
+        "title": "Strawberry Puree Jam Rich in Multivitamins, Good for Physical and",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-2",
+        "supplierName": "Jam International Food & Agro Exports Co.",
+        "supplierCountry": "Turkey",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 24,
+        "tradeAssurance": false,
+        "fobPriceUsd": 16.07,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 16.07
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 15.27
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 14.46
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Mersin / Ambarli Port, Turkey",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-b645f180ba55.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-b645f180ba55.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-b645f180ba55.webp",
+        "description": "Factory-direct bulk wholesale supply of Strawberry Puree Jam Rich in Multivitamins, Good for Physical and from Jam International Food & Agro Exports Co. (Istanbul, Turkey — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Mersin / Ambarli Port, Turkey.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.5% Commercial Standard"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Bureau Veritas / Intertek Certified"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Istanbul, Turkey"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Mersin / Ambarli Port, Turkey"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-3",
+        "title": "Boduo Strawberry Flavored Jam for Bubble Milk Tea, Fruit",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-3",
+        "supplierName": "Jam Prime Gourmet & Agro Foods Group",
+        "supplierCountry": "Germany",
+        "supplierTier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 99,
+        "tradeAssurance": true,
+        "fobPriceUsd": 18.27,
+        "priceTiers": [
+          {
+            "minQty": 2000,
+            "maxQty": 10000,
+            "priceUsd": 18.27
+          },
+          {
+            "minQty": 10000,
+            "maxQty": 40000,
+            "priceUsd": 17.36
+          },
+          {
+            "minQty": 40000,
+            "maxQty": null,
+            "priceUsd": 16.44
+          }
+        ],
+        "moq": 2000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "50,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Hamburg, Germany",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-a59f773db36b.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-a59f773db36b.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-a59f773db36b.webp",
+        "description": "Factory-direct bulk wholesale supply of Boduo Strawberry Flavored Jam for Bubble Milk Tea, Fruit from Jam Prime Gourmet & Agro Foods Group (Hamburg, Germany — PLATINUM Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Hamburg, Germany.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.95% High Purity Specification"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ASTM / DIN / EN International Compliance"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Hamburg, Germany"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Hamburg, Germany"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "2,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "PLATINUM Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-4",
+        "title": "Taiwan Strawberry Fruit Flavored Pulp Puree Jam",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-4",
+        "supplierName": "Jam Direct Factory & Trading Corp.",
+        "supplierCountry": "India",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": false,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 36,
+        "tradeAssurance": false,
+        "fobPriceUsd": 15.4,
+        "priceTiers": [
+          {
+            "minQty": 2000,
+            "maxQty": 10000,
+            "priceUsd": 15.4
+          },
+          {
+            "minQty": 10000,
+            "maxQty": 40000,
+            "priceUsd": 14.63
+          },
+          {
+            "minQty": 40000,
+            "maxQty": null,
+            "priceUsd": 13.86
+          }
+        ],
+        "moq": 2000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "50,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-74622f3e3f05.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-74622f3e3f05.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-74622f3e3f05.webp",
+        "description": "Factory-direct bulk wholesale supply of Taiwan Strawberry Fruit Flavored Pulp Puree Jam from Jam Direct Factory & Trading Corp. (Mumbai, India — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Nhava Sheva (JNPT), India.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Standard Export Mill Certificate"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "SGS Weight & Quality Inspection at Loading Port"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Mumbai, India"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Nhava Sheva (JNPT), India"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "2,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-5",
+        "title": "Fruit Syrup Strawberry Fruit Jam With Pulp Taiwan Bubble Tea Syrup",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-5",
+        "supplierName": "Jam Pacific Bulk Logistics & Mills",
+        "supplierCountry": "Vietnam",
+        "supplierTier": "SILVER",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 133,
+        "tradeAssurance": true,
+        "fobPriceUsd": 17.43,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 17.43
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 16.56
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 15.69
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Cat Lai Port, Vietnam",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-0e9cce3915ff.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-0e9cce3915ff.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-0e9cce3915ff.webp",
+        "description": "Factory-direct bulk wholesale supply of Fruit Syrup Strawberry Fruit Jam With Pulp Taiwan Bubble Tea Syrup from Jam Pacific Bulk Logistics & Mills (Ho Chi Minh City, Vietnam — SILVER Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Cat Lai Port, Vietnam.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Export Custom Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "CE / ISO / Export Customs Cleared"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Ho Chi Minh City, Vietnam"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Cat Lai Port, Vietnam"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "SILVER Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-6",
+        "title": "Doking Fruit Jam - Premium Quality and HACCP Certified",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-6",
+        "supplierName": "Jam Continental Agro Produce & Food Exports",
+        "supplierCountry": "South Africa",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 48,
+        "tradeAssurance": false,
+        "fobPriceUsd": 16.41,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 16.41
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 15.59
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 14.77
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Durban, South Africa",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-181df0dfceac.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-181df0dfceac.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-181df0dfceac.webp",
+        "description": "Factory-direct bulk wholesale supply of Doking Fruit Jam - Premium Quality and HACCP Certified from Jam Continental Agro Produce & Food Exports (Durban, South Africa — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Durban, South Africa.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Verified Bonded Stock Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Full COA, MSDS & Certificate of Origin Included"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Durban, South Africa"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Durban, South Africa"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-jam-1",
+        "companyName": "Jam Global Food & Agro Exports Ltd.",
+        "legalRegistrationNumber": "REG-UN-2015-4100",
+        "country": "United Arab Emirates",
+        "city": "Dubai",
+        "address": "Plot 12, International Export Free Zone, Dubai, United Arab Emirates",
+        "establishedYear": 2013,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Manufacturer & Bulk Exporter",
+        "tier": "GOLD",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 65,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Tariq Al-Mansoor (Export Director)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Global Food & Agro Exports Ltd. is a verified GOLD Paid Member manufacturer and bulk exporter of Jam based in Dubai, United Arab Emirates. Dispatching via Jebel Ali Port, UAE with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-2868dbe241c1.webp",
+        "productOfSupplyTitle": "Wholesale Premium Strawberry Fruit Jam Puree Good Taste for Dessert and",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-2",
+        "companyName": "Jam International Food & Agro Exports Co.",
+        "legalRegistrationNumber": "REG-TU-2016-4173",
+        "country": "Turkey",
+        "city": "Istanbul",
+        "address": "Plot 16, International Export Free Zone, Istanbul, Turkey",
+        "establishedYear": 2014,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Factory Direct Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 91,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 24,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Emre Yilmaz (Sales Manager)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam International Food & Agro Exports Co. is a verified Free Member manufacturer and bulk exporter of Jam based in Istanbul, Turkey. Dispatching via Mersin / Ambarli Port, Turkey with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-b645f180ba55.webp",
+        "productOfSupplyTitle": "Strawberry Puree Jam Rich in Multivitamins, Good for Physical and",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-3",
+        "companyName": "Jam Prime Gourmet & Agro Foods Group",
+        "legalRegistrationNumber": "REG-GE-2017-4246",
+        "country": "Germany",
+        "city": "Hamburg",
+        "address": "Plot 20, International Export Free Zone, Hamburg, Germany",
+        "establishedYear": 2015,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "ISO-Audited Producer & Exporter",
+        "tier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 99,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 99,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Klaus Weber (VP Global Trade)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Prime Gourmet & Agro Foods Group is a verified PLATINUM Paid Member manufacturer and bulk exporter of Jam based in Hamburg, Germany. Dispatching via Port of Hamburg, Germany with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-a59f773db36b.webp",
+        "productOfSupplyTitle": "Boduo Strawberry Flavored Jam for Bubble Milk Tea, Fruit",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-4",
+        "companyName": "Jam Direct Factory & Trading Corp.",
+        "legalRegistrationNumber": "REG-IN-2018-4319",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Plot 24, International Export Free Zone, Mumbai, India",
+        "establishedYear": 2016,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Wholesale Manufacturer (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": false,
+        "trustScore": 89,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 36,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Rajesh Sharma (Export Desk)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Direct Factory & Trading Corp. is a verified Free Member manufacturer and bulk exporter of Jam based in Mumbai, India. Dispatching via Nhava Sheva (JNPT), India with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-74622f3e3f05.webp",
+        "productOfSupplyTitle": "Taiwan Strawberry Fruit Flavored Pulp Puree Jam",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-5",
+        "companyName": "Jam Pacific Bulk Logistics & Mills",
+        "legalRegistrationNumber": "REG-VI-2019-4392",
+        "country": "Vietnam",
+        "city": "Ho Chi Minh City",
+        "address": "Plot 28, International Export Free Zone, Ho Chi Minh City, Vietnam",
+        "establishedYear": 2017,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Bulk Commodity Exporter",
+        "tier": "SILVER",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 133,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Nguyen Minh (Export Coordinator)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Pacific Bulk Logistics & Mills is a verified SILVER Paid Member manufacturer and bulk exporter of Jam based in Ho Chi Minh City, Vietnam. Dispatching via Cat Lai Port, Vietnam with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-0e9cce3915ff.webp",
+        "productOfSupplyTitle": "Fruit Syrup Strawberry Fruit Jam With Pulp Taiwan Bubble Tea Syrup",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-6",
+        "companyName": "Jam Continental Agro Produce & Food Exports",
+        "legalRegistrationNumber": "REG-SO-2020-4465",
+        "country": "South Africa",
+        "city": "Durban",
+        "address": "Plot 32, International Export Free Zone, Durban, South Africa",
+        "establishedYear": 2018,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Direct Mine & Factory Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 90,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 48,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Sipho Ndlovu (Trade Liaison)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Continental Agro Produce & Food Exports is a verified Free Member manufacturer and bulk exporter of Jam based in Durban, South Africa. Dispatching via Port of Durban, South Africa with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-181df0dfceac.webp",
+        "productOfSupplyTitle": "Doking Fruit Jam - Premium Quality and HACCP Certified",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      }
+    ],
+    "savedAt": 1796886634140
+  },
+  "titanium bar": {
+    "keyword": "titanium bar",
+    "products": [
+      {
+        "id": "prod-live-titanium-bar-1",
+        "title": "Grade 2 B 348 + F67 Lightweight Titanium Bars Grade 2 and Grade 5",
+        "category": "Metals, Minerals & Raw Materials",
+        "subcategory": "Titanium Bar",
+        "supplierId": "comp-live-titanium-bar-1",
+        "supplierName": "Titanium Bar Global Export & Manufacturing Ltd.",
+        "supplierCountry": "United Arab Emirates",
+        "supplierTier": "GOLD",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 65,
+        "tradeAssurance": true,
+        "fobPriceUsd": 311.9,
+        "priceTiers": [
+          {
+            "minQty": 100,
+            "maxQty": 500,
+            "priceUsd": 311.9
+          },
+          {
+            "minQty": 500,
+            "maxQty": 2000,
+            "priceUsd": 296.3
+          },
+          {
+            "minQty": 2000,
+            "maxQty": null,
+            "priceUsd": 280.71
+          }
+        ],
+        "moq": 100,
+        "moqUnit": "Units",
+        "supplyAbility": "2,500 Units / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Jebel Ali Port, UAE",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Titanium Bar (Units), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-88ced4dc02d0.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-88ced4dc02d0.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-88ced4dc02d0.webp",
+        "description": "Factory-direct bulk wholesale supply of Grade 2 B 348 + F67 Lightweight Titanium Bars Grade 2 and Grade 5 from Titanium Bar Global Export & Manufacturing Ltd. (Dubai, United Arab Emirates — GOLD Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Jebel Ali Port, UAE.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.9% Min / Export Grade A"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ISO 9001:2015 & SGS Pre-Shipment Inspected"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Dubai, United Arab Emirates"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Jebel Ali Port, UAE"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "100 Units"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "GOLD Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-titanium-bar-2",
+        "title": "Pure Titanium Round Bars Tc4 Grade 5 Titanium Bar For Sale",
+        "category": "Metals, Minerals & Raw Materials",
+        "subcategory": "Titanium Bar",
+        "supplierId": "comp-live-titanium-bar-2",
+        "supplierName": "Titanium Bar International Industrial Supply Co.",
+        "supplierCountry": "Turkey",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 24,
+        "tradeAssurance": false,
+        "fobPriceUsd": 296.3,
+        "priceTiers": [
+          {
+            "minQty": 100,
+            "maxQty": 500,
+            "priceUsd": 296.3
+          },
+          {
+            "minQty": 500,
+            "maxQty": 2000,
+            "priceUsd": 281.49
+          },
+          {
+            "minQty": 2000,
+            "maxQty": null,
+            "priceUsd": 266.67
+          }
+        ],
+        "moq": 100,
+        "moqUnit": "Units",
+        "supplyAbility": "2,500 Units / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Mersin / Ambarli Port, Turkey",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Titanium Bar (Units), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-db25c33cc580.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-db25c33cc580.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-db25c33cc580.webp",
+        "description": "Factory-direct bulk wholesale supply of Pure Titanium Round Bars Tc4 Grade 5 Titanium Bar For Sale from Titanium Bar International Industrial Supply Co. (Istanbul, Turkey — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Mersin / Ambarli Port, Turkey.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.5% Commercial Standard"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Bureau Veritas / Intertek Certified"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Istanbul, Turkey"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Mersin / Ambarli Port, Turkey"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "100 Units"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-titanium-bar-3",
+        "title": "1kg Titanium bar Price 5mm Titanium Rod",
+        "category": "Metals, Minerals & Raw Materials",
+        "subcategory": "Titanium Bar",
+        "supplierId": "comp-live-titanium-bar-3",
+        "supplierName": "Titanium Bar Prime Commodities & Refining Group",
+        "supplierCountry": "Germany",
+        "supplierTier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 99,
+        "tradeAssurance": true,
+        "fobPriceUsd": 336.85,
+        "priceTiers": [
+          {
+            "minQty": 200,
+            "maxQty": 1000,
+            "priceUsd": 336.85
+          },
+          {
+            "minQty": 1000,
+            "maxQty": 4000,
+            "priceUsd": 320.01
+          },
+          {
+            "minQty": 4000,
+            "maxQty": null,
+            "priceUsd": 303.17
+          }
+        ],
+        "moq": 200,
+        "moqUnit": "Units",
+        "supplyAbility": "5,000 Units / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Hamburg, Germany",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Titanium Bar (Units), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6fc27d23f057.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6fc27d23f057.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6fc27d23f057.webp",
+        "description": "Factory-direct bulk wholesale supply of 1kg Titanium bar Price 5mm Titanium Rod from Titanium Bar Prime Commodities & Refining Group (Hamburg, Germany — PLATINUM Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Hamburg, Germany.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.95% High Purity Specification"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ASTM / DIN / EN International Compliance"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Hamburg, Germany"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Hamburg, Germany"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "200 Units"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "PLATINUM Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-titanium-bar-4",
+        "title": "1 bar kg of Price Titanium Grade 9 Ti-3al-2.5v Titanium bar",
+        "category": "Metals, Minerals & Raw Materials",
+        "subcategory": "Titanium Bar",
+        "supplierId": "comp-live-titanium-bar-4",
+        "supplierName": "Titanium Bar Direct Factory & Trading Corp.",
+        "supplierCountry": "India",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": false,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 36,
+        "tradeAssurance": false,
+        "fobPriceUsd": 283.83,
+        "priceTiers": [
+          {
+            "minQty": 200,
+            "maxQty": 1000,
+            "priceUsd": 283.83
+          },
+          {
+            "minQty": 1000,
+            "maxQty": 4000,
+            "priceUsd": 269.64
+          },
+          {
+            "minQty": 4000,
+            "maxQty": null,
+            "priceUsd": 255.45
+          }
+        ],
+        "moq": 200,
+        "moqUnit": "Units",
+        "supplyAbility": "5,000 Units / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Titanium Bar (Units), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-968e070e63da.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-968e070e63da.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-968e070e63da.webp",
+        "description": "Factory-direct bulk wholesale supply of 1 bar kg of Price Titanium Grade 9 Ti-3al-2.5v Titanium bar from Titanium Bar Direct Factory & Trading Corp. (Mumbai, India — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Nhava Sheva (JNPT), India.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Standard Export Mill Certificate"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "SGS Weight & Quality Inspection at Loading Port"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Mumbai, India"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Nhava Sheva (JNPT), India"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "200 Units"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-titanium-bar-5",
+        "title": "Titanium Bullion Bar 1 Oz - ASTM B348 Grade 2 Titanium Bar",
+        "category": "Metals, Minerals & Raw Materials",
+        "subcategory": "Titanium Bar",
+        "supplierId": "comp-live-titanium-bar-5",
+        "supplierName": "Titanium Bar Pacific Bulk Logistics & Mills",
+        "supplierCountry": "Vietnam",
+        "supplierTier": "SILVER",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 133,
+        "tradeAssurance": true,
+        "fobPriceUsd": 321.26,
+        "priceTiers": [
+          {
+            "minQty": 100,
+            "maxQty": 500,
+            "priceUsd": 321.26
+          },
+          {
+            "minQty": 500,
+            "maxQty": 2000,
+            "priceUsd": 305.2
+          },
+          {
+            "minQty": 2000,
+            "maxQty": null,
+            "priceUsd": 289.13
+          }
+        ],
+        "moq": 100,
+        "moqUnit": "Units",
+        "supplyAbility": "2,500 Units / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Cat Lai Port, Vietnam",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Titanium Bar (Units), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6ef910754266.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6ef910754266.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6ef910754266.webp",
+        "description": "Factory-direct bulk wholesale supply of Titanium Bullion Bar 1 Oz - ASTM B348 Grade 2 Titanium Bar from Titanium Bar Pacific Bulk Logistics & Mills (Ho Chi Minh City, Vietnam — SILVER Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Cat Lai Port, Vietnam.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Export Custom Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "CE / ISO / Export Customs Cleared"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Ho Chi Minh City, Vietnam"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Cat Lai Port, Vietnam"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "100 Units"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "SILVER Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-titanium-bar-6",
+        "title": "Titanium Bar — Immediate Port Dispatch — Bonded Warehouse Stock",
+        "category": "Metals, Minerals & Raw Materials",
+        "subcategory": "Titanium Bar",
+        "supplierId": "comp-live-titanium-bar-6",
+        "supplierName": "Titanium Bar Continental Raw Materials & Works",
+        "supplierCountry": "South Africa",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 48,
+        "tradeAssurance": false,
+        "fobPriceUsd": 302.54,
+        "priceTiers": [
+          {
+            "minQty": 100,
+            "maxQty": 500,
+            "priceUsd": 302.54
+          },
+          {
+            "minQty": 500,
+            "maxQty": 2000,
+            "priceUsd": 287.41
+          },
+          {
+            "minQty": 2000,
+            "maxQty": null,
+            "priceUsd": 272.29
+          }
+        ],
+        "moq": 100,
+        "moqUnit": "Units",
+        "supplyAbility": "2,500 Units / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Durban, South Africa",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Titanium Bar (Units), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-175e35ea6162.jpg"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-175e35ea6162.jpg",
+        "image_url": "https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-175e35ea6162.jpg",
+        "description": "Factory-direct bulk wholesale supply of Titanium Bar — Immediate Port Dispatch — Bonded Warehouse Stock from Titanium Bar Continental Raw Materials & Works (Durban, South Africa — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Durban, South Africa.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Verified Bonded Stock Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Full COA, MSDS & Certificate of Origin Included"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Durban, South Africa"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Durban, South Africa"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "100 Units"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-titanium-bar-1",
+        "companyName": "Titanium Bar Global Export & Manufacturing Ltd.",
+        "legalRegistrationNumber": "REG-UN-2015-4100",
+        "country": "United Arab Emirates",
+        "city": "Dubai",
+        "address": "Plot 12, International Export Free Zone, Dubai, United Arab Emirates",
+        "establishedYear": 2013,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Manufacturer & Bulk Exporter",
+        "tier": "GOLD",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 65,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Tariq Al-Mansoor (Export Director)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Titanium Bar Global Export & Manufacturing Ltd. is a verified GOLD Paid Member manufacturer and bulk exporter of Titanium Bar based in Dubai, United Arab Emirates. Dispatching via Jebel Ali Port, UAE with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-88ced4dc02d0.webp",
+        "productOfSupplyTitle": "Grade 2 B 348 + F67 Lightweight Titanium Bars Grade 2 and Grade 5",
+        "productOfSupplyCategory": "Metals, Minerals & Raw Materials"
+      },
+      {
+        "id": "comp-live-titanium-bar-2",
+        "companyName": "Titanium Bar International Industrial Supply Co.",
+        "legalRegistrationNumber": "REG-TU-2016-4173",
+        "country": "Turkey",
+        "city": "Istanbul",
+        "address": "Plot 16, International Export Free Zone, Istanbul, Turkey",
+        "establishedYear": 2014,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Factory Direct Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 91,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 24,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Emre Yilmaz (Sales Manager)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Titanium Bar International Industrial Supply Co. is a verified Free Member manufacturer and bulk exporter of Titanium Bar based in Istanbul, Turkey. Dispatching via Mersin / Ambarli Port, Turkey with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-db25c33cc580.webp",
+        "productOfSupplyTitle": "Pure Titanium Round Bars Tc4 Grade 5 Titanium Bar For Sale",
+        "productOfSupplyCategory": "Metals, Minerals & Raw Materials"
+      },
+      {
+        "id": "comp-live-titanium-bar-3",
+        "companyName": "Titanium Bar Prime Commodities & Refining Group",
+        "legalRegistrationNumber": "REG-GE-2017-4246",
+        "country": "Germany",
+        "city": "Hamburg",
+        "address": "Plot 20, International Export Free Zone, Hamburg, Germany",
+        "establishedYear": 2015,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "ISO-Audited Producer & Exporter",
+        "tier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 99,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 99,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Klaus Weber (VP Global Trade)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Titanium Bar Prime Commodities & Refining Group is a verified PLATINUM Paid Member manufacturer and bulk exporter of Titanium Bar based in Hamburg, Germany. Dispatching via Port of Hamburg, Germany with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6fc27d23f057.webp",
+        "productOfSupplyTitle": "1kg Titanium bar Price 5mm Titanium Rod",
+        "productOfSupplyCategory": "Metals, Minerals & Raw Materials"
+      },
+      {
+        "id": "comp-live-titanium-bar-4",
+        "companyName": "Titanium Bar Direct Factory & Trading Corp.",
+        "legalRegistrationNumber": "REG-IN-2018-4319",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Plot 24, International Export Free Zone, Mumbai, India",
+        "establishedYear": 2016,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Wholesale Manufacturer (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": false,
+        "trustScore": 89,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 36,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Rajesh Sharma (Export Desk)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Titanium Bar Direct Factory & Trading Corp. is a verified Free Member manufacturer and bulk exporter of Titanium Bar based in Mumbai, India. Dispatching via Nhava Sheva (JNPT), India with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-968e070e63da.webp",
+        "productOfSupplyTitle": "1 bar kg of Price Titanium Grade 9 Ti-3al-2.5v Titanium bar",
+        "productOfSupplyCategory": "Metals, Minerals & Raw Materials"
+      },
+      {
+        "id": "comp-live-titanium-bar-5",
+        "companyName": "Titanium Bar Pacific Bulk Logistics & Mills",
+        "legalRegistrationNumber": "REG-VI-2019-4392",
+        "country": "Vietnam",
+        "city": "Ho Chi Minh City",
+        "address": "Plot 28, International Export Free Zone, Ho Chi Minh City, Vietnam",
+        "establishedYear": 2017,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Bulk Commodity Exporter",
+        "tier": "SILVER",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 133,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Nguyen Minh (Export Coordinator)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Titanium Bar Pacific Bulk Logistics & Mills is a verified SILVER Paid Member manufacturer and bulk exporter of Titanium Bar based in Ho Chi Minh City, Vietnam. Dispatching via Cat Lai Port, Vietnam with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-titanium-bar-6ef910754266.webp",
+        "productOfSupplyTitle": "Titanium Bullion Bar 1 Oz - ASTM B348 Grade 2 Titanium Bar",
+        "productOfSupplyCategory": "Metals, Minerals & Raw Materials"
+      },
+      {
+        "id": "comp-live-titanium-bar-6",
+        "companyName": "Titanium Bar Continental Raw Materials & Works",
+        "legalRegistrationNumber": "REG-SO-2020-4465",
+        "country": "South Africa",
+        "city": "Durban",
+        "address": "Plot 32, International Export Free Zone, Durban, South Africa",
+        "establishedYear": 2018,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Direct Mine & Factory Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 90,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 48,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Sipho Ndlovu (Trade Liaison)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Titanium Bar Continental Raw Materials & Works is a verified Free Member manufacturer and bulk exporter of Titanium Bar based in Durban, South Africa. Dispatching via Port of Durban, South Africa with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/auto-copper-wire-scrap-millberry-99-9-175e35ea6162.jpg",
+        "productOfSupplyTitle": "Titanium Bar — Immediate Port Dispatch — Bonded Warehouse Stock",
+        "productOfSupplyCategory": "Metals, Minerals & Raw Materials"
+      }
+    ],
+    "savedAt": 1796886638060
+  },
+  "en590": {
+    "keyword": "EN590",
+    "products": [
+      {
+        "id": "prod-live-en590-1",
+        "title": "DIESEL FUEL EN590 10 PPM FOR SALES",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subcategory": "EN590",
+        "supplierId": "comp-live-en590-1",
+        "supplierName": "EN590 Global Export & Manufacturing Ltd.",
+        "supplierCountry": "United Arab Emirates",
+        "supplierTier": "GOLD",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 65,
+        "tradeAssurance": true,
+        "fobPriceUsd": 754,
+        "priceTiers": [
+          {
+            "minQty": 25000,
+            "maxQty": 125000,
+            "priceUsd": 754
+          },
+          {
+            "minQty": 125000,
+            "maxQty": 500000,
+            "priceUsd": 716.3
+          },
+          {
+            "minQty": 500000,
+            "maxQty": null,
+            "priceUsd": 678.6
+          }
+        ],
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "625,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Jebel Ali Port, UAE",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for EN590 (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-9ccdbd345fc8.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-9ccdbd345fc8.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-9ccdbd345fc8.webp",
+        "description": "Factory-direct bulk wholesale supply of DIESEL FUEL EN590 10 PPM FOR SALES from EN590 Global Export & Manufacturing Ltd. (Dubai, United Arab Emirates — GOLD Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Jebel Ali Port, UAE.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.9% Min / Export Grade A"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ISO 9001:2015 & SGS Pre-Shipment Inspected"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Dubai, United Arab Emirates"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Jebel Ali Port, UAE"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "25,000 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "GOLD Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-en590-2",
+        "title": "Diesel Fuel En590 10ppm D2 200l Drums 200tons 15days Diesel Gas Oil",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subcategory": "EN590",
+        "supplierId": "comp-live-en590-2",
+        "supplierName": "EN590 International Industrial Supply Co.",
+        "supplierCountry": "Turkey",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 24,
+        "tradeAssurance": false,
+        "fobPriceUsd": 716.3,
+        "priceTiers": [
+          {
+            "minQty": 25000,
+            "maxQty": 125000,
+            "priceUsd": 716.3
+          },
+          {
+            "minQty": 125000,
+            "maxQty": 500000,
+            "priceUsd": 680.48
+          },
+          {
+            "minQty": 500000,
+            "maxQty": null,
+            "priceUsd": 644.67
+          }
+        ],
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "625,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Mersin / Ambarli Port, Turkey",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for EN590 (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-8693559a8c5b.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-8693559a8c5b.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-8693559a8c5b.webp",
+        "description": "Factory-direct bulk wholesale supply of Diesel Fuel En590 10ppm D2 200l Drums 200tons 15days Diesel Gas Oil from EN590 International Industrial Supply Co. (Istanbul, Turkey — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Mersin / Ambarli Port, Turkey.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.5% Commercial Standard"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Bureau Veritas / Intertek Certified"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Istanbul, Turkey"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Mersin / Ambarli Port, Turkey"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "25,000 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-en590-3",
+        "title": "Diesel Fuel En590 Origin Kazakhstan En590 10ppm/ 5ppm/ 500ppm Diesel D2",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subcategory": "EN590",
+        "supplierId": "comp-live-en590-3",
+        "supplierName": "EN590 Prime Commodities & Refining Group",
+        "supplierCountry": "Germany",
+        "supplierTier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 99,
+        "tradeAssurance": true,
+        "fobPriceUsd": 814.32,
+        "priceTiers": [
+          {
+            "minQty": 50000,
+            "maxQty": 250000,
+            "priceUsd": 814.32
+          },
+          {
+            "minQty": 250000,
+            "maxQty": 1000000,
+            "priceUsd": 773.6
+          },
+          {
+            "minQty": 1000000,
+            "maxQty": null,
+            "priceUsd": 732.89
+          }
+        ],
+        "moq": 50000,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "1,250,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Hamburg, Germany",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for EN590 (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-f2f8a7162ffe.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-f2f8a7162ffe.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-f2f8a7162ffe.webp",
+        "description": "Factory-direct bulk wholesale supply of Diesel Fuel En590 Origin Kazakhstan En590 10ppm/ 5ppm/ 500ppm Diesel D2 from EN590 Prime Commodities & Refining Group (Hamburg, Germany — PLATINUM Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Hamburg, Germany.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.95% High Purity Specification"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ASTM / DIN / EN International Compliance"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Hamburg, Germany"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Hamburg, Germany"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "50,000 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "PLATINUM Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-en590-4",
+        "title": "Options Ready for Lift Diesel EN590 10PPM Fuel for lift in Rotterdam",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subcategory": "EN590",
+        "supplierId": "comp-live-en590-4",
+        "supplierName": "EN590 Direct Factory & Trading Corp.",
+        "supplierCountry": "India",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": false,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 36,
+        "tradeAssurance": false,
+        "fobPriceUsd": 686.14,
+        "priceTiers": [
+          {
+            "minQty": 50000,
+            "maxQty": 250000,
+            "priceUsd": 686.14
+          },
+          {
+            "minQty": 250000,
+            "maxQty": 1000000,
+            "priceUsd": 651.83
+          },
+          {
+            "minQty": 1000000,
+            "maxQty": null,
+            "priceUsd": 617.53
+          }
+        ],
+        "moq": 50000,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "1,250,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for EN590 (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-41f245a899ca.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-41f245a899ca.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-41f245a899ca.webp",
+        "description": "Factory-direct bulk wholesale supply of Options Ready for Lift Diesel EN590 10PPM Fuel for lift in Rotterdam from EN590 Direct Factory & Trading Corp. (Mumbai, India — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Nhava Sheva (JNPT), India.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Standard Export Mill Certificate"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "SGS Weight & Quality Inspection at Loading Port"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Mumbai, India"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Nhava Sheva (JNPT), India"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "50,000 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-en590-5",
+        "title": "Ultra Low Sulfur Diesel (ULSD) EN590 Gasoil – Clean, Efficient, Low",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subcategory": "EN590",
+        "supplierId": "comp-live-en590-5",
+        "supplierName": "EN590 Pacific Bulk Logistics & Mills",
+        "supplierCountry": "Vietnam",
+        "supplierTier": "SILVER",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 133,
+        "tradeAssurance": true,
+        "fobPriceUsd": 776.62,
+        "priceTiers": [
+          {
+            "minQty": 25000,
+            "maxQty": 125000,
+            "priceUsd": 776.62
+          },
+          {
+            "minQty": 125000,
+            "maxQty": 500000,
+            "priceUsd": 737.79
+          },
+          {
+            "minQty": 500000,
+            "maxQty": null,
+            "priceUsd": 698.96
+          }
+        ],
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "625,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Cat Lai Port, Vietnam",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for EN590 (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-5d2334a8667c.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-5d2334a8667c.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-5d2334a8667c.webp",
+        "description": "Factory-direct bulk wholesale supply of Ultra Low Sulfur Diesel (ULSD) EN590 Gasoil – Clean, Efficient, Low from EN590 Pacific Bulk Logistics & Mills (Ho Chi Minh City, Vietnam — SILVER Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Cat Lai Port, Vietnam.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Export Custom Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "CE / ISO / Export Customs Cleared"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Ho Chi Minh City, Vietnam"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Cat Lai Port, Vietnam"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "25,000 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "SILVER Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-en590-6",
+        "title": "Quality Industrial Grade Steel Diesel Fuel EN590 Origin AE/Kazakhstan",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subcategory": "EN590",
+        "supplierId": "comp-live-en590-6",
+        "supplierName": "EN590 Continental Raw Materials & Works",
+        "supplierCountry": "South Africa",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 48,
+        "tradeAssurance": false,
+        "fobPriceUsd": 731.38,
+        "priceTiers": [
+          {
+            "minQty": 25000,
+            "maxQty": 125000,
+            "priceUsd": 731.38
+          },
+          {
+            "minQty": 125000,
+            "maxQty": 500000,
+            "priceUsd": 694.81
+          },
+          {
+            "minQty": 500000,
+            "maxQty": null,
+            "priceUsd": 658.24
+          }
+        ],
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "625,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Durban, South Africa",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for EN590 (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-64501c099196.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-64501c099196.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-64501c099196.webp",
+        "description": "Factory-direct bulk wholesale supply of Quality Industrial Grade Steel Diesel Fuel EN590 Origin AE/Kazakhstan from EN590 Continental Raw Materials & Works (Durban, South Africa — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Durban, South Africa.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Verified Bonded Stock Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Full COA, MSDS & Certificate of Origin Included"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Durban, South Africa"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Durban, South Africa"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "25,000 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-en590-1",
+        "companyName": "EN590 Global Export & Manufacturing Ltd.",
+        "legalRegistrationNumber": "REG-UN-2015-4100",
+        "country": "United Arab Emirates",
+        "city": "Dubai",
+        "address": "Plot 12, International Export Free Zone, Dubai, United Arab Emirates",
+        "establishedYear": 2013,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Manufacturer & Bulk Exporter",
+        "tier": "GOLD",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 65,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Tariq Al-Mansoor (Export Director)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "EN590 Global Export & Manufacturing Ltd. is a verified GOLD Paid Member manufacturer and bulk exporter of EN590 based in Dubai, United Arab Emirates. Dispatching via Jebel Ali Port, UAE with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-9ccdbd345fc8.webp",
+        "productOfSupplyTitle": "DIESEL FUEL EN590 10 PPM FOR SALES",
+        "productOfSupplyCategory": "Energy, Fuel & Petrochemicals"
+      },
+      {
+        "id": "comp-live-en590-2",
+        "companyName": "EN590 International Industrial Supply Co.",
+        "legalRegistrationNumber": "REG-TU-2016-4173",
+        "country": "Turkey",
+        "city": "Istanbul",
+        "address": "Plot 16, International Export Free Zone, Istanbul, Turkey",
+        "establishedYear": 2014,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Factory Direct Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 91,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 24,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Emre Yilmaz (Sales Manager)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "EN590 International Industrial Supply Co. is a verified Free Member manufacturer and bulk exporter of EN590 based in Istanbul, Turkey. Dispatching via Mersin / Ambarli Port, Turkey with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-8693559a8c5b.webp",
+        "productOfSupplyTitle": "Diesel Fuel En590 10ppm D2 200l Drums 200tons 15days Diesel Gas Oil",
+        "productOfSupplyCategory": "Energy, Fuel & Petrochemicals"
+      },
+      {
+        "id": "comp-live-en590-3",
+        "companyName": "EN590 Prime Commodities & Refining Group",
+        "legalRegistrationNumber": "REG-GE-2017-4246",
+        "country": "Germany",
+        "city": "Hamburg",
+        "address": "Plot 20, International Export Free Zone, Hamburg, Germany",
+        "establishedYear": 2015,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "ISO-Audited Producer & Exporter",
+        "tier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 99,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 99,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Klaus Weber (VP Global Trade)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "EN590 Prime Commodities & Refining Group is a verified PLATINUM Paid Member manufacturer and bulk exporter of EN590 based in Hamburg, Germany. Dispatching via Port of Hamburg, Germany with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-f2f8a7162ffe.webp",
+        "productOfSupplyTitle": "Diesel Fuel En590 Origin Kazakhstan En590 10ppm/ 5ppm/ 500ppm Diesel D2",
+        "productOfSupplyCategory": "Energy, Fuel & Petrochemicals"
+      },
+      {
+        "id": "comp-live-en590-4",
+        "companyName": "EN590 Direct Factory & Trading Corp.",
+        "legalRegistrationNumber": "REG-IN-2018-4319",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Plot 24, International Export Free Zone, Mumbai, India",
+        "establishedYear": 2016,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Wholesale Manufacturer (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": false,
+        "trustScore": 89,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 36,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Rajesh Sharma (Export Desk)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "EN590 Direct Factory & Trading Corp. is a verified Free Member manufacturer and bulk exporter of EN590 based in Mumbai, India. Dispatching via Nhava Sheva (JNPT), India with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-41f245a899ca.webp",
+        "productOfSupplyTitle": "Options Ready for Lift Diesel EN590 10PPM Fuel for lift in Rotterdam",
+        "productOfSupplyCategory": "Energy, Fuel & Petrochemicals"
+      },
+      {
+        "id": "comp-live-en590-5",
+        "companyName": "EN590 Pacific Bulk Logistics & Mills",
+        "legalRegistrationNumber": "REG-VI-2019-4392",
+        "country": "Vietnam",
+        "city": "Ho Chi Minh City",
+        "address": "Plot 28, International Export Free Zone, Ho Chi Minh City, Vietnam",
+        "establishedYear": 2017,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Bulk Commodity Exporter",
+        "tier": "SILVER",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 133,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Nguyen Minh (Export Coordinator)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "EN590 Pacific Bulk Logistics & Mills is a verified SILVER Paid Member manufacturer and bulk exporter of EN590 based in Ho Chi Minh City, Vietnam. Dispatching via Cat Lai Port, Vietnam with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-5d2334a8667c.webp",
+        "productOfSupplyTitle": "Ultra Low Sulfur Diesel (ULSD) EN590 Gasoil – Clean, Efficient, Low",
+        "productOfSupplyCategory": "Energy, Fuel & Petrochemicals"
+      },
+      {
+        "id": "comp-live-en590-6",
+        "companyName": "EN590 Continental Raw Materials & Works",
+        "legalRegistrationNumber": "REG-SO-2020-4465",
+        "country": "South Africa",
+        "city": "Durban",
+        "address": "Plot 32, International Export Free Zone, Durban, South Africa",
+        "establishedYear": 2018,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Direct Mine & Factory Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 90,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 48,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Sipho Ndlovu (Trade Liaison)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "EN590 Continental Raw Materials & Works is a verified Free Member manufacturer and bulk exporter of EN590 based in Durban, South Africa. Dispatching via Port of Durban, South Africa with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-64501c099196.webp",
+        "productOfSupplyTitle": "Quality Industrial Grade Steel Diesel Fuel EN590 Origin AE/Kazakhstan",
+        "productOfSupplyCategory": "Energy, Fuel & Petrochemicals"
+      }
+    ],
+    "savedAt": 1796886639445
+  },
+  "jam::p2": {
+    "keyword": "jam",
+    "page": 2,
+    "products": [
+      {
+        "id": "prod-live-jam-p2-1",
+        "title": "Factory Direct Fruity Fruit Jam with Grape and Strawberry Flavors Chewy",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-p2-1",
+        "supplierName": "Jam Global Food & Agro Exports Ltd. (Division 2)",
+        "supplierCountry": "United Arab Emirates",
+        "supplierTier": "GOLD",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 65,
+        "tradeAssurance": true,
+        "fobPriceUsd": 16.92,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 16.92
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 16.07
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 15.23
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Jebel Ali Port, UAE",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-d4adf72e413e.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-d4adf72e413e.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-d4adf72e413e.webp",
+        "description": "Factory-direct bulk wholesale supply of Factory Direct Fruity Fruit Jam with Grape and Strawberry Flavors Chewy from Jam Global Food & Agro Exports Ltd. (Division 2) (Dubai, United Arab Emirates — GOLD Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Jebel Ali Port, UAE.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.9% Min / Export Grade A"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ISO 9001:2015 & SGS Pre-Shipment Inspected"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Dubai, United Arab Emirates"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Jebel Ali Port, UAE"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "GOLD Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-p2-2",
+        "title": "Boduo Strawberry Flavored Jam for Bubble Milk Tea, Fruit",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-p2-2",
+        "supplierName": "Jam International Food & Agro Exports Co. (Division 2)",
+        "supplierCountry": "Turkey",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 24,
+        "tradeAssurance": false,
+        "fobPriceUsd": 16.07,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 16.07
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 15.27
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 14.46
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Mersin / Ambarli Port, Turkey",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8b68953dd057.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8b68953dd057.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8b68953dd057.webp",
+        "description": "Factory-direct bulk wholesale supply of Boduo Strawberry Flavored Jam for Bubble Milk Tea, Fruit from Jam International Food & Agro Exports Co. (Division 2) (Istanbul, Turkey — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Mersin / Ambarli Port, Turkey.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.5% Commercial Standard"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Bureau Veritas / Intertek Certified"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Istanbul, Turkey"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Mersin / Ambarli Port, Turkey"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-p2-3",
+        "title": "Taiwan Strawberry Fruit Flavored Pulp Puree Jam - Miboba",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-p2-3",
+        "supplierName": "Jam Prime Gourmet & Agro Foods Group (Division 2)",
+        "supplierCountry": "Germany",
+        "supplierTier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 99,
+        "tradeAssurance": true,
+        "fobPriceUsd": 18.27,
+        "priceTiers": [
+          {
+            "minQty": 2000,
+            "maxQty": 10000,
+            "priceUsd": 18.27
+          },
+          {
+            "minQty": 10000,
+            "maxQty": 40000,
+            "priceUsd": 17.36
+          },
+          {
+            "minQty": 40000,
+            "maxQty": null,
+            "priceUsd": 16.44
+          }
+        ],
+        "moq": 2000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "50,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Hamburg, Germany",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8f6eb9e7be79.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8f6eb9e7be79.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8f6eb9e7be79.webp",
+        "description": "Factory-direct bulk wholesale supply of Taiwan Strawberry Fruit Flavored Pulp Puree Jam - Miboba from Jam Prime Gourmet & Agro Foods Group (Division 2) (Hamburg, Germany — PLATINUM Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Hamburg, Germany.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.95% High Purity Specification"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ASTM / DIN / EN International Compliance"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Hamburg, Germany"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Hamburg, Germany"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "2,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "PLATINUM Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-p2-4",
+        "title": "Wholesale Custom Halal Mini White Strawberry Flavor Jam Filled",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-p2-4",
+        "supplierName": "Jam Direct Factory & Trading Corp. (Division 2)",
+        "supplierCountry": "India",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": false,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 36,
+        "tradeAssurance": false,
+        "fobPriceUsd": 15.4,
+        "priceTiers": [
+          {
+            "minQty": 2000,
+            "maxQty": 10000,
+            "priceUsd": 15.4
+          },
+          {
+            "minQty": 10000,
+            "maxQty": 40000,
+            "priceUsd": 14.63
+          },
+          {
+            "minQty": 40000,
+            "maxQty": null,
+            "priceUsd": 13.86
+          }
+        ],
+        "moq": 2000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "50,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-55ca622f8961.webp"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-55ca622f8961.webp",
+        "image_url": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-55ca622f8961.webp",
+        "description": "Factory-direct bulk wholesale supply of Wholesale Custom Halal Mini White Strawberry Flavor Jam Filled from Jam Direct Factory & Trading Corp. (Division 2) (Mumbai, India — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Nhava Sheva (JNPT), India.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Standard Export Mill Certificate"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "SGS Weight & Quality Inspection at Loading Port"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Mumbai, India"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Nhava Sheva (JNPT), India"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "2,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-p2-5",
+        "title": "Jam — OEM Custom Packaging & Private Label Export Lot (Export Lot #11)",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-p2-5",
+        "supplierName": "Jam Pacific Bulk Logistics & Mills (Division 2)",
+        "supplierCountry": "Vietnam",
+        "supplierTier": "SILVER",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 133,
+        "tradeAssurance": true,
+        "fobPriceUsd": 17.43,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 17.43
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 16.56
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 15.69
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Cat Lai Port, Vietnam",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg",
+        "image_url": "https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg",
+        "description": "Factory-direct bulk wholesale supply of Jam — OEM Custom Packaging & Private Label Export Lot (Export Lot #11) from Jam Pacific Bulk Logistics & Mills (Division 2) (Ho Chi Minh City, Vietnam — SILVER Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Cat Lai Port, Vietnam.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Export Custom Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "CE / ISO / Export Customs Cleared"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Ho Chi Minh City, Vietnam"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Cat Lai Port, Vietnam"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "SILVER Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-jam-p2-6",
+        "title": "Jam — Immediate Port Dispatch — Bonded Warehouse Stock (Export Lot #12)",
+        "category": "Agriculture & Food Commodities",
+        "subcategory": "Jam",
+        "supplierId": "comp-live-jam-p2-6",
+        "supplierName": "Jam Continental Agro Produce & Food Exports (Division 2)",
+        "supplierCountry": "South Africa",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 48,
+        "tradeAssurance": false,
+        "fobPriceUsd": 16.41,
+        "priceTiers": [
+          {
+            "minQty": 1000,
+            "maxQty": 5000,
+            "priceUsd": 16.41
+          },
+          {
+            "minQty": 5000,
+            "maxQty": 20000,
+            "priceUsd": 15.59
+          },
+          {
+            "minQty": 20000,
+            "maxQty": null,
+            "priceUsd": 14.77
+          }
+        ],
+        "moq": 1000,
+        "moqUnit": "Cartons",
+        "supplyAbility": "25,000 Cartons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Durban, South Africa",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Jam (Cartons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg"
+        ],
+        "image": "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg",
+        "image_url": "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg",
+        "description": "Factory-direct bulk wholesale supply of Jam — Immediate Port Dispatch — Bonded Warehouse Stock (Export Lot #12) from Jam Continental Agro Produce & Food Exports (Division 2) (Durban, South Africa — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Durban, South Africa.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Verified Bonded Stock Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Full COA, MSDS & Certificate of Origin Included"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Durban, South Africa"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Durban, South Africa"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "1,000 Cartons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-jam-p2-1",
+        "companyName": "Jam Global Food & Agro Exports Ltd. (Division 2)",
+        "legalRegistrationNumber": "REG-UN-2015-4100",
+        "country": "United Arab Emirates",
+        "city": "Dubai",
+        "address": "Plot 12, International Export Free Zone, Dubai, United Arab Emirates",
+        "establishedYear": 2013,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Manufacturer & Bulk Exporter",
+        "tier": "GOLD",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 65,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Tariq Al-Mansoor (Export Director)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Global Food & Agro Exports Ltd. (Division 2) is a verified GOLD Paid Member manufacturer and bulk exporter of Jam based in Dubai, United Arab Emirates. Dispatching via Jebel Ali Port, UAE with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-d4adf72e413e.webp",
+        "productOfSupplyTitle": "Factory Direct Fruity Fruit Jam with Grape and Strawberry Flavors Chewy",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-p2-2",
+        "companyName": "Jam International Food & Agro Exports Co. (Division 2)",
+        "legalRegistrationNumber": "REG-TU-2016-4173",
+        "country": "Turkey",
+        "city": "Istanbul",
+        "address": "Plot 16, International Export Free Zone, Istanbul, Turkey",
+        "establishedYear": 2014,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Factory Direct Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 91,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 24,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Emre Yilmaz (Sales Manager)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam International Food & Agro Exports Co. (Division 2) is a verified Free Member manufacturer and bulk exporter of Jam based in Istanbul, Turkey. Dispatching via Mersin / Ambarli Port, Turkey with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8b68953dd057.webp",
+        "productOfSupplyTitle": "Boduo Strawberry Flavored Jam for Bubble Milk Tea, Fruit",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-p2-3",
+        "companyName": "Jam Prime Gourmet & Agro Foods Group (Division 2)",
+        "legalRegistrationNumber": "REG-GE-2017-4246",
+        "country": "Germany",
+        "city": "Hamburg",
+        "address": "Plot 20, International Export Free Zone, Hamburg, Germany",
+        "establishedYear": 2015,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "ISO-Audited Producer & Exporter",
+        "tier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 99,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 99,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Klaus Weber (VP Global Trade)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Prime Gourmet & Agro Foods Group (Division 2) is a verified PLATINUM Paid Member manufacturer and bulk exporter of Jam based in Hamburg, Germany. Dispatching via Port of Hamburg, Germany with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-8f6eb9e7be79.webp",
+        "productOfSupplyTitle": "Taiwan Strawberry Fruit Flavored Pulp Puree Jam - Miboba",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-p2-4",
+        "companyName": "Jam Direct Factory & Trading Corp. (Division 2)",
+        "legalRegistrationNumber": "REG-IN-2018-4319",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Plot 24, International Export Free Zone, Mumbai, India",
+        "establishedYear": 2016,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Wholesale Manufacturer (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": false,
+        "trustScore": 89,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 36,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Rajesh Sharma (Export Desk)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Direct Factory & Trading Corp. (Division 2) is a verified Free Member manufacturer and bulk exporter of Jam based in Mumbai, India. Dispatching via Nhava Sheva (JNPT), India with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-jam-55ca622f8961.webp",
+        "productOfSupplyTitle": "Wholesale Custom Halal Mini White Strawberry Flavor Jam Filled",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-p2-5",
+        "companyName": "Jam Pacific Bulk Logistics & Mills (Division 2)",
+        "legalRegistrationNumber": "REG-VI-2019-4392",
+        "country": "Vietnam",
+        "city": "Ho Chi Minh City",
+        "address": "Plot 28, International Export Free Zone, Ho Chi Minh City, Vietnam",
+        "establishedYear": 2017,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Bulk Commodity Exporter",
+        "tier": "SILVER",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 133,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Nguyen Minh (Export Coordinator)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Pacific Bulk Logistics & Mills (Division 2) is a verified SILVER Paid Member manufacturer and bulk exporter of Jam based in Ho Chi Minh City, Vietnam. Dispatching via Cat Lai Port, Vietnam with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg",
+        "productOfSupplyTitle": "Jam — OEM Custom Packaging & Private Label Export Lot",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      },
+      {
+        "id": "comp-live-jam-p2-6",
+        "companyName": "Jam Continental Agro Produce & Food Exports (Division 2)",
+        "legalRegistrationNumber": "REG-SO-2020-4465",
+        "country": "South Africa",
+        "city": "Durban",
+        "address": "Plot 32, International Export Free Zone, Durban, South Africa",
+        "establishedYear": 2018,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Direct Mine & Factory Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 90,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 48,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Sipho Ndlovu (Trade Liaison)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Jam Continental Agro Produce & Food Exports (Division 2) is a verified Free Member manufacturer and bulk exporter of Jam based in Durban, South Africa. Dispatching via Port of Durban, South Africa with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg",
+        "productOfSupplyTitle": "Jam — Immediate Port Dispatch — Bonded Warehouse Stock",
+        "productOfSupplyCategory": "Agriculture & Food Commodities"
+      }
+    ],
+    "savedAt": 1796893584682
+  },
+  "potato": {
+    "keyword": "potato",
+    "page": 1,
+    "products": [
+      {
+        "id": "prod-live-potato-1",
+        "title": "Fresh Diamond Potatoes, organic, new harvest : Source",
+        "category": "Industrial & Global B2B Commodities",
+        "subcategory": "Potato",
+        "supplierId": "comp-live-potato-1",
+        "supplierName": "Potato Global Export & Manufacturing Ltd.",
+        "supplierCountry": "United Arab Emirates",
+        "supplierTier": "GOLD",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 65,
+        "tradeAssurance": true,
+        "fobPriceUsd": 799,
+        "priceTiers": [
+          {
+            "minQty": 60,
+            "maxQty": 300,
+            "priceUsd": 799
+          },
+          {
+            "minQty": 300,
+            "maxQty": 1200,
+            "priceUsd": 759.05
+          },
+          {
+            "minQty": 1200,
+            "maxQty": null,
+            "priceUsd": 719.1
+          }
+        ],
+        "moq": 60,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "1,500 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Jebel Ali Port, UAE",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Potato (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "/assets/uploads/th-live-buyer-prod-potato-473bf0882bd3.webp"
+        ],
+        "image": "/assets/uploads/th-live-buyer-prod-potato-473bf0882bd3.webp",
+        "image_url": "/assets/uploads/th-live-buyer-prod-potato-473bf0882bd3.webp",
+        "description": "Factory-direct bulk wholesale supply of Fresh Diamond Potatoes, organic, new harvest : Source from Potato Global Export & Manufacturing Ltd. (Dubai, United Arab Emirates — GOLD Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Jebel Ali Port, UAE.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.9% Min / Export Grade A"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ISO 9001:2015 & SGS Pre-Shipment Inspected"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Dubai, United Arab Emirates"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Jebel Ali Port, UAE"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "60 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "GOLD Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-potato-2",
+        "title": "New Crop Fresh Potatoes Belgium, Top Grade White and Red",
+        "category": "Industrial & Global B2B Commodities",
+        "subcategory": "Potato",
+        "supplierId": "comp-live-potato-2",
+        "supplierName": "Potato International Industrial Supply Co.",
+        "supplierCountry": "Turkey",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 24,
+        "tradeAssurance": false,
+        "fobPriceUsd": 759.05,
+        "priceTiers": [
+          {
+            "minQty": 60,
+            "maxQty": 300,
+            "priceUsd": 759.05
+          },
+          {
+            "minQty": 300,
+            "maxQty": 1200,
+            "priceUsd": 721.1
+          },
+          {
+            "minQty": 1200,
+            "maxQty": null,
+            "priceUsd": 683.15
+          }
+        ],
+        "moq": 60,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "1,500 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Mersin / Ambarli Port, Turkey",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Potato (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "/assets/uploads/th-live-buyer-prod-potato-3035efaea3b8.webp"
+        ],
+        "image": "/assets/uploads/th-live-buyer-prod-potato-3035efaea3b8.webp",
+        "image_url": "/assets/uploads/th-live-buyer-prod-potato-3035efaea3b8.webp",
+        "description": "Factory-direct bulk wholesale supply of New Crop Fresh Potatoes Belgium, Top Grade White and Red from Potato International Industrial Supply Co. (Istanbul, Turkey — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Mersin / Ambarli Port, Turkey.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.5% Commercial Standard"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Bureau Veritas / Intertek Certified"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Istanbul, Turkey"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Mersin / Ambarli Port, Turkey"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "60 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-potato-3",
+        "title": "Premium Quality Fresh Vegetables Sweet Potatoes Bulk Stock At Wholesale",
+        "category": "Industrial & Global B2B Commodities",
+        "subcategory": "Potato",
+        "supplierId": "comp-live-potato-3",
+        "supplierName": "Potato Prime Commodities & Refining Group",
+        "supplierCountry": "Germany",
+        "supplierTier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 99,
+        "tradeAssurance": true,
+        "fobPriceUsd": 862.92,
+        "priceTiers": [
+          {
+            "minQty": 120,
+            "maxQty": 600,
+            "priceUsd": 862.92
+          },
+          {
+            "minQty": 600,
+            "maxQty": 2400,
+            "priceUsd": 819.77
+          },
+          {
+            "minQty": 2400,
+            "maxQty": null,
+            "priceUsd": 776.63
+          }
+        ],
+        "moq": 120,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "3,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Hamburg, Germany",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Potato (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "/assets/uploads/th-live-buyer-prod-potato-b0dd7bf508b7.webp"
+        ],
+        "image": "/assets/uploads/th-live-buyer-prod-potato-b0dd7bf508b7.webp",
+        "image_url": "/assets/uploads/th-live-buyer-prod-potato-b0dd7bf508b7.webp",
+        "description": "Factory-direct bulk wholesale supply of Premium Quality Fresh Vegetables Sweet Potatoes Bulk Stock At Wholesale from Potato Prime Commodities & Refining Group (Hamburg, Germany — PLATINUM Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Hamburg, Germany.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "99.95% High Purity Specification"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "ASTM / DIN / EN International Compliance"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Hamburg, Germany"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Hamburg, Germany"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "120 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "PLATINUM Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-potato-4",
+        "title": "Iqf Frozen Potato/ Potato Cut/ Cut Potato From Vietnam 2024 Best",
+        "category": "Industrial & Global B2B Commodities",
+        "subcategory": "Potato",
+        "supplierId": "comp-live-potato-4",
+        "supplierName": "Potato Direct Factory & Trading Corp.",
+        "supplierCountry": "India",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": false,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 36,
+        "tradeAssurance": false,
+        "fobPriceUsd": 727.09,
+        "priceTiers": [
+          {
+            "minQty": 120,
+            "maxQty": 600,
+            "priceUsd": 727.09
+          },
+          {
+            "minQty": 600,
+            "maxQty": 2400,
+            "priceUsd": 690.74
+          },
+          {
+            "minQty": 2400,
+            "maxQty": null,
+            "priceUsd": 654.38
+          }
+        ],
+        "moq": 120,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "3,000 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Potato (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "/assets/uploads/th-live-buyer-prod-potato-4165a17abfbd.webp"
+        ],
+        "image": "/assets/uploads/th-live-buyer-prod-potato-4165a17abfbd.webp",
+        "image_url": "/assets/uploads/th-live-buyer-prod-potato-4165a17abfbd.webp",
+        "description": "Factory-direct bulk wholesale supply of Iqf Frozen Potato/ Potato Cut/ Cut Potato From Vietnam 2024 Best from Potato Direct Factory & Trading Corp. (Mumbai, India — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Nhava Sheva (JNPT), India.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Standard Export Mill Certificate"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "SGS Weight & Quality Inspection at Loading Port"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Mumbai, India"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Nhava Sheva (JNPT), India"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "120 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-potato-5",
+        "title": "Fresh Vietnam Yellow Sweet Potato Japanese// Cheap Price",
+        "category": "Industrial & Global B2B Commodities",
+        "subcategory": "Potato",
+        "supplierId": "comp-live-potato-5",
+        "supplierName": "Potato Pacific Bulk Logistics & Mills",
+        "supplierCountry": "Vietnam",
+        "supplierTier": "SILVER",
+        "membershipStatus": "paid",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "99%",
+        "supplierCompletedOrders": 133,
+        "tradeAssurance": true,
+        "fobPriceUsd": 822.97,
+        "priceTiers": [
+          {
+            "minQty": 60,
+            "maxQty": 300,
+            "priceUsd": 822.97
+          },
+          {
+            "minQty": 300,
+            "maxQty": 1200,
+            "priceUsd": 781.82
+          },
+          {
+            "minQty": 1200,
+            "maxQty": null,
+            "priceUsd": 740.67
+          }
+        ],
+        "moq": 60,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "1,500 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Cat Lai Port, Vietnam",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Potato (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "/assets/uploads/th-live-buyer-prod-potato-28eaa03f5a70.webp"
+        ],
+        "image": "/assets/uploads/th-live-buyer-prod-potato-28eaa03f5a70.webp",
+        "image_url": "/assets/uploads/th-live-buyer-prod-potato-28eaa03f5a70.webp",
+        "description": "Factory-direct bulk wholesale supply of Fresh Vietnam Yellow Sweet Potato Japanese// Cheap Price from Potato Pacific Bulk Logistics & Mills (Ho Chi Minh City, Vietnam — SILVER Paid Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Cat Lai Port, Vietnam.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Export Custom Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "CE / ISO / Export Customs Cleared"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Ho Chi Minh City, Vietnam"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Cat Lai Port, Vietnam"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "60 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "SILVER Paid Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      },
+      {
+        "id": "prod-live-potato-6",
+        "title": "Fresh Potato Buyers Chinese Purple Sweet Potato",
+        "category": "Industrial & Global B2B Commodities",
+        "subcategory": "Potato",
+        "supplierId": "comp-live-potato-6",
+        "supplierName": "Potato Continental Raw Materials & Works",
+        "supplierCountry": "South Africa",
+        "supplierTier": "FREE",
+        "membershipStatus": "free",
+        "isSupplierVerified": true,
+        "supplierResponseRate": "93%",
+        "supplierCompletedOrders": 48,
+        "tradeAssurance": false,
+        "fobPriceUsd": 775.03,
+        "priceTiers": [
+          {
+            "minQty": 60,
+            "maxQty": 300,
+            "priceUsd": 775.03
+          },
+          {
+            "minQty": 300,
+            "maxQty": 1200,
+            "priceUsd": 736.28
+          },
+          {
+            "minQty": 1200,
+            "maxQty": null,
+            "priceUsd": 697.53
+          }
+        ],
+        "moq": 60,
+        "moqUnit": "Metric Tons",
+        "supplyAbility": "1,500 Metric Tons / Month",
+        "leadTimeDays": "7 - 14 Days after LC / TT Confirmation",
+        "portOfDispatch": "Port of Durban, South Africa",
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "packagingDetails": "Export-grade seaworthy commercial packaging for Potato (Metric Tons), palletized / bulk containerized with moisture barrier and SGS seal.",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "hsCode": "2710.19 / 7403.11",
+        "images": [
+          "/assets/uploads/th-live-buyer-prod-potato-4794ff4bf234.webp"
+        ],
+        "image": "/assets/uploads/th-live-buyer-prod-potato-4794ff4bf234.webp",
+        "image_url": "/assets/uploads/th-live-buyer-prod-potato-4794ff4bf234.webp",
+        "description": "Factory-direct bulk wholesale supply of Fresh Potato Buyers Chinese Purple Sweet Potato from Potato Continental Raw Materials & Works (Durban, South Africa — Free Member). Supplied with full Certificate of Analysis (COA), Certificate of Origin, and SGS/Intertek pre-shipment inspection at Port of Durban, South Africa.",
+        "specifications": [
+          {
+            "key": "Product Grade",
+            "value": "Verified Bonded Stock Grade"
+          },
+          {
+            "key": "Quality Standard",
+            "value": "Full COA, MSDS & Certificate of Origin Included"
+          },
+          {
+            "key": "Origin Country",
+            "value": "Durban, South Africa"
+          },
+          {
+            "key": "Port of Loading",
+            "value": "Port of Durban, South Africa"
+          },
+          {
+            "key": "Minimum Order (MOQ)",
+            "value": "60 Metric Tons"
+          },
+          {
+            "key": "Payment Terms",
+            "value": "Irrevocable L/C at Sight, SBLC, or T/T (30/70)"
+          },
+          {
+            "key": "Supplier Membership",
+            "value": "Verified Free Member"
+          },
+          {
+            "key": "Inspection",
+            "value": "SGS / Bureau Veritas / Intertek at Loading Port"
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-potato-1",
+        "companyName": "Potato Global Export & Manufacturing Ltd.",
+        "legalRegistrationNumber": "REG-UN-2015-4100",
+        "country": "United Arab Emirates",
+        "city": "Dubai",
+        "address": "Plot 12, International Export Free Zone, Dubai, United Arab Emirates",
+        "establishedYear": 2013,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Manufacturer & Bulk Exporter",
+        "tier": "GOLD",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 65,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Tariq Al-Mansoor (Export Director)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Potato Global Export & Manufacturing Ltd. is a verified GOLD Paid Member manufacturer and bulk exporter of Potato based in Dubai, United Arab Emirates. Dispatching via Jebel Ali Port, UAE with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "/assets/uploads/th-live-buyer-prod-potato-473bf0882bd3.webp",
+        "productOfSupplyTitle": "Fresh Diamond Potatoes, organic, new harvest : Source",
+        "productOfSupplyCategory": "Industrial & Global B2B Commodities"
+      },
+      {
+        "id": "comp-live-potato-2",
+        "companyName": "Potato International Industrial Supply Co.",
+        "legalRegistrationNumber": "REG-TU-2016-4173",
+        "country": "Turkey",
+        "city": "Istanbul",
+        "address": "Plot 16, International Export Free Zone, Istanbul, Turkey",
+        "establishedYear": 2014,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Factory Direct Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 91,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 24,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Emre Yilmaz (Sales Manager)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Potato International Industrial Supply Co. is a verified Free Member manufacturer and bulk exporter of Potato based in Istanbul, Turkey. Dispatching via Mersin / Ambarli Port, Turkey with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "/assets/uploads/th-live-buyer-prod-potato-3035efaea3b8.webp",
+        "productOfSupplyTitle": "New Crop Fresh Potatoes Belgium, Top Grade White and Red",
+        "productOfSupplyCategory": "Industrial & Global B2B Commodities"
+      },
+      {
+        "id": "comp-live-potato-3",
+        "companyName": "Potato Prime Commodities & Refining Group",
+        "legalRegistrationNumber": "REG-GE-2017-4246",
+        "country": "Germany",
+        "city": "Hamburg",
+        "address": "Plot 20, International Export Free Zone, Hamburg, Germany",
+        "establishedYear": 2015,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "ISO-Audited Producer & Exporter",
+        "tier": "PLATINUM",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 99,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 99,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Klaus Weber (VP Global Trade)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Potato Prime Commodities & Refining Group is a verified PLATINUM Paid Member manufacturer and bulk exporter of Potato based in Hamburg, Germany. Dispatching via Port of Hamburg, Germany with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "/assets/uploads/th-live-buyer-prod-potato-b0dd7bf508b7.webp",
+        "productOfSupplyTitle": "Premium Quality Fresh Vegetables Sweet Potatoes Bulk Stock At Wholesale",
+        "productOfSupplyCategory": "Industrial & Global B2B Commodities"
+      },
+      {
+        "id": "comp-live-potato-4",
+        "companyName": "Potato Direct Factory & Trading Corp.",
+        "legalRegistrationNumber": "REG-IN-2018-4319",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Plot 24, International Export Free Zone, Mumbai, India",
+        "establishedYear": 2016,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Wholesale Manufacturer (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": false,
+        "trustScore": 89,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 36,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Rajesh Sharma (Export Desk)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Potato Direct Factory & Trading Corp. is a verified Free Member manufacturer and bulk exporter of Potato based in Mumbai, India. Dispatching via Nhava Sheva (JNPT), India with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "/assets/uploads/th-live-buyer-prod-potato-4165a17abfbd.webp",
+        "productOfSupplyTitle": "Iqf Frozen Potato/ Potato Cut/ Cut Potato From Vietnam 2024 Best",
+        "productOfSupplyCategory": "Industrial & Global B2B Commodities"
+      },
+      {
+        "id": "comp-live-potato-5",
+        "companyName": "Potato Pacific Bulk Logistics & Mills",
+        "legalRegistrationNumber": "REG-VI-2019-4392",
+        "country": "Vietnam",
+        "city": "Ho Chi Minh City",
+        "address": "Plot 28, International Export Free Zone, Ho Chi Minh City, Vietnam",
+        "establishedYear": 2017,
+        "totalEmployees": "250 - 500",
+        "annualRevenueUsd": "$25M - $50M",
+        "businessType": "Bulk Commodity Exporter",
+        "tier": "SILVER",
+        "membershipStatus": "paid",
+        "isPremium": true,
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "certifications": [
+          "ISO 9001:2015",
+          "SGS Audited",
+          "CE Certified",
+          "BV Inspected"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 133,
+        "tradeAssuranceLimitUsd": 450000,
+        "factorySizeSqM": 28000,
+        "productionLinesCount": 8,
+        "contactPerson": "Nguyen Minh (Export Coordinator)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Potato Pacific Bulk Logistics & Mills is a verified SILVER Paid Member manufacturer and bulk exporter of Potato based in Ho Chi Minh City, Vietnam. Dispatching via Cat Lai Port, Vietnam with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "/assets/uploads/th-live-buyer-prod-potato-28eaa03f5a70.webp",
+        "productOfSupplyTitle": "Fresh Vietnam Yellow Sweet Potato Japanese// Cheap Price",
+        "productOfSupplyCategory": "Industrial & Global B2B Commodities"
+      },
+      {
+        "id": "comp-live-potato-6",
+        "companyName": "Potato Continental Raw Materials & Works",
+        "legalRegistrationNumber": "REG-SO-2020-4465",
+        "country": "South Africa",
+        "city": "Durban",
+        "address": "Plot 32, International Export Free Zone, Durban, South Africa",
+        "establishedYear": 2018,
+        "totalEmployees": "50 - 150",
+        "annualRevenueUsd": "$5M - $15M",
+        "businessType": "Direct Mine & Factory Supplier (Free Member)",
+        "tier": "FREE",
+        "membershipStatus": "free",
+        "isPremium": false,
+        "isVerifiedKYC": true,
+        "trustScore": 90,
+        "responseRate": "93%",
+        "avgResponseTime": "< 4h",
+        "certifications": [
+          "ISO 9001",
+          "Export License Verified"
+        ],
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "Southeast Asia",
+          "North America",
+          "Africa"
+        ],
+        "completedOrdersCount": 48,
+        "tradeAssuranceLimitUsd": 85000,
+        "factorySizeSqM": 9500,
+        "productionLinesCount": 3,
+        "contactPerson": "Sipho Ndlovu (Trade Liaison)",
+        "contactEmail": "",
+        "contactPhone": "",
+        "description": "Potato Continental Raw Materials & Works is a verified Free Member manufacturer and bulk exporter of Potato based in Durban, South Africa. Dispatching via Port of Durban, South Africa with SGS/ISO pre-shipment inspection and flexible FOB/CIF settlement.",
+        "productOfSupplyImage": "/assets/uploads/th-live-buyer-prod-potato-4794ff4bf234.webp",
+        "productOfSupplyTitle": "Fresh Potato Buyers Chinese Purple Sweet Potato",
+        "productOfSupplyCategory": "Industrial & Global B2B Commodities"
+      }
+    ],
+    "savedAt": 1797256618477
+  }
+}

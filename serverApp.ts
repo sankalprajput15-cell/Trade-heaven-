@@ -13575,14 +13575,23 @@ app.get('/api.php', async (req, res) => {
       );
     };
 
+    const ovByLower = new Map<string, any>();
+    for (const [ok, ov] of Object.entries(serverProductImageState?.overrides || {})) {
+      const lk = String(ok || '').trim().toLowerCase();
+      if (lk) ovByLower.set(lk, ov);
+    }
+
     const addRfqToMerged = (rawItem: any) => {
       if (!rawItem) return;
       const std = standardizeServerRfq(rawItem);
       const idKey = String(std.id || '').trim();
+      const rawIdStr = String(rawItem.id || '').trim();
+      const extIdStr = String(rawItem.external_id || '').trim();
       if (isRfqDeleted(idKey) || isRfqDeleted(rawItem.id)) return;
       const ov =
-        (idKey && serverProductImageState?.overrides?.[idKey]) ||
-        (rawItem.id && serverProductImageState?.overrides?.[String(rawItem.id)]);
+        (idKey && (serverProductImageState?.overrides?.[idKey] || ovByLower.get(idKey.toLowerCase()))) ||
+        (rawIdStr && (serverProductImageState?.overrides?.[rawIdStr] || ovByLower.get(rawIdStr.toLowerCase()))) ||
+        (extIdStr && (serverProductImageState?.overrides?.[extIdStr] || ovByLower.get(extIdStr.toLowerCase())));
       if (ov?.primary) {
         const cleanPrimary = normalizeServerAssetUrl(ov.primary);
         if (cleanPrimary) {
@@ -13650,12 +13659,8 @@ app.get('/api.php', async (req, res) => {
     }
 
     const outData = rfqLimit > 0 ? sorted.slice(0, rfqLimit) : sorted;
-    res.setHeader(
-      'Cache-Control',
-      rfqLimit > 0 && !keywordQuery
-        ? 'public, max-age=30, stale-while-revalidate=120'
-        : 'no-store, no-cache, must-revalidate'
-    );
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Pragma', 'no-cache');
     return res.json({
       success: true,
       status: 'success',
@@ -13694,10 +13699,22 @@ app.get('/api.php', async (req, res) => {
         mergedById.set(pid, buildNormalizedListingRecord(p));
       }
     }
+    const listingOvByLower = new Map<string, any>();
+    for (const [ok, ov] of Object.entries(serverProductImageState?.overrides || {})) {
+      const lk = String(ok || '').trim().toLowerCase();
+      if (lk) listingOvByLower.set(lk, ov);
+    }
     const activeListings = Array.from(mergedById.values())
       .map(l => {
         const sid = String(l.id || '').trim();
-        const ov = serverProductImageState?.overrides?.[`prod-db-${sid}`] || serverProductImageState?.overrides?.[sid];
+        const suid = String(l.product_uid || '').trim();
+        const ov =
+          serverProductImageState?.overrides?.[`prod-db-${sid}`] ||
+          serverProductImageState?.overrides?.[sid] ||
+          (suid ? serverProductImageState?.overrides?.[suid] : undefined) ||
+          listingOvByLower.get(`prod-db-${sid.toLowerCase()}`) ||
+          listingOvByLower.get(sid.toLowerCase()) ||
+          (suid ? listingOvByLower.get(suid.toLowerCase()) : undefined);
         if (ov?.primary) {
           const cleanPrimary = normalizeServerAssetUrl(ov.primary);
           const cleanGallery = Array.isArray(ov.gallery) && ov.gallery.length > 0
@@ -21416,7 +21433,7 @@ app.get('/api/v1/public/bootstrap', (req, res) => {
   res.setHeader('ETag', cached.etag);
   res.setHeader(
     'Cache-Control',
-    hasBustQuery ? 'no-cache' : 'public, max-age=30, stale-while-revalidate=300'
+    hasBustQuery ? 'no-store, no-cache, must-revalidate' : 'no-cache, must-revalidate'
   );
   res.setHeader('Vary', 'Accept-Encoding');
   if (!hasBustQuery && req.headers['if-none-match'] === cached.etag) {
@@ -21456,7 +21473,7 @@ const handleGetProductImages = (req: express.Request, res: express.Response) => 
     res.setHeader('ETag', cached.etag);
     res.setHeader(
       'Cache-Control',
-      hasBustQuery ? 'no-cache' : 'public, max-age=30, stale-while-revalidate=300'
+      hasBustQuery ? 'no-store, no-cache, must-revalidate' : 'no-cache, must-revalidate'
     );
     res.setHeader('Vary', 'Accept-Encoding');
     if (!hasBustQuery && req.headers['if-none-match'] === cached.etag) {
@@ -29503,6 +29520,8 @@ async function computeLiveRfqFeedBatch(rawKw: string, limit: number, reqPage: nu
 }
 
 app.get('/api/v1/rfqs/live-feed', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
   try {
     const rawKw = normalizeLiveBuyerCommodityQuery(String(req.query.keyword || req.query.q || '').trim());
     const limit = Math.min(20, Math.max(1, Number(req.query.limit || 10) || 10));
@@ -33615,14 +33634,15 @@ function bindAutoSavedImageOverride(params: {
     stateUpdated = true;
   }
 
-  // Update persisted serverProductsStore / serverRfqsStore entries if they match pid
+  // Update persisted serverProductsStore / serverRfqsStore entries if they match pid (case-insensitive)
   if (pid) {
+    const pidLower = pid.toLowerCase();
     const existingPidEntry = serverProductImageState.overrides[pid];
     const isProtected = !params.isManual && !params.forceOverwrite && isManualOverrideEntry(existingPidEntry);
     if (!isProtected) {
       let prodUpdated = false;
       serverProductsStore = serverProductsStore.map(p => {
-        if (String(p.id) !== pid) return p;
+        if (String(p.id || '').toLowerCase() !== pidLower) return p;
         const curImg = String(p.images?.[0] || p.image || '').trim();
         if (params.isManual || params.forceOverwrite || !curImg || isGenericOrPlaceholderServerUrl(curImg) || /^https?:\/\//i.test(curImg)) {
           prodUpdated = true;
@@ -33634,19 +33654,24 @@ function bindAutoSavedImageOverride(params: {
 
       let listingUpdated = false;
       serverListingsStore = serverListingsStore.map(l => {
-        if (String(l.id) !== pid && `prod-db-${l.id}` !== pid) return l;
+        const lid = String(l.id || '').toLowerCase();
+        const luid = String(l.product_uid || '').toLowerCase();
+        if (lid !== pidLower && `prod-db-${lid}` !== pidLower && luid !== pidLower) return l;
         const curListingImg = String(l.image_url || l.images?.[0] || '').trim();
         if (params.isManual || params.forceOverwrite || !curListingImg || isGenericOrPlaceholderServerUrl(curListingImg) || /^https?:\/\//i.test(curListingImg)) {
           listingUpdated = true;
-          return { ...l, image_url: cleanLocal, images: resolvedGallery };
+          return { ...l, image: cleanLocal, image_url: cleanLocal, images: resolvedGallery };
         }
         return l;
       });
-      if (listingUpdated && params.flushNow !== false) saveServerProductsToDisk();
+      if (listingUpdated && params.flushNow !== false) saveServerListingsToDisk();
 
       let rfqUpdated = false;
       serverRfqsStore = serverRfqsStore.map(r => {
-        if (String(r.id) !== pid && `rfq-${r.raw_id}` !== pid) return r;
+        const rid = String(r.id || '').toLowerCase();
+        const rraw = r.raw_id ? `rfq-${String(r.raw_id).toLowerCase()}` : '';
+        const rext = String(r.external_id || '').toLowerCase();
+        if (rid !== pidLower && rraw !== pidLower && rext !== pidLower && `rfq-${rid}` !== pidLower) return r;
         const curRfqImg = String(r.image_url || r.imageUrl || r.images?.[0] || '').trim();
         if (params.isManual || params.forceOverwrite || !curRfqImg || isGenericOrPlaceholderServerUrl(curRfqImg) || /^https?:\/\//i.test(curRfqImg)) {
           rfqUpdated = true;
@@ -38743,17 +38768,26 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
     if (existingOv?.previousPrimary) oldCandidates.push(existingOv.previousPrimary);
     if (Array.isArray(existingOv?.gallery)) oldCandidates.push(...existingOv.gallery);
 
-    const matchedProd = cleanTargetId ? serverProductsStore.find(p => String(p.id) === cleanTargetId) : undefined;
+    const lowerTargetId = cleanTargetId ? cleanTargetId.toLowerCase() : '';
+    const matchedProd = cleanTargetId ? serverProductsStore.find(p => String(p.id || '').toLowerCase() === lowerTargetId) : undefined;
     if (matchedProd?.image) oldCandidates.push(matchedProd.image);
     if (Array.isArray(matchedProd?.images)) oldCandidates.push(...matchedProd.images);
 
     const matchedListing = cleanTargetId
-      ? serverListingsStore.find(l => `prod-db-${l.id}` === cleanTargetId || String(l.id) === cleanTargetId)
+      ? serverListingsStore.find(l => {
+          const lid = String(l.id || '').toLowerCase();
+          const luid = String(l.product_uid || '').toLowerCase();
+          return `prod-db-${lid}` === lowerTargetId || lid === lowerTargetId || luid === lowerTargetId;
+        })
       : undefined;
     if (matchedListing?.image) oldCandidates.push(matchedListing.image);
 
     const matchedRfq = cleanTargetId
-      ? serverRfqsStore.find(r => String(r.id) === cleanTargetId || `rfq-${r.id}` === cleanTargetId)
+      ? serverRfqsStore.find(r => {
+          const rid = String(r.id || '').toLowerCase();
+          const rext = String(r.external_id || '').toLowerCase();
+          return rid === lowerTargetId || `rfq-${rid}` === lowerTargetId || rext === lowerTargetId;
+        })
       : undefined;
     if (matchedRfq?.image) oldCandidates.push(matchedRfq.image);
 
@@ -38761,7 +38795,7 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
     let siteContentDirty = false;
     if (cleanType === 'CATEGORY' && cleanTargetId) {
       if (Array.isArray(serverSiteContent?.homepage?.categoriesList)) {
-        const catObj = serverSiteContent.homepage.categoriesList.find((c: any) => String(c?.id || '') === cleanTargetId);
+        const catObj = serverSiteContent.homepage.categoriesList.find((c: any) => String(c?.id || '').toLowerCase() === lowerTargetId);
         if (catObj?.image) oldCandidates.push(catObj.image);
       }
       syncCategoryHeaderUrlIntoSiteContent(cleanTargetId, String(title || ''), finalUrl);
@@ -38769,7 +38803,7 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
     } else if (cleanType === 'HERO_SLIDE' && cleanTargetId) {
       if (Array.isArray(serverSiteContent?.homepage?.heroSlides)) {
         for (const slide of serverSiteContent.homepage.heroSlides) {
-          if (String(slide?.id || '') === cleanTargetId) {
+          if (String(slide?.id || '').toLowerCase() === lowerTargetId) {
             if (slide.image) oldCandidates.push(slide.image);
             slide.image = finalUrl;
             siteContentDirty = true;
@@ -38803,6 +38837,7 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
       matchedListing.images = [finalUrl];
       matchedListing.updatedAt = nowMs;
       matchedListing.imageUpdatedAt = nowMs;
+      saveServerListingsToDisk();
     }
     if (matchedRfq) {
       matchedRfq.image = finalUrl;
@@ -39727,41 +39762,112 @@ app.post('/api/v1/admin/site-images/apply-picked-candidate', async (req, res) =>
 
     const meta = mirroredAssetMetaByLocalUrl.get(mirroredLocal);
     const nowMs = Date.now();
-    const matchedListing = serverListingsStore.find(
-      (l: any) => l && (`prod-db-${l.id}` === id || String(l.id) === id)
-    );
+    const nowIso = new Date(nowMs).toISOString();
+    const lowerId = id.toLowerCase();
+    const cleanType = String(req.body?.type || req.body?.targetType || '').trim().toUpperCase();
+
+    const matchedListing = serverListingsStore.find((l: any) => {
+      if (!l) return false;
+      const lid = String(l.id || '').toLowerCase();
+      const luid = String(l.product_uid || '').toLowerCase();
+      return `prod-db-${lid}` === lowerId || lid === lowerId || luid === lowerId;
+    });
     if (matchedListing) {
+      matchedListing.image = mirroredLocal;
       matchedListing.image_url = mirroredLocal;
       matchedListing.images = [mirroredLocal];
+      matchedListing.updatedAt = nowMs;
+      matchedListing.imageUpdatedAt = nowMs;
     }
-    const matchedProduct = serverProductsStore.find((p: any) => p && p.id === id);
+    const matchedProduct = serverProductsStore.find((p: any) => p && String(p.id || '').toLowerCase() === lowerId);
     if (matchedProduct) {
       matchedProduct.image = mirroredLocal;
       matchedProduct.image_url = mirroredLocal;
       matchedProduct.images = [mirroredLocal];
+      matchedProduct.updatedAt = nowMs;
+      matchedProduct.imageUpdatedAt = nowMs;
     }
     const matchedRfq = serverRfqsStore.find((r: any) => {
       if (!r) return false;
-      const rid = typeof r.id === 'string' && r.id.startsWith('rfq-') ? r.id : `rfq-${r.id}`;
-      return rid === id || String(r.id) === id;
+      const ridRaw = String(r.id || '').toLowerCase();
+      const ridNorm = ridRaw.startsWith('rfq-') ? ridRaw : `rfq-${ridRaw}`;
+      const rext = String(r.external_id || '').toLowerCase();
+      return ridNorm === lowerId || ridRaw === lowerId || rext === lowerId;
     });
     if (matchedRfq) {
       matchedRfq.image = mirroredLocal;
       matchedRfq.image_url = mirroredLocal;
       matchedRfq.images = [mirroredLocal];
+      matchedRfq.persisted = true;
+      matchedRfq.updatedAt = nowMs;
+      matchedRfq.imageUpdatedAt = nowMs;
     }
     const fieldPath = String(req.body?.fieldPath || '').trim();
-    if (fieldPath) {
+    let cmsDirty = false;
+    if (cleanType === 'CATEGORY') {
+      syncCategoryHeaderUrlIntoSiteContent(id, title, mirroredLocal);
+      cmsDirty = true;
+    } else if (cleanType === 'HERO_SLIDE' && Array.isArray(serverSiteContent?.homepage?.heroSlides)) {
+      for (const slide of serverSiteContent.homepage.heroSlides) {
+        if (String(slide?.id || '').toLowerCase() === lowerId) {
+          slide.image = mirroredLocal;
+          cmsDirty = true;
+        }
+      }
+    } else if (fieldPath) {
       setNestedSiteContentValue(serverSiteContent, fieldPath, mirroredLocal);
+      cmsDirty = true;
+    }
+    if (cmsDirty) {
       (serverSiteContent as any).siteContentUpdatedAt = nowMs;
       invalidateSiteContentResponseCache();
       saveServerSiteContentToDisk();
     }
-    invalidatePublicProductImagesCache();
-    if (matchedListing || matchedProduct) saveServerProductsToDisk();
+
+    const existingPickedOv = serverProductImageState.overrides[id];
+    const pickedExt = (path.extname(mirroredLocal).replace('.', '') || 'WEBP').toUpperCase();
+    const pickedReplaced = mergeReplacedOldUrls(existingPickedOv?.replacedOldUrls, oldClean && oldClean !== mirroredLocal ? oldClean : undefined)
+      .filter(u => u && u !== mirroredLocal);
+    unmarkServerImageIdCleared(id);
+    recordCurrentServerImageEdit(id, nowMs);
+    serverProductImageState.overrides[id] = {
+      primary: mirroredLocal,
+      gallery: [mirroredLocal],
+      format: pickedExt,
+      updatedAt: nowIso,
+      imageUpdatedAt: nowMs,
+      updatedBy: 'admin-manual',
+      locked: true,
+      serverVerified: true,
+      verifiedAt: nowIso,
+      sourceUrl: candidateUrl,
+      ...(meta?.rawSha256 ? { imageContentHash: meta.rawSha256 } : {}),
+      ...(meta?.pixelHash ? { pixelHash: meta.pixelHash } : {}),
+      ...(pickedReplaced.length > 0 ? { replacedOldUrls: pickedReplaced } : {})
+    };
+    if (!serverProductImageState.productActivityTimestamps) {
+      serverProductImageState.productActivityTimestamps = {};
+    }
+    serverProductImageState.productActivityTimestamps[id] = nowMs;
+
+    if (matchedProduct) saveServerProductsToDisk();
+    if (matchedListing) saveServerListingsToDisk();
     if (matchedRfq) saveRfqMarketStoreToDisk();
-    scheduleSaveOverridesState(true);
     updateFullCatalogSnapshotRecords([{ id, imageUrl: mirroredLocal, gallery: [mirroredLocal] }]);
+    const savedOk = saveServerProductImageState();
+
+    if (LIVE_UPSTREAM_PROXY_ENABLED) {
+      void replicateImageOverrideToLiveServer({
+        productId: id,
+        primaryUrl: mirroredLocal,
+        galleryUrls: [mirroredLocal],
+        format: pickedExt,
+        ...(currentUrl && currentUrl !== mirroredLocal ? { oldUrlToReplace: currentUrl } : {})
+      }).catch(() => {});
+      if (cmsDirty) {
+        void replicateSiteContentToLiveServer(serverSiteContent).catch(() => {});
+      }
+    }
 
     return res.json({
       success: true,
@@ -39769,8 +39875,11 @@ app.post('/api/v1/admin/site-images/apply-picked-candidate', async (req, res) =>
       newUrl: mirroredLocal,
       oldUrl: currentUrl,
       deletedOldUrls,
+      verifiedOnDisk: savedOk,
+      locked: true,
+      serverVerified: true,
       imageUpdatedAt: nowMs,
-      updatedAt: new Date(nowMs).toISOString(),
+      updatedAt: nowIso,
       sourceUrl: candidateUrl,
       imageContentHash: meta?.rawSha256,
       pixelHash: meta?.pixelHash

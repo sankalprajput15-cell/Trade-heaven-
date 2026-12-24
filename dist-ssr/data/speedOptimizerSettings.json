@@ -1,0 +1,22 @@
+{
+  "autoOptimizeEnabled": true,
+  "intervalMinutes": 30,
+  "maxSourceWidth": 1400,
+  "oversizeThresholdKb": 200,
+  "lastRunReport": {
+    "runId": "speed-1796373099966",
+    "trigger": "AUTO_SCHEDULED",
+    "startedAt": "2026-12-04T08:31:39.966Z",
+    "completedAt": "2026-12-04T08:31:50.104Z",
+    "durationMs": 10138,
+    "compressedCount": 15,
+    "bytesSavedOnDisk": 7777354,
+    "thumbnailsPrewarmed": 90,
+    "apiCachesWarmed": false,
+    "staleCachePruned": 0,
+    "remainingOversizedCount": 269,
+    "publicProductImagesRawBytes": 972008,
+    "publicProductImagesBrotliBytes": 150981,
+    "publicBootstrapBrotliBytes": 12957
+  }
+}

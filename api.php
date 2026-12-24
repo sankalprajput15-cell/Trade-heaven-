@@ -1350,24 +1350,37 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
 
     $gallery = (is_array($galleryUrls) && count($galleryUrls) > 0) ? array_values($galleryUrls) : [$cleanUrl];
     $galleryJson = json_encode($gallery, JSON_UNESCAPED_SLASHES);
+    $lowerPid = strtolower($cleanPid);
+    $strippedProdNum = preg_replace('/^prod-db-/i', '', $cleanPid);
+    $strippedRfqId = preg_replace('/^rfq-/i', '', $cleanPid);
 
-    // 1. Update MySQL listings or rfqs when connected
+    // 1. Update MySQL listings or rfqs when connected (case-insensitive matching)
     if ($db_connected && $pdo) {
         try {
-            if (strpos($cleanPid, 'prod-db-') === 0) {
+            if (stripos($cleanPid, 'prod-db-') === 0) {
                 $numId = intval(substr($cleanPid, 8));
                 if ($numId > 0) {
-                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ?")->execute([$cleanUrl, $galleryJson, $numId]);
+                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ? OR LOWER(product_uid) = LOWER(?)")
+                        ->execute([$cleanUrl, $galleryJson, $numId, $cleanPid]);
                 }
             } elseif (ctype_digit($cleanPid)) {
                 $numId = intval($cleanPid);
                 if ($numId > 0) {
-                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ?")->execute([$cleanUrl, $galleryJson, $numId]);
+                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ? OR LOWER(product_uid) = LOWER(?)")
+                        ->execute([$cleanUrl, $galleryJson, $numId, $cleanPid]);
                 }
-            } elseif (strpos($cleanPid, 'rfq-') === 0) {
-                $rawRfqNum = preg_replace('/^rfq-/', '', $cleanPid);
-                $pdo->prepare("UPDATE rfqs SET image_url = ?, images = ? WHERE external_id = ? OR id = ?")
-                    ->execute([$cleanUrl, $galleryJson, $cleanPid, ctype_digit($rawRfqNum) ? intval($rawRfqNum) : -1]);
+            } elseif (stripos($cleanPid, 'rfq-') === 0 || stripos($cleanPid, 'rfq_') === 0 || stripos($cleanPid, 'auto_rfq') === 0) {
+                $pdo->prepare("UPDATE rfqs SET image_url = ?, images = ? WHERE LOWER(external_id) = LOWER(?) OR LOWER(external_id) = LOWER(?) OR id = ?")
+                    ->execute([
+                        $cleanUrl,
+                        $galleryJson,
+                        $cleanPid,
+                        $strippedRfqId,
+                        ctype_digit($strippedRfqId) ? intval($strippedRfqId) : -1
+                    ]);
+            } else {
+                $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE LOWER(product_uid) = LOWER(?)")
+                    ->execute([$cleanUrl, $galleryJson, $cleanPid]);
             }
         } catch (Exception $e) {}
     }
@@ -1380,7 +1393,8 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
             $catChanged = false;
             foreach ($cat_data['products'] as $idx => $prod) {
                 if (!is_array($prod)) continue;
-                if (strval($prod['id'] ?? '') === $cleanPid) {
+                $candProdId = trim((string)($prod['id'] ?? ''));
+                if ($candProdId !== '' && strcasecmp($candProdId, $cleanPid) === 0) {
                     $cat_data['products'][$idx]['imageUrl'] = $cleanUrl;
                     $cat_data['products'][$idx]['image_url'] = $cleanUrl;
                     $cat_data['products'][$idx]['image'] = $cleanUrl;
@@ -1394,6 +1408,92 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
         }
     }
 
+    // 2b. Sync listings_store.json atomically (case-insensitive id/product_uid/db_id)
+    $lst_file = __DIR__ . '/listings_store.json';
+    if (file_exists($lst_file)) {
+        $lst_data = th_read_json_locked($lst_file);
+        if (is_array($lst_data)) {
+            $lstChanged = false;
+            foreach ($lst_data as $li => $lItem) {
+                if (!is_array($lItem)) continue;
+                $lid = strtolower(trim((string)($lItem['id'] ?? '')));
+                $luid = strtolower(trim((string)($lItem['product_uid'] ?? '')));
+                $ldbid = isset($lItem['db_id']) ? strtolower(trim((string)$lItem['db_id'])) : '';
+                if (
+                    ($lid !== '' && ($lid === $lowerPid || $lid === strtolower($strippedProdNum))) ||
+                    ($luid !== '' && ($luid === $lowerPid || $luid === strtolower($strippedProdNum))) ||
+                    ($ldbid !== '' && ($ldbid === strtolower($strippedProdNum) || ('prod-db-' . $ldbid) === $lowerPid))
+                ) {
+                    $lst_data[$li]['imageUrl'] = $cleanUrl;
+                    $lst_data[$li]['image_url'] = $cleanUrl;
+                    $lst_data[$li]['image'] = $cleanUrl;
+                    $lst_data[$li]['images'] = $gallery;
+                    $lst_data[$li]['imageUpdatedAt'] = (int)round(microtime(true) * 1000);
+                    $lstChanged = true;
+                }
+            }
+            if ($lstChanged) {
+                th_write_json_atomic($lst_file, $lst_data);
+            }
+        }
+    }
+
+    // 2c. Sync rfqs_auto_store.json atomically (case-insensitive id/external_id/raw_id)
+    $rfq_file = __DIR__ . '/rfqs_auto_store.json';
+    if (file_exists($rfq_file)) {
+        $rfq_data = th_read_json_locked($rfq_file);
+        if (is_array($rfq_data)) {
+            $rfqChanged = false;
+            foreach ($rfq_data as $ri => $rItem) {
+                if (!is_array($rItem)) continue;
+                $rid = strtolower(trim((string)($rItem['id'] ?? '')));
+                $rext = strtolower(trim((string)($rItem['external_id'] ?? '')));
+                $rraw = isset($rItem['raw_id']) ? ('rfq-' . strtolower(trim((string)$rItem['raw_id']))) : '';
+                if (
+                    ($rid !== '' && ($rid === $lowerPid || $rid === strtolower($strippedRfqId) || ('rfq-' . $rid) === $lowerPid)) ||
+                    ($rext !== '' && ($rext === $lowerPid || $rext === strtolower($strippedRfqId))) ||
+                    ($rraw !== '' && $rraw === $lowerPid)
+                ) {
+                    $rfq_data[$ri]['image'] = $cleanUrl;
+                    $rfq_data[$ri]['image_url'] = $cleanUrl;
+                    $rfq_data[$ri]['imageUrl'] = $cleanUrl;
+                    $rfq_data[$ri]['images'] = $gallery;
+                    $rfq_data[$ri]['imageUpdatedAt'] = (int)round(microtime(true) * 1000);
+                    $rfqChanged = true;
+                }
+            }
+            if ($rfqChanged) {
+                th_write_json_atomic($rfq_file, $rfq_data);
+            }
+        }
+    }
+
+    // 2d. Sync full-catalog-snapshot.json (instant cold-boot storefront snapshot) if present
+    foreach ([__DIR__ . '/data/full-catalog-snapshot.json', __DIR__ . '/public/data/full-catalog-snapshot.json'] as $snapFile) {
+        if (!is_file($snapFile)) continue;
+        $snapData = th_read_json_locked($snapFile);
+        if (!is_array($snapData)) continue;
+        $snapChanged = false;
+        foreach (['products', 'rfqs'] as $snapBucket) {
+            if (empty($snapData[$snapBucket]) || !is_array($snapData[$snapBucket])) continue;
+            foreach ($snapData[$snapBucket] as $si => $sRow) {
+                if (!is_array($sRow)) continue;
+                $sid = strtolower(trim((string)($sRow['id'] ?? '')));
+                if ($sid !== '' && ($sid === $lowerPid || $sid === strtolower($strippedProdNum) || $sid === strtolower($strippedRfqId))) {
+                    $snapData[$snapBucket][$si]['imageUrl'] = $cleanUrl;
+                    $snapData[$snapBucket][$si]['image_url'] = $cleanUrl;
+                    $snapData[$snapBucket][$si]['image'] = $cleanUrl;
+                    $snapData[$snapBucket][$si]['images'] = $gallery;
+                    $snapChanged = true;
+                }
+            }
+        }
+        if ($snapChanged) {
+            $snapData['generatedAt'] = gmdate('Y-m-d\TH:i:s\Z');
+            th_write_json_atomic($snapFile, $snapData);
+        }
+    }
+
     // 3. Sync site_content.json for categoriesList or heroSlides
     $cms_file = __DIR__ . '/site_content.json';
     if (file_exists($cms_file)) {
@@ -1404,7 +1504,7 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
                 foreach ($cms['homepage']['categoriesList'] as $ci => $cItem) {
                     if (!is_array($cItem)) continue;
                     $cid = trim((string)($cItem['id'] ?? ''));
-                    if ($cid !== '' && ($cid === $cleanPid || ('cat-' . $cid) === $cleanPid || $cid === preg_replace('/^cat-/', '', $cleanPid))) {
+                    if ($cid !== '' && (strcasecmp($cid, $cleanPid) === 0 || strcasecmp('cat-' . $cid, $cleanPid) === 0 || strcasecmp($cid, preg_replace('/^cat-/i', '', $cleanPid)) === 0)) {
                         $cms['homepage']['categoriesList'][$ci]['image'] = $cleanUrl;
                         $cmsChanged = true;
                     }
@@ -1414,11 +1514,18 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
                 foreach ($cms['homepage']['heroSlides'] as $si => $sItem) {
                     if (!is_array($sItem)) continue;
                     $sid = trim((string)($sItem['id'] ?? ''));
-                    if ($sid !== '' && ($sid === $cleanPid || ('hero-slide-' . $sid) === $cleanPid)) {
+                    if ($sid !== '' && (strcasecmp($sid, $cleanPid) === 0 || strcasecmp('hero-slide-' . $sid, $cleanPid) === 0)) {
                         $cms['homepage']['heroSlides'][$si]['image'] = $cleanUrl;
+                        if (intval($si) === 0) {
+                            $cms['homepage']['heroBgImage'] = $cleanUrl;
+                        }
                         $cmsChanged = true;
                     }
                 }
+            }
+            if ($lowerPid === 'hero-bg' || $lowerPid === 'homepage.herobgimage') {
+                $cms['homepage']['heroBgImage'] = $cleanUrl;
+                $cmsChanged = true;
             }
             if ($cmsChanged) {
                 $cms['siteContentUpdatedAt'] = (int)round(microtime(true) * 1000);
@@ -1437,13 +1544,23 @@ function th_sync_site_content_to_image_overrides($cms_payload, $uploads_dir) {
     $nowIso = gmdate('Y-m-d\TH:i:s\Z');
     $changed = false;
 
-    $upsertItem = function($key, $imgUrl) use (&$state, $nowMs, $nowIso, &$changed) {
+    $cmsTs = intval($cms_payload['siteContentUpdatedAt'] ?? 0);
+    $upsertItem = function($key, $imgUrl) use (&$state, $nowMs, $nowIso, $cmsTs, &$changed) {
         $cleanKey = trim((string)$key);
         $cleanUrl = trim((string)$imgUrl);
         if ($cleanKey === '' || $cleanUrl === '') return;
         $existing = $state['overrides'][$cleanKey] ?? null;
         if (is_array($existing) && trim((string)($existing['primary'] ?? '')) === $cleanUrl) {
             return;
+        }
+        if (is_array($existing) && th_is_protected_override($existing)) {
+            $exTs = intval($existing['imageUpdatedAt'] ?? 0);
+            if ($exTs === 0 && !empty($existing['updatedAt'])) {
+                $exTs = intval(strtotime((string)$existing['updatedAt'])) * 1000;
+            }
+            if ($exTs > 0 && ($cmsTs <= 0 || $exTs > $cmsTs)) {
+                return;
+            }
         }
         $prevPrim = (is_array($existing) && !empty($existing['primary']) && $existing['primary'] !== $cleanUrl)
             ? $existing['primary']
@@ -2530,38 +2647,43 @@ switch ($action) {
         if (!is_dir($uploads_dir_rfq) && is_dir(__DIR__ . '/public/assets/uploads')) {
             $uploads_dir_rfq = __DIR__ . '/public/assets/uploads';
         }
-        $ov_file_rfq = $uploads_dir_rfq . '/product-image-overrides.json';
-        $ov_map_rfq = [];
-        if (file_exists($ov_file_rfq)) {
-            $parsed_ov = json_decode((string)@file_get_contents($ov_file_rfq), true);
-            if (is_array($parsed_ov) && !empty($parsed_ov['overrides']) && is_array($parsed_ov['overrides'])) {
-                $ov_map_rfq = $parsed_ov['overrides'];
-            }
+        $ov_state_rfq = th_load_merged_image_state($uploads_dir_rfq);
+        $ov_map_rfq = (!empty($ov_state_rfq['overrides']) && is_array($ov_state_rfq['overrides'])) ? $ov_state_rfq['overrides'] : [];
+        $ov_map_rfq_ci = [];
+        foreach ($ov_map_rfq as $ok_r => $ov_r) {
+            $lok_r = strtolower(trim((string)$ok_r));
+            if ($lok_r !== '') $ov_map_rfq_ci[$lok_r] = $ov_r;
         }
         $vis_cache_file = __DIR__ . '/product_image_cache.json';
         $vis_cache_map = file_exists($vis_cache_file) ? (json_decode((string)@file_get_contents($vis_cache_file), true) ?: []) : [];
 
-        $resolve_rfq_local_image = function($rfq_id_str, $title_str, $cat_str, $db_img_url) use ($ov_map_rfq, $vis_cache_map) {
+        $resolve_rfq_local_image = function($rfq_id_str, $title_str, $cat_str, $db_img_url) use ($ov_map_rfq, $ov_map_rfq_ci, $vis_cache_map) {
             $clean_db = trim((string)$db_img_url);
-            if ($clean_db !== '' && strpos($clean_db, '/assets/uploads/') === 0) {
-                return $clean_db;
-            }
             $clean_subj = preg_replace('/\([^)]*\)|\[[^\]]*\]/', ' ', (string)$title_str);
             $clean_subj = trim(preg_replace('/\s+/', ' ', (string)$clean_subj));
+            $rid_raw = trim((string)$rfq_id_str);
+            $rid_noprefix = preg_replace('/^rfq-/i', '', $rid_raw);
             $candidates_keys = array_filter([
-                $rfq_id_str,
+                $rid_raw,
+                strtolower($rid_raw),
+                $rid_noprefix !== '' ? ('rfq-' . $rid_noprefix) : '',
+                $rid_noprefix,
                 $title_str,
                 strtolower((string)$title_str),
                 $clean_subj,
                 strtolower((string)$clean_subj)
             ]);
             foreach ($candidates_keys as $ck) {
-                if (!empty($ov_map_rfq[$ck]['primary'])) {
-                    $p = trim((string)$ov_map_rfq[$ck]['primary']);
+                $ov_entry = $ov_map_rfq[$ck] ?? ($ov_map_rfq_ci[strtolower((string)$ck)] ?? null);
+                if (!empty($ov_entry['primary'])) {
+                    $p = trim((string)$ov_entry['primary']);
                     if ($p !== '' && strpos($p, 'unsplash.com') === false && strpos($p, 'picsum.photos') === false) {
                         return $p;
                     }
                 }
+            }
+            if ($clean_db !== '' && strpos($clean_db, '/assets/uploads/') === 0) {
+                return $clean_db;
             }
             $norm_n = trim(preg_replace('/\s+/', ' ', preg_replace('/[^\w\s-]/', ' ', strtolower($clean_subj ?: $title_str))));
             $norm_c = trim(preg_replace('/\s+/', ' ', preg_replace('/[^\w\s-]/', ' ', strtolower((string)$cat_str))));
@@ -2582,13 +2704,9 @@ switch ($action) {
         };
 
         $rfq_limit = isset($_GET['limit']) ? max(0, min(2000, intval($_GET['limit']))) : 0;
-        if ($rfq_limit > 0 && !isset($_GET['_t'])) {
-            if (function_exists('header_remove')) {
-                @header_remove("Pragma");
-                @header_remove("Expires");
-            }
-            header("Cache-Control: public, max-age=30, stale-while-revalidate=120");
-        }
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Pragma: no-cache");
+        header("Expires: 0");
 
         if ($db_connected && $pdo) {
             try {
@@ -2721,7 +2839,7 @@ switch ($action) {
             $rows = array_slice($rows, 0, $rfq_limit);
         }
 
-        echo json_encode(["status" => "success", "data" => $rows], JSON_UNESCAPED_SLASHES);
+        echo json_encode(["status" => "success", "success" => true, "data" => $rows, "rfqs" => $rows], JSON_UNESCAPED_SLASHES);
         break;
 
     // -------------------------------------------------------------
@@ -3548,12 +3666,52 @@ switch ($action) {
                 }
             }
 
+            $uploads_dir_lst_get = is_dir(__DIR__ . '/assets/uploads') ? (__DIR__ . '/assets/uploads') : (__DIR__ . '/public/assets/uploads');
+            $ov_state_lst_get = th_load_merged_image_state($uploads_dir_lst_get);
+            $ov_map_lst_get = (!empty($ov_state_lst_get['overrides']) && is_array($ov_state_lst_get['overrides'])) ? $ov_state_lst_get['overrides'] : [];
+            $ov_map_lst_ci = [];
+            foreach ($ov_map_lst_get as $ok_l => $ov_l) {
+                $lok_l = strtolower(trim((string)$ok_l));
+                if ($lok_l !== '') $ov_map_lst_ci[$lok_l] = $ov_l;
+            }
+
             $rows = array_values($mergedById);
+            foreach ($rows as $ri => $lrow) {
+                $lid_r = trim((string)($lrow['id'] ?? ''));
+                $luid_r = trim((string)($lrow['product_uid'] ?? ''));
+                $ldbid_r = isset($lrow['db_id']) ? trim((string)$lrow['db_id']) : '';
+                $cand_lkeys = array_filter([
+                    $lid_r,
+                    $luid_r,
+                    $ldbid_r !== '' ? ('prod-db-' . $ldbid_r) : '',
+                    $ldbid_r,
+                    trim((string)($lrow['title'] ?? ''))
+                ]);
+                $matched_ov_l = null;
+                foreach ($cand_lkeys as $ck_l) {
+                    $ent_l = $ov_map_lst_get[$ck_l] ?? ($ov_map_lst_ci[strtolower($ck_l)] ?? null);
+                    if (!empty($ent_l['primary'])) {
+                        $matched_ov_l = $ent_l;
+                        break;
+                    }
+                }
+                if ($matched_ov_l) {
+                    $prim_l = trim((string)$matched_ov_l['primary']);
+                    $gal_l = (!empty($matched_ov_l['gallery']) && is_array($matched_ov_l['gallery'])) ? array_values(array_filter(array_map('strval', $matched_ov_l['gallery']))) : [$prim_l];
+                    if (!in_array($prim_l, $gal_l, true)) array_unshift($gal_l, $prim_l);
+                    $rows[$ri]['image_url'] = $prim_l;
+                    $rows[$ri]['imageUrl'] = $prim_l;
+                    $rows[$ri]['image'] = $prim_l;
+                    $rows[$ri]['images'] = $gal_l;
+                }
+            }
             usort($rows, function ($a, $b) {
                 return intval($b['updatedAt'] ?? $b['createdAt'] ?? 0) <=> intval($a['updatedAt'] ?? $a['createdAt'] ?? 0);
             });
 
             header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+            header("Pragma: no-cache");
+            header("Expires: 0");
             echo json_encode(["status" => "success", "success" => true, "data" => $rows, "deletedIds" => $deleted_ids]);
         } else {
             $title = trim((string)($input['title'] ?? ''));
@@ -5224,7 +5382,7 @@ switch ($action) {
                 @header_remove("Pragma");
                 @header_remove("Expires");
             }
-            header("Cache-Control: public, max-age=60, stale-while-revalidate=300");
+            header("Cache-Control: no-cache, must-revalidate");
         }
         header("Vary: Accept-Encoding");
         $uploads_dir = __DIR__ . '/assets/uploads';

@@ -1,0 +1,49 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # 1. Canonical HTTPS + non-www enforcement for tradeheaven.net
+  RewriteCond %{HTTPS} !=on [OR]
+  RewriteCond %{HTTP_HOST} ^www\.tradeheaven\.net$ [NC]
+  RewriteRule ^ https://tradeheaven.net%{REQUEST_URI} [R=301,L]
+
+  # 2. Custom HTTP 404 document
+  ErrorDocument 404 /404.html
+
+  # 3. Direct passthrough for backend PHP gateway, API routes, and static assets
+  RewriteRule ^api\.php$ - [L]
+  RewriteRule ^api(?:/|$) - [L]
+  RewriteRule ^assets(?:/|$) - [L]
+  RewriteRule ^data(?:/|$) - [L]
+  RewriteRule ^uploads(?:/|$) - [L]
+  RewriteRule ^(?:robots\.txt|sitemap\.xml|image-sitemap\.xml|site\.webmanifest|favicon\.ico|logo\.png|og-image\.png)$ - [L]
+
+  # 4. Serve existing physical files (hashed JS/CSS/media/404.html) directly
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # 5. Serve pre-rendered directory index.html for static hubs (/shop, /suppliers, /rfqs, /about-us, /trade-assurance, /verification-standards, /us-wholesale/*, /corridors, /blog/*)
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.+?)/?$ /$1/index.html [L]
+
+  # 6. Support valid query-parameterized SPA entry links (?view=..., ?country=..., ?q=..., ?product=..., ?ms_trk=...)
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:view|page|country|product|productId|supplier|supplierId|vendor|buyer|buyerId|cert|certificate|q|search|query|keyword|category|cat|ms_trk)= [NC]
+  RewriteRule ^$ /index.html [L]
+
+  # 7. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
+  RewriteRule ^(?:buyers|open-orders|buy-leads)/?$ /index.html [L]
+  RewriteRule ^p/[a-z0-9-]+/?$ /index.html [L]
+
+  # 8. Return genuine HTTP 404 (not soft-200) for all unknown non-file paths
+  RewriteRule ^ - [R=404,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|webp|png|jpg|jpeg|svg|woff2)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

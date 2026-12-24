@@ -1273,7 +1273,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
 
   return (
     <div
-      className="fixed inset-0 z-[120] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+      className="fixed inset-0 z-[120] bg-slate-950/75 flex items-center justify-center p-3 sm:p-6"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -1437,8 +1437,11 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                   Live Active Image
                 </span>
                 {liveUrl !== originalUrl && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white">
-                    Updated Live
+                  <span
+                    title="Immediately saved to server database, product overrides, and live site — no extra save button needed"
+                    className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white"
+                  >
+                    Saved Live (DB &amp; Site)
                   </span>
                 )}
               </div>
@@ -2332,7 +2335,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
 
       {usagePreviewTarget && (
         <div
-          className="fixed inset-0 z-[10050] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
+          className="fixed inset-0 z-[10050] bg-slate-950/75 flex items-center justify-center p-3 sm:p-4"
           onClick={e => {
             e.stopPropagation();
             setUsagePreviewTarget(null);

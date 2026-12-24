@@ -115,11 +115,40 @@ export const SiteContentCmsEditor: React.FC<{ currentUser?: any }> = ({ currentU
     }
   };
 
-  // Only sync from live siteContent when NOT editing a saved draft or local modifications
+  // Keep live image updates synced even when editing a draft so top "Save All Changes" never overwrites newly fixed photos
   React.useEffect(() => {
     if (!isLoadedFromDraft && !hasSavedDraft && !hasUnsavedChangesVsLive) {
       setFormData(siteContent);
+      return;
     }
+    setFormData(prev => {
+      if (!prev) return siteContent;
+      const liveCatMap = new Map(
+        (siteContent.homepage?.categoriesList || []).map(c => [c.id, c.image])
+      );
+      const liveSlideMap = new Map(
+        (siteContent.homepage?.heroSlides || []).map(s => [s.id, s.image])
+      );
+      return {
+        ...prev,
+        homepage: {
+          ...prev.homepage,
+          heroBgImage: siteContent.homepage?.heroBgImage || prev.homepage?.heroBgImage,
+          categoriesList: (prev.homepage?.categoriesList || []).map(c => ({
+            ...c,
+            image: liveCatMap.get(c.id) || c.image
+          })),
+          heroSlides: (prev.homepage?.heroSlides || []).map(s => ({
+            ...s,
+            image: liveSlideMap.get(s.id) || s.image
+          })),
+          tradeSpecialist: {
+            ...prev.homepage?.tradeSpecialist,
+            avatar: siteContent.homepage?.tradeSpecialist?.avatar || prev.homepage?.tradeSpecialist?.avatar
+          }
+        }
+      };
+    });
   }, [siteContent, isLoadedFromDraft, hasSavedDraft, hasUnsavedChangesVsLive]);
 
   const handleSaveDraft = () => {

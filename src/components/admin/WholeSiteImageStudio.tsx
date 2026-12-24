@@ -546,10 +546,18 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
         }
       }
     });
-    const onImageEvent = () => setStateVersion(v => v + 1);
+    let imageEventTimer: number | null = null;
+    const onImageEvent = () => {
+      if (imageEventTimer !== null) return;
+      imageEventTimer = window.setTimeout(() => {
+        imageEventTimer = null;
+        setStateVersion(v => v + 1);
+      }, 250);
+    };
     window.addEventListener('tradeheaven_product_images_updated', onImageEvent);
     window.addEventListener('tradeheaven_product_image_saved', onImageEvent);
     return () => {
+      if (imageEventTimer !== null) window.clearTimeout(imageEventTimer);
       unsubBg();
       window.removeEventListener('tradeheaven_product_images_updated', onImageEvent);
       window.removeEventListener('tradeheaven_product_image_saved', onImageEvent);
@@ -2023,7 +2031,7 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       />
 
       {/* UNIFIED ALL-IN-ONE COMMAND DECK (Zero-Glide Control Header for PC & Mobile) */}
-      <div className="sticky top-0 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 shadow-2xs">
+      <div className="sticky top-0 z-20 bg-white border-b border-slate-200 shadow-2xs">
         {/* Top Row: Title + Source Priority Selector + Primary Actions */}
         <div className="px-3.5 sm:px-5 py-3 border-b border-slate-200/80 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2 min-w-0">

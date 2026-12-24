@@ -975,7 +975,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[99999] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 z-[99999] bg-slate-950/80 flex items-center justify-center p-4 overflow-y-auto"
             onClick={(e) => {
               e.stopPropagation();
               if (e.target === e.currentTarget) setShowLiveUploadModal(false);

@@ -417,8 +417,13 @@ export const WholeSitePageControlCenter: React.FC<WholeSitePageControlCenterProp
         homepageDisplayConfig: liveMerged.homepageDisplayConfig,
         homepage: {
           ...prev.homepage,
+          heroBgImage: liveMerged.homepage?.heroBgImage || prev.homepage?.heroBgImage,
           categoriesList: nextCats,
-          heroSlides: nextSlides
+          heroSlides: nextSlides,
+          tradeSpecialist: {
+            ...prev.homepage?.tradeSpecialist,
+            avatar: liveMerged.homepage?.tradeSpecialist?.avatar || prev.homepage?.tradeSpecialist?.avatar
+          }
         }
       };
     });

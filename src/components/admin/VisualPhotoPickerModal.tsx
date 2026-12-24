@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   X,
   Search,
@@ -51,6 +51,8 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [applyingUrl, setApplyingUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const queryInputRef = useRef<string>('');
+  queryInputRef.current = queryInput;
 
   const loadCandidates = useCallback(
     async (opts: { customQuery?: string; page: number; updateInput?: boolean }) => {
@@ -68,7 +70,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         setCandidates(res.candidates);
         setPage(res.page);
         setActiveQuery(res.queryUsed);
-        if (opts.updateInput || !queryInput) {
+        if (opts.updateInput || !queryInputRef.current) {
           setQueryInput(res.queryUsed);
         }
         if (res.candidates.length === 0) {
@@ -81,7 +83,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         setIsLoading(false);
       }
     },
-    [target.title, target.category, queryInput]
+    [target.title, target.category]
   );
 
   useEffect(() => {
@@ -127,7 +129,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[100] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-[100] bg-slate-950/75 flex items-center justify-center p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="Visual Photo Picker"
@@ -203,9 +205,19 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
 
         {/* Error / Status Strip */}
         {errorMsg && (
-          <div className="px-4 sm:px-5 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-700" />
-            <span>{errorMsg}</span>
+          <div className="px-4 sm:px-5 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-700 mt-0.5" />
+              <span className="leading-snug">{errorMsg}</span>
+            </div>
+            <button
+              type="button"
+              disabled={isLoading || Boolean(applyingUrl)}
+              onClick={() => void loadCandidates({ customQuery: queryInput.trim() || activeQuery || undefined, page })}
+              className="shrink-0 px-2.5 py-1 rounded-md bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+            >
+              Retry
+            </button>
           </div>
         )}
 
@@ -227,12 +239,21 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
               ))}
             </div>
           ) : visibleCandidates.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl py-12 px-6 text-center space-y-2">
+            <div className="bg-white border border-slate-200 rounded-xl py-12 px-6 text-center space-y-3">
               <ImageIcon className="w-8 h-8 text-slate-300 mx-auto" />
               <div className="text-sm font-semibold text-slate-700">No clean photos matched this query</div>
               <div className="text-xs text-slate-500">
                 Edit the search keywords above (e.g. brand + machine/product name) and click Search Photos.
               </div>
+              <button
+                type="button"
+                disabled={isLoading || Boolean(applyingUrl)}
+                onClick={() => void loadCandidates({ customQuery: queryInput.trim() || activeQuery || undefined, page: 1 })}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Retry Search</span>
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -249,6 +270,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                         alt={cand.title || target.title}
                         referrerPolicy="no-referrer"
                         loading="lazy"
+                        decoding="async"
                         onError={() => {
                           setHiddenUrls(prev => ({ ...prev, [cand.url]: true }));
                         }}
