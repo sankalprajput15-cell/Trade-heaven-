@@ -283,10 +283,10 @@ export function getBaseUrl(): string {
       !rawOrigin.includes('localhost') &&
       !rawOrigin.includes('127.0.0.1')
     ) {
-      return rawOrigin;
+      return rawOrigin.replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/i, 'https://tradeheaven.net');
     }
   }
-  return 'https://www.tradeheaven.net';
+  return 'https://tradeheaven.net';
 }
 
 /**
@@ -297,8 +297,8 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
   const url = new URL(baseUrl);
   const searchParams = url.searchParams;
 
-  let title = 'Trade Heaven | Global B2B Wholesale Marketplace';
-  let summary = 'Connect with verified factory manufacturers and secure global bulk trade on Trade Heaven.';
+  let title = 'Trade Heaven | Global B2B Wholesale Marketplace (tradeheaven.net)';
+  let summary = 'Connect with KYB-verified factory manufacturers and secure global bulk trade on Trade Heaven (tradeheaven.net).';
   const cleanTargetSearch = String(target.search || target.query || '')
     .replace(/^(?:search|keyword|query|filter|rfq|find|sector|category)\s*:\s*/gi, '')
     .replace(/^["'“”‘’`]+|["'“”‘’`]+$/g, '')

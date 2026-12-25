@@ -178,9 +178,9 @@ export const CatalogImageAuditorWidget: React.FC<CatalogImageAuditorWidgetProps>
   }, []);
 
   const buildLiveRecordUrl = useCallback((row: UnifiedAuditRow): string => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const origin = 'https://tradeheaven.net';
     if (row.record_type === 'RFQ') {
-      return `${origin}/?rfq=${encodeURIComponent(row.record_id)}`;
+      return `${origin}/?view=BUY_LEADS&rfq=${encodeURIComponent(row.record_id)}`;
     }
     if (row.record_type === 'CATEGORY') {
       return `${origin}/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(row.title)}`;

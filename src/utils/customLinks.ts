@@ -128,15 +128,16 @@ export function resolveRfqId(idOrSlug: string, rfqPool: RfqRequirement[] = getCa
  * Generates an absolute custom deep link for any entity or view
  */
 export function buildCustomLink(options: CustomLinkOptions): string {
-  const rawOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://www.tradeheaven.net';
+  const rawOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://tradeheaven.net';
   const origin =
     !rawOrigin ||
     rawOrigin.includes('.run.app') ||
     rawOrigin.includes('aistudio.google.com') ||
     rawOrigin.includes('localhost') ||
-    rawOrigin.includes('127.0.0.1')
-      ? 'https://www.tradeheaven.net'
-      : rawOrigin;
+    rawOrigin.includes('127.0.0.1') ||
+    /^https?:\/\/www\.tradeheaven\.net/i.test(rawOrigin)
+      ? 'https://tradeheaven.net'
+      : rawOrigin.replace(/^https?:\/\/www\./i, 'https://');
   const url = new URL(origin);
 
   switch (options.type) {
@@ -256,7 +257,7 @@ export function shareViaPlatform(
 ): void {
   const { url, title, summary } = data;
   const encodedUrl = encodeURIComponent(url);
-  const textMessage = `${title}${summary ? `\n${summary}` : ''}\n\nView direct on Trade Heaven:`;
+  const textMessage = `${title} | Trade Heaven (tradeheaven.net)${summary ? `\n${summary}` : ''}\n\nVerified Global B2B Portal — Open direct on Trade Heaven:`;
 
   let shareTarget = '';
   switch (platform) {
@@ -264,13 +265,13 @@ export function shareViaPlatform(
       shareTarget = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${textMessage}\n${url}`)}`;
       break;
     case 'email':
-      shareTarget = `mailto:?subject=${encodeURIComponent(`Trade Heaven: ${title}`)}&body=${encodeURIComponent(`${textMessage}\n\n${url}`)}`;
+      shareTarget = `mailto:?subject=${encodeURIComponent(`${title} | Trade Heaven (tradeheaven.net)`)}&body=${encodeURIComponent(`${textMessage}\n\n${url}`)}`;
       break;
     case 'linkedin':
       shareTarget = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
       break;
     case 'twitter':
-      shareTarget = `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodeURIComponent(title)}`;
+      shareTarget = `https://twitter.com/intent/tweet?url=${encodedUrl}&text=${encodeURIComponent(`${title} | Trade Heaven`)}`;
       break;
   }
 
@@ -286,8 +287,8 @@ export async function shareNative(data: { url: string; title: string; text?: str
   if (typeof navigator !== 'undefined' && navigator.share) {
     try {
       await navigator.share({
-        title: data.title,
-        text: data.text || `${data.title} on Trade Heaven B2B Portal`,
+        title: `${data.title} | Trade Heaven`,
+        text: data.text || `${data.title} on Trade Heaven (tradeheaven.net) — Global B2B Wholesale Marketplace`,
         url: data.url
       });
       return true;

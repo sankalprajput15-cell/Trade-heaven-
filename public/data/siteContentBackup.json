@@ -11,15 +11,15 @@
     "officeAddress": "Trade Heaven Global HQ, 140 Fenchurch St, London EC3M 6BL, UK & Operations Hub in Mumbai, India",
     "escrowBadgeNotice": "100% trade protection & Trade Assurance Protected",
     "countriesNotice": "180+ Countries Sourcing",
-    "logoUrl": "https://tradeheaven.net/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"
+    "logoUrl": "/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"
   },
   "homepage": {
     "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     "heroHeadline": "Close Trade Deals With",
     "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
-    "heroSubheadline": "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for audited global suppliers and buyers.",
+    "heroSubheadline": "Connect your factory directly with 125,000+ verified international importers, secure instant escrow protection, and scale your export revenue with zero friction.",
     "heroTrustEyebrow": "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
-    "heroBgImage": "https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg",
+    "heroBgImage": "/assets/uploads/category-machinery-industrial.jpg",
     "searchPlaceholder": "Search 500,000+ products, factory OEM services, CAS numbers, or HS codes...",
     "tradeSpecialist": {
       "name": "Elena Rostova",
@@ -31,7 +31,7 @@
     "bannerImageCol1": "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
     "bannerTitleCol1": "Verified Container Sourcing",
     "bannerDescCol1": "Direct FOB / CIF container shipments with factory audit guarantee.",
-    "bannerImageCol2": "https://tradeheaven.net/assets/uploads/trade-heaven-verified-suppliers-header-banner-173c-1795615114431.webp",
+    "bannerImageCol2": "/assets/uploads/trade-heaven-verified-suppliers-header-banner-173c-1795615114431.webp",
     "bannerTitleCol2": "2026 Global Sourcing & Manufacturing Expo",
     "bannerSubtitleCol2": "Connect directly with 10,000+ verified Asian & European production plants.",
     "bannerBadgeCol2": "FEATURED GLOBAL TRADE EVENT",
@@ -84,7 +84,7 @@
         "name": "Machinery & Industrial Equipment",
         "description": "CNC milling machines, packaging lines, hydraulic presses, automation.",
         "iconName": "Cpu",
-        "image": "https://tradeheaven.net/assets/uploads/auto-heavy-equipment-industrial-machinery-c382ce6c2532.png",
+        "image": "/assets/uploads/auto-heavy-equipment-industrial-machinery-c382ce6c2532.png",
         "badge": "Top Sourced",
         "productCount": "48,200+ Products"
       },
@@ -93,7 +93,7 @@
         "name": "Automotive & Electric Vehicles",
         "description": "EV battery cells, charging stations, Tier-1 brake assemblies, alloy wheels.",
         "iconName": "Car",
-        "image": "https://tradeheaven.net/assets/uploads/auto-edison-ev-electric-vehicle-charger-feab56fd436b.jpg",
+        "image": "/assets/uploads/auto-edison-ev-electric-vehicle-charger-feab56fd436b.jpg",
         "badge": "High Growth",
         "productCount": "32,900+ Products"
       },
@@ -102,7 +102,7 @@
         "name": "Electronics & Semiconductors",
         "description": "SMD microcontrollers, OLED display panels, power transformers, sensors.",
         "iconName": "Radio",
-        "image": "https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg",
+        "image": "/assets/uploads/category-electronics-semiconductors.jpg",
         "badge": "Verified OEM",
         "productCount": "64,100+ Products"
       },
@@ -111,7 +111,7 @@
         "name": "Chemicals & Raw Polymers",
         "description": "Industrial solvents, HDPE resins, specialty pigments, organic additives.",
         "iconName": "FlaskConical",
-        "image": "https://tradeheaven.net/assets/uploads/trade-heaven-chemicals-raw-polymers-1796051057669.jpg",
+        "image": "/assets/uploads/trade-heaven-chemicals-raw-polymers-6db94c6753b5.webp",
         "badge": "REACH Compliant",
         "productCount": "28,500+ Products"
       },
@@ -206,7 +206,7 @@
         "category": "Agro Commodities"
       }
     ],
-    "onboardingBannerImage": "https://tradeheaven.net/assets/uploads/category-medical-diagnostics.jpg",
+    "onboardingBannerImage": "/assets/uploads/category-medical-diagnostics.jpg",
     "heroSlides": []
   },
   "productsPage": {
@@ -264,8 +264,8 @@
         "a": "Gold Verified Suppliers receive a verified audit badge, 30 daily high-priority quotes (compared to 3), instant WhatsApp buy lead notifications, top category rankings, and a dedicated bilingual Key Account Manager."
       },
       {
-        "q": "How does the Trade Heaven Trade Assurance Certificate work?",
-        "a": "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support. Cargo payments settle directly between buyer and supplier once inspection and Bill of Lading documents are verified."
+        "q": "How does the Trade Heaven Trade Protection Certificate work?",
+        "a": "The buyer deposits invoice funds directly into a secure custodial trade protection account. The funds are only released to the supplier once SGS/Bureau Veritas inspects the cargo and verifies the ocean Bill of Lading (B/L)."
       },
       {
         "q": "Can I pay via international bank wire (T/T)?",
@@ -277,16 +277,16 @@
     "vipConsultingButtonText": "Schedule VIP Consultation"
   },
   "escrowPolicy": {
-    "title": "100% Verification-Backed Trade Assurance & Bank-to-Bank Settlement",
-    "subtitle": "Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after agreed SGS/Intertek/BV inspection and document verification.",
-    "bankRailNotice": "Cargo payments settle directly between buyer and supplier through verified Tier-1 banking rails (SWIFT MT103, DLC, SBLC, or Documentary Collection).",
-    "guaranteeNotice": "Verification-Backed Trade Assurance coverage terms, inspection triggers (SGS / Intertek / BV), and claim procedures are specified in writing on each issued certificate.",
+    "title": "100% Trade Assurance & Custodial trade protection Protection",
+    "subtitle": "Every cross-border transaction is safeguarded by strict multi-stage custodial protocols, third-party SGS factory inspections, and ocean Bill of Lading verification.",
+    "bankRailNotice": "Funds deposited in segregated institutional custodial bank accounts cleared by State Bank Of India.",
+    "guaranteeNotice": "100% Refund Guarantee if products fail verified third-party laboratory specifications or if shipping containers fail to dispatch by agreed contractual deadline.",
     "milestones": [
       {
         "step": "01",
-        "title": "Proforma Invoice & Bank-to-Bank Instrument Setup",
-        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract and agree on an approved bank-to-bank payment instrument (SWIFT MT103, DLC, SBLC, or CAD).",
-        "tag": "Terms Verified"
+        "title": "Proforma Invoice & Trade Protection Deposit",
+        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract. Buyer locks deposit in Trade Heaven custodial trade protection",
+        "tag": "Funds Safeguarded"
       },
       {
         "step": "02",
@@ -297,17 +297,17 @@
       {
         "step": "03",
         "title": "Container Loading & Bill of Lading",
-        "description": "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and verified alongside pre-shipment inspection records.",
-        "tag": "Transit Verified"
+        "description": "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and uploaded to platform.",
+        "tag": "Transit Locked"
       },
       {
         "step": "04",
-        "title": "Customs Clearance & Direct Bank Settlement",
-        "description": "Upon verified SGS/Intertek/BV inspection and compliant shipping documents, the issuing bank settles payment directly to the supplier per contract.",
+        "title": "Customs Clearance & Funds Release",
+        "description": "Buyer confirms container arrival and receipt of commercial documents. trade protection automatically releases balance to supplier.",
         "tag": "Final Settlement"
       }
     ],
-    "refundTermsSnippet": "Coverage caps, claim triggers for documented non-shipment or verified inspection deviation, and dispute timelines are governed strictly by the written Trade Assurance Certificate."
+    "refundTermsSnippet": "In the event of contractual non-performance or shipment cancellation before container lading, 100% of trade protection principal is remitted back to buyer within 48 banking hours."
   },
   "clientAdminPage": {
     "title": "Client Billing & Treasury Operations",
@@ -326,12 +326,12 @@
     "headerEscrowNotice": "100% trade protection & Trade Assurance Protected",
     "headerCountriesNotice": "180+ Countries Sourcing",
     "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
-    "footerMission": "Empowering transparent global trade through Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD), KYB Verification, and SGS/Intertek Inspection Support.",
-    "footerCopyright": "© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.",
+    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
+    "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
     "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
     "footerSupportEmail": "support@tradeheaven.net",
     "footerSupportPhone": "+91 93685 02627 / help@tradeheaven.net",
-    "footerHeadquarters": "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
+    "footerHeadquarters": "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
   },
   "homepageDisplayConfig": {
     "featuredProductsMode": "PINNED_FIRST",
@@ -512,27 +512,27 @@
       }
     }
   },
-  "siteContentUpdatedAt": 1797525065073,
+  "siteContentUpdatedAt": 1798106607868,
   "escrow": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg"
+    "bannerImage": "/assets/uploads/category-automotive-ev.jpg"
   },
   "productsDirectory": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/category-building-construction.jpg"
+    "bannerImage": "/assets/uploads/category-building-construction.jpg"
   },
   "buyLeads": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg"
+    "bannerImage": "/assets/uploads/category-agriculture-agro.jpg"
   },
   "suppliersDirectory": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg"
+    "bannerImage": "/assets/uploads/category-electronics-semiconductors.jpg"
   },
   "postBuyingRequest": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/category-renewable-solar.jpg"
+    "bannerImage": "/assets/uploads/category-renewable-solar.jpg"
   },
   "postSellOffer": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/trade-heaven-post-sell-offer-banner-1796720736845.jpg"
+    "bannerImage": "/assets/uploads/trade-heaven-post-sell-offer-banner-1798098392847.jpg"
   },
   "membership": {
-    "bannerImage": "https://tradeheaven.net/assets/uploads/category-textiles-garments.jpg"
+    "bannerImage": "/assets/uploads/category-textiles-garments.jpg"
   },
   "branding": {
     "logoUrl": "https://tradeheaven.net/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"

@@ -35,6 +35,7 @@ import {
 } from './utils/countryFlagLite';
 import { installGlobalAutoLayoutContainment, runAutoLayoutContainmentPass } from './utils/autoLayoutContainment';
 import { resolveUserStorefrontId } from './utils/storefrontUtils';
+import { toCanonicalTradeHeavenAssetUrl } from './utils/tradeHeavenUrl';
 import {
   startWholeSiteBackgroundPreload,
   startAdminBackgroundPreload,
@@ -851,13 +852,52 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     return () => window.clearTimeout(timer);
   }, []);
 
+  const pendingDeepLinkProductIdRef = useRef<string | null>(
+    typeof window !== 'undefined'
+      ? (() => {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            const viewParam = (params.get('view') || '').toUpperCase();
+            return (
+              params.get('product') ||
+              params.get('productId') ||
+              (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null)
+            );
+          } catch {
+            return null;
+          }
+        })()
+      : null
+  );
+
+  const pendingDeepLinkRfqIdRef = useRef<string | null>(
+    typeof window !== 'undefined'
+      ? (() => {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('rfq') || params.get('rfqId') || params.get('lead');
+          } catch {
+            return null;
+          }
+        })()
+      : null
+  );
+
   // Modals & Deep-Linked Entities state initialized directly from URL
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const prodId = params.get('product') || params.get('productId');
+      const viewParam = (params.get('view') || '').toUpperCase();
+      const prodId =
+        params.get('product') ||
+        params.get('productId') ||
+        (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null);
       if (prodId) {
-        return resolveProduct(prodId, getCatalogProducts());
+        const matched = resolveProduct(prodId, getCatalogProducts());
+        if (matched) {
+          pendingDeepLinkProductIdRef.current = null;
+        }
+        return matched;
       }
     }
     return null;
@@ -868,7 +908,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       const params = new URLSearchParams(window.location.search);
       const rfqId = params.get('rfq') || params.get('rfqId') || params.get('lead');
       if (rfqId) {
-        return resolveRfq(rfqId, getCatalogRfqs());
+        const matched = resolveRfq(rfqId, getCatalogRfqs());
+        if (matched) {
+          pendingDeepLinkRfqIdRef.current = null;
+        }
+        return matched;
       }
     }
     return null;
@@ -1121,24 +1165,38 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const prodId = params.get('product') || params.get('productId');
+      const viewParam = (params.get('view') || '').toUpperCase();
+      const prodId =
+        params.get('product') ||
+        params.get('productId') ||
+        (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null) ||
+        pendingDeepLinkProductIdRef.current;
       if (prodId && products.length > 0) {
         const found = resolveProduct(prodId, products);
-        if (
-          found &&
-          (!selectedProduct ||
+        if (found) {
+          pendingDeepLinkProductIdRef.current = null;
+          if (
+            !selectedProduct ||
             selectedProduct.id !== found.id ||
-            (found.images?.[0] && found.images[0] !== selectedProduct.images?.[0]))
-        ) {
-          setSelectedProduct(found);
+            (found.images?.[0] && found.images[0] !== selectedProduct.images?.[0])
+          ) {
+            setSelectedProduct(found);
+          }
         }
       }
-      const rfqId = params.get('rfq') || params.get('rfqId') || params.get('lead');
+      const rfqId =
+        params.get('rfq') ||
+        params.get('rfqId') ||
+        params.get('lead') ||
+        pendingDeepLinkRfqIdRef.current;
       if (rfqId && rfqs.length > 0) {
         const found = resolveRfq(rfqId, rfqs);
-        if (found && (!selectedRfqForModal || selectedRfqForModal.id !== found.id)) {
-          setSelectedRfqForModal(found);
-          setSelectedRfqId(found.id);
+        if (found) {
+          pendingDeepLinkRfqIdRef.current = null;
+          if (!selectedRfqForModal || selectedRfqForModal.id !== found.id) {
+            setSelectedRfqForModal(found);
+            setSelectedRfqId(found.id);
+          }
         }
       }
     }
@@ -1249,16 +1307,22 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       }
 
       if (selectedProduct) {
+        pendingDeepLinkProductIdRef.current = null;
         url.searchParams.set('product', selectedProduct.id);
         url.searchParams.delete('productId');
+      } else if (pendingDeepLinkProductIdRef.current) {
+        url.searchParams.set('product', pendingDeepLinkProductIdRef.current);
       } else {
         url.searchParams.delete('product');
         url.searchParams.delete('productId');
       }
 
       if (selectedRfqForModal) {
+        pendingDeepLinkRfqIdRef.current = null;
         url.searchParams.set('rfq', selectedRfqForModal.id);
         url.searchParams.delete('rfqId');
+      } else if (pendingDeepLinkRfqIdRef.current) {
+        url.searchParams.set('rfq', pendingDeepLinkRfqIdRef.current);
       } else {
         url.searchParams.delete('rfq');
         url.searchParams.delete('rfqId');
@@ -1799,7 +1863,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
   // 1. Fetch live data & vendor profiles in parallel without sequential waterfall
   const needsFullCatalogAtBoot =
-    activeView !== 'HOMEPAGE' || Boolean(selectedProduct || storefrontCompanyId || selectedRfqForModal);
+    activeView !== 'HOMEPAGE' ||
+    Boolean(
+      selectedProduct ||
+        storefrontCompanyId ||
+        selectedRfqForModal ||
+        pendingDeepLinkProductIdRef.current ||
+        pendingDeepLinkRfqIdRef.current
+    );
 
   const initializeData = async () => {
     if (needsFullCatalogAtBoot) {
@@ -2310,7 +2381,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (!targetProduct && typeof window !== 'undefined') {
       try {
         const params = new URLSearchParams(window.location.search);
-        const urlProdId = params.get('productId') || params.get('product');
+        const viewParam = (params.get('view') || '').toUpperCase();
+        const urlProdId =
+          params.get('productId') ||
+          params.get('product') ||
+          (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null);
         if (urlProdId && products.length > 0) {
           targetProduct = products.find(p => p.id === urlProdId) || null;
         }
@@ -2332,7 +2407,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
     // Dynamic hero image placeholder utilizing optimized 1.91:1 / 16:9 aspect ratios and blur-up loading effects
     const dynamicHeroImage = getDynamicHeroImageForView(activeView, siteContent, '1.91:1', 1200, 80);
-    ogImage = dynamicHeroImage.url;
+    ogImage = toCanonicalTradeHeavenAssetUrl(dynamicHeroImage.url) || 'https://tradeheaven.net/og-image.png';
     ogImageAlt = dynamicHeroImage.alt;
     ogImageWidth = String(dynamicHeroImage.width);
     ogImageHeight = String(dynamicHeroImage.height);
@@ -2363,12 +2438,12 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         'verified trade assurance supplier',
         'Trade Heaven'
       ].filter(Boolean).join(', ');
-      canonical = `https://tradeheaven.net/?view=PRODUCT_DIRECTORY&productId=${encodeURIComponent(targetProduct.id)}`;
+      canonical = `https://tradeheaven.net/?product=${encodeURIComponent(targetProduct.id)}`;
       ogType = 'product';
 
       if (targetProduct.images && targetProduct.images.length > 0 && targetProduct.images[0]) {
-        ogImage = targetProduct.images[0];
-        ogImageAlt = `${targetProduct.title} - ${targetProduct.supplierName}`;
+        ogImage = toCanonicalTradeHeavenAssetUrl(targetProduct.images[0]) || ogImage;
+        ogImageAlt = `${targetProduct.title} - ${targetProduct.supplierName} | Trade Heaven`;
         ogImageWidth = '800';
         ogImageHeight = '800';
       }
@@ -2382,13 +2457,21 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       description = supProfile?.description?.slice(0, 160) || `View verified factory profile, product catalog, and compliance certificates for ${cName} on Trade Heaven.`;
       canonical = `https://tradeheaven.net/?supplier=${encodeURIComponent(storefrontCompanyId)}`;
       if (supProfile?.bannerUrl || supProfile?.logoUrl) {
-        ogImage = supProfile.bannerUrl || supProfile.logoUrl;
-        ogImageAlt = `${cName} Storefront`;
+        ogImage = toCanonicalTradeHeavenAssetUrl(supProfile.bannerUrl || supProfile.logoUrl) || ogImage;
+        ogImageAlt = `${cName} Storefront | Trade Heaven`;
       }
     } else if (selectedRfqForModal) {
-      title = `Live RFQ Tender: ${selectedRfqForModal.productName} | Trade Heaven`;
-      description = `Buyer: ${selectedRfqForModal.buyerCompany} (${selectedRfqForModal.buyerCountry}). Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}. Submit your factory quote directly.`;
-      canonical = `https://tradeheaven.net/?rfq=${encodeURIComponent(selectedRfqForModal.id)}`;
+      title = `${selectedRfqForModal.productName} — Active Buyer RFQ | Trade Heaven`;
+      description = `Buyer: ${selectedRfqForModal.buyerCompany} (${selectedRfqForModal.buyerCountry}). Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}. Submit your factory quote directly on Trade Heaven.`;
+      canonical = `https://tradeheaven.net/?view=BUY_LEADS&rfq=${encodeURIComponent(selectedRfqForModal.id)}`;
+      const rfqRawImg =
+        (selectedRfqForModal as any).image ||
+        (selectedRfqForModal as any).imageUrl ||
+        (selectedRfqForModal as any).images?.[0];
+      if (rfqRawImg) {
+        ogImage = toCanonicalTradeHeavenAssetUrl(rfqRawImg) || ogImage;
+        ogImageAlt = `${selectedRfqForModal.productName} — Verified Buyer RFQ on Trade Heaven`;
+      }
     } else {
       switch (activeView) {
         case 'HOMEPAGE':
@@ -2625,13 +2708,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     setMetaTag('property', 'og:type', ogType, true);
     setMetaTag('name', 'twitter:card', 'summary_large_image');
 
-    // 4. Set OpenGraph & Twitter image tags with dynamic aspect ratio metadata
-    setMetaTag('property', 'og:image', ogImage, true);
-    setMetaTag('property', 'og:image:secure_url', ogImage, true);
+    // 4. Set OpenGraph & Twitter image tags with canonical https://tradeheaven.net URLs
+    const canonicalOgImage = toCanonicalTradeHeavenAssetUrl(ogImage) || 'https://tradeheaven.net/og-image.png';
+    setMetaTag('property', 'og:image', canonicalOgImage, true);
+    setMetaTag('property', 'og:image:secure_url', canonicalOgImage, true);
     setMetaTag('property', 'og:image:width', ogImageWidth, true);
     setMetaTag('property', 'og:image:height', ogImageHeight, true);
     setMetaTag('property', 'og:image:alt', ogImageAlt, true);
-    setMetaTag('name', 'twitter:image', ogImage);
+    setMetaTag('name', 'twitter:image', canonicalOgImage);
     setMetaTag('name', 'twitter:image:alt', ogImageAlt);
     setMetaTag('name', 'theme-color', dynamicHeroImage.themeColor);
 
@@ -2706,7 +2790,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         "@context": "https://schema.org/",
         "@type": "Product",
         "name": targetProduct.title,
-        "image": (targetProduct.images && targetProduct.images.length > 0) ? targetProduct.images : [ogImage],
+        "image": (targetProduct.images && targetProduct.images.length > 0)
+          ? targetProduct.images.map(img => toCanonicalTradeHeavenAssetUrl(img)).filter(Boolean)
+          : [canonicalOgImage],
         "description": description,
         "sku": targetProduct.id,
         "category": targetProduct.category,
@@ -3410,6 +3496,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         activeView={activeView}
         selectedProduct={selectedProduct}
         products={products}
+        selectedRfq={selectedRfqForModal}
+        rfqs={rfqs}
         selectedBlogSlug={selectedBlogSlug}
         selectedWholesaleSlug={selectedWholesaleSlug}
       />

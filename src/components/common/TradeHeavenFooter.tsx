@@ -131,7 +131,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               <TradeHeavenLogo size="md" variant="light" showWordmark={true} />
             </div>
             <p className="text-slate-600 text-xs leading-relaxed max-w-sm">
-              {hf?.footerMission || "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries."}
+              {hf?.footerMission || "Trade Heaven (tradeheaven.net) is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries."}
             </p>
             <div className="space-y-2 text-[11px] text-slate-600">
               <div className="flex items-center gap-2">

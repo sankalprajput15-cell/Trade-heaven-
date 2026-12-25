@@ -85,42 +85,6 @@
     <priority>0.85</priority>
   </url>
   <url>
-    <loc>https://tradeheaven.net/blog/usa-fda-prior-notice-food-beverage-wholesale-imports</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://tradeheaven.net/blog/canada-carm-customs-import-duties-wholesale-buyers-guide</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://tradeheaven.net/blog/eu-cbam-carbon-compliance-steel-aluminum-importers</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://tradeheaven.net/blog/usa-section-301-tariffs-hts-classification-wholesale</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://tradeheaven.net/blog/europe-eori-ce-marking-customs-clearance-importers</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
-    <loc>https://tradeheaven.net/blog/cif-vs-fob-incoterms-2020-bulk-commodity-importers</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
     <loc>https://tradeheaven.net/blog/port-of-hamburg-eu-machinery-pharma-food-import-clearance</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>monthly</changefreq>
@@ -231,6 +195,42 @@
   <url>
     <loc>https://tradeheaven.net/blog/port-of-houston-petrochemical-bulk-fuel-en590-sourcing</loc>
     <lastmod>2026-12-07</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://tradeheaven.net/blog/usa-fda-prior-notice-food-beverage-wholesale-imports</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://tradeheaven.net/blog/canada-carm-customs-import-duties-wholesale-buyers-guide</loc>
+    <lastmod>2026-11-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://tradeheaven.net/blog/eu-cbam-carbon-compliance-steel-aluminum-importers</loc>
+    <lastmod>2026-11-20</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://tradeheaven.net/blog/usa-section-301-tariffs-hts-classification-wholesale</loc>
+    <lastmod>2026-11-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://tradeheaven.net/blog/europe-eori-ce-marking-customs-clearance-importers</loc>
+    <lastmod>2026-11-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+  <url>
+    <loc>https://tradeheaven.net/blog/cif-vs-fob-incoterms-2020-bulk-commodity-importers</loc>
+    <lastmod>2026-11-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>

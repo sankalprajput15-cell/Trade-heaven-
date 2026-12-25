@@ -1,6 +1,10 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLanguage } from '../../context/LanguageContext';
+import {
+  toCanonicalTradeHeavenUrl,
+  toCanonicalTradeHeavenAssetUrl
+} from '../../utils/tradeHeavenUrl';
 
 export interface PageHeadProps {
   title: string;
@@ -20,11 +24,7 @@ const SITE_ORIGIN = 'https://tradeheaven.net';
 
 export function buildCanonicalUrl(pathOrUrl?: string): string | undefined {
   if (!pathOrUrl) return undefined;
-  if (/^https?:\/\//i.test(pathOrUrl)) {
-    return pathOrUrl;
-  }
-  const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
-  return `${SITE_ORIGIN}${normalized}`;
+  return toCanonicalTradeHeavenUrl(pathOrUrl);
 }
 
 export const HOME_ORGANIZATION_AND_WEBSITE_JSONLD: Record<string, any> = {
@@ -97,12 +97,14 @@ export const PageHead: React.FC<PageHeadProps> = ({
   const fullTitle = title.includes('Trade Heaven') ? title : `${title} | Trade Heaven`;
   const canonicalUrl = noindex ? undefined : buildCanonicalUrl(canonicalPath);
   const safeDesc = description.slice(0, 165);
+  const safeOgImage = toCanonicalTradeHeavenAssetUrl(ogImage) || `${SITE_ORIGIN}/og-image.png`;
 
   return (
     <Helmet htmlAttributes={{ lang: languageCode || 'en' }}>
       <title>{fullTitle}</title>
       <meta name="description" content={safeDesc} />
       {keywords && <meta name="keywords" content={keywords} />}
+      <meta name="author" content="Trade Heaven" />
       <meta
         name="robots"
         content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}
@@ -115,16 +117,17 @@ export const PageHead: React.FC<PageHeadProps> = ({
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={safeDesc} />
       {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-      <meta property="og:image" content={ogImage} />
-      <meta property="og:image:secure_url" content={ogImage} />
+      <meta property="og:image" content={safeOgImage} />
+      <meta property="og:image:secure_url" content={safeOgImage} />
       <meta property="og:image:alt" content={ogImageAlt} />
       {publishedTime && <meta property="article:published_time" content={publishedTime} />}
       {articleSection && <meta property="article:section" content={articleSection} />}
 
       <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:site" content="@TradeHeavenB2B" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={safeDesc} />
-      <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image" content={safeOgImage} />
       <meta name="twitter:image:alt" content={ogImageAlt} />
 
       {jsonLd && (

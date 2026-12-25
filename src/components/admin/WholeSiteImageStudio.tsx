@@ -26,8 +26,11 @@ import {
   Globe,
   Eraser,
   Minimize2,
+  Copy,
   Image as ImageIcon
 } from 'lucide-react';
+import { copyTextToClipboard } from '../../utils/customLinks';
+import { toCanonicalTradeHeavenAssetUrl } from '../../utils/tradeHeavenUrl';
 import { ActiveView, Product, RfqRequirement } from '../../types';
 import { AdminQuickImageInspectorModal } from './AdminQuickImageInspectorModal';
 import { ImageEditingOverlay } from './ImageEditingOverlay';
@@ -3504,10 +3507,33 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                           <span aria-hidden="true" className="text-slate-300">·</span>
                           <span
                             className="font-mono text-[10px] text-slate-400 truncate max-w-[170px]"
-                            title={item.currentUrl || 'No server file assigned'}
+                            title={toCanonicalTradeHeavenAssetUrl(item.currentUrl) || 'No server file assigned'}
                           >
                             {shortFileName}
                           </span>
+                          {item.currentUrl && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const fullAssetUrl = toCanonicalTradeHeavenAssetUrl(item.currentUrl);
+                                void copyTextToClipboard(fullAssetUrl).then((ok) => {
+                                  if (ok) {
+                                    setBannerNotice({
+                                      type: 'success',
+                                      text: `Copied canonical Trade Heaven image URL: ${fullAssetUrl}`,
+                                      changedItem: item
+                                    });
+                                  }
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 hover:bg-blue-50 hover:border-blue-300 text-slate-600 hover:text-blue-700 text-[10px] font-semibold cursor-pointer transition-colors"
+                              title={`Copy full Trade Heaven URL: ${toCanonicalTradeHeavenAssetUrl(item.currentUrl)}`}
+                            >
+                              <Copy className="w-2.5 h-2.5" />
+                              <span>Copy URL</span>
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>

@@ -42,6 +42,7 @@ import {
   slugify
 } from '../../utils/customLinkService';
 import { SafeImage } from '../common/SafeImage';
+import { toCanonicalTradeHeavenUrl, buildTradeHeavenSeoIntro } from '../../utils/tradeHeavenUrl';
 
 interface Props {
   isOpen: boolean;
@@ -53,6 +54,7 @@ type ShareViewMode = 'LINK' | 'QR';
 
 export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) => {
   const [copied, setCopied] = useState(false);
+  const [copiedIntro, setCopiedIntro] = useState(false);
   const [customNote, setCustomNote] = useState('');
   const [selectedTab, setSelectedTab] = useState<SupplierTab>(target?.supplierTab || 'OVERVIEW');
   const [selectedRfqTab, setSelectedRfqTab] = useState<RfqModalTab>(target?.rfqTab || 'DETAILS');
@@ -113,12 +115,29 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
 
   if (!isOpen || !target || !generated) return null;
 
+  const canonicalShareUrl = toCanonicalTradeHeavenUrl(generated.fullUrl);
+  const seoIntro = buildTradeHeavenSeoIntro({
+    title: target.title || generated.title,
+    url: canonicalShareUrl,
+    summary: target.subtitle || target.description || generated.summary,
+    category: target.category,
+    typeLabel: target.type
+  });
+
   const handleCopy = async () => {
     if (!generated) return;
-    const success = await copyToClipboard(generated.fullUrl);
+    const success = await copyToClipboard(canonicalShareUrl);
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
+    }
+  };
+
+  const handleCopyIntro = async () => {
+    const success = await copyToClipboard(seoIntro);
+    if (success) {
+      setCopiedIntro(true);
+      setTimeout(() => setCopiedIntro(false), 2500);
     }
   };
 
@@ -164,7 +183,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
     setIsDownloadingBadge(true);
     try {
       const badgePngUrl = await generateTradeShowBadgePng({
-        url: generated.fullUrl,
+        url: canonicalShareUrl,
         badgeType: getTargetBadge(),
         title: target.title || generated.title,
         subtitle: target.subtitle || target.description || generated.summary,
@@ -183,7 +202,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
   };
 
   const handleDownloadQrSvg = async () => {
-    const svgString = await generateScannableQrSvgString(generated.fullUrl);
+    const svgString = await generateScannableQrSvgString(canonicalShareUrl);
     if (!svgString) return;
     const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
     const blobUrl = URL.createObjectURL(blob);
@@ -524,7 +543,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
               <div className="flex flex-col sm:flex-row items-center gap-5">
                 <div className="bg-white p-3.5 rounded-2xl border-2 border-blue-400/40 shadow-md shrink-0 flex flex-col items-center">
                   <QRCodeSVG
-                    value={generated.fullUrl}
+                    value={canonicalShareUrl}
                     size={168}
                     level="H"
                     fgColor={qrFgColor}
@@ -597,7 +616,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
                     <input
                       type="text"
                       readOnly
-                      value={generated.fullUrl}
+                      value={canonicalShareUrl}
                       onClick={(e) => (e.target as HTMLInputElement).select()}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono text-xs text-slate-800 select-all focus:outline-none focus:ring-2 focus:ring-blue-600/30"
                     />
@@ -639,9 +658,33 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
                 {copied && (
                   <p className="text-[11px] text-emerald-600 font-bold animate-in fade-in flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" />
-                    <span>Link copied to clipboard! Ready to paste into WhatsApp, email, or chat.</span>
+                    <span>Canonical Trade Heaven link copied! Ready to share with full brand attribution.</span>
                   </p>
                 )}
+              </div>
+
+              {/* Trade Heaven Link Introduction (SEO Snippet) */}
+              <div className="space-y-1.5 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-800">
+                    Trade Heaven Link Introduction (SEO Snippet):
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyIntro}
+                    className={`px-3 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      copiedIntro
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-900 hover:bg-slate-800 text-white'
+                    }`}
+                  >
+                    {copiedIntro ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedIntro ? 'Intro + Link Copied!' : 'Copy Intro + Link'}</span>
+                  </button>
+                </div>
+                <pre className="text-[11px] font-sans text-slate-700 whitespace-pre-wrap leading-relaxed select-all bg-white p-2.5 rounded-xl border border-slate-200">
+                  {seoIntro}
+                </pre>
               </div>
 
               {/* Instant Share Channels */}
@@ -652,7 +695,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {/* WhatsApp Button */}
                   <a
-                    href={generated.whatsappUrl}
+                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(seoIntro)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs"
@@ -663,7 +706,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
 
                   {/* Email Button */}
                   <a
-                    href={generated.emailUrl}
+                    href={`mailto:?subject=${encodeURIComponent(`${target.title || generated.title} | Trade Heaven`)}&body=${encodeURIComponent(seoIntro)}`}
                     className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-all shadow-xs"
                   >
                     <Mail className="w-4 h-4" />
@@ -682,7 +725,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
 
                   {/* Telegram */}
                   <a
-                    href={generated.telegramUrl}
+                    href={`https://t.me/share/url?url=${encodeURIComponent(canonicalShareUrl)}&text=${encodeURIComponent(seoIntro)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-medium transition-all"
@@ -693,7 +736,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
 
                   {/* LinkedIn */}
                   <a
-                    href={generated.linkedinUrl}
+                    href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonicalShareUrl)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-medium transition-all"
@@ -704,7 +747,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
 
                   {/* X / Twitter */}
                   <a
-                    href={generated.twitterUrl}
+                    href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${target.title || generated.title} | Trade Heaven`)}&url=${encodeURIComponent(canonicalShareUrl)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-950 hover:bg-black text-white text-xs font-medium transition-all"
@@ -768,7 +811,7 @@ export const CustomShareModal: React.FC<Props> = ({ isOpen, onClose, target }) =
 
             <div className="bg-white p-4 rounded-3xl border-2 border-slate-200 shadow-inner inline-block mx-auto">
               <QRCodeSVG
-                value={generated.fullUrl}
+                value={canonicalShareUrl}
                 size={256}
                 level="H"
                 fgColor={qrFgColor}

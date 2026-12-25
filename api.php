@@ -1317,6 +1317,45 @@ function th_invalidate_public_image_cache($uploads_dir) {
     @unlink($tmp . '/th_pimg_public_cache_' . $ns . '.meta');
 }
 
+function th_sync_image_sitemap_php($uploads_dir, $state) {
+    $overrides = isset($state['overrides']) && is_array($state['overrides']) ? $state['overrides'] : [];
+    if (empty($overrides)) return;
+    $doc_root = dirname(dirname($uploads_dir));
+    if (!is_dir($doc_root)) return;
+    $today = gmdate('Y-m-d');
+    $rows = [];
+    foreach ($overrides as $id => $ov) {
+        $primary = trim((string)($ov['primary'] ?? ''));
+        if ($primary === '' || stripos($primary, 'data:') === 0) continue;
+        $cleanPrimary = explode('?', $primary)[0];
+        $imgUrl = preg_match('/^https?:\/\//i', $cleanPrimary)
+            ? $cleanPrimary
+            : 'https://tradeheaven.net' . (strpos($cleanPrimary, '/') === 0 ? '' : '/') . $cleanPrimary;
+        $cleanId = trim((string)$id);
+        if ($cleanId === '') continue;
+        if (stripos($cleanId, 'rfq-') === 0) {
+            $loc = 'https://tradeheaven.net/?view=BUY_LEADS&rfq=' . rawurlencode($cleanId);
+        } elseif (stripos($cleanId, 'cat-') === 0) {
+            $loc = 'https://tradeheaven.net/?view=PRODUCT_DIRECTORY';
+        } else {
+            $loc = 'https://tradeheaven.net/?product=' . rawurlencode($cleanId);
+        }
+        $slugTitle = trim(preg_replace('/[-_]+/', ' ', preg_replace('/^(?:trade-heaven|auto|cat)-/i', '', pathinfo($cleanPrimary, PATHINFO_FILENAME))));
+        $label = $slugTitle !== '' ? ucwords($slugTitle) : $cleanId;
+        $lastmod = !empty($ov['updatedAt']) && preg_match('/^\d{4}-\d{2}-\d{2}/', (string)$ov['updatedAt'])
+            ? substr((string)$ov['updatedAt'], 0, 10)
+            : $today;
+        $esc = function($s) {
+            return htmlspecialchars((string)$s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        };
+        $rows[] = "  <url>\n    <loc>" . $esc($loc) . "</loc>\n    <lastmod>" . $esc($lastmod) . "</lastmod>\n    <image:image>\n      <image:loc>" . $esc($imgUrl) . "</image:loc>\n      <image:title>" . $esc($label . ' | Trade Heaven') . "</image:title>\n      <image:caption>" . $esc($label . ' — Wholesale Export Listing on Trade Heaven (tradeheaven.net)') . "</image:caption>\n      <image:license>https://tradeheaven.net/?view=TERMS_OF_USE</image:license>\n    </image:image>\n  </url>";
+        if (count($rows) >= 10000) break;
+    }
+    if (empty($rows)) return;
+    $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n" . implode("\n", $rows) . "\n</urlset>\n";
+    @file_put_contents($doc_root . '/image-sitemap.xml', $xml, LOCK_EX);
+}
+
 function th_save_image_state_atomic($uploads_dir, $state) {
     $overrides_file = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
     $public_data_file = th_resolve_public_data_state_file();
@@ -1324,6 +1363,7 @@ function th_save_image_state_atomic($uploads_dir, $state) {
     if (is_dir(dirname($public_data_file)) || @mkdir(dirname($public_data_file), 0775, true)) {
         th_write_json_atomic($public_data_file, $state);
     }
+    th_sync_image_sitemap_php($uploads_dir, $state);
     th_invalidate_public_image_cache($uploads_dir);
     return $ok1;
 }
@@ -9832,7 +9872,7 @@ switch ($action) {
                         if (preg_match('/\.(png|webp)(?:[?#!_].*)?$/i', $ext_u, $em_ext)) {
                             $dl_ext = strtolower($em_ext[1]);
                         }
-                        $local_fname = "auto-{$auto_slug_sf}-{$u_hash}.{$dl_ext}";
+                        $local_fname = "trade-heaven-{$auto_slug_sf}-{$u_hash}.{$dl_ext}";
                         $local_fpath = $uploads_dir_sf . '/' . $local_fname;
                         $local_web_url = '/assets/uploads/' . $local_fname;
                         // STRICT GLOBAL 1-TO-1 UNIQUENESS: Never pick an old URL or any URL / 12-char hash already attached to another product
@@ -10841,7 +10881,7 @@ switch ($action) {
                                 $cu_af = trim((string)($info_af['thumburl'] ?? $info_af['url'] ?? ''));
                                 if ($cu_af === '' || !th_is_safe_public_http_url($cu_af)) continue;
                                 $u_hash_af = substr(sha1($cu_af), 0, 12);
-                                $local_fn_af = "auto-{$auto_slug_af}-{$u_hash_af}.jpg";
+                                $local_fn_af = "trade-heaven-{$auto_slug_af}-{$u_hash_af}.jpg";
                                 $local_web_af = '/assets/uploads/' . $local_fn_af;
                                 if (isset($af_used_urls[$local_web_af])) continue;
                                 $local_fp_af = $uploads_dir_af . '/' . $local_fn_af;

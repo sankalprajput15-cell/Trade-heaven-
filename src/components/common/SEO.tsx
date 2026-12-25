@@ -2,6 +2,10 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLanguage } from '../../context/LanguageContext';
 import { getAutoAltText, generateProductAlt, generateLogoAlt } from '../../utils/imageSeo';
+import {
+  toCanonicalTradeHeavenUrl,
+  toCanonicalTradeHeavenAssetUrl
+} from '../../utils/tradeHeavenUrl';
 
 export interface ProductSeoData {
   price?: number | string;
@@ -45,7 +49,9 @@ export const SEO: React.FC<SEOProps> = ({
   noindex = false
 }) => {
   const { languageCode } = useLanguage();
-  
+  const normalizedCanonical = canonicalUrl ? toCanonicalTradeHeavenUrl(canonicalUrl) : 'https://tradeheaven.net/';
+  const normalizedOgImage = toCanonicalTradeHeavenAssetUrl(ogImage) || 'https://tradeheaven.net/og-image.png';
+
   // Create full title based on whether a specific page title was provided
   const siteName = 'Trade Heaven';
   const fullTitle = title === siteName || title.includes(siteName) 
@@ -66,11 +72,11 @@ export const SEO: React.FC<SEOProps> = ({
   // Helper to append query params to base URL safely
   const buildLangUrl = (lang: string) => {
     try {
-      const url = new URL(canonicalUrl);
+      const url = new URL(normalizedCanonical);
       url.searchParams.set('lang', lang);
       return url.toString();
     } catch {
-      return `${canonicalUrl}?lang=${lang}`;
+      return `${normalizedCanonical}?lang=${lang}`;
     }
   };
 
@@ -114,8 +120,8 @@ export const SEO: React.FC<SEOProps> = ({
           "name": title,
           "image": {
             "@type": "ImageObject",
-            "url": ogImage,
-            "contentUrl": ogImage,
+            "url": normalizedOgImage,
+            "contentUrl": normalizedOgImage,
             "name": `${title} | Trade Heaven`,
             "caption": resolvedImageAlt,
             "creditText": "Trade Heaven",
@@ -126,7 +132,7 @@ export const SEO: React.FC<SEOProps> = ({
             },
             "copyrightNotice": "© Trade Heaven (https://tradeheaven.net)",
             "license": "https://tradeheaven.net/?view=TERMS_OF_USE",
-            "acquireLicensePage": canonicalUrl || "https://tradeheaven.net/?view=PRODUCT_DIRECTORY",
+            "acquireLicensePage": normalizedCanonical || "https://tradeheaven.net/?view=PRODUCT_DIRECTORY",
             "representativeOfPage": true
           },
           "description": description,
@@ -138,7 +144,7 @@ export const SEO: React.FC<SEOProps> = ({
           },
           "offers": {
             "@type": "Offer",
-            "url": canonicalUrl,
+            "url": normalizedCanonical,
             "priceCurrency": productData.currency || "USD",
             "price": String(productData.price || "0.00"),
             "priceValidUntil": "2027-12-31",
@@ -178,7 +184,7 @@ export const SEO: React.FC<SEOProps> = ({
               "@type": "ListItem",
               "position": 3,
               "name": title,
-              "item": canonicalUrl
+              "item": normalizedCanonical
             }
           ]
         }
@@ -206,12 +212,29 @@ export const SEO: React.FC<SEOProps> = ({
               "query-input": "required name=search_term_string"
             }
           ]
-        }
+        },
+        ...(!normalizedOgImage.endsWith('/og-image.png') ? [{
+          "@type": "ImageObject",
+          "url": normalizedOgImage,
+          "contentUrl": normalizedOgImage,
+          "name": fullTitle,
+          "caption": resolvedImageAlt,
+          "creditText": "Trade Heaven",
+          "creator": {
+            "@type": "Organization",
+            "name": "Trade Heaven",
+            "url": "https://tradeheaven.net"
+          },
+          "copyrightNotice": "© Trade Heaven (https://tradeheaven.net)",
+          "license": "https://tradeheaven.net/?view=TERMS_OF_USE",
+          "acquireLicensePage": normalizedCanonical,
+          "representativeOfPage": true
+        }] : [])
       ]
     }
   );
 
-  const effectiveCanonical = noindex ? undefined : canonicalUrl;
+  const effectiveCanonical = noindex ? undefined : normalizedCanonical;
 
   return (
     <Helmet htmlAttributes={{ lang: languageCode }}>
@@ -219,6 +242,7 @@ export const SEO: React.FC<SEOProps> = ({
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       <meta name="keywords" content={keywords} />
+      <meta name="author" content="Trade Heaven" />
       <meta
         name="robots"
         content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}
@@ -228,8 +252,8 @@ export const SEO: React.FC<SEOProps> = ({
       <meta property="og:type" content={ogType} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
-      <meta property="og:image" content={ogImage} />
-      <meta property="og:image:secure_url" content={ogImage} />
+      <meta property="og:image" content={normalizedOgImage} />
+      <meta property="og:image:secure_url" content={normalizedOgImage} />
       <meta property="og:image:alt" content={resolvedImageAlt} />
       <meta property="og:site_name" content={siteName} />
       {effectiveCanonical && <meta property="og:url" content={effectiveCanonical} />}
@@ -257,9 +281,10 @@ export const SEO: React.FC<SEOProps> = ({
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:site" content="@TradeHeavenB2B" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image" content={normalizedOgImage} />
       <meta name="twitter:image:alt" content={resolvedImageAlt} />
 
       {/* Product-Specific Twitter Data Chips */}
@@ -282,7 +307,7 @@ export const SEO: React.FC<SEOProps> = ({
           <link rel="alternate" hrefLang="zh-CN" href={buildLangUrl('zh')} />
           <link rel="alternate" hrefLang="es" href={buildLangUrl('es')} />
           <link rel="alternate" hrefLang="ar" href={buildLangUrl('ar')} />
-          <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
+          <link rel="alternate" hrefLang="x-default" href={normalizedCanonical} />
         </>
       )}
 
