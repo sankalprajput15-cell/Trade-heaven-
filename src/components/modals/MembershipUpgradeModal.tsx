@@ -18,6 +18,7 @@ import { CURRENCY_RATES } from '../../data/mockData';
 import { INITIAL_SAAS_PLANS } from '../../data/planPricingMockData';
 import { SaaSPlan } from '../../types/planPricingTypes';
 import { planPricingService } from '../../services/planPricingService';
+import { isOfferEligibleBigPlan } from '../marketplace/PlatformAnnouncementBanner';
 
 interface Props {
   isOpen: boolean;
@@ -101,9 +102,10 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
     supplierPlans[2] ||
     INITIAL_SAAS_PLANS[2];
 
-  const applyDiscount = (usd?: number) => {
+  const applyDiscount = (usd?: number, plan?: SaaSPlan) => {
     if (!usd) return 0;
     if (!activePromo?.discountPercent) return usd;
+    if (plan && !isOfferEligibleBigPlan(plan)) return usd;
     return Math.round(usd * (1 - activePromo.discountPercent / 100));
   };
 
@@ -112,16 +114,18 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
       billingCycle === 'MONTHLY'
         ? plan.monthlyPriceUsd || Math.round((plan.annualPriceUsd || 1100) / 10)
         : plan.annualPriceUsd || 1100;
-    const amountUsd = applyDiscount(baseUsd);
+    const eligible = isOfferEligibleBigPlan(plan);
+    const amountUsd = applyDiscount(baseUsd, plan);
 
     onClose();
     onSelectPlanCheckout({
       planId: plan.slug || plan.id,
-      title: activePromo
-        ? `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'} • ${activePromo.promoCode} -${activePromo.discountPercent}% OFF)`
-        : `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'})`,
+      title:
+        activePromo && eligible
+          ? `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'} • ${activePromo.promoCode} -${activePromo.discountPercent}% OFF)`
+          : `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'})`,
       description: `${plan.name} — Instant Buyer Contact Unlock (Name, Company, Email, WhatsApp/Phone & Full Address)${
-        activePromo ? ` • ${activePromo.discountPercent}% OFF (${activePromo.promoCode})` : ''
+        activePromo && eligible ? ` • ${activePromo.discountPercent}% OFF (${activePromo.promoCode})` : ''
       }${rfq ? ` • Unlocking "${rfq.productName}"` : ''}`,
       amountUsd,
       type: 'MEMBERSHIP',
@@ -278,10 +282,10 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                 <div className="pb-4 border-b border-slate-100 flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl font-black text-slate-900 font-mono">
                     {formatMoney(
-                      applyDiscount(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd)
+                      applyDiscount(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd, basicPlan)
                     )}
                   </span>
-                  {activePromo && (
+                  {activePromo && isOfferEligibleBigPlan(basicPlan) && (
                     <span className="text-sm font-semibold text-slate-400 line-through font-mono">
                       {formatMoney(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd)}
                     </span>
@@ -289,6 +293,11 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                   <span className="text-xs text-slate-500 font-semibold">
                     /{billingCycle === 'MONTHLY' ? 'month' : 'year'}
                   </span>
+                  {activePromo && !isOfferEligibleBigPlan(basicPlan) && (
+                    <span className="w-full text-[11px] font-semibold text-slate-500">
+                      (Standard rate — offer applies to Big Plans)
+                    </span>
+                  )}
                 </div>
 
                 <ul className="space-y-2.5 text-xs text-slate-700">
@@ -342,10 +351,10 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                 <div className="pb-4 border-b border-slate-800 flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl font-black text-amber-300 font-mono">
                     {formatMoney(
-                      applyDiscount(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd)
+                      applyDiscount(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd, premiumPlan)
                     )}
                   </span>
-                  {activePromo && (
+                  {activePromo && isOfferEligibleBigPlan(premiumPlan) && (
                     <span className="text-sm font-semibold text-slate-400 line-through font-mono">
                       {formatMoney(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd)}
                     </span>
@@ -393,7 +402,8 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                     onClick={() => handleChoosePlan(vipPlan, vipPlan.name)}
                     className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-amber-200 font-bold text-[11px] transition-colors cursor-pointer"
                   >
-                    Or Select {vipPlan.name} ({formatMoney(billingCycle === 'MONTHLY' ? vipPlan.monthlyPriceUsd : vipPlan.annualPriceUsd)}/{billingCycle === 'MONTHLY' ? 'mo' : 'yr'})
+                    Or Select {vipPlan.name} ({formatMoney(applyDiscount(billingCycle === 'MONTHLY' ? vipPlan.monthlyPriceUsd : vipPlan.annualPriceUsd, vipPlan))}/{billingCycle === 'MONTHLY' ? 'mo' : 'yr'}
+                    {activePromo && isOfferEligibleBigPlan(vipPlan) ? ` • ${activePromo.discountPercent}% OFF` : ''})
                   </button>
                 )}
               </div>

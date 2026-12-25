@@ -6,6 +6,7 @@ import { SaaSPlan } from '../../types/planPricingTypes';
 import { INITIAL_SAAS_PLANS } from '../../data/planPricingMockData';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { PlatformOfferAnnouncement } from '../../types/platformOfferTypes';
+import { PlatformAnnouncementBanner, isOfferEligibleBigPlan } from '../marketplace/PlatformAnnouncementBanner';
 import { useAuth } from '../../context/AuthContext';
 import { downloadPlanPdfBrochure } from '../../utils/planPdfGenerator';
 import { optimizeImageUrl } from '../../services/productImageManagerService';
@@ -168,10 +169,15 @@ export const PremiumServicesView: React.FC<Props> = ({
       }
     };
     void loadOffer();
+    const handlePromoApplied = () => {
+      setPromoCodeApplied(true);
+    };
     window.addEventListener('tradeheaven_platform_offers_updated', loadOffer);
+    window.addEventListener('tradeheaven_promo_applied', handlePromoApplied);
     return () => {
       mounted = false;
       window.removeEventListener('tradeheaven_platform_offers_updated', loadOffer);
+      window.removeEventListener('tradeheaven_promo_applied', handlePromoApplied);
     };
   }, []);
 
@@ -186,7 +192,11 @@ export const PremiumServicesView: React.FC<Props> = ({
   };
 
   const handleSelectPackage = (plan: SaaSPlan) => {
-    const discountPct = promoCodeApplied && activeOffer?.discountPercent ? activeOffer.discountPercent : 0;
+    const eligibleForOffer = isOfferEligibleBigPlan(plan);
+    const discountPct =
+      eligibleForOffer && promoCodeApplied && activeOffer?.discountPercent
+        ? activeOffer.discountPercent
+        : 0;
     const finalUsd = discountPct > 0 ? Math.round(plan.annualPriceUsd * (1 - discountPct / 100)) : plan.annualPriceUsd;
     const checkoutPayload: PaymentCheckoutData = {
       planId: plan.slug || plan.id,
@@ -231,16 +241,19 @@ export const PremiumServicesView: React.FC<Props> = ({
     .sort((a, b) => (a.displayOrder || 99) - (b.displayOrder || 99));
 
   return (
-    <div id="premium-services-view" className="space-y-8 sm:space-y-10">
+    <div id="premium-services-view" className="space-y-6 sm:space-y-8">
+      {/* Subscription-Page-Only New Year 2027 Big-Plan Offer Banner */}
+      <PlatformAnnouncementBanner variant="hero-banner" onSubscriptionPage />
+
       {/* Active Admin-Published Promo Code Toggle Bar */}
       {activeOffer && activeOffer.promoCode && (
-        <div className="p-4 rounded-2xl bg-slate-900 text-white border border-slate-700 flex flex-wrap items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#071f1b] text-white border border-[#d4af37]/35 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-            <span className="px-2.5 py-1 rounded-md bg-blue-600 text-white font-bold font-mono tracking-wider">
+            <span className="px-2.5 py-1 rounded-md bg-[#d4af37] text-[#071f1b] font-black font-mono tracking-wider">
               {activeOffer.promoCode}
             </span>
             <span>
-              {activeOffer.title}: <strong>{activeOffer.discountPercent}% OFF</strong> on Membership Plans
+              <strong>{activeOffer.discountPercent}% OFF</strong> on Big Plans (Establishment, VIP &amp; Advance Buyer) — <span className="text-emerald-200/80">Basic Business excluded</span>
             </span>
           </div>
           <button
@@ -260,7 +273,7 @@ export const PremiumServicesView: React.FC<Props> = ({
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               promoCodeApplied
                 ? 'bg-emerald-600 text-white'
-                : 'bg-white text-slate-900 hover:bg-slate-100'
+                : 'bg-[#d4af37] text-[#071f1b] hover:bg-[#e7c762]'
             }`}
           >
             {promoCodeApplied
@@ -377,11 +390,15 @@ export const PremiumServicesView: React.FC<Props> = ({
           <p className="text-xs text-slate-500">Go to Admin Management to create or activate membership tiers.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+        <div id="subscription-plans-grid" className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch scroll-mt-24">
           {displayedCategoryPlans.map(plan => {
             
             const basePrice = plan.annualPriceUsd;
-            const discountPct = promoCodeApplied && activeOffer?.discountPercent ? activeOffer.discountPercent : 0;
+            const eligibleForOffer = isOfferEligibleBigPlan(plan);
+            const discountPct =
+              eligibleForOffer && promoCodeApplied && activeOffer?.discountPercent
+                ? activeOffer.discountPercent
+                : 0;
             const price = discountPct > 0 ? Math.round(basePrice * (1 - discountPct / 100)) : basePrice;
             const isHighlight = plan.isPopular;
 
@@ -649,6 +666,11 @@ export const PremiumServicesView: React.FC<Props> = ({
                       </span>
                     )}
                     <span className="text-xs font-normal text-slate-500">/ year</span>
+                    {promoCodeApplied && activeOffer?.promoCode && !eligibleForOffer && (
+                      <span className="w-full text-[11px] font-sans font-semibold text-slate-500">
+                        Standard rate (offer applies to Big Plans only)
+                      </span>
+                    )}
                   </div>
 
                   <p className="text-xs text-slate-600 font-normal leading-relaxed">

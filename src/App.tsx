@@ -51,7 +51,6 @@ import { TradeHeavenSocialBar } from './components/common/TradeHeavenSocialBar';
 import { TradeHeavenFooter } from './components/common/TradeHeavenFooter';
 import { SEOManager } from './components/common/SEOManager';
 import { BreadcrumbNavigation } from './components/common/BreadcrumbNavigation';
-import { PlatformAnnouncementBanner } from './components/marketplace/PlatformAnnouncementBanner';
 import { FestiveOfferPopupModal } from './components/modals/FestiveOfferPopupModal';
 import { MapsQuotaBanner } from './components/common/MapsQuotaBanner';
 import { CustomerReviews } from './components/marketplace/CustomerReviews';
@@ -3598,11 +3597,6 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
       <MapsQuotaBanner />
 
-      {/* 1.5 DYNAMIC ADMIN-CONTROLLED PLATFORM OFFERS RIBBON (SUB-PAGES ONLY — HOMEPAGE HAS COMPACT TOP HERO BANNER) */}
-      {activeView !== 'HOMEPAGE' && (
-        <PlatformAnnouncementBanner variant="top-ribbon" onNavigate={handleNavigate} />
-      )}
-
       {/* 2. MAIN MARKETPLACE APP HEADER */}
       <Header
         activeView={activeView}
@@ -3745,9 +3739,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
         <GlobalErrorBoundary fallbackTitle="TradeHeaven Section View Recovery" onReset={() => setActiveView('HOMEPAGE')}>
           {activeView === 'HOMEPAGE' ? (
-            <>
-              <PlatformAnnouncementBanner variant="hero-banner" onNavigate={handleNavigate} />
-              <TradeWheelHomePage
+            <TradeWheelHomePage
               products={products}
               rfqs={rfqs}
               selectedCurrency={selectedCurrency}
@@ -3793,7 +3785,6 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               onOpenRegisterFree={handleOpenRegisterFree}
               onSelectCountry={handleOpenCountryHub}
             />
-            </>
           ) : (
           <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
             {(() => {

@@ -128,7 +128,7 @@ export interface ClientAudienceRecipient {
 }
 
 export interface ChristmasCampaignState {
-  status: 'DRAFT' | 'PREVIEW_SENT_TO_ADMIN' | 'APPROVED_AND_SENT';
+  status: 'DRAFT' | 'PREVIEW_SENT_TO_ADMIN' | 'SENDING' | 'APPROVED_AND_SENT';
   subject: string;
   headline: string;
   introText: string;
@@ -185,23 +185,23 @@ const ADMIN_STORE_PATH = path.join(STORE_DIR, 'buyer-radar-store.json');
 const MEMBER_STORES_DIR = path.join(STORE_DIR, 'member-radar');
 const CHRISTMAS_STORE_PATH = path.join(STORE_DIR, 'christmas-campaign-store.json');
 
-const CHRISTMAS_IMAGE_PATH = '/assets/campaigns/tradehaven-christmas-sale-2026.jpeg';
+const CHRISTMAS_IMAGE_PATH = '/assets/campaigns/tradehaven-newyear-sale-2027.jpeg';
 const CHRISTMAS_EMAIL_OPTIMIZED_PATH = path.join(
   process.cwd(),
   'public',
   'assets',
   'campaigns',
-  'tradehaven-christmas-sale-2026-email.jpg'
+  'tradehaven-newyear-sale-2027-email.jpg'
 );
 const CHRISTMAS_IMAGE_DISK_PATH = path.join(
   process.cwd(),
   'public',
   'assets',
   'campaigns',
-  'tradehaven-christmas-sale-2026.jpeg'
+  'tradehaven-newyear-sale-2027.jpeg'
 );
-const CHRISTMAS_POSTER_CID = 'tradeheaven-christmas-poster@tradeheaven.net';
-const CHRISTMAS_VIDEO_PATH = '/assets/campaigns/tradehaven-christmas-sale-2026.mp4';
+const CHRISTMAS_POSTER_CID = 'tradeheaven-newyear-poster@tradeheaven.net';
+const CHRISTMAS_VIDEO_PATH = '/assets/campaigns/tradehaven-newyear-sale-2027.mp4';
 
 function getChristmasPosterAttachments() {
   const diskPath = fs.existsSync(CHRISTMAS_EMAIL_OPTIMIZED_PATH)
@@ -210,7 +210,7 @@ function getChristmasPosterAttachments() {
   if (!fs.existsSync(diskPath)) return undefined;
   return [
     {
-      filename: 'tradehaven-christmas-sale-2026.jpg',
+      filename: 'tradehaven-newyear-sale-2027.jpg',
       path: diskPath,
       cid: CHRISTMAS_POSTER_CID,
       contentType: 'image/jpeg',
@@ -306,11 +306,11 @@ function saveStore(store: BuyerRadarStoreData, ownerKey = 'admin'): void {
 function createDefaultChristmasCampaign(): ChristmasCampaignState {
   return {
     status: 'DRAFT',
-    subject: '🎄 Merry Christmas Gift from Trade Heaven: Live Global Buyer & Supplier Radar + 10% OFF Every Plan!',
-    headline: 'Your Christmas Gift Is Live: Find Unlimited Global Buyers & Suppliers',
+    subject: '🎉 Trade Heaven New Year 2027: New Buyer & Supplier Radar + 10% OFF Big Plans (Code: NEWYEAR10)',
+    headline: 'New Year 2027 Offer: New Trade Heaven Features + 10% OFF Big Plans',
     introText:
-      'To celebrate the festive season, we are unlocking our brand-new Live Buyer & Supplier Radar for ALL Paid and Free Trade Heaven members — plus a special 10% OFF Christmas Sale on every plan starting 20 December.',
-    offerCodeText: '10% OFF ON EVERY PLAN — STARTING FROM 20 DECEMBER',
+      'Ring in 2027 with Trade Heaven! Explore our newest global sourcing upgrades — including Live Global Buyer & Supplier Radar for ALL Paid and Free members — plus an exclusive 10% OFF New Year Offer on our Establishment, VIP Business, and Advance Buyer plans (code NEWYEAR10; Basic Business plan excluded).',
+    offerCodeText: '10% OFF BIG PLANS • CODE: NEWYEAR10 • EXCLUDES BASIC PLAN',
     sendHistory: [],
     updatedAt: new Date().toISOString()
   };
@@ -369,10 +369,10 @@ export function buildChristmasGiftEmailHtml(opts: {
     : `${origin}${CHRISTMAS_IMAGE_PATH}`;
   const videoUrl = `${origin}${CHRISTMAS_VIDEO_PATH}`;
   const portalUrl = `${origin}/?view=SUPPLIER_DASHBOARD`;
-  const plansUrl = `${origin}/?view=PREMIUM_SERVICES`;
+  const plansUrl = `${origin}/?view=PREMIUM_MEMBERSHIP`;
 
   const previewRibbon = opts.isPreview
-    ? `<div style="background:#b45309;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;text-align:center;padding:10px 16px;letter-spacing:0.4px;">ADMIN PREVIEW ONLY — Review all details &amp; poster before approving broadcast to Paid &amp; Free clients.</div>`
+    ? `<div style="background:#b45309;color:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;text-align:center;padding:10px 16px;letter-spacing:0.4px;">ADMIN PREVIEW ONLY — Review all details &amp; embedded poster before approving broadcast to Paid &amp; Free clients.</div>`
     : '';
 
   return `<!DOCTYPE html>
@@ -388,27 +388,27 @@ export function buildChristmasGiftEmailHtml(opts: {
       <td align="center">
         <table role="presentation" width="640" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;width:100%;background-color:#ffffff;border-radius:18px;overflow:hidden;border:2px solid #d4af37;box-shadow:0 16px 40px rgba(0,0,0,0.4);">
           ${previewRibbon}
-          <!-- Top Festive Brand Bar -->
+          <!-- Top Brand Bar -->
           <tr>
-            <td style="background:linear-gradient(135deg,#092420 0%,#0f3530 100%);padding:18px 28px;text-align:center;border-bottom:2px solid #d4af37;">
-              <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#f3d27a;text-transform:uppercase;">TRADE HEAVEN • FESTIVE CHRISTMAS RELEASE</div>
+            <td style="background:#092420;padding:20px 28px;text-align:center;border-bottom:2px solid #d4af37;">
+              <div style="font-size:11px;font-weight:700;letter-spacing:2px;color:#f3d27a;text-transform:uppercase;">TRADE HEAVEN • NEW YEAR 2027 RELEASE</div>
               <div style="font-size:22px;font-weight:800;color:#ffffff;margin-top:6px;line-height:1.3;">${escHtml(opts.campaign.headline)}</div>
-              <div style="display:inline-block;margin-top:10px;background:#b91c1c;color:#fef3c7;font-size:11px;font-weight:700;padding:5px 14px;border-radius:999px;border:1px solid #f5d061;letter-spacing:0.5px;">${escHtml(opts.campaign.offerCodeText)}</div>
+              <div style="display:inline-block;margin-top:10px;background:#b91c1c;color:#fef3c7;font-size:11px;font-weight:700;padding:6px 14px;border-radius:999px;border:1px solid #f5d061;letter-spacing:0.5px;">${escHtml(opts.campaign.offerCodeText)}</div>
             </td>
           </tr>
 
-          <!-- Official Trade Heaven Christmas Poster -->
+          <!-- Official Trade Heaven New Year 2027 Poster (Embedded Inline via CID) -->
           <tr>
             <td style="background-color:#092420;padding:0;text-align:center;">
               <a href="${plansUrl}" target="_blank" style="text-decoration:none;">
-                <img src="${posterUrl}" alt="Trade Heaven Christmas Sale - 10% OFF on Every Plan" style="display:block;width:100%;max-width:640px;height:auto;border:0;" />
+                <img src="${posterUrl}" alt="Trade Heaven New Year Sale 2027 - 10% OFF on Big Plans (Code: NEWYEAR10)" width="640" style="display:block;width:100%;max-width:640px;height:auto;border:0;" />
               </a>
             </td>
           </tr>
 
-          <!-- Greeting & Feature Explanation -->
+          <!-- Greeting, Big-Plan Pricing Table & Feature Explanation -->
           <tr>
-            <td style="padding:28px 28px 18px 28px;background-color:#ffffff;">
+            <td style="padding:28px 28px 20px 28px;background-color:#ffffff;">
               <p style="margin:0 0 12px 0;font-size:15px;color:#0f294d;font-weight:700;">
                 Dear ${escHtml(opts.recipientName)}${opts.companyName ? ` (${escHtml(opts.companyName)})` : ''},
               </p>
@@ -417,42 +417,81 @@ export function buildChristmasGiftEmailHtml(opts: {
               </p>
               ${opts.segmentLabel ? `<p style="margin:0 0 18px 0;font-size:12px;color:#047857;font-weight:700;background:#ecfdf5;border:1px solid #a7f3d0;padding:8px 12px;border-radius:8px;display:inline-block;">Account Access: ${escHtml(opts.segmentLabel)} — Live Now Inside Your Dashboard</p>` : ''}
 
+              <!-- Big-Plan Pricing Table -->
+              <h3 style="margin:6px 0 10px 0;font-size:16px;color:#0f294d;font-weight:800;border-bottom:2px solid #f1f5f9;padding-bottom:8px;">
+                New Year 2027 Big-Plan Offer (Code: NEWYEAR10)
+              </h3>
+              <p style="margin:0 0 12px 0;font-size:12px;color:#475569;line-height:1.5;">
+                Valid <strong>26 Dec 2026 – 5 Jan 2027</strong> on eligible Big Plans only. The offer unlocks automatically as soon as you open the Trade Heaven Subscription page.
+              </p>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;margin-bottom:20px;font-size:13px;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+                <thead>
+                  <tr style="background:#092420;color:#f3d27a;">
+                    <th align="left" style="padding:10px 12px;font-size:12px;font-weight:700;">Plan</th>
+                    <th align="right" style="padding:10px 12px;font-size:12px;font-weight:700;">Standard</th>
+                    <th align="right" style="padding:10px 12px;font-size:12px;font-weight:700;">New Year Price</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style="background:#ecfdf5;border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:10px 12px;font-weight:700;color:#0f294d;">Establishment Plan (Premium Partner)</td>
+                    <td align="right" style="padding:10px 12px;color:#64748b;text-decoration:line-through;">$2,100/yr</td>
+                    <td align="right" style="padding:10px 12px;font-weight:800;color:#047857;">$1,890/yr (10% OFF)</td>
+                  </tr>
+                  <tr style="background:#ffffff;border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:10px 12px;font-weight:700;color:#0f294d;">VIP Business Plan</td>
+                    <td align="right" style="padding:10px 12px;color:#64748b;text-decoration:line-through;">$6,100/yr</td>
+                    <td align="right" style="padding:10px 12px;font-weight:800;color:#047857;">$5,490/yr (10% OFF)</td>
+                  </tr>
+                  <tr style="background:#ecfdf5;border-bottom:1px solid #e2e8f0;">
+                    <td style="padding:10px 12px;font-weight:700;color:#0f294d;">Advance Buyer Plan</td>
+                    <td align="right" style="padding:10px 12px;color:#64748b;text-decoration:line-through;">$6,100/yr</td>
+                    <td align="right" style="padding:10px 12px;font-weight:800;color:#047857;">$5,490/yr (10% OFF)</td>
+                  </tr>
+                  <tr style="background:#f8fafc;">
+                    <td style="padding:9px 12px;color:#64748b;">Basic Business Plan</td>
+                    <td align="right" style="padding:9px 12px;color:#64748b;">$1,100/yr</td>
+                    <td align="right" style="padding:9px 12px;color:#64748b;font-style:italic;">Not included in offer</td>
+                  </tr>
+                </tbody>
+              </table>
+
               <h3 style="margin:10px 0 14px 0;font-size:16px;color:#0f294d;font-weight:800;border-bottom:2px solid #f1f5f9;padding-bottom:8px;">
-                🎁 What You Can Do With Your New Christmas Gift Features:
+                What Is New Inside Trade Heaven:
               </h3>
 
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:18px;">
                 <tr>
                   <td style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #0f294d;border-radius:8px;">
-                    <strong style="color:#0f294d;font-size:13px;">1. Suppliers Can Find Live Global Buyers &amp; Buyers Can Find Verified Suppliers</strong><br />
-                    <span style="color:#475569;font-size:12px;line-height:1.5;">Switch between <strong>Find Buyers</strong> (importers, wholesalers, distributors) and <strong>Find Suppliers</strong> (manufacturers, exporters, factories, OEM producers) across USA, UK, EU, UAE/GCC, India, and worldwide.</span>
+                    <strong style="color:#0f294d;font-size:13px;">1. Suppliers Find Live Global Buyers &amp; Buyers Find Verified Suppliers</strong><br />
+                    <span style="color:#475569;font-size:12px;line-height:1.5;">Switch instantly between <strong>Find Buyers</strong> (importers, wholesalers, distributors) and <strong>Find Suppliers</strong> (manufacturers, exporters, factories, OEM producers) across USA, UK, EU, UAE/GCC, India, and worldwide.</span>
                   </td>
                 </tr>
                 <tr><td style="height:8px;"></td></tr>
                 <tr>
                   <td style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #ea580c;border-radius:8px;">
-                    <strong style="color:#0f294d;font-size:13px;">2. Continuous Deep Multi-Wave Search (Not Limited to 1 Page)</strong><br />
+                    <strong style="color:#0f294d;font-size:13px;">2. Continuous Multi-Wave Deep Search (No Page Limits)</strong><br />
                     <span style="color:#475569;font-size:12px;line-height:1.5;">Click <strong>Keep Searching / Scan Next Wave</strong> to continuously discover fresh unique businesses across expanded keyword roles and geographic zones without stopping at the first batch.</span>
                   </td>
                 </tr>
                 <tr><td style="height:8px;"></td></tr>
                 <tr>
                   <td style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #047857;border-radius:8px;">
-                    <strong style="color:#0f294d;font-size:13px;">3. Live Web Buyer Tenders &amp; Sourcing Notices</strong><br />
-                    <span style="color:#475569;font-size:12px;line-height:1.5;">Pull active procurement requests and trade notices directly from the live web with clickable source links so you can quote fast and first.</span>
+                    <strong style="color:#0f294d;font-size:13px;">3. Live Web Buyer Tenders &amp; RFQs</strong><br />
+                    <span style="color:#475569;font-size:12px;line-height:1.5;">Pull active procurement requests and trade notices directly from the live web with clickable source links so you can quote first and close faster.</span>
                   </td>
                 </tr>
                 <tr><td style="height:8px;"></td></tr>
                 <tr>
                   <td style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #4f46e5;border-radius:8px;">
-                    <strong style="color:#0f294d;font-size:13px;">4. Auto-Save Pipeline &amp; Self-Learning Filters</strong><br />
-                    <span style="color:#475569;font-size:12px;line-height:1.5;">Every search and lead saves automatically in your private dashboard. Mark wrong-fit matches once and the Radar learns to hide similar results in future scans.</span>
+                    <strong style="color:#0f294d;font-size:13px;">4. Auto-Save CRM Pipeline &amp; Self-Learning Filters</strong><br />
+                    <span style="color:#475569;font-size:12px;line-height:1.5;">Every search and lead saves automatically in your private workspace. Mark wrong-fit matches once and Trade Heaven learns to hide similar results in future scans.</span>
                   </td>
                 </tr>
                 <tr><td style="height:8px;"></td></tr>
                 <tr>
                   <td style="padding:10px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #d4af37;border-radius:8px;">
-                    <strong style="color:#0f294d;font-size:13px;">5. Direct Google Sheets CRM, Gmail Pitch &amp; Calendar Follow-Ups</strong><br />
+                    <strong style="color:#0f294d;font-size:13px;">5. Google Sheets CRM, Gmail Pitch &amp; Calendar Follow-Ups</strong><br />
                     <span style="color:#475569;font-size:12px;line-height:1.5;">Export approved leads to Google Sheets (duplicate-free), send personalized pitches via Gmail, and schedule Google Calendar follow-up reminders in one click.</span>
                   </td>
                 </tr>
@@ -462,19 +501,19 @@ export function buildChristmasGiftEmailHtml(opts: {
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0 10px 0;">
                 <tr>
                   <td align="center" style="padding-bottom:10px;">
-                    <a href="${portalUrl}" target="_blank" style="display:inline-block;background:#ea580c;color:#ffffff;font-weight:800;font-size:14px;text-decoration:none;padding:13px 28px;border-radius:10px;letter-spacing:0.3px;">Open Live Buyer &amp; Supplier Radar →</a>
+                    <a href="${plansUrl}" target="_blank" style="display:inline-block;background:#092420;color:#f3d27a;font-weight:800;font-size:14px;text-decoration:none;padding:13px 28px;border-radius:10px;border:2px solid #d4af37;letter-spacing:0.3px;">Unlock Offer on Subscription Page →</a>
                   </td>
                 </tr>
                 <tr>
                   <td align="center">
-                    <a href="${plansUrl}" target="_blank" style="display:inline-block;background:#092420;color:#f3d27a;font-weight:700;font-size:12px;text-decoration:none;padding:10px 22px;border-radius:10px;border:1px solid #d4af37;margin-right:6px;">Claim 10% OFF Christmas Plan</a>
-                    <a href="${videoUrl}" target="_blank" style="display:inline-block;background:#f1f5f9;color:#0f294d;font-weight:700;font-size:12px;text-decoration:none;padding:10px 18px;border-radius:10px;border:1px solid #cbd5e1;">Watch Festive Video Greeting</a>
+                    <a href="${portalUrl}" target="_blank" style="display:inline-block;background:#ea580c;color:#ffffff;font-weight:700;font-size:12px;text-decoration:none;padding:10px 20px;border-radius:10px;margin-right:6px;">Open Live Buyer &amp; Supplier Radar</a>
+                    <a href="${videoUrl}" target="_blank" style="display:inline-block;background:#f1f5f9;color:#0f294d;font-weight:700;font-size:12px;text-decoration:none;padding:10px 18px;border-radius:10px;border:1px solid #cbd5e1;">Watch New Year Video</a>
                   </td>
                 </tr>
               </table>
 
               <p style="margin:20px 0 0 0;font-size:12px;color:#64748b;line-height:1.6;">
-                Wishing you a joyful Christmas and record export &amp; sourcing growth in the New Year!<br />
+                Wishing you a prosperous New Year 2027 and record global trade growth!<br />
                 <strong style="color:#0f294d;">Warm regards, The Trade Heaven Team</strong><br />
                 <a href="${origin}" style="color:#0f294d;text-decoration:underline;">www.tradeheaven.net</a> • Official Help Desk: support@tradeheaven.net
               </p>
@@ -484,7 +523,7 @@ export function buildChristmasGiftEmailHtml(opts: {
           <!-- Footer -->
           <tr>
             <td style="background:#092420;color:#94a3b8;font-size:11px;text-align:center;padding:14px 20px;border-top:1px solid #1e3a34;">
-              © 2025–2026 Tradeheaven ECOM Solution LLP • Sent to registered Trade Heaven members.<br />
+              © 2026–2027 Tradeheaven ECOM Solution LLP • Sent to registered Trade Heaven members.<br />
               Google Maps results remain private inside your CRM workspace and are subject to Google Maps Platform Terms.
             </td>
           </tr>
@@ -1628,66 +1667,107 @@ export function registerBuyerRadarRoutes(app: express.Application, deps: BuyerRa
       });
     }
 
-    let successCount = 0;
-    let failureCount = 0;
-    const sampleRecipients: string[] = [];
-
     const posterAttachments = getChristmasPosterAttachments();
-    for (const r of recipients) {
-      if (sampleRecipients.length < 10) sampleRecipients.push(r.email);
-      const html = buildChristmasGiftEmailHtml({
-        campaign,
-        recipientName: r.name || 'Trade Partner',
-        companyName: r.companyName || '',
-        segmentLabel: r.segment === 'PAID' ? 'Paid Member — Priority Access' : 'Free Member — Festive Gift Access',
-        canonicalOrigin: deps.canonicalOrigin,
-        isPreview: false,
-        useInlineCid: Boolean(posterAttachments)
-      });
-      try {
-        const result = await deps.sendCustomHtmlEmail({
-          recipientEmail: r.email,
-          recipientName: r.name,
-          companyName: r.companyName,
-          subject: campaign.subject,
-          introMessage: campaign.introText,
-          rawHtmlOverride: html,
-          attachments: posterAttachments,
-          category: 'CHRISTMAS_GIFT_CAMPAIGN'
+    const approvedBy = String(req.headers['x-user-email'] || 'admin');
+    const nowIso = new Date().toISOString();
+    const useAsyncDispatch = req.body?.asyncDispatch === true || recipients.length > 5;
+
+    const runDispatch = async () => {
+      let successCount = 0;
+      let failureCount = 0;
+      const sampleRecipients: string[] = [];
+
+      for (let i = 0; i < recipients.length; i += 1) {
+        const r = recipients[i];
+        if (sampleRecipients.length < 10) sampleRecipients.push(r.email);
+        const html = buildChristmasGiftEmailHtml({
+          campaign,
+          recipientName: r.name || 'Trade Partner',
+          companyName: r.companyName || '',
+          segmentLabel: r.segment === 'PAID' ? 'Paid Member — Priority Access' : 'Free Member — New Year Access',
+          canonicalOrigin: deps.canonicalOrigin,
+          isPreview: false,
+          useInlineCid: Boolean(posterAttachments)
         });
-        if (result.success) successCount += 1;
-        else failureCount += 1;
-      } catch {
-        failureCount += 1;
+        try {
+          const result = await deps.sendCustomHtmlEmail!({
+            recipientEmail: r.email,
+            recipientName: r.name,
+            companyName: r.companyName,
+            subject: campaign.subject,
+            introMessage: campaign.introText,
+            rawHtmlOverride: html,
+            attachments: posterAttachments,
+            category: 'NEW_YEAR_2027_CAMPAIGN'
+          });
+          if (result.success) successCount += 1;
+          else failureCount += 1;
+        } catch {
+          failureCount += 1;
+        }
+        if ((i + 1) % 10 === 0 || i === recipients.length - 1) {
+          campaign.sentCount = successCount;
+          campaign.failedCount = failureCount;
+          saveChristmasCampaign(campaign);
+        }
       }
+
+      const completedIso = new Date().toISOString();
+      campaign.status = 'APPROVED_AND_SENT';
+      campaign.approvedAt = completedIso;
+      campaign.approvedBy = approvedBy;
+      campaign.lastAudience = audienceScope;
+      campaign.sentCount = successCount;
+      campaign.failedCount = failureCount;
+      campaign.sendHistory.unshift({
+        sentAt: completedIso,
+        kind: 'CLIENT_BROADCAST',
+        audience: `${audienceScope} (${recipients.length} recipients)`,
+        totalAttempted: recipients.length,
+        successCount,
+        failureCount,
+        sampleRecipients,
+        sentBy: approvedBy
+      });
+      saveChristmasCampaign(campaign);
+      return { successCount, failureCount, sampleRecipients };
+    };
+
+    if (useAsyncDispatch) {
+      campaign.status = 'SENDING';
+      campaign.approvedAt = nowIso;
+      campaign.approvedBy = approvedBy;
+      campaign.lastAudience = audienceScope;
+      campaign.sentCount = 0;
+      campaign.failedCount = 0;
+      saveChristmasCampaign(campaign);
+
+      void runDispatch();
+
+      return res.status(202).json({
+        success: true,
+        queuedAsync: true,
+        inlineCidAttached: Boolean(posterAttachments),
+        campaign,
+        totalAttempted: recipients.length,
+        audienceBreakdown: {
+          paid: pools.paid.length,
+          free: pools.free.length,
+          all: pools.all.length
+        },
+        message: `New Year 2027 email broadcast started in the background for ${recipients.length} clients with inline embedded poster.`
+      });
     }
 
-    const nowIso = new Date().toISOString();
-    campaign.status = 'APPROVED_AND_SENT';
-    campaign.approvedAt = nowIso;
-    campaign.approvedBy = String(req.headers['x-user-email'] || 'admin');
-    campaign.lastAudience = audienceScope;
-    campaign.sentCount = successCount;
-    campaign.failedCount = failureCount;
-    campaign.sendHistory.unshift({
-      sentAt: nowIso,
-      kind: 'CLIENT_BROADCAST',
-      audience: `${audienceScope} (${recipients.length} recipients)`,
-      totalAttempted: recipients.length,
-      successCount,
-      failureCount,
-      sampleRecipients,
-      sentBy: campaign.approvedBy
-    });
-    saveChristmasCampaign(campaign);
-
+    const { successCount, failureCount } = await runDispatch();
     return res.json({
       success: true,
+      inlineCidAttached: Boolean(posterAttachments),
       campaign,
       totalAttempted: recipients.length,
       successCount,
       failureCount,
-      message: `Christmas Gift email broadcast completed: ${successCount} queued/sent, ${failureCount} failed.`
+      message: `New Year 2027 email broadcast completed: ${successCount} queued/sent, ${failureCount} failed.`
     });
   });
 }

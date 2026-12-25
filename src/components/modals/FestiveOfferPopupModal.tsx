@@ -1,53 +1,49 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { X, Copy, Check, ArrowRight, Volume2, VolumeX } from 'lucide-react';
-import { ActiveView } from '../../types';
+import React, { useState, useEffect, useCallback } from 'react';
+import { X, Copy, Check, ArrowRight, ZoomIn } from 'lucide-react';
+import { ActiveView, UserAccount } from '../../types';
 import { PlatformOfferAnnouncement } from '../../types/platformOfferTypes';
 import { fetchSharedActiveCampaigns } from '../marketplace/PlatformAnnouncementBanner';
-import { optimizeImageUrl } from '../../services/productImageManagerService';
 
 interface FestiveOfferPopupModalProps {
-  currentUser: any;
+  currentUser: UserAccount | null;
   activeView: ActiveView;
   isAuthModalOpen: boolean;
   onNavigate: (view: ActiveView) => void;
 }
 
-const SESSION_LANDING_KEY = 'th_festive_popup_landing_shown_v1';
-const TODAY_HIDE_KEY = 'th_festive_popup_hide_date_v1';
+const HIDE_TODAY_KEY = 'th_festive_popup_hide_date_v4';
+const POSTER_CACHE_VER = 'bigplans2027';
 
-function getTodayStamp(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function getTodayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function getPosterUrl(rawUrl?: string): string {
+  if (!rawUrl) return '/assets/campaigns/tradehaven-newyear-sale-2027.jpeg?v=' + POSTER_CACHE_VER;
+  const sep = rawUrl.includes('?') ? '&' : '?';
+  return `${rawUrl}${sep}v=${POSTER_CACHE_VER}`;
 }
 
 export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
-  currentUser,
   activeView,
   isAuthModalOpen,
   onNavigate
 }) => {
   const [offers, setOffers] = useState<PlatformOfferAnnouncement[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isMuted, setIsMuted] = useState(true);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isPosterExpanded, setIsPosterExpanded] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [dontShowToday, setDontShowToday] = useState(false);
-  const [triggerReason, setTriggerReason] = useState<'LANDING' | 'LOGIN' | 'MANUAL'>('LANDING');
 
-  const prevUserIdRef = useRef<string | null>(
-    currentUser?.id || currentUser?.email || null
-  );
+  const isTargetPage =
+    activeView === 'HOMEPAGE' ||
+    activeView === 'PREMIUM_MEMBERSHIP' ||
+    activeView === 'PREMIUM_SERVICES';
 
-  const isAdminScreen =
-    activeView === 'CLIENT_ADMIN' ||
-    activeView === 'PRODUCT_IMAGE_ADMIN' ||
-    activeView === 'MEDIA_STUDIO';
-
-  const loadOffers = useCallback(async (force = false) => {
-    const list = await fetchSharedActiveCampaigns(force);
-    const visual = list.filter((i) => i.isActive && i.placement !== 'EMAIL_ONLY');
-    setOffers(visual);
-    return visual;
+  const loadOffers = useCallback(async (forceRefresh = false) => {
+    const items = await fetchSharedActiveCampaigns(forceRefresh);
+    const active = items.filter((item) => item.isActive && item.placement !== 'EMAIL_ONLY');
+    setOffers(active);
   }, []);
 
   useEffect(() => {
@@ -57,99 +53,71 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
     return () => window.removeEventListener('tradeheaven_platform_offers_updated', onUpdated);
   }, [loadOffers]);
 
-  // Manual trigger from top banner / sub-page ribbon / "Watch Reel" button
+  // Auto-open on the main Homepage and Subscription pages; stay hidden on Admin/other views.
   useEffect(() => {
-    const handler = (e: Event) => {
-      const ce = e as CustomEvent<{ index?: number }>;
-      const idx = typeof ce?.detail?.index === 'number' ? ce.detail.index : 0;
-      void loadOffers(false).then((list) => {
-        if (list.length === 0) return;
-        setActiveIndex(Math.max(0, Math.min(idx, list.length - 1)));
-        setTriggerReason('MANUAL');
-        setIsMuted(true);
-        setIsOpen(true);
-      });
-    };
-    window.addEventListener('tradeheaven_open_festive_popup', handler);
-    return () => window.removeEventListener('tradeheaven_open_festive_popup', handler);
-  }, [loadOffers]);
-
-  // 1. Auto-trigger once per session when client lands on the public site
-  useEffect(() => {
-    if (isAdminScreen || isAuthModalOpen || offers.length === 0) return;
-    try {
-      if (localStorage.getItem(TODAY_HIDE_KEY) === getTodayStamp()) return;
-      if (sessionStorage.getItem(SESSION_LANDING_KEY) === '1') return;
-    } catch {
+    if (!isTargetPage) {
+      setIsOpen(false);
+      setIsPosterExpanded(false);
       return;
     }
+    if (isAuthModalOpen || offers.length === 0) return;
 
-    const timer = window.setTimeout(() => {
-      if (isAdminScreen || isAuthModalOpen) return;
-      try {
-        sessionStorage.setItem(SESSION_LANDING_KEY, '1');
-      } catch {}
-      setTriggerReason('LANDING');
-      setActiveIndex(0);
+    let hiddenToday = false;
+    try {
+      hiddenToday = localStorage.getItem(HIDE_TODAY_KEY) === getTodayIso();
+    } catch {}
+    if (hiddenToday) return;
+
+    const timer = setTimeout(() => {
       setIsOpen(true);
-    }, 1200);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [isTargetPage, isAuthModalOpen, offers.length]);
 
-    return () => window.clearTimeout(timer);
-  }, [offers.length, isAdminScreen, isAuthModalOpen]);
-
-  // 2. Auto-trigger immediately after a non-admin client logs in or registers
   useEffect(() => {
-    const nextUserKey = currentUser?.id || currentUser?.email || null;
-    const prevKey = prevUserIdRef.current;
-    prevUserIdRef.current = nextUserKey;
-
-    if (!prevKey && nextUserKey && currentUser?.role !== 'ADMIN' && !isAdminScreen) {
-      void loadOffers(false).then((list) => {
-        if (list.length === 0) return;
-        try {
-          if (localStorage.getItem(TODAY_HIDE_KEY) === getTodayStamp()) return;
-        } catch {}
-        setTriggerReason('LOGIN');
-        setActiveIndex(0);
-        setIsOpen(true);
-      });
-    }
-  }, [currentUser, isAdminScreen, loadOffers]);
-
-  // Close on Escape
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
+    if (!isOpen && !isPosterExpanded) return;
+    const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        handleClose();
+        if (isPosterExpanded) {
+          setIsPosterExpanded(false);
+        } else {
+          handleClose();
+        }
       }
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   });
-
-  if (!isOpen || offers.length === 0) return null;
-
-  const current = offers[activeIndex] || offers[0];
 
   const handleClose = () => {
     if (dontShowToday) {
       try {
-        localStorage.setItem(TODAY_HIDE_KEY, getTodayStamp());
+        localStorage.setItem(HIDE_TODAY_KEY, getTodayIso());
       } catch {}
     }
+    setIsPosterExpanded(false);
     setIsOpen(false);
   };
 
-  const handleCopy = () => {
+  if (!isOpen || !isTargetPage || offers.length === 0) return null;
+
+  const current = offers[0];
+  const discountPct = Number(current.discountPercent || 10);
+  const badgeLabel = (current.badgeLabel || 'NEW YEAR 2027').toUpperCase();
+  const posterSrc = getPosterUrl(current.bannerImageUrl);
+
+  const handleCopyCode = () => {
     if (!current.promoCode) return;
     try {
-      navigator.clipboard.writeText(current.promoCode);
+      navigator.clipboard?.writeText(current.promoCode);
       sessionStorage.setItem('th_active_promo_code', current.promoCode);
       sessionStorage.removeItem('th_promo_opted_out');
+      window.dispatchEvent(
+        new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: current.promoCode } })
+      );
     } catch {}
-    setCopiedId(current.id);
-    setTimeout(() => setCopiedId(null), 2000);
+    setCopiedCode(current.promoCode);
+    setTimeout(() => setCopiedCode(null), 2200);
   };
 
   const handleClaim = () => {
@@ -157,180 +125,262 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
       try {
         sessionStorage.setItem('th_active_promo_code', current.promoCode);
         sessionStorage.removeItem('th_promo_opted_out');
+        window.dispatchEvent(
+          new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: current.promoCode } })
+        );
       } catch {}
     }
-    setIsOpen(false);
-    if (current.ctaView === 'CUSTOM_URL' && current.ctaUrl) {
-      window.location.href = current.ctaUrl;
-      return;
+    if (dontShowToday) {
+      try {
+        localStorage.setItem(HIDE_TODAY_KEY, getTodayIso());
+      } catch {}
     }
-    onNavigate((current.ctaView as ActiveView) || 'PREMIUM_MEMBERSHIP');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsPosterExpanded(false);
+    setIsOpen(false);
+    onNavigate('PREMIUM_MEMBERSHIP');
+    setTimeout(() => {
+      const grid = document.getElementById('subscription-plans-grid');
+      if (grid) {
+        grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 180);
   };
 
   return (
-    <div
-      id="festive-offer-popup-modal"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Trade Heaven Seasonal Offer"
-      className="fixed inset-0 z-[1300] bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 animate-in fade-in duration-200"
-      onClick={handleClose}
-    >
+    <>
       <div
-        className="relative w-full max-w-[740px] max-h-[92dvh] overflow-y-auto rounded-3xl bg-[#071f1b] border border-[#d4af37]/50 shadow-2xl text-white"
-        onClick={(e) => e.stopPropagation()}
+        id="festive-offer-popup-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="festive-offer-popup-title"
+        className="fixed inset-0 z-[120] flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-200"
+        onClick={handleClose}
       >
-        <button
-          type="button"
-          onClick={handleClose}
-          className="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 border border-white/20 text-white flex items-center justify-center cursor-pointer transition-colors"
-          aria-label="Close offer pop-up"
+        <div
+          className="relative w-full max-w-[372px] sm:max-w-[740px] rounded-2xl sm:rounded-3xl bg-[#071f1b] border border-[#d4af37]/65 shadow-2xl overflow-hidden flex flex-col sm:flex-row"
+          onClick={(e) => e.stopPropagation()}
         >
-          <X className="w-4 h-4" />
-        </button>
+          {/* Ambient Subtle Gold Glow */}
+          <div className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full bg-[#d4af37]/15 blur-3xl" />
 
-        <div className="grid grid-cols-1 sm:grid-cols-12 items-stretch">
-          {/* Left: Clean True 9:16 Video Reel */}
-          <div className="sm:col-span-5 bg-black/40 p-3 sm:p-4 flex flex-col items-center justify-center">
-            <div className="w-full max-w-[168px] sm:max-w-[250px] aspect-[9/16] rounded-2xl overflow-hidden bg-black border-2 border-[#d4af37]/75 shadow-xl">
-              {current.bannerVideoUrl ? (
-                <video
-                  key={current.bannerVideoUrl}
-                  src={current.bannerVideoUrl}
-                  poster={current.bannerImageUrl}
-                  autoPlay
-                  muted={isMuted}
-                  loop
-                  playsInline
-                  preload="metadata"
-                  className="w-full h-full object-cover block"
-                />
-              ) : current.bannerImageUrl ? (
-                <img
-                  src={optimizeImageUrl(current.bannerImageUrl, { width: 640, quality: 85 })}
-                  alt={current.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover block"
-                />
-              ) : null}
-            </div>
+          {/* Close Button */}
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Close offer pop-up"
+            className="absolute top-2.5 right-2.5 z-30 w-8 h-8 rounded-full bg-black/55 hover:bg-black/80 text-white border border-white/25 flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
 
-            {current.bannerVideoUrl && (
-              <button
-                type="button"
-                onClick={() => setIsMuted((m) => !m)}
-                className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white/90 cursor-pointer"
-              >
-                {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-                <span>{isMuted ? 'Unmute Sound' : 'Mute'}</span>
-              </button>
-            )}
-          </div>
+          {/* Desktop Left Column: Exact 9:16 Edge-to-Edge Full Poster (Zero Black Bars, Zero Cropping) */}
+          <button
+            type="button"
+            onClick={() => setIsPosterExpanded(true)}
+            aria-label="View full New Year poster"
+            className="hidden sm:block relative w-[296px] shrink-0 aspect-[9/16] bg-[#041411] overflow-hidden group cursor-zoom-in"
+          >
+            <img
+              src={posterSrc}
+              alt={current.title}
+              loading="eager"
+              className="w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+            />
+            <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 text-white/90 text-[10px] font-semibold border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity">
+              <ZoomIn className="w-3 h-3" />
+              <span>Zoom</span>
+            </span>
+          </button>
 
-          {/* Right: Crisp Festive Copy + Switcher + Claim */}
-          <div className="sm:col-span-7 p-4 sm:p-7 flex flex-col justify-between gap-3 sm:gap-4">
-            <div className="space-y-2 sm:space-y-3 pr-4 sm:pr-8">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#e7c762]">
-                  {triggerReason === 'LOGIN' && currentUser?.name
-                    ? `Welcome Back, ${String(currentUser.name).split(' ')[0]}`
-                    : current.badgeLabel || 'LIMITED FESTIVE OFFER'}
-                </span>
+          {/* Right Column (Desktop) / Full Sleek Card (Mobile) */}
+          <div className="relative z-10 flex-1 p-4 sm:p-6 lg:p-7 flex flex-col justify-between gap-3.5 text-white">
+            <div className="space-y-3 sm:space-y-3.5">
+              {/* Mobile Compact Hero Row: Exact 9:16 Poster + Key Offer Copy (Zero Sidebars, Zero Cropping) */}
+              <div className="flex sm:hidden items-center gap-3 pr-7">
+                <button
+                  type="button"
+                  onClick={() => setIsPosterExpanded(true)}
+                  aria-label="View full New Year poster"
+                  className="relative w-[108px] aspect-[9/16] shrink-0 rounded-xl overflow-hidden border border-[#d4af37]/65 shadow-lg bg-[#041411] cursor-pointer active:scale-[0.98] transition-transform"
+                >
+                  <img
+                    src={posterSrc}
+                    alt={current.title}
+                    loading="eager"
+                    className="w-full h-full object-cover object-center"
+                  />
+                  <span className="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-black/65 border border-white/25 flex items-center justify-center text-white">
+                    <ZoomIn className="w-2.5 h-2.5" />
+                  </span>
+                </button>
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-[#d4af37] text-[#071f1b] text-[9px] font-black uppercase tracking-wider">
+                    {badgeLabel}
+                  </span>
+                  <h2
+                    id="festive-offer-popup-title"
+                    className="text-[20px] font-black tracking-tight text-white leading-[1.15]"
+                  >
+                    Flat {discountPct}% OFF Big Plans
+                  </h2>
+                  <p className="text-[11px] font-medium text-emerald-200/85 leading-snug">
+                    26 Dec – 5 Jan • Tap poster to view full size
+                  </p>
+                  {current.promoCode && (
+                    <div className="flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/[0.08] border border-dashed border-[#d4af37]/75">
+                      <span className="text-[11px] font-mono font-black text-[#f3d27a] tracking-wide truncate">
+                        {current.promoCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCopyCode}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#d4af37]/25 border border-[#d4af37]/45 text-[#f3d27a] text-[10px] font-bold cursor-pointer shrink-0"
+                      >
+                        {copiedCode === current.promoCode ? (
+                          <Check className="w-3 h-3 text-emerald-300" />
+                        ) : (
+                          <Copy className="w-3 h-3" />
+                        )}
+                        <span>{copiedCode === current.promoCode ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {offers.length > 1 && (
-                <div className="inline-flex items-center p-0.5 rounded-xl bg-white/10 border border-white/15">
-                  {offers.map((it, idx) => {
-                    const label = it.id.includes('new-year')
-                      ? 'New Year 2027'
-                      : it.id.includes('christmas')
-                      ? 'Christmas Sale'
-                      : it.badgeLabel;
-                    const isSel = idx === activeIndex;
-                    return (
-                      <button
-                        key={it.id}
-                        type="button"
-                        onClick={() => setActiveIndex(idx)}
-                        className={`px-3 py-1 rounded-[10px] text-[11px] font-bold cursor-pointer transition-all ${
-                          isSel ? 'bg-[#d4af37] text-[#071f1b]' : 'text-white/75 hover:text-white'
-                        }`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
+              {/* Desktop Header Copy */}
+              <div className="hidden sm:block space-y-2.5 pr-7">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#d4af37] text-[#071f1b] text-[10px] font-black uppercase tracking-wider">
+                    {badgeLabel}
+                  </span>
+                  <span className="text-xs font-semibold text-emerald-200/85">
+                    26 Dec – 5 Jan • Big Plans Only
+                  </span>
                 </div>
-              )}
 
-              <h3 className="text-xl sm:text-3xl font-black tracking-tight text-white leading-tight">
-                {current.discountPercent
-                  ? `Flat ${current.discountPercent}% OFF Every Plan`
-                  : current.title}
-              </h3>
+                <div>
+                  <h2 className="text-2xl sm:text-[26px] font-black tracking-tight text-white leading-tight">
+                    Flat {discountPct}% OFF Big Plans
+                  </h2>
+                  <p className="mt-1.5 text-xs sm:text-[13px] text-emerald-100/85 leading-relaxed">
+                    Unlock New Year 2027 savings automatically on our enterprise membership plans below.
+                  </p>
+                </div>
+              </div>
 
-              <p className="text-xs sm:text-sm text-emerald-100/85 leading-relaxed line-clamp-3 sm:line-clamp-none">
-                {current.message}
-              </p>
+              {/* Eligible Big-Plan Savings Table (Both Mobile & Desktop) */}
+              <div className="rounded-xl bg-white/[0.06] border border-white/10 px-3.5 py-2.5 sm:p-4 space-y-2 text-[12px] sm:text-[13px]">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-white">Establishment / Premium</span>
+                  <span className="font-mono whitespace-nowrap">
+                    <span className="text-white/40 line-through mr-1.5 text-[11px]">$2,100</span>
+                    <strong className="text-[#f3d27a]">$1,890/yr</strong>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+                  <span className="font-semibold text-white">VIP Business Plan</span>
+                  <span className="font-mono whitespace-nowrap">
+                    <span className="text-white/40 line-through mr-1.5 text-[11px]">$6,100</span>
+                    <strong className="text-[#f3d27a]">$5,490/yr</strong>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+                  <span className="font-semibold text-white">Advance Buyer Plan</span>
+                  <span className="font-mono whitespace-nowrap">
+                    <span className="text-white/40 line-through mr-1.5 text-[11px]">$6,100</span>
+                    <strong className="text-[#f3d27a]">$5,490/yr</strong>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2 text-[11px] text-white/55">
+                  <span>Basic Business ($1,100/yr)</span>
+                  <span className="italic">Excluded from offer</span>
+                </div>
+              </div>
 
-              {current.expiresAt && (
-                <p className="text-[11px] text-[#e7c762]/90 font-semibold">
-                  Valid through {current.expiresAt} · Applies to all Buyer &amp; Supplier plans
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-2.5 sm:space-y-3 pt-2 border-t border-white/10">
-              <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                {current.promoCode && (
+              {/* Desktop Promo Code Ticket */}
+              {current.promoCode && (
+                <div className="hidden sm:flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-white/[0.08] border border-dashed border-[#d4af37]/75">
+                  <div className="min-w-0">
+                    <div className="text-[10px] uppercase tracking-widest text-emerald-200/80 font-bold">
+                      Promo Code (Auto-Applied on Big Plans)
+                    </div>
+                    <div className="text-base font-mono font-black text-[#f3d27a] tracking-wider">
+                      {current.promoCode}
+                    </div>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/25 font-mono text-xs font-bold tracking-wider cursor-pointer"
+                    onClick={handleCopyCode}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#d4af37]/20 hover:bg-[#d4af37]/30 border border-[#d4af37]/45 text-[#f3d27a] text-xs font-bold cursor-pointer shrink-0 transition-colors"
                   >
-                    <span>{current.promoCode}</span>
-                    {copiedId === current.id ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-300" />
+                    {copiedCode === current.promoCode ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-300" />
+                        <span className="text-emerald-200">Copied</span>
+                      </>
                     ) : (
-                      <Copy className="w-3.5 h-3.5 text-white/75" />
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
                     )}
                   </button>
-                )}
+                </div>
+              )}
+            </div>
 
-                <button
-                  type="button"
-                  onClick={handleClaim}
-                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#e7c762] text-[#071f1b] text-xs sm:text-sm font-black cursor-pointer shadow-md whitespace-nowrap"
-                >
-                  <span>{current.ctaLabel || 'Claim 10% OFF'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
+            {/* Bottom Actions — Always Completely Visible Without Scrolling */}
+            <div className="space-y-2.5 pt-0.5">
+              <button
+                type="button"
+                onClick={handleClaim}
+                className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e4c254] hover:to-[#f8e094] text-[#071f1b] text-xs sm:text-sm font-black tracking-wide flex items-center justify-center gap-2 shadow-lg cursor-pointer transition-all active:scale-[0.99]"
+              >
+                <span>Claim {discountPct}% OFF Big Plans</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
 
-              <div className="flex items-center justify-between gap-2 text-[11px] text-emerald-200/70">
-                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={dontShowToday}
-                    onChange={(e) => setDontShowToday(e.target.checked)}
-                    className="w-3.5 h-3.5 accent-[#d4af37] rounded cursor-pointer"
-                  />
-                  <span>Don&apos;t show again today</span>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  className="font-semibold hover:text-white cursor-pointer"
-                >
-                  Maybe Later
-                </button>
-              </div>
+              <label className="flex items-center justify-center gap-2 text-[11px] text-emerald-100/75 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={dontShowToday}
+                  onChange={(e) => setDontShowToday(e.target.checked)}
+                  className="w-3.5 h-3.5 rounded accent-[#d4af37] cursor-pointer"
+                />
+                <span>Don&apos;t show again today</span>
+              </label>
             </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Full-Screen Zoomed Poster Lightbox */}
+      {isPosterExpanded && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full New Year 2027 Offer Poster"
+          className="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-black/90 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setIsPosterExpanded(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setIsPosterExpanded(false)}
+            aria-label="Close full poster"
+            className="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 flex items-center justify-center cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+          <img
+            src={posterSrc}
+            alt={current.title}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] w-auto h-auto rounded-2xl border border-[#d4af37]/60 shadow-2xl object-contain"
+          />
+        </div>
+      )}
+    </>
   );
 };
