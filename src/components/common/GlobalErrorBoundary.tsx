@@ -11,12 +11,16 @@ interface State {
   error: Error | null;
 }
 
+const ERROR_REDIRECT_GUARD_KEY = 'th_error_boundary_redirect_ts';
+
 /**
- * Resilient Global Error Boundary
- * Intercepts any unexpected rendering or runtime exceptions and directly diverts
- * back to the marketplace Home Page without disrupting the user experience with maintenance pages.
+ * Resilient Global Error Boundary.
+ * Shows only the glowing Trade Heaven logo while automatically redirecting
+ * back to the homepage without any error or maintenance card.
  */
 export class GlobalErrorBoundary extends React.Component<Props, State> {
+  private redirectTimer: number | null = null;
+
   constructor(props: Props) {
     super(props);
     this.state = {
@@ -39,15 +43,26 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
       componentStack: errorInfo?.componentStack
     });
 
-    // Clean URL query parameters if needed without synchronously remounting the throwing tree
     if (typeof window !== 'undefined') {
       try {
-        const url = new URL(window.location.href);
-        if (url.searchParams.has('view')) {
-          url.searchParams.delete('view');
-          window.history.replaceState({}, '', url.pathname);
-        }
+        window.history.replaceState({}, '', '/');
       } catch {}
+
+      if (this.redirectTimer !== null) {
+        window.clearTimeout(this.redirectTimer);
+      }
+
+      this.redirectTimer = window.setTimeout(() => {
+        this.redirectTimer = null;
+        this.handleRecovery();
+      }, 250);
+    }
+  }
+
+  componentWillUnmount() {
+    if (typeof window !== 'undefined' && this.redirectTimer !== null) {
+      window.clearTimeout(this.redirectTimer);
+      this.redirectTimer = null;
     }
   }
 
@@ -58,6 +73,27 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
   }
 
   handleRecovery = () => {
+    if (typeof window !== 'undefined') {
+      const now = Date.now();
+      let recentRedirect = false;
+      try {
+        const last = Number(window.sessionStorage.getItem(ERROR_REDIRECT_GUARD_KEY) || 0);
+        recentRedirect = now - last < 4000;
+        window.sessionStorage.setItem(ERROR_REDIRECT_GUARD_KEY, String(now));
+      } catch {}
+
+      if (window.location.pathname !== '/' || window.location.search) {
+        try {
+          window.history.replaceState({}, '', '/');
+        } catch {}
+      }
+
+      if (!recentRedirect && !this.props.onReset) {
+        window.location.replace('/');
+        return;
+      }
+    }
+
     if (this.props.onReset) {
       this.props.onReset();
     }
@@ -65,37 +101,36 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
       hasError: false,
       error: null
     });
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href);
-      url.searchParams.delete('view');
-      window.history.replaceState({}, '', url.pathname);
-    }
   };
 
   render() {
     if (this.state.hasError) {
-      // Direct auto-divert to home
       return (
-        <div className="w-full min-h-[400px] flex flex-col items-center justify-center p-8 text-center bg-slate-50">
-          <div className="w-12 h-12 rounded-xl bg-white border-2 border-slate-900 shadow-sm flex items-center justify-center p-1 mb-4 animate-pulse">
-            <svg viewBox="0 0 512 512" className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-              <rect width="512" height="512" fill="#FFFFFF" />
-              <g fill="#000000">
-                <path d="M 66 136 H 246 V 186 H 181 V 376 H 131 V 186 H 66 Z" />
-                <path d="M 266 136 H 316 V 231 H 396 V 136 H 446 V 376 H 396 V 281 H 316 V 376 H 266 Z" />
-              </g>
-            </svg>
+        <div
+          className="fixed inset-0 z-[9999] bg-slate-50 flex items-center justify-center p-6 select-none"
+          role="status"
+          aria-label="Redirecting to Trade Heaven home"
+        >
+          <div className="relative flex items-center justify-center">
+            <div className="absolute -inset-4 rounded-3xl bg-blue-500/25 blur-xl th-glow-halo pointer-events-none" />
+            <div className="absolute -inset-2 rounded-2xl bg-sky-400/20 blur-md th-glow-halo pointer-events-none" />
+            <div className="relative w-20 h-20 bg-white border-2 border-slate-900 rounded-2xl overflow-hidden flex items-center justify-center p-2 th-glow-logo-box shrink-0">
+              <svg
+                viewBox="0 0 512 512"
+                width={64}
+                height={64}
+                className="block w-full h-full shrink-0"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+              >
+                <rect width="512" height="512" fill="#FFFFFF" />
+                <g fill="#000000">
+                  <path d="M 66 136 H 246 V 186 H 181 V 376 H 131 V 186 H 66 Z" />
+                  <path d="M 266 136 H 316 V 231 H 396 V 136 H 446 V 376 H 396 V 281 H 316 V 376 H 266 Z" />
+                </g>
+              </svg>
+            </div>
           </div>
-          <p className="text-sm font-semibold text-slate-800 mb-1">Redirecting to Marketplace Home...</p>
-          <p className="text-xs text-slate-500 max-w-sm mb-4">
-            We refreshed the active view to ensure an uninterrupted trading experience.
-          </p>
-          <button
-            onClick={this.handleRecovery}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-all cursor-pointer"
-          >
-            Return to Home Now
-          </button>
         </div>
       );
     }
@@ -103,4 +138,3 @@ export class GlobalErrorBoundary extends React.Component<Props, State> {
     return this.props.children;
   }
 }
-

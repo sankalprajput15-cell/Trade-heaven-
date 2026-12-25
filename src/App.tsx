@@ -3532,6 +3532,29 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     }
   };
 
+  if (activeView === 'NOT_FOUND') {
+    return (
+      <div className="fixed inset-0 z-[9999] bg-slate-50 flex items-center justify-center">
+        <SEOManager
+          activeView={activeView}
+          selectedProduct={selectedProduct}
+          products={products}
+          selectedRfq={selectedRfqForModal}
+          rfqs={rfqs}
+          selectedBlogSlug={selectedBlogSlug}
+          selectedWholesaleSlug={selectedWholesaleSlug}
+        />
+        <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
+          <NotFoundView
+            attemptedView={typeof window !== 'undefined' ? window.location.pathname : initialPath}
+            onNavigate={handleNavigate}
+            onOpenContactModal={() => handleOpenContactModal({ targetType: 'GENERAL' })}
+          />
+        </React.Suspense>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen w-full max-w-full min-w-0 overflow-x-clip bg-slate-100 text-slate-900 flex flex-col antialiased selection:bg-blue-600 selection:text-white font-sans pb-16 md:pb-0">
       {/* Scroll restoration anchor */}
@@ -3685,8 +3708,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           </div>
         )}
 
-        {/* Lightweight, Schema-Compliant Breadcrumb Navigation (rendered on all views except homepage) */}
-        {activeView !== 'HOMEPAGE' && (
+        {/* Lightweight, Schema-Compliant Breadcrumb Navigation (rendered on all views except homepage & not found) */}
+        {activeView !== 'HOMEPAGE' && activeView !== 'NOT_FOUND' && (
           <BreadcrumbNavigation
             activeView={activeView}
             onNavigate={handleNavigate}

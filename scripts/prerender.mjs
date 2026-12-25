@@ -440,10 +440,44 @@ async function main() {
     console.log(`[prerender] Built ${route} (${finalDoc.length} bytes)`);
   }
 
-  // Dedicated 404.html (strictly excluded from sitemap.xml)
+  // Dedicated 404.html: shows ONLY the glowing Trade Heaven logo and redirects to homepage (excluded from sitemap.xml)
   {
-    const { html, helmet } = await render('/404-not-found');
-    const notFoundDoc = applyPrerenderedDocument(baseTemplate, '/404-not-found', html, helmet);
+    const notFoundDoc = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, follow" />
+    <title>Trade Heaven</title>
+    <link rel="icon" href="/favicon.ico" />
+    <meta http-equiv="refresh" content="0;url=/" />
+    <style>
+      html,body{margin:0;padding:0;width:100%;height:100%;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      @keyframes thLogoGlow{0%,100%{transform:scale(.98);box-shadow:0 0 22px 4px rgba(37,99,235,.28),0 0 48px 12px rgba(56,189,248,.18)}50%{transform:scale(1.04);box-shadow:0 0 36px 10px rgba(37,99,235,.52),0 0 72px 24px rgba(56,189,248,.32)}}
+      @keyframes thHaloPulse{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:.95;transform:scale(1.18)}}
+      .wrap{position:relative;display:flex;align-items:center;justify-content:center}
+      .halo-lg{position:absolute;inset:-16px;border-radius:24px;background:rgba(59,130,246,.25);filter:blur(24px);animation:thHaloPulse 2s ease-in-out infinite}
+      .halo-sm{position:absolute;inset:-8px;border-radius:16px;background:rgba(56,189,248,.20);filter:blur(12px);animation:thHaloPulse 2s ease-in-out infinite}
+      .box{position:relative;width:80px;height:80px;background:#fff;border:2px solid #0f172a;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;animation:thLogoGlow 2s ease-in-out infinite}
+    </style>
+    <script>try{window.location.replace('/');}catch(e){window.location.href='/';}</script>
+  </head>
+  <body>
+    <div class="wrap" role="status" aria-label="Loading Trade Heaven">
+      <div class="halo-lg"></div>
+      <div class="halo-sm"></div>
+      <div class="box">
+        <svg viewBox="0 0 512 512" width="64" height="64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="512" height="512" fill="#FFFFFF" />
+          <g fill="#000000">
+            <path d="M 66 136 H 246 V 186 H 181 V 376 H 131 V 186 H 66 Z" />
+            <path d="M 266 136 H 316 V 231 H 396 V 136 H 446 V 376 H 396 V 281 H 316 V 376 H 266 Z" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  </body>
+</html>`;
     fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundDoc, 'utf-8');
     console.log(`[prerender] Built /404.html (${notFoundDoc.length} bytes)`);
   }

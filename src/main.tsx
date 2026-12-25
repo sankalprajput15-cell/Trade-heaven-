@@ -79,11 +79,27 @@ if (rootEl) {
   } catch (err) {
     console.error('[Boot Error] Failed to mount Trade Heaven:', err);
     rootEl.innerHTML =
-      '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,sans-serif;text-align:center;">' +
-      '<div style="max-width:360px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;box-shadow:0 4px 16px rgba(15,23,42,0.06);">' +
-      '<p style="margin:0 0 8px;font-size:15px;font-weight:700;">Unable to finish loading</p>' +
-      '<p style="margin:0 0 16px;font-size:13px;color:#64748b;line-height:1.45;">A startup error occurred. Please reload to open the latest version.</p>' +
-      '<button type="button" onclick="window.location.reload()" style="padding:10px 18px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;">Reload Page</button>' +
-      '</div></div>';
+      '<style>' +
+      '@keyframes thBootGlow{0%,100%{transform:scale(.98);box-shadow:0 0 22px 4px rgba(37,99,235,.28),0 0 48px 12px rgba(56,189,248,.18)}50%{transform:scale(1.04);box-shadow:0 0 36px 10px rgba(37,99,235,.52),0 0 72px 24px rgba(56,189,248,.32)}}' +
+      '@keyframes thBootHalo{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:.95;transform:scale(1.18)}}' +
+      '</style>' +
+      '<div style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:#f8fafc;">' +
+      '<div style="position:relative;display:flex;align-items:center;justify-content:center;">' +
+      '<div style="position:absolute;inset:-16px;border-radius:24px;background:rgba(59,130,246,.25);filter:blur(20px);animation:thBootHalo 2s ease-in-out infinite;"></div>' +
+      '<div style="position:relative;width:80px;height:80px;background:#fff;border:2px solid #0f172a;border-radius:16px;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;animation:thBootGlow 2s ease-in-out infinite;">' +
+      '<svg viewBox="0 0 512 512" width="64" height="64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<rect width="512" height="512" fill="#FFFFFF"/>' +
+      '<g fill="#000000"><path d="M 66 136 H 246 V 186 H 181 V 376 H 131 V 186 H 66 Z"/><path d="M 266 136 H 316 V 231 H 396 V 136 H 446 V 376 H 396 V 281 H 316 V 376 H 266 Z"/></g>' +
+      '</svg></div></div></div>';
+    try {
+      const now = Date.now();
+      const last = Number(sessionStorage.getItem('th_boot_redirect_ts') || 0);
+      if (now - last > 8000 || window.location.pathname !== '/') {
+        sessionStorage.setItem('th_boot_redirect_ts', String(now));
+        window.setTimeout(() => window.location.replace('/'), 250);
+      }
+    } catch {
+      window.setTimeout(() => window.location.replace('/'), 250);
+    }
   }
 }
