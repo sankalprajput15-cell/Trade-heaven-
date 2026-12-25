@@ -17,6 +17,7 @@ import {
 } from './ActiveUsersPanel';
 import { WholeSiteImageStudio } from './WholeSiteImageStudio';
 import { useNotifications } from '../../context/NotificationContext';
+import { FOCUS_IMAGE_STUDIO_ITEM_EVENT } from '../../utils/adminImageInspectorEvent';
 
 const ClientAdminView = React.lazy(() => import('../services/ClientAdminView').then(m => ({ default: m.ClientAdminView })));
 const SiteContentCmsEditor = React.lazy(() => import('../cms/SiteContentCmsEditor').then(m => ({ default: m.SiteContentCmsEditor })));
@@ -512,18 +513,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           setActiveTab('DATABASE');
           return;
         }
+        if (
+          normalized === 'PRODUCT_IMAGE_SYSTEM' ||
+          normalized === 'PRODUCT_IMAGES' ||
+          normalized === 'IMAGE_STUDIO' ||
+          normalized === 'IMAGE_CORRECTION'
+        ) {
+          setActiveTab('PRODUCT_IMAGE_SYSTEM');
+          return;
+        }
       }
       const resolved = getInitialTab();
       setActiveTab(resolved);
+    };
+    const handleFocusImageStudio = () => {
+      setActiveTab('PRODUCT_IMAGE_SYSTEM');
     };
     const handleOpenUserRegistration = () => {
       setActiveTab('DATABASE');
     };
     window.addEventListener('tradeheaven_admin_switch_tab', handleAdminSwitchTab);
+    window.addEventListener(FOCUS_IMAGE_STUDIO_ITEM_EVENT, handleFocusImageStudio);
     window.addEventListener('tradeheaven_open_user_registration', handleOpenUserRegistration);
     window.addEventListener('popstate', handleAdminSwitchTab);
     return () => {
       window.removeEventListener('tradeheaven_admin_switch_tab', handleAdminSwitchTab);
+      window.removeEventListener(FOCUS_IMAGE_STUDIO_ITEM_EVENT, handleFocusImageStudio);
       window.removeEventListener('tradeheaven_open_user_registration', handleOpenUserRegistration);
       window.removeEventListener('popstate', handleAdminSwitchTab);
     };

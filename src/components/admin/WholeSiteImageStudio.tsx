@@ -31,6 +31,12 @@ import {
 } from 'lucide-react';
 import { copyTextToClipboard } from '../../utils/customLinks';
 import { toCanonicalTradeHeavenAssetUrl } from '../../utils/tradeHeavenUrl';
+import {
+  FOCUS_IMAGE_STUDIO_ITEM_EVENT,
+  ImageStudioFocusTarget,
+  readImageStudioFocusTarget,
+  clearImageStudioFocusTarget
+} from '../../utils/adminImageInspectorEvent';
 import { ActiveView, Product, RfqRequirement } from '../../types';
 import { AdminQuickImageInspectorModal } from './AdminQuickImageInspectorModal';
 import { ImageEditingOverlay } from './ImageEditingOverlay';
@@ -206,12 +212,30 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
   const [stateVersion, setStateVersion] = useState<number>(0);
 
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('ALL');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [focusTarget, setFocusTarget] = useState<ImageStudioFocusTarget | null>(() =>
+    readImageStudioFocusTarget()
+  );
+  const [focusedResolvedId, setFocusedResolvedId] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    const initial = readImageStudioFocusTarget();
+    if (!initial) return '';
+    const looksLikeUrl = initial.id.startsWith('/') || /^https?:\/\//i.test(initial.id);
+    return looksLikeUrl ? (initial.title || initial.id) : initial.id;
+  });
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(DEFAULT_ITEMS_PER_PAGE);
   const [layoutMode, setLayoutMode] = useState<'GRID' | 'ROWS'>('GRID');
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const lastScrolledFocusKeyRef = useRef<string>('');
+  const focusAppliedSearchRef = useRef<string>(
+    (() => {
+      const initial = readImageStudioFocusTarget();
+      if (!initial) return '';
+      const looksLikeUrl = initial.id.startsWith('/') || /^https?:\/\//i.test(initial.id);
+      return looksLikeUrl ? (initial.title || initial.id) : initial.id;
+    })()
+  );
 
   const [busyRowIds, setBusyRowIds] = useState<Record<string, string>>({});
   const [urlEditor, setUrlEditor] = useState<{ itemId: string; value: string } | null>(null);
@@ -369,51 +393,57 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
         return null;
       };
 
-      const [prodRes, rfqRes, snapRes, delRes, aliasRes, integrityRes] = await Promise.allSettled([
+      const [prodRes, rfqRes, snapRes, delRes] = await Promise.allSettled([
         api.getProducts(),
         api.getRfqs(),
         fetch(`/data/fullCatalogSnapshot.json?_t=${Date.now()}`, { cache: 'no-store' })
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null),
-        fetchDeletedIds(),
-        fetch(`/data/virtual-image-aliases.json?_t=${Date.now()}`, { cache: 'no-store' })
-          .then(r => (r.ok ? r.json() : null))
-          .catch(() =>
-            fetch(`/assets/uploads/virtual-image-aliases.json?_t=${Date.now()}`, { cache: 'no-store' })
-              .then(r => (r.ok ? r.json() : null))
-              .catch(() => null)
-          ),
-        fetch(`/api/v1/admin/site-images/audit-integrity?_t=${Date.now()}`, { cache: 'no-store' })
-          .then(r => (r.ok ? r.json() : null))
-          .catch(() => null)
+        fetchDeletedIds()
       ]);
 
-      if (aliasRes.status === 'fulfilled' && aliasRes.value && typeof aliasRes.value === 'object') {
-        setVirtualAliasesMap(aliasRes.value as Record<string, string>);
-      }
-      if (integrityRes.status === 'fulfilled' && integrityRes.value?.success) {
-        setServerIntegrityAudit({
-          duplicateIds: new Set<string>(Array.isArray(integrityRes.value.duplicateIds) ? integrityRes.value.duplicateIds : []),
-          duplicateReasonById:
-            integrityRes.value.duplicateReasonById && typeof integrityRes.value.duplicateReasonById === 'object'
-              ? integrityRes.value.duplicateReasonById
-              : {},
-          duplicatePeersById:
-            integrityRes.value.duplicatePeersById && typeof integrityRes.value.duplicatePeersById === 'object'
-              ? integrityRes.value.duplicatePeersById
-              : {},
-          missingNoSourceIds: new Set<string>(Array.isArray(integrityRes.value.missingNoSourceIds) ? integrityRes.value.missingNoSourceIds : []),
-          badGraphicIds: new Set<string>(
-            Array.isArray(integrityRes.value.badGraphicOrScreenshotIds)
-              ? integrityRes.value.badGraphicOrScreenshotIds
-              : []
-          ),
-          badGraphicReasonById:
-            integrityRes.value.badGraphicReasonById && typeof integrityRes.value.badGraphicReasonById === 'object'
-              ? integrityRes.value.badGraphicReasonById
-              : {}
+      // Fetch alias map & server integrity audit non-blockingly so slow disk audits never delay card display
+      void fetch(`/data/virtual-image-aliases.json?_t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() =>
+          fetch(`/assets/uploads/virtual-image-aliases.json?_t=${Date.now()}`, { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null)
+        )
+        .then(aliasVal => {
+          if (aliasVal && typeof aliasVal === 'object') {
+            setVirtualAliasesMap(aliasVal as Record<string, string>);
+          }
         });
-      }
+
+      void fetch(`/api/v1/admin/site-images/audit-integrity?_t=${Date.now()}`, { cache: 'no-store' })
+        .then(r => (r.ok ? r.json() : null))
+        .catch(() => null)
+        .then(integrityVal => {
+          if (integrityVal?.success) {
+            setServerIntegrityAudit({
+              duplicateIds: new Set<string>(Array.isArray(integrityVal.duplicateIds) ? integrityVal.duplicateIds : []),
+              duplicateReasonById:
+                integrityVal.duplicateReasonById && typeof integrityVal.duplicateReasonById === 'object'
+                  ? integrityVal.duplicateReasonById
+                  : {},
+              duplicatePeersById:
+                integrityVal.duplicatePeersById && typeof integrityVal.duplicatePeersById === 'object'
+                  ? integrityVal.duplicatePeersById
+                  : {},
+              missingNoSourceIds: new Set<string>(Array.isArray(integrityVal.missingNoSourceIds) ? integrityVal.missingNoSourceIds : []),
+              badGraphicIds: new Set<string>(
+                Array.isArray(integrityVal.badGraphicOrScreenshotIds)
+                  ? integrityVal.badGraphicOrScreenshotIds
+                  : []
+              ),
+              badGraphicReasonById:
+                integrityVal.badGraphicReasonById && typeof integrityVal.badGraphicReasonById === 'object'
+                  ? integrityVal.badGraphicReasonById
+                  : {}
+            });
+          }
+        });
 
       if (delRes.status === 'fulfilled' && delRes.value?.success) {
         if (Array.isArray(delRes.value.deletedProductIds)) {
@@ -559,11 +589,33 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
     };
     window.addEventListener('tradeheaven_product_images_updated', onImageEvent);
     window.addEventListener('tradeheaven_product_image_saved', onImageEvent);
+    const onFocusStudioItem = (e: Event) => {
+      const custom = e as CustomEvent<ImageStudioFocusTarget>;
+      const incoming = custom?.detail?.id
+        ? { ...custom.detail, ts: custom.detail.ts || Date.now() }
+        : readImageStudioFocusTarget();
+      if (!incoming) return;
+      const looksLikeUrl = incoming.id.startsWith('/') || /^https?:\/\//i.test(incoming.id);
+      const nextSearch = looksLikeUrl ? (incoming.title || incoming.id) : incoming.id;
+      lastScrolledFocusKeyRef.current = '';
+      focusAppliedSearchRef.current = nextSearch;
+      setFocusTarget(incoming);
+      setFocusedResolvedId('');
+      setScopeFilter('ALL');
+      setCurrentPage(1);
+      setInspectingItem(null);
+      setVisualPickingItem(null);
+      setCroppingItem(null);
+      setUrlEditor(null);
+      setSearchQuery(nextSearch);
+    };
+    window.addEventListener(FOCUS_IMAGE_STUDIO_ITEM_EVENT, onFocusStudioItem);
     return () => {
       if (imageEventTimer !== null) window.clearTimeout(imageEventTimer);
       unsubBg();
       window.removeEventListener('tradeheaven_product_images_updated', onImageEvent);
       window.removeEventListener('tradeheaven_product_image_saved', onImageEvent);
+      window.removeEventListener(FOCUS_IMAGE_STUDIO_ITEM_EVENT, onFocusStudioItem);
     };
   }, [loadAllInventory]);
 
@@ -788,6 +840,60 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       });
     }
 
+    // 5. Ensure any dynamic/contextual clicked card from the storefront (e.g. rfq-mkt-* or contextual cards) is editable 1-to-1 immediately
+    if (focusTarget?.id) {
+      const fId = String(focusTarget.id).trim();
+      const fLower = fId.toLowerCase();
+      const fStripped = fId.replace(/^prod-db-/i, '').toLowerCase();
+      const looksLikeUrl = fId.startsWith('/') || /^https?:\/\//i.test(fId);
+      const alreadyInList =
+        looksLikeUrl ||
+        rawList.some(
+          r =>
+            r.id === fId ||
+            r.id.toLowerCase() === fLower ||
+            (fStripped && r.id.replace(/^prod-db-/i, '').toLowerCase() === fStripped)
+        );
+      if (!alreadyInList) {
+        const ov = overrides[fId];
+        const fType: SiteImageTargetType =
+          focusTarget.type === 'CATEGORY' ||
+          focusTarget.type === 'RFQ' ||
+          focusTarget.type === 'HERO_SLIDE' ||
+          focusTarget.type === 'SITE_ASSET'
+            ? focusTarget.type
+            : 'PRODUCT';
+        const base = cleanBaseUrl(focusTarget.currentUrl);
+        const current = cleanBaseUrl(ov?.primary || (clearedImageIdsSet.has(fId) ? '' : base));
+        const changedAtMs = parseUpdatedMs(ov, fId);
+        pushRaw({
+          id: fId,
+          type: fType,
+          title: focusTarget.title || fId,
+          category: focusTarget.category || (fType === 'RFQ' ? 'Buy Lead' : 'General Trade'),
+          baseUrl: base,
+          currentUrl: current,
+          updatedAt: ov?.updatedAt,
+          changedAtMs,
+          isChangedLive: Boolean(sessionChanges[fId] || (ov?.primary && changedAtMs > 0)),
+          sessionAction: sessionChanges[fId]?.action,
+          fieldPath: focusTarget.fieldPath,
+          siteLocationLabel:
+            focusTarget.siteLocationLabel ||
+            (fType === 'RFQ' ? 'Buyer RFQ Showcase' : 'Marketplace Catalog'),
+          liveRouteView: fType === 'RFQ' ? 'BUY_LEADS' : fType === 'PRODUCT' ? 'PRODUCT_DIRECTORY' : 'HOMEPAGE',
+          liveHref:
+            focusTarget.liveHref ||
+            (fType === 'RFQ'
+              ? `/?view=BUY_LEADS&rfq=${encodeURIComponent(fId)}`
+              : fType === 'PRODUCT'
+                ? `/?view=PRODUCT_DIRECTORY&product=${encodeURIComponent(fId)}`
+                : '/'),
+          isOnHomepage: true
+        });
+      }
+    }
+
     // Resolve canonical master filename (via ov.masterUrl or virtualAliasesMap) for EVERY local upload — never bypassed by sourceUrl!
     const resolveCanonicalMasterUrl = (itemId: string, rawUrl: string): string => {
       const cleanU = String(rawUrl || '').split('?')[0].split('#')[0].trim();
@@ -979,7 +1085,7 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [products, rfqs, siteContent, stateVersion, sessionChanges, brokenThumbUrls, virtualAliasesMap, serverIntegrityAudit]);
+  }, [products, rfqs, siteContent, stateVersion, sessionChanges, brokenThumbUrls, virtualAliasesMap, serverIntegrityAudit, focusTarget]);
 
   const duplicatePeersByUrl = useMemo(() => {
     const overrides = productImageManagerService.getState().overrides || {};
@@ -1104,6 +1210,13 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       return true;
     });
 
+    if (focusedResolvedId && q.toLowerCase() === focusedResolvedId.toLowerCase()) {
+      const exactFocusOnly = scopeMatched.filter(it => it.id === focusedResolvedId);
+      if (exactFocusOnly.length > 0) {
+        return exactFocusOnly;
+      }
+    }
+
     let matched = scopeMatched;
     if (q) {
       const headingCandidates = [q, ...extractProductHeadingSearchQueries(q).slice(0, 4)];
@@ -1127,11 +1240,104 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       }
     }
 
+    if (q && matched.length > 1) {
+      const lowerQ = q.toLowerCase();
+      matched = [...matched].sort((a, b) => {
+        const aExact = a.id.toLowerCase() === lowerQ || a.id === focusedResolvedId ? 0 : 1;
+        const bExact = b.id.toLowerCase() === lowerQ || b.id === focusedResolvedId ? 0 : 1;
+        return aExact - bExact;
+      });
+    }
+
     if (scopeFilter === 'CHANGED') {
       return [...matched].sort((a, b) => (b.changedAtMs || 0) - (a.changedAtMs || 0));
     }
     return matched;
-  }, [allItems, searchIndexById, scopeFilter, deferredSearchQuery]);
+  }, [allItems, searchIndexById, scopeFilter, deferredSearchQuery, focusedResolvedId]);
+
+  useEffect(() => {
+    if (!focusTarget) {
+      if (focusedResolvedId) setFocusedResolvedId('');
+      return;
+    }
+
+    const rawId = String(focusTarget.id || '').trim();
+    const lowerId = rawId.toLowerCase();
+    const strippedId = rawId.replace(/^prod-db-/i, '').toLowerCase();
+    const targetCleanUrl = cleanBaseUrl(focusTarget.currentUrl);
+    const targetTitleLower = String(focusTarget.title || '').trim().toLowerCase();
+
+    const matched =
+      allItems.find(it => it.id === rawId) ||
+      allItems.find(it => it.id.toLowerCase() === lowerId) ||
+      (strippedId
+        ? allItems.find(it => it.id.replace(/^prod-db-/i, '').toLowerCase() === strippedId)
+        : undefined) ||
+      (targetCleanUrl
+        ? allItems.find(
+            it =>
+              (!focusTarget.type || it.type === focusTarget.type) &&
+              (cleanBaseUrl(it.currentUrl) === targetCleanUrl || cleanBaseUrl(it.baseUrl) === targetCleanUrl)
+          ) ||
+          allItems.find(
+            it => cleanBaseUrl(it.currentUrl) === targetCleanUrl || cleanBaseUrl(it.baseUrl) === targetCleanUrl
+          )
+        : undefined) ||
+      (targetTitleLower
+        ? allItems.find(
+            it =>
+              (!focusTarget.type || it.type === focusTarget.type) &&
+              it.title.trim().toLowerCase() === targetTitleLower
+          ) || allItems.find(it => it.title.trim().toLowerCase() === targetTitleLower)
+        : undefined);
+
+    if (matched) {
+      if (focusedResolvedId !== matched.id) {
+        setFocusedResolvedId(matched.id);
+      }
+      if (searchQuery !== matched.id && searchQuery === focusAppliedSearchRef.current) {
+        focusAppliedSearchRef.current = matched.id;
+        setSearchQuery(matched.id);
+      }
+    } else if (!isLoadingInventory && targetTitleLower && searchQuery === focusAppliedSearchRef.current) {
+      const looksLikeUrl = rawId.startsWith('/') || /^https?:\/\//i.test(rawId);
+      if (looksLikeUrl && focusTarget.title && searchQuery !== focusTarget.title) {
+        focusAppliedSearchRef.current = focusTarget.title;
+        setSearchQuery(focusTarget.title);
+      }
+    }
+  }, [focusTarget, allItems, isLoadingInventory, focusedResolvedId, searchQuery]);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    const scrollKey = `${focusTarget.ts}:${focusedResolvedId || 'pending'}`;
+    if (lastScrolledFocusKeyRef.current === scrollKey) return;
+
+    const timer = window.setTimeout(() => {
+      const cardEl = document.getElementById('studio-focused-target-card');
+      const bannerEl = document.querySelector('[data-testid="studio-focused-target-banner"]');
+      const targetEl =
+        bannerEl ||
+        cardEl ||
+        document.querySelector('[data-testid="whole-site-image-studio"]');
+      if (targetEl) {
+        if (cardEl) {
+          lastScrolledFocusKeyRef.current = scrollKey;
+        }
+        targetEl.scrollIntoView({ behavior: 'smooth', block: bannerEl ? 'start' : 'center' });
+      }
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [focusTarget, focusedResolvedId, filteredItems.length]);
+
+  const handleClearFocusTarget = useCallback(() => {
+    clearImageStudioFocusTarget();
+    focusAppliedSearchRef.current = '';
+    lastScrolledFocusKeyRef.current = '';
+    setFocusTarget(null);
+    setFocusedResolvedId('');
+    setSearchQuery('');
+  }, []);
 
   // Direct live-site jump handler for every item type (Products, Categories, RFQs, Hero Slides, Site Banners)
   const handleCheckLiveOnSite = useCallback(
@@ -2732,7 +2938,13 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      if (focusTarget) {
+                        handleClearFocusTarget();
+                      } else {
+                        setSearchQuery('');
+                      }
+                    }}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
                     aria-label="Clear search"
                   >
@@ -3235,7 +3447,36 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       )}
 
       {/* ZERO-GLIDE SELF-CONTAINED ITEM DECK (Every Option Visible In-Place on Mobile & Full-Screen PC) */}
-      <div className="p-3 sm:p-4 bg-slate-50/60">
+      <div className="p-3 sm:p-4 bg-slate-50/60 space-y-3">
+        {focusTarget && (
+          <div
+            data-testid="studio-focused-target-banner"
+            className="px-3.5 py-2.5 rounded-lg border border-orange-300 bg-orange-50/90 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+          >
+            <div className="min-w-0 w-full sm:flex-1 space-y-1">
+              <div className="font-bold text-slate-900 flex flex-wrap items-center gap-1.5">
+                <span className="px-1.5 py-0.5 rounded bg-[#EA580C] text-white text-[10px] font-bold uppercase tracking-wide shrink-0">
+                  Editing Selected Image
+                </span>
+                <span className="truncate max-w-full">{focusTarget.title || focusTarget.id}</span>
+                <span className="font-mono text-[11px] font-normal text-slate-500 truncate max-w-full">
+                  ({focusedResolvedId || focusTarget.id})
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-700 leading-snug">
+                Click any correction option directly below: Upload, Pick Photo, Pick Auto, Clean Fix, Alibaba, Inspect, Crop, URL, Live, or Delete.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleClearFocusTarget}
+              className="self-start sm:self-center px-3 py-1.5 rounded-md bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Show All Site Images ({stats.total.toLocaleString()})</span>
+            </button>
+          </div>
+        )}
         {isLoadingInventory && pageItems.length === 0 ? (
           <div
             className={
@@ -3315,9 +3556,12 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                 ? item.currentUrl.split('?')[0].split('/').pop() || item.currentUrl
                 : 'No server file';
 
+              const isFocusedTargetCard = Boolean(focusedResolvedId && item.id === focusedResolvedId);
+
               return (
                 <div
                   key={item.id}
+                  id={isFocusedTargetCard ? 'studio-focused-target-card' : undefined}
                   onDragOver={e => {
                     e.preventDefault();
                     if (dragOverRowId !== item.id) setDragOverRowId(item.id);
@@ -3356,11 +3600,13 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                   className={`border rounded-lg p-3 transition-colors flex flex-col justify-between ${
                     dragOverRowId === item.id
                       ? 'border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/30'
-                      : isSelected
-                        ? 'border-[#0F294D] bg-blue-50/25 ring-1 ring-[#0F294D]/20'
-                        : item.status === 'DUPLICATE'
-                          ? 'border-amber-400 bg-amber-50/35 ring-1 ring-amber-400/30'
-                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      : isFocusedTargetCard
+                        ? 'border-[#EA580C] bg-orange-50/35 ring-2 ring-[#EA580C]/40 shadow-sm'
+                        : isSelected
+                          ? 'border-[#0F294D] bg-blue-50/25 ring-1 ring-[#0F294D]/20'
+                          : item.status === 'DUPLICATE'
+                            ? 'border-amber-400 bg-amber-50/35 ring-1 ring-amber-400/30'
+                            : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
                   {/* Top Content Area: Checkbox + Thumbnail + Complete Item Details */}

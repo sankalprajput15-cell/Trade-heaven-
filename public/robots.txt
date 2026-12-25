@@ -88,7 +88,12 @@ Allow: /*.webp
 Allow: /*.ico
 Allow: /*.webmanifest
 Allow: /sitemap.xml
+Allow: /sitemap-core.xml
+Allow: /sitemap-categories.xml
+Allow: /sitemap-products.xml
+Allow: /sitemap-rfqs.xml
 Allow: /image-sitemap.xml
+Allow: /tradeheaven-indexnow-key.txt
 Allow: /robots.txt
 
 # ==============================================================================
@@ -238,4 +243,8 @@ Disallow: /auth/
 # Sitemaps Reference
 # ==============================================================================
 Sitemap: https://tradeheaven.net/sitemap.xml
+Sitemap: https://tradeheaven.net/sitemap-core.xml
+Sitemap: https://tradeheaven.net/sitemap-categories.xml
+Sitemap: https://tradeheaven.net/sitemap-products.xml
+Sitemap: https://tradeheaven.net/sitemap-rfqs.xml
 Sitemap: https://tradeheaven.net/image-sitemap.xml

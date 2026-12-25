@@ -437,8 +437,49 @@ export const TradeHeavenFooter: React.FC<Props> = ({
           </div>
         </div>
 
+        {/* Popular Wholesale Categories & Sourcing Hubs (crawlable internal links) */}
+        <nav
+          aria-label="Popular Wholesale Categories and B2B Sourcing Hubs"
+          className="mt-8 pt-6 border-t border-slate-200/80"
+        >
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+            Popular Wholesale Categories &amp; B2B Sourcing Hubs
+          </div>
+          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+            {[
+              { label: 'All Wholesale Products', href: '/shop' },
+              { label: 'Active Buy Leads & RFQs', href: '/rfqs' },
+              { label: 'Verified Suppliers Directory', href: '/suppliers' },
+              { label: 'US Wholesale Leather & Belts', href: '/us-wholesale/leather-goods-belts' },
+              { label: 'Basmati Rice & Spices Importers', href: '/us-wholesale/basmati-rice-spices' },
+              { label: 'Industrial CNC & Machinery', href: '/us-wholesale/industrial-machinery-parts' },
+              { label: 'Home Textiles & Apparel', href: '/us-wholesale/home-textiles-apparel' },
+              { label: 'Trade Corridors & Incoterms', href: '/corridors' },
+              { label: 'KYB Verification Standards', href: '/verification-standards' },
+              { label: 'Trade Assurance Program', href: '/trade-assurance' },
+              { label: 'Metals & Metallurgy', href: '/?view=PRODUCT_DIRECTORY&category=Metals%20%26%20Metallurgy' },
+              { label: 'Agriculture & Food', href: '/?view=PRODUCT_DIRECTORY&category=Agriculture%20%26%20Food' },
+              { label: 'Chemicals & Polymers', href: '/?view=PRODUCT_DIRECTORY&category=Chemicals%20%26%20Polymers' },
+              { label: 'Energy & Petroleum', href: '/?view=PRODUCT_DIRECTORY&category=Energy%20%26%20Minerals' },
+              { label: 'Hotel & Hospitality Supplies', href: '/?view=PRODUCT_DIRECTORY&category=Hotel%20Supplies' },
+              { label: 'Solar & Renewable Energy', href: '/?view=PRODUCT_DIRECTORY&category=Solar%20%26%20Renewable%20Energy' },
+              { label: 'Electronics & Components', href: '/?view=PRODUCT_DIRECTORY&category=Electronics%20%26%20Communications' },
+              { label: 'Construction & Cement', href: '/?view=PRODUCT_DIRECTORY&category=Construction%20%26%20Building%20Materials' },
+              { label: 'Trade Intelligence Blog', href: '/blog' }
+            ].map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="hover:text-blue-700 hover:underline transition-colors"
+              >
+                {item.label}
+              </a>
+            ))}
+          </div>
+        </nav>
+
         {/* Corporate Trust & Legal Strip */}
-        <div className="mt-10 pt-6 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
+        <div className="mt-6 pt-5 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
             <span className="font-bold text-slate-900">{hf?.footerCopyright || '© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.'}</span>
             <span className="hidden sm:inline text-slate-300">•</span>

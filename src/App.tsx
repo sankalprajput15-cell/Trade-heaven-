@@ -256,8 +256,10 @@ import { getDynamicHeroImageForView } from './utils/heroImageOptimization';
 import { OptimizedHeroImage } from './components/common/OptimizedHeroImage';
 import {
   OPEN_ADMIN_IMAGE_INSPECTOR_EVENT,
+  FOCUS_IMAGE_STUDIO_ITEM_EVENT,
   AdminImageInspectorRequest,
-  isStrictAdminSessionActive
+  isStrictAdminSessionActive,
+  saveImageStudioFocusTarget
 } from './utils/adminImageInspectorEvent';
 
 interface ParsedEmailLinkRoute {
@@ -1745,7 +1747,38 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       if (!isAdmin || !isStrictAdminSessionActive()) return;
       const customEvent = e as CustomEvent<AdminImageInspectorRequest>;
       if (!customEvent?.detail?.id) return;
-      setActiveAdminImageInspector(customEvent.detail);
+      const req = customEvent.detail;
+      saveImageStudioFocusTarget(req);
+
+      // Clear any open product/RFQ/inspector modals so the admin lands cleanly on Admin Image Correction Studio
+      pendingDeepLinkProductIdRef.current = null;
+      pendingDeepLinkRfqIdRef.current = null;
+      setActiveAdminImageInspector(null);
+      setSelectedProduct(null);
+      setSelectedRfqForModal(null);
+      setSelectedRfqId(null);
+      setContactBuyerModalRfq(null);
+
+      if (typeof window !== 'undefined') {
+        try {
+          const url = new URL(window.location.href);
+          url.pathname = '/';
+          url.searchParams.set('view', 'CLIENT_ADMIN');
+          url.searchParams.set('tab', 'PRODUCT_IMAGE_SYSTEM');
+          url.searchParams.delete('product');
+          url.searchParams.delete('productId');
+          url.searchParams.delete('rfq');
+          url.searchParams.delete('rfqId');
+          url.searchParams.delete('lead');
+          window.history.replaceState({ view: 'CLIENT_ADMIN' }, '', url.toString());
+        } catch {}
+      }
+
+      setActiveView('CLIENT_ADMIN');
+      window.dispatchEvent(
+        new CustomEvent('tradeheaven_admin_switch_tab', { detail: { tab: 'PRODUCT_IMAGE_SYSTEM' } })
+      );
+      window.dispatchEvent(new CustomEvent(FOCUS_IMAGE_STUDIO_ITEM_EVENT, { detail: req }));
     };
     window.addEventListener('tradeheaven_open_register', handleRegisterEvent);
     window.addEventListener('tradeheaven_open_login', handleLoginEvent);
@@ -3315,6 +3348,18 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         setAuthModalMode('LOGIN');
         setIsAuthModalOpen(true);
         return;
+      }
+      if (typeof window !== 'undefined' && options?.tab) {
+        try {
+          const url = new URL(window.location.href);
+          url.pathname = '/';
+          url.searchParams.set('view', 'CLIENT_ADMIN');
+          url.searchParams.set('tab', String(options.tab));
+          window.history.replaceState({ view: 'CLIENT_ADMIN' }, '', url.toString());
+          window.dispatchEvent(
+            new CustomEvent('tradeheaven_admin_switch_tab', { detail: { tab: String(options.tab) } })
+          );
+        } catch {}
       }
       setActiveView('CLIENT_ADMIN');
       return;

@@ -1303,6 +1303,10 @@ app.use((req, res, next) => {
     req.path === '/api.php' ||
     req.path.endsWith('.php') ||
     req.path === '/sitemap.xml' ||
+    req.path === '/sitemap-core.xml' ||
+    req.path === '/sitemap-categories.xml' ||
+    req.path === '/sitemap-products.xml' ||
+    req.path === '/sitemap-rfqs.xml' ||
     req.path === '/image-sitemap.xml' ||
     req.path === '/robots.txt'
   ) {
@@ -1771,17 +1775,17 @@ function buildDynamicImageSitemapXml(): { xml: string; count: number; entries: D
   return { xml, count: entries.length, entries };
 }
 
-function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): { xml: string; count: number } {
+function buildDynamicCoreSitemapXml(): { xml: string; count: number } {
   const todayIso = new Date().toISOString().slice(0, 10);
   const baseUrl = CANONICAL_SITE_ORIGIN;
   const seenLocs = new Set<string>();
   const corePages: Array<{ loc: string; changefreq: string; priority: string }> = [
     { loc: `${baseUrl}/`, changefreq: 'daily', priority: '1.0' },
-    { loc: `${baseUrl}/shop`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/shop`, changefreq: 'daily', priority: '0.95' },
     { loc: `${baseUrl}/suppliers`, changefreq: 'daily', priority: '0.9' },
-    { loc: `${baseUrl}/rfqs`, changefreq: 'daily', priority: '0.9' },
+    { loc: `${baseUrl}/rfqs`, changefreq: 'daily', priority: '0.95' },
     { loc: `${baseUrl}/about-us`, changefreq: 'monthly', priority: '0.8' },
-    { loc: `${baseUrl}/trade-assurance`, changefreq: 'monthly', priority: '0.8' },
+    { loc: `${baseUrl}/trade-assurance`, changefreq: 'monthly', priority: '0.85' },
     { loc: `${baseUrl}/verification-standards`, changefreq: 'monthly', priority: '0.85' },
     { loc: `${baseUrl}/us-wholesale`, changefreq: 'weekly', priority: '0.9' },
     { loc: `${baseUrl}/us-wholesale/leather-goods-belts`, changefreq: 'weekly', priority: '0.85' },
@@ -1869,6 +1873,160 @@ function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
   return { xml, count: rows.length };
 }
 
+function buildDynamicCategoriesSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): { xml: string; count: number } {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const baseUrl = CANONICAL_SITE_ORIGIN;
+  const entries = imageEntries || collectDynamicImageSitemapEntries();
+  const catLastmod = new Map<string, string>();
+  for (const e of entries) {
+    const cat = String(e.category || '').trim();
+    if (!cat || cat.toLowerCase() === 'global wholesale' || cat.toLowerCase() === 'buy leads & rfqs' || cat.toLowerCase() === 'wholesale categories') continue;
+    const prev = catLastmod.get(cat);
+    if (!prev || e.lastmod > prev) catLastmod.set(cat, e.lastmod);
+  }
+  const rows: string[] = [];
+  for (const [cat, lastmod] of Array.from(catLastmod.entries()).sort((a, b) => a[0].localeCompare(b[0]))) {
+    const loc = `${baseUrl}/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(cat)}`;
+    rows.push(
+      [
+        '  <url>',
+        `    <loc>${escapeXmlText(loc)}</loc>`,
+        `    <lastmod>${escapeXmlText(lastmod || todayIso)}</lastmod>`,
+        '    <changefreq>daily</changefreq>',
+        '    <priority>0.85</priority>',
+        '  </url>'
+      ].join('\n')
+    );
+  }
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...rows,
+    '</urlset>'
+  ].join('\n');
+  return { xml, count: rows.length };
+}
+
+function buildDynamicProductsSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): { xml: string; count: number } {
+  const baseUrl = CANONICAL_SITE_ORIGIN;
+  const entries = (imageEntries || collectDynamicImageSitemapEntries()).filter(
+    e => !e.id.startsWith('rfq-') && !e.id.startsWith('RFQ-') && !e.id.startsWith('cat-') && !e.id.startsWith('site-') && !e.id.startsWith('hero-')
+  );
+  const seen = new Set<string>();
+  const rows: string[] = [];
+  for (const e of entries) {
+    const loc = `${baseUrl}/?product=${encodeURIComponent(e.id)}`;
+    if (seen.has(loc)) continue;
+    seen.add(loc);
+    rows.push(
+      [
+        '  <url>',
+        `    <loc>${escapeXmlText(loc)}</loc>`,
+        `    <lastmod>${escapeXmlText(e.lastmod)}</lastmod>`,
+        '    <changefreq>weekly</changefreq>',
+        '    <priority>0.8</priority>',
+        '    <image:image>',
+        `      <image:loc>${escapeXmlText(e.imageUrl)}</image:loc>`,
+        `      <image:title>${escapeXmlText(`${e.title} | Trade Heaven`)}</image:title>`,
+        `      <image:caption>${escapeXmlText(`${e.title} — Wholesale ${e.category} on Trade Heaven (tradeheaven.net)`)}</image:caption>`,
+        '    </image:image>',
+        '  </url>'
+      ].join('\n')
+    );
+  }
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ...rows,
+    '</urlset>'
+  ].join('\n');
+  return { xml, count: rows.length };
+}
+
+function buildDynamicRfqsSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): { xml: string; count: number } {
+  const baseUrl = CANONICAL_SITE_ORIGIN;
+  const entries = (imageEntries || collectDynamicImageSitemapEntries()).filter(
+    e => e.id.startsWith('rfq-') || e.id.startsWith('RFQ-')
+  );
+  const seen = new Set<string>();
+  const rows: string[] = [];
+  for (const e of entries) {
+    const loc = `${baseUrl}/?view=BUY_LEADS&rfq=${encodeURIComponent(e.id)}`;
+    if (seen.has(loc)) continue;
+    seen.add(loc);
+    rows.push(
+      [
+        '  <url>',
+        `    <loc>${escapeXmlText(loc)}</loc>`,
+        `    <lastmod>${escapeXmlText(e.lastmod)}</lastmod>`,
+        '    <changefreq>daily</changefreq>',
+        '    <priority>0.75</priority>',
+        '    <image:image>',
+        `      <image:loc>${escapeXmlText(e.imageUrl)}</image:loc>`,
+        `      <image:title>${escapeXmlText(`${e.title} — Active Buyer RFQ | Trade Heaven`)}</image:title>`,
+        `      <image:caption>${escapeXmlText(`${e.title} — Verified B2B Sourcing Inquiry on Trade Heaven (tradeheaven.net)`)}</image:caption>`,
+        '    </image:image>',
+        '  </url>'
+      ].join('\n')
+    );
+  }
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">',
+    ...rows,
+    '</urlset>'
+  ].join('\n');
+  return { xml, count: rows.length };
+}
+
+function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): {
+  xml: string;
+  count: number;
+  coreCount: number;
+  categoriesCount: number;
+  productsCount: number;
+  rfqsCount: number;
+} {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const baseUrl = CANONICAL_SITE_ORIGIN;
+  const entries = imageEntries || collectDynamicImageSitemapEntries();
+  const core = buildDynamicCoreSitemapXml();
+  const cats = buildDynamicCategoriesSitemapXml(entries);
+  const prods = buildDynamicProductsSitemapXml(entries);
+  const rfqs = buildDynamicRfqsSitemapXml(entries);
+
+  const sitemaps = [
+    `${baseUrl}/sitemap-core.xml`,
+    `${baseUrl}/sitemap-categories.xml`,
+    `${baseUrl}/sitemap-products.xml`,
+    `${baseUrl}/sitemap-rfqs.xml`,
+    `${baseUrl}/image-sitemap.xml`
+  ];
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...sitemaps.map(loc =>
+      [
+        '  <sitemap>',
+        `    <loc>${escapeXmlText(loc)}</loc>`,
+        `    <lastmod>${todayIso}</lastmod>`,
+        '  </sitemap>'
+      ].join('\n')
+    ),
+    '</sitemapindex>'
+  ].join('\n');
+
+  const totalCount = core.count + cats.count + prods.count + rfqs.count;
+  return {
+    xml,
+    count: totalCount,
+    coreCount: core.count,
+    categoriesCount: cats.count,
+    productsCount: prods.count,
+    rfqsCount: rfqs.count
+  };
+}
+
 async function notifyGoogleIndexingApiIfConfigured(urls: string[]): Promise<string> {
   const rawCreds = String(
     process.env.GOOGLE_INDEXING_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_JSON || ''
@@ -1940,18 +2098,33 @@ async function syncGoogleImageSitemapsAndNotify(opts?: {
     const changedIds = Array.isArray(opts?.changedIds) ? opts.changedIds.filter(Boolean) : [];
     try {
       const { xml: imgXml, count: imgCount, entries } = buildDynamicImageSitemapXml();
+      const { xml: coreXml } = buildDynamicCoreSitemapXml();
+      const { xml: catsXml } = buildDynamicCategoriesSitemapXml(entries);
+      const { xml: prodsXml } = buildDynamicProductsSitemapXml(entries);
+      const { xml: rfqsXml } = buildDynamicRfqsSitemapXml(entries);
       const { xml: mainXml, count: mainCount } = buildDynamicMainSitemapXml(entries);
 
-      const pubImgSitemap = path.join(process.cwd(), 'public', 'image-sitemap.xml');
-      const pubMainSitemap = path.join(process.cwd(), 'public', 'sitemap.xml');
-      await fs.promises.writeFile(pubImgSitemap, imgXml, 'utf8');
-      await fs.promises.writeFile(pubMainSitemap, mainXml, 'utf8');
+      const pubDir = path.join(process.cwd(), 'public');
+      await Promise.all([
+        fs.promises.writeFile(path.join(pubDir, 'image-sitemap.xml'), imgXml, 'utf8'),
+        fs.promises.writeFile(path.join(pubDir, 'sitemap-core.xml'), coreXml, 'utf8'),
+        fs.promises.writeFile(path.join(pubDir, 'sitemap-categories.xml'), catsXml, 'utf8'),
+        fs.promises.writeFile(path.join(pubDir, 'sitemap-products.xml'), prodsXml, 'utf8'),
+        fs.promises.writeFile(path.join(pubDir, 'sitemap-rfqs.xml'), rfqsXml, 'utf8'),
+        fs.promises.writeFile(path.join(pubDir, 'sitemap.xml'), mainXml, 'utf8')
+      ]);
 
       const distDir = path.join(process.cwd(), 'dist');
       if (fs.existsSync(distDir)) {
         try {
-          await fs.promises.writeFile(path.join(distDir, 'image-sitemap.xml'), imgXml, 'utf8');
-          await fs.promises.writeFile(path.join(distDir, 'sitemap.xml'), mainXml, 'utf8');
+          await Promise.all([
+            fs.promises.writeFile(path.join(distDir, 'image-sitemap.xml'), imgXml, 'utf8'),
+            fs.promises.writeFile(path.join(distDir, 'sitemap-core.xml'), coreXml, 'utf8'),
+            fs.promises.writeFile(path.join(distDir, 'sitemap-categories.xml'), catsXml, 'utf8'),
+            fs.promises.writeFile(path.join(distDir, 'sitemap-products.xml'), prodsXml, 'utf8'),
+            fs.promises.writeFile(path.join(distDir, 'sitemap-rfqs.xml'), rfqsXml, 'utf8'),
+            fs.promises.writeFile(path.join(distDir, 'sitemap.xml'), mainXml, 'utf8')
+          ]);
         } catch {}
       }
 
@@ -1960,9 +2133,14 @@ async function syncGoogleImageSitemapsAndNotify(opts?: {
 
       const changedUrls: string[] = [
         `${CANONICAL_SITE_ORIGIN}/`,
-        `${CANONICAL_SITE_ORIGIN}/?view=PRODUCT_DIRECTORY`,
-        `${CANONICAL_SITE_ORIGIN}/image-sitemap.xml`,
-        `${CANONICAL_SITE_ORIGIN}/sitemap.xml`
+        `${CANONICAL_SITE_ORIGIN}/shop`,
+        `${CANONICAL_SITE_ORIGIN}/rfqs`,
+        `${CANONICAL_SITE_ORIGIN}/suppliers`,
+        `${CANONICAL_SITE_ORIGIN}/sitemap.xml`,
+        `${CANONICAL_SITE_ORIGIN}/sitemap-products.xml`,
+        `${CANONICAL_SITE_ORIGIN}/sitemap-rfqs.xml`,
+        `${CANONICAL_SITE_ORIGIN}/sitemap-categories.xml`,
+        `${CANONICAL_SITE_ORIGIN}/image-sitemap.xml`
       ];
       for (const cid of changedIds.slice(0, 100)) {
         if (cid.startsWith('rfq-') || cid.startsWith('RFQ-')) {
@@ -2022,7 +2200,7 @@ async function syncGoogleImageSitemapsAndNotify(opts?: {
   return googleInstantSyncInFlight;
 }
 
-// Explicit sitemap.xml endpoint for search engine crawlers (always fresh)
+// Explicit segmented sitemap endpoints (Alibaba-grade Sitemap Index architecture)
 app.get('/sitemap.xml', (_req, res) => {
   try {
     const { xml } = buildDynamicMainSitemapXml();
@@ -2037,7 +2215,55 @@ app.get('/sitemap.xml', (_req, res) => {
       res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
       return res.sendFile(sitemapPath);
     }
-    return res.status(404).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    return res.status(404).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></sitemapindex>');
+  }
+});
+
+app.get('/sitemap-core.xml', (_req, res) => {
+  try {
+    const { xml } = buildDynamicCoreSitemapXml();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+    res.setHeader('Last-Modified', new Date().toUTCString());
+    return res.status(200).send(xml);
+  } catch {
+    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+  }
+});
+
+app.get('/sitemap-categories.xml', (_req, res) => {
+  try {
+    const { xml } = buildDynamicCategoriesSitemapXml();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+    res.setHeader('Last-Modified', new Date().toUTCString());
+    return res.status(200).send(xml);
+  } catch {
+    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+  }
+});
+
+app.get('/sitemap-products.xml', (_req, res) => {
+  try {
+    const { xml } = buildDynamicProductsSitemapXml();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+    res.setHeader('Last-Modified', new Date().toUTCString());
+    return res.status(200).send(xml);
+  } catch {
+    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+  }
+});
+
+app.get('/sitemap-rfqs.xml', (_req, res) => {
+  try {
+    const { xml } = buildDynamicRfqsSitemapXml();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+    res.setHeader('Last-Modified', new Date().toUTCString());
+    return res.status(200).send(xml);
+  } catch {
+    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
   }
 });
 
@@ -21592,14 +21818,39 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
               representativeOfPage: true
             },
             brand: { '@type': 'Brand', name: pSup || 'Trade Heaven' },
+            countryOfOrigin: { '@type': 'Country', name: pCountry },
             offers: {
               '@type': 'Offer',
               url: pCanonical,
               priceCurrency: 'USD',
-              price: pPrice > 0 ? String(pPrice) : '0.00',
+              ...(pPrice > 0 ? { price: String(pPrice) } : {}),
+              priceValidUntil: `${new Date().getFullYear() + 1}-12-31`,
+              itemCondition: 'https://schema.org/NewCondition',
               availability: 'https://schema.org/InStock',
+              ...(Number(prodMatch?.moq || prodMatch?.minOrderQuantity || 0) > 0
+                ? {
+                    eligibleQuantity: {
+                      '@type': 'QuantitativeValue',
+                      minValue: Number(prodMatch?.moq || prodMatch?.minOrderQuantity),
+                      unitText: String(prodMatch?.moqUnit || 'units')
+                    }
+                  }
+                : {}),
               seller: { '@type': 'Organization', name: pSup || 'Trade Heaven Verified Supplier' }
             }
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+              {
+                '@type': 'ListItem',
+                position: 2,
+                name: pCat,
+                item: `${CANONICAL_SITE_ORIGIN}/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(pCat)}`
+              },
+              { '@type': 'ListItem', position: 3, name: pTitle, item: pCanonical }
+            ]
           }
         ]
       }
@@ -21663,6 +21914,14 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
               license: `${CANONICAL_SITE_ORIGIN}/?view=TERMS_OF_USE`,
               acquireLicensePage: rCanonical
             }
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+              { '@type': 'ListItem', position: 2, name: 'Active Buy Leads & RFQs', item: `${CANONICAL_SITE_ORIGIN}/rfqs` },
+              { '@type': 'ListItem', position: 3, name: rTitle, item: rCanonical }
+            ]
           }
         ]
       }
@@ -21681,11 +21940,22 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
       ogImageAlt: 'Verified Supplier Storefront — Trade Heaven',
       jsonLd: {
         '@context': 'https://schema.org',
-        '@graph': [orgSchema]
+        '@graph': [
+          orgSchema,
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+              { '@type': 'ListItem', position: 2, name: 'Verified Suppliers', item: `${CANONICAL_SITE_ORIGIN}/suppliers` },
+              { '@type': 'ListItem', position: 3, name: 'Supplier Storefront', item: supCanonical }
+            ]
+          }
+        ]
       }
     };
   }
 
+  const reqCategory = String(req.query?.category || '').trim();
   const routePath = String(req.path || '/').toLowerCase().replace(/\/+$/, '') || '/';
   let pageTitle = 'Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub | TradeHeaven';
   let pageDesc =
@@ -21693,19 +21963,58 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
   let pageKeywords =
     'Trade Heaven, TradeHeaven, tradeheaven.net, global B2B marketplace, wholesale sourcing, verified manufacturers, RFQs';
   let canonicalPath = '/';
+  const extraGraphNodes: Record<string, any>[] = [];
 
-  if (routePath === '/shop' || reqView === 'PRODUCT_DIRECTORY') {
+  if (reqCategory && (routePath === '/shop' || reqView === 'PRODUCT_DIRECTORY')) {
+    const cleanCatTitle = truncateSeoText(`Wholesale ${reqCategory} Suppliers`, 46).replace(/[\s,&\-—|:]+$/g, '');
+    pageTitle = `${cleanCatTitle} | Trade Heaven`;
+    pageDesc = truncateSeoText(
+      `Source bulk ${reqCategory} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`,
+      160
+    );
+    pageKeywords = `${reqCategory} wholesale, bulk ${reqCategory} suppliers, ${reqCategory} manufacturers, B2B ${reqCategory} exporters, Trade Heaven, tradeheaven.net`;
+    canonicalPath = `/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(reqCategory)}`;
+    extraGraphNodes.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Wholesale Products', item: `${CANONICAL_SITE_ORIGIN}/shop` },
+        { '@type': 'ListItem', position: 3, name: reqCategory, item: `${CANONICAL_SITE_ORIGIN}${canonicalPath}` }
+      ]
+    });
+  } else if (routePath === '/shop' || reqView === 'PRODUCT_DIRECTORY') {
     pageTitle = 'Global Wholesale Products Directory | Trade Heaven';
     pageDesc = 'Browse verified wholesale products and factory-direct bulk listings on Trade Heaven (tradeheaven.net).';
     canonicalPath = '/shop';
+    extraGraphNodes.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Wholesale Products Directory', item: `${CANONICAL_SITE_ORIGIN}/shop` }
+      ]
+    });
   } else if (routePath === '/suppliers' || reqView === 'SUPPLIERS_DIRECTORY') {
     pageTitle = 'Verified B2B Suppliers & Manufacturers Directory | Trade Heaven';
     pageDesc = 'Connect with KYB-verified global manufacturers and audited export factories on Trade Heaven (tradeheaven.net).';
     canonicalPath = '/suppliers';
+    extraGraphNodes.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Verified Suppliers Directory', item: `${CANONICAL_SITE_ORIGIN}/suppliers` }
+      ]
+    });
   } else if (routePath === '/rfqs' || routePath === '/buy-leads' || routePath === '/open-orders' || reqView === 'BUY_LEADS' || reqView === 'RFQ_HUB') {
     pageTitle = 'Active B2B Buy Leads & RFQs | Trade Heaven';
     pageDesc = 'Explore live international wholesale buyer RFQs and tender inquiries on Trade Heaven (tradeheaven.net).';
     canonicalPath = '/rfqs';
+    extraGraphNodes.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Active Buy Leads & RFQs', item: `${CANONICAL_SITE_ORIGIN}/rfqs` }
+      ]
+    });
   } else if (routePath === '/about-us' || reqView === 'ABOUT_US') {
     pageTitle = 'About Trade Heaven | TradeHeaven Ecom Solution LLP — Global B2B Sourcing';
     pageDesc = 'Trade Heaven (TradeHeaven Ecom Solution LLP) powers verified international B2B trade across 180+ countries.';
@@ -21735,6 +22044,82 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
     canonicalPath = `/?view=${encodeURIComponent(reqView)}`;
   }
 
+  // Add ItemList (top active products or RFQs) & FAQPage schema on core discovery pages (Alibaba/IndiaMART rich snippet strategy)
+  if (canonicalPath === '/' || canonicalPath === '/shop' || Boolean(reqCategory)) {
+    const productPool =
+      (serverProductsStore || []).length > 0
+        ? serverProductsStore
+        : Array.from(snapMap.values());
+    const seenListIds = new Set<string>();
+    const sampleProducts = productPool
+      .filter((p: any) => {
+        const pid = String(p?.id || '');
+        if (!pid || !p?.title || seenListIds.has(pid)) return false;
+        if (reqCategory && !String(p.category || '').toLowerCase().includes(reqCategory.toLowerCase())) return false;
+        seenListIds.add(pid);
+        return true;
+      })
+      .slice(0, 12);
+    if (sampleProducts.length > 0) {
+      extraGraphNodes.push({
+        '@type': 'ItemList',
+        name: reqCategory ? `Wholesale ${reqCategory} on Trade Heaven` : 'Featured Wholesale Products on Trade Heaven',
+        itemListElement: sampleProducts.map((p: any, idx: number) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: String(p.title),
+          url: `${CANONICAL_SITE_ORIGIN}/?product=${encodeURIComponent(String(p.id))}`
+        }))
+      });
+    }
+  } else if (canonicalPath === '/rfqs') {
+    const sampleRfqs = (serverRfqsStore || []).filter((r: any) => r?.id).slice(0, 12);
+    if (sampleRfqs.length > 0) {
+      extraGraphNodes.push({
+        '@type': 'ItemList',
+        name: 'Active International Buyer RFQs on Trade Heaven',
+        itemListElement: sampleRfqs.map((r: any, idx: number) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: String(r.productName || r.title || r.id),
+          url: `${CANONICAL_SITE_ORIGIN}/?view=BUY_LEADS&rfq=${encodeURIComponent(String(r.id))}`
+        }))
+      });
+    }
+  }
+
+  if (canonicalPath === '/') {
+    extraGraphNodes.push({
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'How do I buy wholesale products safely on Trade Heaven?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Trade Heaven (tradeheaven.net) connects importers with KYB-verified manufacturers, SGS/Intertek pre-shipment inspections, and direct bank-to-bank settlement (SWIFT MT103, DLC, SBLC, CAD) backed by Trade Assurance Certificates.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'Can exporters respond directly to international buyer RFQs on Trade Heaven?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Suppliers can browse live Buy Leads & RFQs at https://tradeheaven.net/rfqs and submit factory-direct FOB, CIF, or DDP quotes with transparent MOQs and lead times.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'How does Trade Heaven verify manufacturers and suppliers?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Every featured exporter undergoes a 4-stage KYB screening process covering corporate registration, tax ID, export compliance, and optional on-site SGS, Bureau Veritas, or TUV factory audits.'
+          }
+        }
+      ]
+    });
+  }
+
   return {
     title: pageTitle,
     description: pageDesc,
@@ -21761,7 +22146,8 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
             },
             'query-input': 'required name=search_term_string'
           }
-        }
+        },
+        ...extraGraphNodes
       ]
     }
   };
@@ -26542,17 +26928,17 @@ function executeAutonomousServerSeoCycle(triggeredBy = 'AUTONOMOUS_30M_CRON_DAEM
       }
     }
 
-    // Count actual <loc> URLs in sitemap.xml without clobbering individual blog <lastmod> dates
-    const sitemapPath = path.join(process.cwd(), 'public', 'sitemap.xml');
+    // Count total discovered URLs across all segmented sitemaps (core + categories + products + RFQs)
     let sitemapUpdated = false;
     let sitemapUrlsCount = 0;
     try {
-      if (fs.existsSync(sitemapPath)) {
-        const rawSitemap = fs.readFileSync(sitemapPath, 'utf8');
-        const locMatches = rawSitemap.match(/<loc>[^<]+<\/loc>/g);
-        sitemapUrlsCount = locMatches ? locMatches.length : 0;
-        sitemapUpdated = true;
-      }
+      const entries = collectDynamicImageSitemapEntries();
+      const core = buildDynamicCoreSitemapXml();
+      const cats = buildDynamicCategoriesSitemapXml(entries);
+      const prods = buildDynamicProductsSitemapXml(entries);
+      const rfqs = buildDynamicRfqsSitemapXml(entries);
+      sitemapUrlsCount = core.count + cats.count + prods.count + rfqs.count;
+      sitemapUpdated = true;
     } catch {}
 
     autonomousSeoServerState.totalRunsCompleted += 1;
@@ -26560,7 +26946,7 @@ function executeAutonomousServerSeoCycle(triggeredBy = 'AUTONOMOUS_30M_CRON_DAEM
     autonomousSeoServerState.nextRunAt = nextIso;
     autonomousSeoServerState.sitemapUrlsCount = sitemapUrlsCount;
     autonomousSeoServerState.uploadedImagesCount = uploadedImagesCount;
-    autonomousSeoServerState.indexedUrlsCount = sitemapUrlsCount + uploadedImagesCount;
+    autonomousSeoServerState.indexedUrlsCount = sitemapUrlsCount;
 
     const logEntry: AutonomousSeoServerRunLog = {
       cycleNumber: autonomousSeoServerState.totalRunsCompleted,
@@ -26592,19 +26978,43 @@ function executeAutonomousServerSeoCycle(triggeredBy = 'AUTONOMOUS_30M_CRON_DAEM
   }
 }
 
-// Autonomous 30m background SEO timer disabled to prevent continuous disk writes
+// Lightweight in-memory autonomous 30m SEO audit cycle (no continuous disk spam)
+setTimeout(() => {
+  try {
+    executeAutonomousServerSeoCycle('STARTUP_AUTONOMOUS_SEO_AUDIT');
+  } catch {}
+}, 4000);
+setInterval(() => {
+  try {
+    executeAutonomousServerSeoCycle('AUTONOMOUS_30M_CRON_DAEMON');
+  } catch {}
+}, 30 * 60 * 1000).unref();
 
 // Public permissionless endpoint to inspect the 24/7/365 30-minute SEO daemon & real HTTP telemetry
 app.get('/api/v1/seo/autonomous-status', (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  let liveSitemapUrlsCount = 0;
+  let sitemapBreakdown = {
+    core: 0,
+    categories: 0,
+    products: 0,
+    rfqs: 0,
+    images: 0,
+    totalUrls: 0
+  };
   try {
-    const sitemapPath = path.join(process.cwd(), 'public', 'sitemap.xml');
-    if (fs.existsSync(sitemapPath)) {
-      const rawSitemap = fs.readFileSync(sitemapPath, 'utf8');
-      const locMatches = rawSitemap.match(/<loc>[^<]+<\/loc>/g);
-      liveSitemapUrlsCount = locMatches ? locMatches.length : 0;
-    }
+    const entries = collectDynamicImageSitemapEntries();
+    const core = buildDynamicCoreSitemapXml();
+    const cats = buildDynamicCategoriesSitemapXml(entries);
+    const prods = buildDynamicProductsSitemapXml(entries);
+    const rfqs = buildDynamicRfqsSitemapXml(entries);
+    sitemapBreakdown = {
+      core: core.count,
+      categories: cats.count,
+      products: prods.count,
+      rfqs: rfqs.count,
+      images: entries.length,
+      totalUrls: core.count + cats.count + prods.count + rfqs.count
+    };
   } catch {}
 
   let liveUploadedImagesCount = 0;
@@ -26626,10 +27036,11 @@ app.get('/api/v1/seo/autonomous-status', (_req, res) => {
     success: true,
     data: {
       ...autonomousSeoServerState,
-      sitemapUrlsCount: liveSitemapUrlsCount,
+      sitemapUrlsCount: sitemapBreakdown.totalUrls,
+      sitemapBreakdown,
       uploadedImagesCount: liveUploadedImagesCount,
       publishedBlogsCount: livePublishedBlogsCount,
-      indexedUrlsCount: liveSitemapUrlsCount,
+      indexedUrlsCount: sitemapBreakdown.totalUrls,
       serverUptimeSeconds: Math.round(process.uptime()),
       httpTelemetry: realHttpTelemetry
     }

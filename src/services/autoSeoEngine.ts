@@ -7,6 +7,10 @@ import {
   sanitizeSearchKeyword,
   scoreMetadataMatch
 } from './rfqMarketDemandService';
+import {
+  buildTradeHeavenEntityUrl,
+  toCanonicalTradeHeavenAssetUrl
+} from '../utils/tradeHeavenUrl';
 
 export type SeoProductInput = Omit<Partial<Product>, 'moq' | 'price'> & {
   imageUrl?: string;
@@ -941,14 +945,17 @@ class AutoSeoEngineService {
     const moq = String(
       product.moq ? `${product.moq} ${product.moqUnit || 'Units'}` : '1 Container / Bulk MOQ'
     ).trim();
-    const imageUrl = (
+    const rawImageCandidate = (
       product.imageUrl ||
       (product.images && product.images[0]) ||
-      'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80'
+      ''
     ).trim();
+    const imageUrl =
+      toCanonicalTradeHeavenAssetUrl(rawImageCandidate) || 'https://tradeheaven.net/og-image.png';
 
-    const seoTitle = `${rawTitle} | Bulk Wholesale Export & B2B Portal (${origin}) | Trade Heaven`;
-    const rawDesc = `Buy ${rawTitle} direct from ${supplier} (${origin}) on Trade Heaven B2B Export Portal. Price: ${price} | MOQ: ${moq}. Verified exporter, FOB/CIF worldwide shipping, SGS inspection & Verification-Backed Trade Assurance.`;
+    const titlePrefix = truncateAtWord(`${rawTitle} — Wholesale ${category}`, 46);
+    const seoTitle = `${titlePrefix} | Trade Heaven`;
+    const rawDesc = `Buy ${rawTitle} wholesale direct from ${supplier} (${origin}) on Trade Heaven (tradeheaven.net). ${price ? `Price: ${price}. ` : ''}MOQ: ${moq}. Verified exporter, FOB/CIF shipping & Trade Assurance.`;
     const metaDescription = truncateAtWord(rawDesc, 158);
 
     const titleWords = rawTitle
@@ -960,10 +967,10 @@ class AutoSeoEngineService {
       `${rawTitle} Exporter`,
       `${rawTitle} Wholesale Supplier`,
       `Buy ${rawTitle} Bulk B2B`,
-      `${category} Export Portal`,
+      `${category} Wholesale`,
       `${origin} Verified Exporter`,
       `FOB CIF ${rawTitle}`,
-      'Trade Heaven #1 B2B Portal'
+      'Trade Heaven B2B Marketplace'
     ];
 
     const keywords = Array.from(new Set([
@@ -978,7 +985,11 @@ class AutoSeoEngineService {
     ]));
 
     const canonicalSlug = `${slugify(rawTitle)}-b2b-export-${slugify(origin)}`;
-    const canonicalUrl = `${SITE_URL}/product/${encodeURIComponent(entityId)}?seo=${canonicalSlug}`;
+    const canonicalUrl = buildTradeHeavenEntityUrl({
+      type: 'PRODUCT',
+      id: entityId,
+      category
+    });
 
     const altText = generateProductAlt({
       title: rawTitle,
@@ -988,16 +999,37 @@ class AutoSeoEngineService {
     });
 
     const seoFilename = `${generateSeoFileSlug(rawTitle, category)}.webp`;
-    const numericPrice = parseFloat(price.replace(/[^0-9.]/g, '')) || 100;
+    const parsedPrice = parseFloat(price.replace(/[^0-9.]/g, ''));
+    const hasRealPrice = Number.isFinite(parsedPrice) && parsedPrice > 0;
+    const parsedMoq = parseFloat(String(product.moq || '').replace(/[^0-9.]/g, ''));
+    const realRating = Number(product.rating || product.supplierRating || 0);
+    const realReviewCount = Number(product.reviewCount || 0);
+    const priceValidUntil = `${new Date().getFullYear() + 1}-12-31`;
 
-    const jsonLd = {
+    const jsonLd: Record<string, any> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: rawTitle,
       description: metaDescription,
-      image: [imageUrl],
-      sku: `TH-EXP-${entityId}`,
-      mpn: `B2B-${slugify(rawTitle).toUpperCase().slice(0, 16)}`,
+      image: {
+        '@type': 'ImageObject',
+        url: imageUrl,
+        contentUrl: imageUrl,
+        name: `${rawTitle} | Trade Heaven`,
+        caption: altText,
+        creditText: 'Trade Heaven',
+        creator: {
+          '@type': 'Organization',
+          name: 'Trade Heaven',
+          url: SITE_URL
+        },
+        copyrightNotice: `© ${new Date().getFullYear()} Trade Heaven (https://tradeheaven.net)`,
+        license: `${SITE_URL}/?view=TERMS_OF_USE`,
+        acquireLicensePage: canonicalUrl,
+        representativeOfPage: true
+      },
+      sku: entityId,
+      mpn: `TH-${slugify(rawTitle).toUpperCase().slice(0, 16)}`,
       category,
       brand: {
         '@type': 'Brand',
@@ -1007,24 +1039,40 @@ class AutoSeoEngineService {
         '@type': 'Country',
         name: origin
       },
-      keywords: keywords.join(', '),
+      keywords: keywords.slice(0, 16).join(', '),
       offers: {
         '@type': 'Offer',
         url: canonicalUrl,
         priceCurrency: 'USD',
-        price: numericPrice,
+        ...(hasRealPrice ? { price: String(parsedPrice) } : {}),
+        priceValidUntil,
         availability: 'https://schema.org/InStock',
         itemCondition: 'https://schema.org/NewCondition',
+        ...(Number.isFinite(parsedMoq) && parsedMoq > 0
+          ? {
+              eligibleQuantity: {
+                '@type': 'QuantitativeValue',
+                minValue: parsedMoq,
+                unitText: String(product.moqUnit || 'units')
+              }
+            }
+          : {}),
         seller: {
           '@type': 'Organization',
           name: supplier
         }
       },
-      aggregateRating: {
-        '@type': 'AggregateRating',
-        ratingValue: product.supplierRating || product.rating || 4.9,
-        reviewCount: product.reviewCount || 48
-      }
+      ...(realRating > 0 && realReviewCount > 0
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: realRating,
+              reviewCount: realReviewCount,
+              bestRating: 5,
+              worstRating: 1
+            }
+          }
+        : {})
     };
 
     const now = new Date().toISOString();
@@ -1102,8 +1150,10 @@ class AutoSeoEngineService {
     const origin = (params.originCountry || 'Global Export Hub').trim();
     const entityId = params.productId || params.imageId || `img-${Date.now()}`;
 
-    const seoTitle = `${cleanTitle} — Verified Export Inspection Image & Bulk B2B Supply | Trade Heaven`;
-    const rawDesc = `Official verified B2B export product image for ${cleanTitle} (${category}) supplied by ${supplier} (${origin}). Available for bulk wholesale export on Trade Heaven with FOB/CIF shipping and Verification-Backed Trade Assurance.`;
+    const canonicalImageUrl =
+      toCanonicalTradeHeavenAssetUrl(params.imageUrl) || 'https://tradeheaven.net/og-image.png';
+    const seoTitle = `${truncateAtWord(`${cleanTitle} — Wholesale ${category}`, 46)} | Trade Heaven`;
+    const rawDesc = `Verified B2B export image for ${cleanTitle} (${category}) by ${supplier} (${origin}) on Trade Heaven (tradeheaven.net). Bulk FOB/CIF supply with Trade Assurance.`;
     const metaDescription = truncateAtWord(rawDesc, 158);
 
     const altText = generateProductAlt({
@@ -1114,15 +1164,18 @@ class AutoSeoEngineService {
     });
     const seoFilename = `${generateSeoFileSlug(cleanTitle, category)}.webp`;
     const canonicalSlug = `${slugify(cleanTitle)}-export-image-${slugify(origin)}`;
-    const canonicalUrl = `${SITE_URL}/product/${encodeURIComponent(entityId)}?image_seo=${canonicalSlug}`;
+    const canonicalUrl = buildTradeHeavenEntityUrl({
+      type: entityId.toLowerCase().startsWith('rfq-') ? 'RFQ' : 'PRODUCT',
+      id: String(entityId),
+      category
+    });
 
     const b2bExportTags = [
       `${cleanTitle} Export Image`,
       `${cleanTitle} Wholesale B2B`,
       `${category} Verified Exporter`,
       `Buy ${cleanTitle} Bulk FOB CIF`,
-      'Trade Heaven Verified Product Photo',
-      'Top Ranked B2B Export Listing'
+      'Trade Heaven Verified Product Photo'
     ];
 
     const keywords = Array.from(new Set([
@@ -1140,16 +1193,18 @@ class AutoSeoEngineService {
       name: seoTitle,
       caption: altText,
       description: metaDescription,
-      contentUrl: params.imageUrl,
-      url: canonicalUrl,
+      contentUrl: canonicalImageUrl,
+      url: canonicalImageUrl,
       representativeOfPage: true,
-      acquireLicensePage: `${SITE_URL}/terms`,
-      creditText: `${supplier} — Trade Heaven Verified Exporter`,
+      license: `${SITE_URL}/?view=TERMS_OF_USE`,
+      acquireLicensePage: canonicalUrl,
+      creditText: 'Trade Heaven',
       creator: {
         '@type': 'Organization',
-        name: supplier
+        name: 'Trade Heaven',
+        url: SITE_URL
       },
-      copyrightNotice: `© ${new Date().getFullYear()} Trade Heaven Global B2B Marketplace`
+      copyrightNotice: `© ${new Date().getFullYear()} Trade Heaven (https://tradeheaven.net)`
     };
 
     const recordId = params.productId ? `seo-image-prod-${params.productId}` : `seo-image-${entityId}`;
@@ -1245,8 +1300,10 @@ class AutoSeoEngineService {
     ]));
 
     const canonicalSlug = slugify(rawTitle);
-    const canonicalUrl = `${SITE_URL}/insights/${canonicalSlug}`;
-    const altText = `${rawTitle} - ${category} on Trade Heaven Global B2B & Export Portal`;
+    const canonicalUrl = `${SITE_URL}/blog/${canonicalSlug}`;
+    const canonicalArticleImg =
+      toCanonicalTradeHeavenAssetUrl(article.imageUrl) || 'https://tradeheaven.net/og-image.png';
+    const altText = `${rawTitle} - ${category} on Trade Heaven (tradeheaven.net)`;
     const seoFilename = `${generateSeoFileSlug(rawTitle, category)}.webp`;
 
     const jsonLd = {
@@ -1254,7 +1311,7 @@ class AutoSeoEngineService {
       '@type': 'Article',
       headline: rawTitle,
       description: metaDescription,
-      image: [article.imageUrl],
+      image: [canonicalArticleImg],
       author: {
         '@type': 'Organization',
         name: article.author || 'Trade Heaven Global Trade Desk'
@@ -1264,7 +1321,7 @@ class AutoSeoEngineService {
         name: 'Trade Heaven',
         logo: {
           '@type': 'ImageObject',
-          url: `${SITE_URL}/favicon.svg`
+          url: `${SITE_URL}/logo.png`
         }
       },
       datePublished: article.createdAt || now,

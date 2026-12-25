@@ -142,24 +142,37 @@ export const SEO: React.FC<SEOProps> = ({
             "@type": "Brand",
             "name": productData.brand || productData.seller || "Trade Heaven"
           },
+          ...(productData.countryOfOrigin ? {
+            "countryOfOrigin": {
+              "@type": "Country",
+              "name": productData.countryOfOrigin
+            }
+          } : {}),
           "offers": {
             "@type": "Offer",
             "url": normalizedCanonical,
             "priceCurrency": productData.currency || "USD",
-            "price": String(productData.price || "0.00"),
-            "priceValidUntil": "2027-12-31",
+            ...(Number(productData.price) > 0 ? { "price": String(productData.price) } : {}),
+            "priceValidUntil": `${new Date().getFullYear() + 1}-12-31`,
             "itemCondition": "https://schema.org/NewCondition",
             "availability": productData.availability === 'out of stock' ? "https://schema.org/OutOfStock" : "https://schema.org/InStock",
+            ...(Number(productData.moq) > 0 ? {
+              "eligibleQuantity": {
+                "@type": "QuantitativeValue",
+                "minValue": Number(productData.moq),
+                "unitText": productData.moqUnit || "units"
+              }
+            } : {}),
             "seller": {
               "@type": "Organization",
               "name": productData.seller || "Trade Heaven Verified Supplier"
             }
           },
-          ...(productData.rating ? {
+          ...(productData.rating && Number(productData.rating) > 0 && productData.reviewCount && Number(productData.reviewCount) > 0 ? {
             "aggregateRating": {
               "@type": "AggregateRating",
               "ratingValue": String(productData.rating),
-              "reviewCount": String(productData.reviewCount || 10),
+              "reviewCount": String(productData.reviewCount),
               "bestRating": "5",
               "worstRating": "1"
             }
