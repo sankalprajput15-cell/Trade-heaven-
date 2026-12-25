@@ -20,11 +20,16 @@ import {
   Globe2,
   Lock,
   Mail,
-  MessageSquare
+  MessageSquare,
+  Copy,
+  ArrowRight,
+  Eye
 } from 'lucide-react';
 import { api } from '../../services/apiService';
 import { AuthUser } from '../../types';
 import { OFFICIAL_WHATSAPP_DATA } from './TradeHeavenSocialBar';
+import { fetchSharedActiveCampaigns } from '../marketplace/PlatformAnnouncementBanner';
+import { PlatformOfferAnnouncement } from '../../types/platformOfferTypes';
 
 interface ChatMessage {
   id: string;
@@ -65,6 +70,28 @@ export const TradeHeavenLiveChatWidget: React.FC<Props> = ({
   const [isEditingGuestName, setIsEditingGuestName] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [activeOffer, setActiveOffer] = useState<PlatformOfferAnnouncement | null>(null);
+  const [offerPopoverOpen, setOfferPopoverOpen] = useState(false);
+  const [offerCodeCopied, setOfferCodeCopied] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    const syncOffer = async (force = false) => {
+      try {
+        const items = await fetchSharedActiveCampaigns(force);
+        if (!mounted) return;
+        const matched = items.find((o) => o && o.isActive && o.placement !== 'EMAIL_ONLY') || null;
+        setActiveOffer(matched);
+      } catch {}
+    };
+    void syncOffer(false);
+    const onUpdated = () => void syncOffer(true);
+    window.addEventListener('tradeheaven_platform_offers_updated', onUpdated);
+    return () => {
+      mounted = false;
+      window.removeEventListener('tradeheaven_platform_offers_updated', onUpdated);
+    };
+  }, []);
 
   // Initialize messages
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -535,6 +562,141 @@ export const TradeHeavenLiveChatWidget: React.FC<Props> = ({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {/* 1B. FLOATING EMOJI OFFER & DISCOUNT BADGE ABOVE CHAT (VISIBLE WHEN CHAT IS COLLAPSED) */}
+      {activeOffer && !isOpen && (
+        <div
+          id="floating-offer-emoji-widget"
+          className="pointer-events-auto relative flex flex-col items-end mb-2"
+        >
+          {offerPopoverOpen && (
+            <div
+              role="dialog"
+              aria-label="New Year Big Plans Discount Summary"
+              className="mb-2 w-[278px] sm:w-[300px] rounded-2xl bg-[#071f1b] text-white border border-[#d4af37]/70 shadow-2xl p-3.5 animate-in fade-in slide-in-from-bottom-2 duration-150"
+            >
+              <div className="flex items-start justify-between gap-2 mb-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-lg leading-none" aria-hidden="true">🎁</span>
+                  <div className="min-w-0">
+                    <div className="text-[10px] font-black uppercase tracking-wider text-[#f3d27a]">
+                      {Number(activeOffer.discountPercent || 10)}% OFF Big Plans
+                    </div>
+                    <div className="text-xs font-bold text-white truncate">
+                      New Year 2027 Offer
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOfferPopoverOpen(false)}
+                  aria-label="Close offer mini card"
+                  className="p-1 rounded-full hover:bg-white/10 text-emerald-100/75 hover:text-white cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-white/[0.07] border border-white/10 px-2.5 py-2 space-y-1.5 text-[11px] mb-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-emerald-50">Establishment</span>
+                  <span className="font-mono">
+                    <span className="text-white/40 line-through mr-1">$2,100</span>
+                    <strong className="text-[#f3d27a]">$1,890/yr</strong>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between border-t border-white/10 pt-1">
+                  <span className="text-emerald-50">VIP &amp; Advance Buyer</span>
+                  <span className="font-mono">
+                    <span className="text-white/40 line-through mr-1">$6,100</span>
+                    <strong className="text-[#f3d27a]">$5,490/yr</strong>
+                  </span>
+                </div>
+                <div className="text-[10px] text-white/55 border-t border-white/10 pt-1">
+                  Basic Plan ($1,100/yr) excluded from offer
+                </div>
+              </div>
+
+              {activeOffer.promoCode && (
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white/[0.08] border border-dashed border-[#d4af37]/70 mb-2.5">
+                  <span className="text-[11px] font-mono font-black text-[#f3d27a] tracking-wide">
+                    {activeOffer.promoCode}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const code = activeOffer.promoCode || 'NEWYEAR10';
+                      try {
+                        navigator.clipboard?.writeText(code);
+                        sessionStorage.setItem('th_active_promo_code', code);
+                        sessionStorage.removeItem('th_promo_opted_out');
+                        window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: code } }));
+                      } catch {}
+                      setOfferCodeCopied(true);
+                      setTimeout(() => setOfferCodeCopied(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#d4af37]/20 hover:bg-[#d4af37]/30 text-[#f3d27a] text-[10px] font-bold cursor-pointer"
+                  >
+                    {offerCodeCopied ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
+                    <span>{offerCodeCopied ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = activeOffer.promoCode || 'NEWYEAR10';
+                    try {
+                      sessionStorage.setItem('th_active_promo_code', code);
+                      sessionStorage.removeItem('th_promo_opted_out');
+                      window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: code } }));
+                      window.dispatchEvent(new CustomEvent('tradeheaven_navigate', { detail: 'PREMIUM_MEMBERSHIP' }));
+                    } catch {}
+                    setOfferPopoverOpen(false);
+                    setTimeout(() => {
+                      const grid = document.getElementById('subscription-plans-grid');
+                      if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 220);
+                  }}
+                  className="flex-1 py-2 px-2.5 rounded-lg bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e4c254] hover:to-[#f8e094] text-[#071f1b] text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <span>Claim 10% OFF</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOfferPopoverOpen(false);
+                    window.dispatchEvent(new CustomEvent('tradeheaven_open_offer_popup'));
+                  }}
+                  className="py-2 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold border border-white/15 flex items-center gap-1 cursor-pointer"
+                  title="View Full Offer Poster"
+                >
+                  <Eye className="w-3.5 h-3.5 text-[#f3d27a]" />
+                  <span>Poster</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <button
+            id="floating-offer-emoji-trigger"
+            type="button"
+            onClick={() => setOfferPopoverOpen((prev) => !prev)}
+            aria-label="Toggle Big Plans 10% OFF Offer Card"
+            title="New Year 10% OFF Big Plans Offer"
+            className="group relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-[#071f1b] to-[#0f362f] hover:from-[#0b2a25] hover:to-[#13463d] text-white border border-[#d4af37]/80 shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer hover:scale-105 active:scale-95"
+          >
+            <span className="text-base leading-none" role="img" aria-label="Gift Offer">🎁</span>
+            <span className="text-[10px] sm:text-[11px] font-black tracking-wide text-[#f3d27a] whitespace-nowrap">
+              {Number(activeOffer.discountPercent || 10)}% OFF
+            </span>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          </button>
         </div>
       )}
 

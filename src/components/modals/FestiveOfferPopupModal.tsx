@@ -31,6 +31,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
 }) => {
   const [offers, setOffers] = useState<PlatformOfferAnnouncement[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [isPosterExpanded, setIsPosterExpanded] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [dontShowToday, setDontShowToday] = useState(false);
@@ -49,15 +50,26 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
   useEffect(() => {
     void loadOffers(false);
     const onUpdated = () => void loadOffers(true);
+    const onManualOpen = () => {
+      void loadOffers(true);
+      setManualOpen(true);
+      setIsOpen(true);
+    };
     window.addEventListener('tradeheaven_platform_offers_updated', onUpdated);
-    return () => window.removeEventListener('tradeheaven_platform_offers_updated', onUpdated);
+    window.addEventListener('tradeheaven_open_offer_popup', onManualOpen);
+    return () => {
+      window.removeEventListener('tradeheaven_platform_offers_updated', onUpdated);
+      window.removeEventListener('tradeheaven_open_offer_popup', onManualOpen);
+    };
   }, [loadOffers]);
 
   // Auto-open on the main Homepage and Subscription pages; stay hidden on Admin/other views.
   useEffect(() => {
     if (!isTargetPage) {
-      setIsOpen(false);
-      setIsPosterExpanded(false);
+      if (!manualOpen) {
+        setIsOpen(false);
+        setIsPosterExpanded(false);
+      }
       return;
     }
     if (isAuthModalOpen || offers.length === 0) return;
@@ -96,10 +108,11 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
       } catch {}
     }
     setIsPosterExpanded(false);
+    setManualOpen(false);
     setIsOpen(false);
   };
 
-  if (!isOpen || !isTargetPage || offers.length === 0) return null;
+  if (!isOpen || (!isTargetPage && !manualOpen) || offers.length === 0) return null;
 
   const current = offers[0];
   const discountPct = Number(current.discountPercent || 10);
@@ -136,6 +149,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
       } catch {}
     }
     setIsPosterExpanded(false);
+    setManualOpen(false);
     setIsOpen(false);
     onNavigate('PREMIUM_MEMBERSHIP');
     setTimeout(() => {

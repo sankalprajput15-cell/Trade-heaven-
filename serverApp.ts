@@ -44046,6 +44046,7 @@ async function startServer() {
       }
       const isRuntimeMutable =
         cleanRelPath.startsWith('/assets/uploads/') ||
+        cleanRelPath.startsWith('/assets/campaigns/') ||
         cleanRelPath === '/data/productImageSystemState.json' ||
         cleanRelPath === '/data/fullCatalogSnapshot.json' ||
         cleanRelPath === '/data/siteContentBackup.json' ||
@@ -44554,6 +44555,9 @@ async function startServer() {
       }
     }));
     app.get('*', (req, res) => {
+      if (req.path.startsWith('/assets/') && /\.(?:js|mjs|css|map|webp|png|jpe?g|svg|woff2?)$/i.test(req.path)) {
+        return res.status(404).type('text/plain').send('Asset not found');
+      }
       const cleanSeg = req.path.replace(/^\/+|\/+$/g, '').toLowerCase();
       const preFile = cleanSeg ? path.join(distPath, cleanSeg, 'index.html') : path.join(distPath, 'index.html');
       res.setHeader('Cache-Control', 'no-cache');

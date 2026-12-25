@@ -9,6 +9,8 @@ import { LanguageRegionSelector } from './LanguageRegionSelector';
 import { SafeImage } from '../common/SafeImage';
 import { resolveUserStorefrontId } from '../../utils/storefrontUtils';
 import { preloadRouteByView } from '../../utils/siteBackgroundPreloader';
+import { fetchSharedActiveCampaigns } from './PlatformAnnouncementBanner';
+import { PlatformOfferAnnouncement } from '../../types/platformOfferTypes';
 import {
   Mail,
   LogIn,
@@ -46,7 +48,11 @@ import {
   Eye,
   Menu,
   Store,
-  Layers
+  Layers,
+  Tag,
+  ArrowRight,
+  Copy,
+  Check
 } from 'lucide-react';
 
 const HeaderWalletBalance = React.lazy(() =>
@@ -259,6 +265,57 @@ export const Header: React.FC<Props> = ({
   const [showAdminQuickUploadModal, setShowAdminQuickUploadModal] = useState(false);
   const [isSyncingLive, setIsSyncingLive] = useState<boolean>(false);
   const [liveSyncBadgeText, setLiveSyncBadgeText] = useState<string>('');
+
+  // Live Plan Discount Banner state
+  const [headerOffer, setHeaderOffer] = useState<PlatformOfferAnnouncement | null>(null);
+  const [headerOfferDismissed, setHeaderOfferDismissed] = useState(false);
+  const [headerCodeCopied, setHeaderCodeCopied] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const syncOffer = async (force = false) => {
+      try {
+        const items = await fetchSharedActiveCampaigns(force);
+        if (!active) return;
+        const matched = items.find((o) => o && o.isActive && o.placement !== 'EMAIL_ONLY') || null;
+        setHeaderOffer(matched);
+      } catch {}
+    };
+    void syncOffer(false);
+    const onOffersUpdated = () => void syncOffer(true);
+    window.addEventListener('tradeheaven_platform_offers_updated', onOffersUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('tradeheaven_platform_offers_updated', onOffersUpdated);
+    };
+  }, []);
+
+  const handleOpenDiscountPlansFromHeader = () => {
+    const code = headerOffer?.promoCode || 'NEWYEAR10';
+    try {
+      sessionStorage.setItem('th_active_promo_code', code);
+      sessionStorage.removeItem('th_promo_opted_out');
+      window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: code } }));
+    } catch {}
+    handleNavClick('PREMIUM_MEMBERSHIP');
+    setTimeout(() => {
+      const grid = document.getElementById('subscription-plans-grid');
+      if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 180);
+  };
+
+  const handleCopyHeaderPromo = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const code = headerOffer?.promoCode || 'NEWYEAR10';
+    try {
+      navigator.clipboard?.writeText(code);
+      sessionStorage.setItem('th_active_promo_code', code);
+      sessionStorage.removeItem('th_promo_opted_out');
+      window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: code } }));
+    } catch {}
+    setHeaderCodeCopied(true);
+    setTimeout(() => setHeaderCodeCopied(false), 2000);
+  };
 
   const handleTopBarSyncLiveNow = async () => {
     setIsSyncingLive(true);
@@ -562,6 +619,79 @@ export const Header: React.FC<Props> = ({
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" />
                 <span>Page Builder (Elementor)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Big-Plans Discount Banner (header > div:nth-of-type(2) Focus Slot) */}
+      {headerOffer && !headerOfferDismissed && (
+        <div
+          id="header-live-plan-discount-banner"
+          role="region"
+          aria-label="Live Plan Discount Offer"
+          className="w-full bg-gradient-to-r from-[#071f1b] via-[#0c2d27] to-[#071f1b] text-white border-b border-[#d4af37]/45 px-2.5 sm:px-6 py-1.5"
+        >
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
+            <div
+              onClick={handleOpenDiscountPlansFromHeader}
+              className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>LIVE</span>
+              </span>
+
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#d4af37] text-[#071f1b] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
+                <Tag className="w-2.5 h-2.5 shrink-0" />
+                <span>{Number(headerOffer.discountPercent || 10)}% OFF Big Plans</span>
+              </span>
+
+              <span className="hidden md:inline text-xs font-semibold text-emerald-50 truncate">
+                Establishment <strong className="text-[#f3d27a]">$1,890/yr</strong> · VIP &amp; Advance Buyer <strong className="text-[#f3d27a]">$5,490/yr</strong>
+                <span className="text-emerald-200/70 font-normal"> (Excludes Basic Plan)</span>
+              </span>
+
+              <span className="md:hidden text-[11px] font-semibold text-emerald-50 truncate">
+                Establishment $1,890 · VIP $5,490
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {headerOffer.promoCode && (
+                <button
+                  type="button"
+                  onClick={handleCopyHeaderPromo}
+                  title="Copy Promo Code"
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 border border-dashed border-[#d4af37]/70 text-[#f3d27a] font-mono text-[10px] font-black cursor-pointer transition-colors"
+                >
+                  <span>{headerOffer.promoCode}</span>
+                  {headerCodeCopied ? (
+                    <Check className="w-2.5 h-2.5 text-emerald-300" />
+                  ) : (
+                    <Copy className="w-2.5 h-2.5 opacity-80" />
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleOpenDiscountPlansFromHeader}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e6c353] hover:to-[#f7df94] text-[#071f1b] text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shadow-xs transition-all"
+              >
+                <span className="hidden sm:inline">View Plan Discount</span>
+                <span className="sm:hidden">Plans</span>
+                <ArrowRight className="w-3 h-3 shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHeaderOfferDismissed(true)}
+                aria-label="Hide plan discount banner"
+                className="p-1 rounded hover:bg-white/10 text-emerald-100/70 hover:text-white cursor-pointer transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
