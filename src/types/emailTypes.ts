@@ -182,6 +182,14 @@ export interface CustomAdminEmailPayload {
   ctaText?: string;
   ctaUrl?: string;
   rawHtmlOverride?: string;
+  attachments?: Array<{
+    filename: string;
+    path?: string;
+    content?: Buffer | string;
+    cid?: string;
+    contentType?: string;
+    contentDisposition?: 'inline' | 'attachment';
+  }>;
   dispatchType?: EmailDispatchType;
   category?: EmailHistoryCategory;
   companyId?: string;

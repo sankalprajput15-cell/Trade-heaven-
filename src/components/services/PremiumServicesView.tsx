@@ -151,9 +151,16 @@ export const PremiumServicesView: React.FC<Props> = ({
           setActiveOffer(found || null);
           try {
             const savedCode = sessionStorage.getItem('th_active_promo_code');
-            setPromoCodeApplied(Boolean(found && savedCode && savedCode === found.promoCode));
+            const optedOut = sessionStorage.getItem('th_promo_opted_out') === '1';
+            if (found && savedCode === found.promoCode) {
+              setPromoCodeApplied(true);
+            } else if (found && !optedOut) {
+              setPromoCodeApplied(true);
+            } else {
+              setPromoCodeApplied(false);
+            }
           } catch {
-            setPromoCodeApplied(false);
+            setPromoCodeApplied(Boolean(found));
           }
         }
       } catch {
@@ -238,7 +245,18 @@ export const PremiumServicesView: React.FC<Props> = ({
           </div>
           <button
             type="button"
-            onClick={() => setPromoCodeApplied(!promoCodeApplied)}
+            onClick={() => {
+              const next = !promoCodeApplied;
+              setPromoCodeApplied(next);
+              try {
+                if (next && activeOffer.promoCode) {
+                  sessionStorage.setItem('th_active_promo_code', activeOffer.promoCode);
+                  sessionStorage.removeItem('th_promo_opted_out');
+                } else {
+                  sessionStorage.setItem('th_promo_opted_out', '1');
+                }
+              } catch {}
+            }}
             className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
               promoCodeApplied
                 ? 'bg-emerald-600 text-white'
@@ -362,7 +380,9 @@ export const PremiumServicesView: React.FC<Props> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {displayedCategoryPlans.map(plan => {
             
-            const price = plan.annualPriceUsd;
+            const basePrice = plan.annualPriceUsd;
+            const discountPct = promoCodeApplied && activeOffer?.discountPercent ? activeOffer.discountPercent : 0;
+            const price = discountPct > 0 ? Math.round(basePrice * (1 - discountPct / 100)) : basePrice;
             const isHighlight = plan.isPopular;
 
             // Determine card theme styling
@@ -391,8 +411,13 @@ export const PremiumServicesView: React.FC<Props> = ({
 
                     <h3 className="text-xl font-black text-white">{plan.name}</h3>
 
-                    <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono">
-                      {formatPrice(price)}{' '}
+                    <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono flex items-baseline gap-2 flex-wrap">
+                      <span>{formatPrice(price)}</span>
+                      {discountPct > 0 && (
+                        <span className="text-sm font-semibold text-slate-400 line-through">
+                          {formatPrice(basePrice)}
+                        </span>
+                      )}
                       <span className="text-xs font-normal text-slate-400">/ year</span>
                     </div>
 
@@ -509,11 +534,16 @@ export const PremiumServicesView: React.FC<Props> = ({
                     <h3 className="text-xl font-black text-slate-900">{plan.name}</h3>
 
                     <div
-                      className={`text-2xl sm:text-3xl font-black font-mono ${
+                      className={`text-2xl sm:text-3xl font-black font-mono flex items-baseline gap-2 flex-wrap ${
                         activeTab === 'SUPPLIER' ? 'text-amber-600' : 'text-blue-600'
                       }`}
                     >
-                      {formatPrice(price)}{' '}
+                      <span>{formatPrice(price)}</span>
+                      {discountPct > 0 && (
+                        <span className="text-sm font-semibold text-slate-400 line-through">
+                          {formatPrice(basePrice)}
+                        </span>
+                      )}
                       <span className="text-xs font-normal text-slate-500">/ year</span>
                     </div>
 
@@ -611,8 +641,13 @@ export const PremiumServicesView: React.FC<Props> = ({
 
                   <h3 className="text-xl font-black text-slate-900">{plan.name}</h3>
 
-                  <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono">
-                    {formatPrice(price)}{' '}
+                  <div className="text-2xl sm:text-3xl font-black text-slate-900 font-mono flex items-baseline gap-2 flex-wrap">
+                    <span>{formatPrice(price)}</span>
+                    {discountPct > 0 && (
+                      <span className="text-sm font-semibold text-slate-400 line-through">
+                        {formatPrice(basePrice)}
+                      </span>
+                    )}
                     <span className="text-xs font-normal text-slate-500">/ year</span>
                   </div>
 

@@ -1,0 +1,36 @@
+{
+  "status": "PREVIEW_SENT_TO_ADMIN",
+  "subject": "🎄 Merry Christmas Gift from Trade Heaven: Live Global Buyer & Supplier Radar + 10% OFF Every Plan!",
+  "headline": "Your Christmas Gift Is Live: Find Unlimited Global Buyers & Suppliers",
+  "introText": "To celebrate the festive season, we are unlocking our brand-new Live Buyer & Supplier Radar for ALL Paid and Free Trade Heaven members — plus a special 10% OFF Christmas Sale on every plan starting 20 December.",
+  "offerCodeText": "10% OFF ON EVERY PLAN — STARTING FROM 20 DECEMBER",
+  "sendHistory": [
+    {
+      "sentAt": "2026-12-25T11:27:50.466Z",
+      "kind": "ADMIN_PREVIEW",
+      "audience": "sankalprajput15@gmail.com",
+      "totalAttempted": 1,
+      "successCount": 1,
+      "failureCount": 0,
+      "sampleRecipients": [
+        "sankalprajput15@gmail.com"
+      ],
+      "sentBy": "sankalprajput15@gmail.com"
+    },
+    {
+      "sentAt": "2026-12-25T10:56:59.205Z",
+      "kind": "ADMIN_PREVIEW",
+      "audience": "sankalprajput15@gmail.com",
+      "totalAttempted": 1,
+      "successCount": 1,
+      "failureCount": 0,
+      "sampleRecipients": [
+        "sankalprajput15@gmail.com"
+      ],
+      "sentBy": "sankalprajput15@gmail.com"
+    }
+  ],
+  "updatedAt": "2026-12-25T11:27:50.466Z",
+  "previewSentAt": "2026-12-25T11:27:50.466Z",
+  "previewSentTo": "sankalprajput15@gmail.com"
+}

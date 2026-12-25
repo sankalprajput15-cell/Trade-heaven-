@@ -38,6 +38,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
 }) => {
   const [plans, setPlans] = useState<SaaSPlan[]>(INITIAL_SAAS_PLANS);
   const [billingCycle, setBillingCycle] = useState<'ANNUAL' | 'MONTHLY'>('ANNUAL');
+  const [activePromo, setActivePromo] = useState<{ title: string; promoCode: string; discountPercent: number } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -47,6 +48,20 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
       .then(res => {
         if (active && Array.isArray(res?.plans) && res.plans.length > 0) {
           setPlans(res.plans);
+        }
+      })
+      .catch(() => {});
+    fetch('/api/v1/platform-offers?activeOnly=1', { headers: { Accept: 'application/json' } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (!active || !Array.isArray(data?.items)) return;
+        const found = data.items.find((i: any) => i?.isActive && i?.promoCode && Number(i?.discountPercent) > 0);
+        if (found) {
+          setActivePromo({
+            title: String(found.title || 'Seasonal Offer'),
+            promoCode: String(found.promoCode),
+            discountPercent: Number(found.discountPercent)
+          });
         }
       })
       .catch(() => {});
@@ -86,19 +101,28 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
     supplierPlans[2] ||
     INITIAL_SAAS_PLANS[2];
 
+  const applyDiscount = (usd?: number) => {
+    if (!usd) return 0;
+    if (!activePromo?.discountPercent) return usd;
+    return Math.round(usd * (1 - activePromo.discountPercent / 100));
+  };
+
   const handleChoosePlan = (plan: SaaSPlan, label: string) => {
-    const amountUsd =
+    const baseUsd =
       billingCycle === 'MONTHLY'
         ? plan.monthlyPriceUsd || Math.round((plan.annualPriceUsd || 1100) / 10)
         : plan.annualPriceUsd || 1100;
+    const amountUsd = applyDiscount(baseUsd);
 
     onClose();
     onSelectPlanCheckout({
       planId: plan.slug || plan.id,
-      title: `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'})`,
+      title: activePromo
+        ? `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'} • ${activePromo.promoCode} -${activePromo.discountPercent}% OFF)`
+        : `${label} (${billingCycle === 'MONTHLY' ? 'Monthly' : 'Annual'})`,
       description: `${plan.name} — Instant Buyer Contact Unlock (Name, Company, Email, WhatsApp/Phone & Full Address)${
-        rfq ? ` • Unlocking "${rfq.productName}"` : ''
-      }`,
+        activePromo ? ` • ${activePromo.discountPercent}% OFF (${activePromo.promoCode})` : ''
+      }${rfq ? ` • Unlocking "${rfq.productName}"` : ''}`,
       amountUsd,
       type: 'MEMBERSHIP',
       supplierCompany: 'Trade Heaven Seller Membership'
@@ -181,6 +205,16 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
 
         {/* Body */}
         <div className="p-5 sm:p-7 space-y-5 max-h-[75vh] overflow-y-auto bg-slate-50/70">
+          {activePromo && (
+            <div className="px-4 py-2.5 rounded-xl bg-emerald-950 text-white border border-emerald-700 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-bold">
+                🎄 {activePromo.title} — <span className="text-amber-300">{activePromo.discountPercent}% OFF</span> applied automatically
+              </span>
+              <span className="px-2.5 py-0.5 rounded bg-white/15 border border-white/20 font-mono font-black tracking-wider">
+                {activePromo.promoCode}
+              </span>
+            </div>
+          )}
           {/* Billing Toggle + What Gets Unlocked */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3 flex-wrap text-[11px] text-slate-600 font-semibold">
@@ -241,12 +275,17 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="pb-4 border-b border-slate-100 flex items-baseline gap-2">
+                <div className="pb-4 border-b border-slate-100 flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl font-black text-slate-900 font-mono">
                     {formatMoney(
-                      billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd
+                      applyDiscount(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd)
                     )}
                   </span>
+                  {activePromo && (
+                    <span className="text-sm font-semibold text-slate-400 line-through font-mono">
+                      {formatMoney(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd)}
+                    </span>
+                  )}
                   <span className="text-xs text-slate-500 font-semibold">
                     /{billingCycle === 'MONTHLY' ? 'month' : 'year'}
                   </span>
@@ -300,12 +339,17 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <div className="pb-4 border-b border-slate-800 flex items-baseline gap-2">
+                <div className="pb-4 border-b border-slate-800 flex items-baseline gap-2 flex-wrap">
                   <span className="text-3xl font-black text-amber-300 font-mono">
                     {formatMoney(
-                      billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd
+                      applyDiscount(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd)
                     )}
                   </span>
+                  {activePromo && (
+                    <span className="text-sm font-semibold text-slate-400 line-through font-mono">
+                      {formatMoney(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd)}
+                    </span>
+                  )}
                   <span className="text-xs text-slate-400 font-semibold">
                     /{billingCycle === 'MONTHLY' ? 'month' : 'year'}
                   </span>

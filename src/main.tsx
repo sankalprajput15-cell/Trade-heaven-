@@ -65,6 +65,24 @@ if (typeof window !== 'undefined') {
       // Ignore storage restrictions in sandboxed iframes
     }
   });
+
+  // Google Maps Platform demo key quota defense (dispatches non-intrusive banner event)
+  const triggerGmpQuotaBanner = () => {
+    try {
+      window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+    } catch {}
+  };
+  (window as any).gm_authFailure = triggerGmpQuotaBanner;
+  const origConsoleError = console.error.bind(console);
+  console.error = (...args: any[]) => {
+    try {
+      const joined = args.map((a) => String(a?.message || a || '')).join(' ');
+      if (/OverQuotaMapError|QuotaExceededError|OVER_QUERY_LIMIT|RESOURCE_EXHAUSTED/i.test(joined)) {
+        triggerGmpQuotaBanner();
+      }
+    } catch {}
+    origConsoleError(...args);
+  };
 }
 
 const rootEl = document.getElementById('root');

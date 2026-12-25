@@ -32,7 +32,6 @@ import {
   filterFreshListings,
   isSyntheticOrMismatchedCatalogEntry
 } from '../../utils/catalogIntegrity';
-import { PlatformAnnouncementBanner } from './PlatformAnnouncementBanner';
 import { FeaturedProductsCarousel, sortTopRatedProducts } from './FeaturedProductsCarousel';
 import { SlidingCompanyAdsSection, GlidingTradeEventsSection } from './GlidingAdsAndEvents';
 import { CategoryMegaMenu } from './CategoryMegaMenu';
@@ -493,13 +492,6 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
   return (
     <div className="flex flex-col gap-6 sm:gap-8">
-      {/* 1. Platform Announcement Banner */}
-      {vis.announcementBanner !== false && (
-        <div style={{ order: getOrder('announcementBanner', 1) }}>
-          <PlatformAnnouncementBanner onNavigate={onNavigate} variant="hero-banner" />
-        </div>
-      )}
-
       {/* 2. Latest Verified Buyer RFQs (Big Orders & Pinned RFQs First, Strictly Bounded) */}
       {vis.recentRfqs !== false && sanitizedRfqs.length > 0 && (
         <section

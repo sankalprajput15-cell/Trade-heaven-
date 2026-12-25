@@ -28,6 +28,7 @@ export interface PlatformOfferAnnouncement {
   promoCode?: string;
   discountPercent?: number;
   bannerImageUrl?: string;
+  bannerVideoUrl?: string;
   placement: PlatformCampaignPlacement;
   themePreset: PlatformCampaignTheme;
   isActive: boolean;

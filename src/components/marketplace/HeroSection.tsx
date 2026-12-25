@@ -894,10 +894,11 @@ export const HeroSection: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => onNavigate?.('PREMIUM_SERVICES')}
-              className="py-2.5 px-2 sm:px-3 text-center text-[11px] sm:text-xs font-extrabold text-white bg-[#EA580C] hover:bg-[#C2410C] transition-colors cursor-pointer flex items-center justify-center gap-1.5 truncate"
+              className="py-2.5 px-1.5 sm:px-3 text-center text-[11px] sm:text-xs font-extrabold text-white bg-[#EA580C] hover:bg-[#C2410C] transition-colors cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap"
             >
               <Award className="w-3.5 h-3.5 text-amber-200 shrink-0 hidden sm:inline" />
-              <span className="truncate">Premium Services</span>
+              <span className="sm:hidden">Plans &amp; Offers</span>
+              <span className="hidden sm:inline">Premium Services</span>
             </button>
 
             <button

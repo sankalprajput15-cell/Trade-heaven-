@@ -14,6 +14,7 @@ function isCompiledServerFresh(): boolean {
     const distMtime = fs.statSync(distServerPath).mtimeMs;
     const sourceDeps = [
       path.join(process.cwd(), 'serverApp.ts'),
+      path.join(process.cwd(), 'serverBuyerRadar.ts'),
       path.join(process.cwd(), 'src', 'services', 'smtpService.ts'),
       path.join(process.cwd(), 'src', 'services', 'tradeHeavenMediatorEngine.ts')
     ];

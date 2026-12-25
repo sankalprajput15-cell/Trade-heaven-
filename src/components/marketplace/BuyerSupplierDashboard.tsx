@@ -13,6 +13,9 @@ import { SafeImage } from '../common/SafeImage';
 import { SupplierMessagesInbox } from '../vendor/SupplierMessagesInbox';
 import { MyStorefrontStudioTab } from '../vendor/MyStorefrontStudioTab';
 import { resolveUserStorefrontId } from '../../utils/storefrontUtils';
+const MemberBuyerRadarModule = React.lazy(() =>
+  import('../admin/BuyerRadarModule').then((m) => ({ default: m.BuyerRadarModule }))
+);
 import { 
   LayoutDashboard, 
   Landmark,
@@ -43,6 +46,7 @@ import {
   Activity,
   BookOpen,
   Globe,
+  Radar,
   Wallet,
   Lock,
   Bookmark,
@@ -128,7 +132,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
   initialTab
 }) => {
   const userStorefrontId = useMemo(() => resolveUserStorefrontId(currentUser), [currentUser]);
-  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'MY_STOREFRONT' | 'TOPUP_WALLET' | 'BANK_ACCOUNTS' | 'TRANSACTION_LEDGER' | 'MEDIATION_WALLET' | 'RFQS' | 'SAVED_LEADS' | 'MESSAGES' | 'SETTINGS' | 'DOCUMENTS' | 'RECEIVE_FUNDS'>(
+  const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'MY_STOREFRONT' | 'LIVE_RADAR' | 'TOPUP_WALLET' | 'BANK_ACCOUNTS' | 'TRANSACTION_LEDGER' | 'MEDIATION_WALLET' | 'RFQS' | 'SAVED_LEADS' | 'MESSAGES' | 'SETTINGS' | 'DOCUMENTS' | 'RECEIVE_FUNDS'>(
     initialTab || 'TRANSACTION_LEDGER'
   );
   const [storefrontSection, setStorefrontSection] = useState<'PRODUCTS' | 'BRANDING' | 'CERTIFICATES'>('PRODUCTS');
@@ -1324,6 +1328,11 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
                 icon: Store
               },
               {
+                id: 'LIVE_RADAR',
+                label: String(currentUser?.role || '').toUpperCase() === 'BUYER' ? 'Find Suppliers Radar' : 'Find Buyers Radar',
+                icon: Radar
+              },
+              {
                 id: 'TRANSACTION_LEDGER',
                 label: 'Transaction Ledger',
                 icon: BookOpen
@@ -1718,6 +1727,25 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
             </div>
           ))}
         </div>
+      )}
+
+      {/* Tab Content: LIVE_RADAR (Suppliers find Buyers / Buyers find Suppliers) */}
+      {activeTab === 'LIVE_RADAR' && (
+        <React.Suspense
+          fallback={
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-600">
+              Loading Live Buyer &amp; Supplier Radar…
+            </div>
+          }
+        >
+          <MemberBuyerRadarModule
+            currentUser={currentUser}
+            scope="MEMBER"
+            defaultTargetRole={
+              String(currentUser?.role || '').toUpperCase() === 'BUYER' ? 'SUPPLIERS' : 'BUYERS'
+            }
+          />
+        </React.Suspense>
       )}
 
       {/* Tab Content: MESSAGES */}

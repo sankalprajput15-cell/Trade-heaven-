@@ -5,11 +5,8 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
-  Maximize2,
-  X,
-  Megaphone,
-  Tag,
-  Image as ImageIcon
+  Play,
+  X
 } from 'lucide-react';
 import { ActiveView } from '../../types';
 import { PlatformOfferAnnouncement, PlatformCampaignTheme } from '../../types/platformOfferTypes';
@@ -20,68 +17,34 @@ interface PlatformAnnouncementBannerProps {
   variant?: 'top-ribbon' | 'hero-banner';
 }
 
-const THEME_STYLES: Record<
+const RIBBON_THEMES: Record<
   PlatformCampaignTheme,
-  {
-    ribbonBg: string;
-    ribbonBadge: string;
-    ribbonCta: string;
-    cardBorder: string;
-    cardHeaderBg: string;
-    cardBodyBg: string;
-    cardAccentText: string;
-    cardCta: string;
-  }
+  { bg: string; badge: string; cta: string }
 > = {
   SLATE_DARK: {
-    ribbonBg: 'bg-slate-900 text-white border-b border-slate-700',
-    ribbonBadge: 'bg-blue-500 text-white',
-    ribbonCta: 'bg-white text-slate-900 hover:bg-slate-100',
-    cardBorder: 'border-slate-300',
-    cardHeaderBg: 'bg-slate-900 text-white',
-    cardBodyBg: 'bg-white text-slate-900',
-    cardAccentText: 'text-blue-600',
-    cardCta: 'bg-slate-900 hover:bg-slate-800 text-white'
+    bg: 'bg-slate-900 text-white border-b border-slate-700',
+    badge: 'bg-blue-500 text-white',
+    cta: 'bg-white text-slate-900 hover:bg-slate-100'
   },
   INDIGO_ROYAL: {
-    ribbonBg: 'bg-indigo-950 text-white border-b border-indigo-700',
-    ribbonBadge: 'bg-indigo-400 text-slate-950',
-    ribbonCta: 'bg-indigo-400 text-slate-950 hover:bg-indigo-300',
-    cardBorder: 'border-indigo-200',
-    cardHeaderBg: 'bg-indigo-950 text-white',
-    cardBodyBg: 'bg-white text-slate-900',
-    cardAccentText: 'text-indigo-600',
-    cardCta: 'bg-indigo-600 hover:bg-indigo-700 text-white'
+    bg: 'bg-indigo-950 text-white border-b border-indigo-700',
+    badge: 'bg-indigo-400 text-slate-950',
+    cta: 'bg-indigo-400 text-slate-950 hover:bg-indigo-300'
   },
   EMERALD_TRUST: {
-    ribbonBg: 'bg-emerald-950 text-white border-b border-emerald-700',
-    ribbonBadge: 'bg-emerald-400 text-slate-950',
-    ribbonCta: 'bg-emerald-400 text-slate-950 hover:bg-emerald-300',
-    cardBorder: 'border-emerald-200',
-    cardHeaderBg: 'bg-emerald-950 text-white',
-    cardBodyBg: 'bg-white text-slate-900',
-    cardAccentText: 'text-emerald-700',
-    cardCta: 'bg-emerald-700 hover:bg-emerald-800 text-white'
+    bg: 'bg-[#071f1b] text-white border-b border-[#d4af37]/35',
+    badge: 'bg-[#d4af37] text-[#071f1b]',
+    cta: 'bg-[#d4af37] text-[#071f1b] hover:bg-[#e7c762]'
   },
   AMBER_GOLD: {
-    ribbonBg: 'bg-slate-900 text-white border-b border-amber-500/40',
-    ribbonBadge: 'bg-amber-400 text-slate-950',
-    ribbonCta: 'bg-amber-400 text-slate-950 hover:bg-amber-300',
-    cardBorder: 'border-amber-300',
-    cardHeaderBg: 'bg-amber-950 text-white',
-    cardBodyBg: 'bg-white text-slate-900',
-    cardAccentText: 'text-amber-700',
-    cardCta: 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+    bg: 'bg-slate-900 text-white border-b border-amber-500/40',
+    badge: 'bg-amber-400 text-slate-950',
+    cta: 'bg-amber-400 text-slate-950 hover:bg-amber-300'
   },
   CRIMSON_ALERT: {
-    ribbonBg: 'bg-rose-950 text-white border-b border-rose-700',
-    ribbonBadge: 'bg-rose-500 text-white',
-    ribbonCta: 'bg-white text-rose-950 hover:bg-rose-50',
-    cardBorder: 'border-rose-300',
-    cardHeaderBg: 'bg-rose-950 text-white',
-    cardBodyBg: 'bg-white text-slate-900',
-    cardAccentText: 'text-rose-700',
-    cardCta: 'bg-rose-700 hover:bg-rose-800 text-white'
+    bg: 'bg-rose-950 text-white border-b border-rose-700',
+    badge: 'bg-rose-500 text-white',
+    cta: 'bg-white text-rose-950 hover:bg-rose-50'
   }
 };
 
@@ -92,7 +55,7 @@ let cachedPlatformOffers: PlatformOfferAnnouncement[] = cachedBootOffersLoaded
   : [];
 let inFlightOffersPromise: Promise<PlatformOfferAnnouncement[]> | null = null;
 
-async function fetchSharedActiveCampaigns(forceRefresh = false): Promise<PlatformOfferAnnouncement[]> {
+export async function fetchSharedActiveCampaigns(forceRefresh = false): Promise<PlatformOfferAnnouncement[]> {
   if (!forceRefresh && cachedBootOffersLoaded) {
     return cachedPlatformOffers;
   }
@@ -128,7 +91,6 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
   const [items, setItems] = useState<PlatformOfferAnnouncement[]>(() => cachedPlatformOffers);
   const [activeIndex, setActiveIndex] = useState(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(() => {
     try {
       const saved = sessionStorage.getItem('th_dismissed_announcements');
@@ -175,7 +137,13 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
   }
 
   const current = matchingItems[activeIndex] || matchingItems[0];
-  const theme = THEME_STYLES[current.themePreset] || THEME_STYLES.SLATE_DARK;
+  const ribbonTheme = RIBBON_THEMES[current.themePreset] || RIBBON_THEMES.EMERALD_TRUST;
+
+  const openFestivePopup = (index = activeIndex) => {
+    window.dispatchEvent(
+      new CustomEvent('tradeheaven_open_festive_popup', { detail: { index } })
+    );
+  };
 
   const handleCopyPromo = (item: PlatformOfferAnnouncement, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
@@ -183,17 +151,19 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
     try {
       navigator.clipboard.writeText(item.promoCode);
       sessionStorage.setItem('th_active_promo_code', item.promoCode);
+      sessionStorage.removeItem('th_promo_opted_out');
     } catch {
       // ignore clipboard restriction
     }
     setCopiedId(item.id);
-    setTimeout(() => setCopiedId(null), 2200);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handleActionClick = (item: PlatformOfferAnnouncement) => {
     if (item.promoCode) {
       try {
         sessionStorage.setItem('th_active_promo_code', item.promoCode);
+        sessionStorage.removeItem('th_promo_opted_out');
       } catch {
         // ignore
       }
@@ -219,70 +189,82 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
     }
   };
 
+  // Sub-page slim top ribbon (used when NOT on homepage)
   if (variant === 'top-ribbon') {
     return (
-      <>
-        <div
-          id="platform-announcement-top-ribbon"
-          className={`w-full ${theme.ribbonBg} relative z-40`}
-        >
-          <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              {current.bannerImageUrl && (
-                <button
-                  type="button"
-                  onClick={() => setLightboxUrl(current.bannerImageUrl || null)}
-                  className="hidden sm:block shrink-0 rounded overflow-hidden border border-white/20 cursor-pointer"
-                  title="Preview Banner Image"
-                >
-                  <img
-                    src={current.bannerImageUrl}
-                    alt={current.title}
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-7 object-cover block"
-                  />
-                </button>
-              )}
-
-              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${theme.ribbonBadge}`}>
+      <div
+        id="platform-announcement-top-ribbon"
+        className={`w-full ${ribbonTheme.bg} relative z-40 overflow-hidden`}
+      >
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-1.5 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-3 text-xs">
+          <div className="flex items-center justify-between gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span
+                className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider shrink-0 whitespace-nowrap ${ribbonTheme.badge}`}
+              >
                 {current.badgeLabel || current.type}
               </span>
-
-              <div className="min-w-0 truncate font-medium text-white/95">
-                <strong className="font-bold text-white">{current.title}</strong>
-                <span className="hidden md:inline text-white/80"> — {current.message}</span>
-                {typeof current.discountPercent === 'number' && current.discountPercent > 0 && (
-                  <span className="ml-2 font-bold text-amber-300 whitespace-nowrap">
-                    ({current.discountPercent}% OFF)
-                  </span>
-                )}
-              </div>
+              <span className="min-w-0 truncate font-semibold text-white/95 flex-1">
+                {current.title}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex sm:hidden items-center gap-1 shrink-0">
               {matchingItems.length > 1 && (
-                <div className="hidden sm:flex items-center gap-1 border border-white/20 rounded px-1 py-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveIndex((prev) => (prev - 1 + matchingItems.length) % matchingItems.length)}
-                    className="p-0.5 hover:text-white text-white/75 cursor-pointer"
-                    aria-label="Previous announcement"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <span className="text-[10px] font-mono tabular-nums px-1">
-                    {activeIndex + 1}/{matchingItems.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setActiveIndex((prev) => (prev + 1) % matchingItems.length)}
-                    className="p-0.5 hover:text-white text-white/75 cursor-pointer"
-                    aria-label="Next announcement"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % matchingItems.length)}
+                  className="px-1.5 py-0.5 rounded border border-white/25 text-[10px] font-mono font-bold text-white/90"
+                  aria-label="Next offer"
+                >
+                  {activeIndex + 1}/{matchingItems.length} ›
+                </button>
               )}
+              <button
+                type="button"
+                onClick={() => handleDismissRibbon(current.id)}
+                className="p-1 text-white/75 hover:text-white cursor-pointer"
+                aria-label="Dismiss announcement"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+            {matchingItems.length > 1 && (
+              <div className="hidden sm:flex items-center gap-0.5 border border-white/20 rounded px-1 py-0.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev - 1 + matchingItems.length) % matchingItems.length)}
+                  className="p-0.5 text-white/75 hover:text-white cursor-pointer"
+                  aria-label="Previous offer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-[10px] font-mono tabular-nums px-1">
+                  {activeIndex + 1}/{matchingItems.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveIndex((prev) => (prev + 1) % matchingItems.length)}
+                  className="p-0.5 text-white/75 hover:text-white cursor-pointer"
+                  aria-label="Next offer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => openFestivePopup(activeIndex)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-white cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Play className="w-3 h-3 fill-current" />
+                <span>Reel</span>
+              </button>
 
               {current.promoCode && (
                 <button
@@ -293,9 +275,9 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
                 >
                   <span>{current.promoCode}</span>
                   {copiedId === current.id ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                    <Check className="w-3 h-3 text-emerald-300" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-white/80" />
+                    <Copy className="w-3 h-3 text-white/75" />
                   )}
                 </button>
               )}
@@ -304,164 +286,273 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
                 <button
                   type="button"
                   onClick={() => handleActionClick(current)}
-                  className={`inline-flex items-center gap-1 px-3 py-1 rounded text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${theme.ribbonCta}`}
+                  className={`inline-flex items-center gap-1 px-3 py-1 rounded text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${ribbonTheme.cta}`}
                 >
                   <span>{current.ctaLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3 h-3" />
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => handleDismissRibbon(current.id)}
-                className="p-1 rounded text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label="Dismiss announcement"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => handleDismissRibbon(current.id)}
+              className="hidden sm:inline-flex p-1 text-white/70 hover:text-white cursor-pointer"
+              aria-label="Dismiss announcement"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
-
-        {lightboxUrl && (
-          <div
-            className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
-            onClick={() => setLightboxUrl(null)}
-          >
-            <div
-              className="relative max-w-4xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() => setLightboxUrl(null)}
-                className="absolute top-3 right-3 z-10 p-2 rounded-full bg-slate-950/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-              <img src={optimizeImageUrl(lightboxUrl, { width: 1280, quality: 82 })} alt={current.title} decoding="async" referrerPolicy="no-referrer" className="w-full h-auto block" />
-            </div>
-          </div>
-        )}
-      </>
+      </div>
     );
   }
 
+  // Homepage Top Hero Banner: Sleek, compact horizontal strip above the Hero on BOTH mobile & desktop
+  const displayHeadline = current.discountPercent
+    ? `Flat ${current.discountPercent}% OFF Every Plan`
+    : current.title;
+
+  const shortTag = (it: PlatformOfferAnnouncement) =>
+    it.id.includes('new-year')
+      ? 'New Year'
+      : it.id.includes('christmas')
+      ? 'Christmas'
+      : it.badgeLabel || it.title.split(' ')[0];
+
   return (
-    <section id="platform-offers-banner-section" className="space-y-4">
-      {matchingItems.map((item) => {
-        const cardTheme = THEME_STYLES[item.themePreset] || THEME_STYLES.SLATE_DARK;
-        const TypeIcon = item.type === 'OFFER' ? Tag : item.type === 'BANNER' ? ImageIcon : Megaphone;
+    <section
+      id="platform-offers-banner-section"
+      aria-label="Trade Heaven Seasonal Offer"
+      className="relative w-full rounded-2xl overflow-hidden bg-[#071f1b] border border-[#d4af37]/40 shadow-md text-white mb-3 sm:mb-4"
+    >
+      {/* Subtle radial glow */}
+      <div
+        className="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full opacity-25 blur-3xl"
+        style={{ background: 'radial-gradient(circle, #d4af37 0%, transparent 70%)' }}
+      />
+      <div
+        className="pointer-events-none absolute -bottom-20 -left-16 w-64 h-64 rounded-full opacity-20 blur-3xl"
+        style={{ background: 'radial-gradient(circle, #10b981 0%, transparent 70%)' }}
+      />
 
-        return (
-          <div
-            key={item.id}
-            className={`w-full rounded-2xl overflow-hidden border ${cardTheme.cardBorder} ${cardTheme.cardBodyBg} shadow-xs`}
-          >
-            <div className={`grid grid-cols-1 ${item.bannerImageUrl ? 'lg:grid-cols-12' : ''} items-stretch`}>
-              {item.bannerImageUrl && (
-                <div className="lg:col-span-7 relative bg-slate-950 flex items-center justify-center">
-                  <img
-                    src={optimizeImageUrl(item.bannerImageUrl, { width: 960, quality: 80 })}
-                    alt={item.title}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full max-h-[380px] object-cover block cursor-pointer"
-                    onClick={() => setLightboxUrl(item.bannerImageUrl || null)}
+      {/* DESKTOP & TABLET: Ultra-clean single horizontal row (~128px tall) */}
+      <div className="hidden lg:flex relative z-10 items-center justify-between gap-6 px-5 py-3">
+        {/* Left: Compact dual live 9:16 mini-reels */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {matchingItems.slice(0, 2).map((item, idx) => {
+            const isSel = idx === activeIndex;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveIndex(idx);
+                  openFestivePopup(idx);
+                }}
+                title={`Watch ${shortTag(item)} Reel`}
+                className={`group relative w-[58px] h-[102px] rounded-xl overflow-hidden bg-black border-2 transition-all cursor-pointer shrink-0 ${
+                  isSel ? 'border-[#d4af37] shadow-md scale-[1.03]' : 'border-white/20 opacity-80 hover:opacity-100'
+                }`}
+              >
+                {item.bannerVideoUrl ? (
+                  <video
+                    src={item.bannerVideoUrl}
+                    poster={item.bannerImageUrl}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover block"
                   />
+                ) : item.bannerImageUrl ? (
+                  <img
+                    src={optimizeImageUrl(item.bannerImageUrl, { width: 160, quality: 78 })}
+                    alt={item.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover block"
+                  />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Center: Switcher + Headline + Brief 1-line subtitle */}
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center gap-3">
+            <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#e7c762] whitespace-nowrap">
+              {current.badgeLabel || 'SEASONAL OFFER'}
+              {current.expiresAt ? ` · Ends ${current.expiresAt}` : ''}
+            </span>
+
+            {matchingItems.length > 1 && (
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-white/10 border border-white/15 shrink-0">
+                {matchingItems.map((it, idx) => (
                   <button
+                    key={it.id}
                     type="button"
-                    onClick={() => setLightboxUrl(item.bannerImageUrl || null)}
-                    className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-slate-950/80 hover:bg-slate-900 text-white border border-white/20 text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => setActiveIndex(idx)}
+                    className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      idx === activeIndex
+                        ? 'bg-[#d4af37] text-[#071f1b]'
+                        : 'text-white/75 hover:text-white'
+                    }`}
                   >
-                    <Maximize2 className="w-3.5 h-3.5" />
-                    <span>Expand Banner</span>
+                    {shortTag(it)}
                   </button>
-                </div>
-              )}
-
-              <div className={`${item.bannerImageUrl ? 'lg:col-span-5' : ''} p-6 sm:p-8 flex flex-col justify-between gap-5`}>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-                    <TypeIcon className={`w-4 h-4 ${cardTheme.cardAccentText}`} />
-                    <span>{item.badgeLabel || item.type}</span>
-                    {typeof item.discountPercent === 'number' && item.discountPercent > 0 && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className={`font-bold ${cardTheme.cardAccentText}`}>
-                          {item.discountPercent}% OFF
-                        </span>
-                      </>
-                    )}
-                    {item.expiresAt && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="tabular-nums">Ends {item.expiresAt}</span>
-                      </>
-                    )}
-                  </div>
-
-                  <h2 className="text-xl sm:text-2xl font-bold text-slate-900 leading-tight text-balance">
-                    {item.title}
-                  </h2>
-
-                  <p className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">
-                    {item.message}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-slate-100">
-                  {item.promoCode && (
-                    <button
-                      type="button"
-                      onClick={(e) => handleCopyPromo(item, e)}
-                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-900 font-mono text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                    >
-                      <span>Code: {item.promoCode}</span>
-                      {copiedId === item.id ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5 text-slate-500" />
-                      )}
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleActionClick(item)}
-                    className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${cardTheme.cardCta}`}
-                  >
-                    <span>{item.ctaLabel || 'Explore Now'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </div>
+                ))}
               </div>
-            </div>
+            )}
           </div>
-        );
-      })}
 
-      {lightboxUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setLightboxUrl(null)}
-        >
-          <div
-            className="relative max-w-5xl w-full bg-slate-900 rounded-2xl overflow-hidden border border-slate-700 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+          <h2 className="text-2xl font-black tracking-tight text-white leading-tight truncate">
+            {displayHeadline}
+          </h2>
+          <p className="text-xs text-emerald-100/80 truncate max-w-2xl">
+            All Buyer &amp; Supplier plans discounted · Includes unlimited Live Global Buyer &amp; Supplier Radar.
+          </p>
+        </div>
+
+        {/* Right: Code + Watch Reel + Claim CTA */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {current.promoCode && (
             <button
               type="button"
-              onClick={() => setLightboxUrl(null)}
-              className="absolute top-3 right-3 z-10 p-2 rounded-full bg-slate-950/80 text-white hover:bg-rose-600 transition-colors cursor-pointer"
+              onClick={(e) => handleCopyPromo(current, e)}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/25 font-mono text-xs font-bold tracking-wider cursor-pointer whitespace-nowrap"
+              title="Copy Promo Code"
             >
-              <X className="w-5 h-5" />
+              <span>{current.promoCode}</span>
+              {copiedId === current.id ? (
+                <Check className="w-3.5 h-3.5 text-emerald-300" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 text-white/75" />
+              )}
             </button>
-            <img src={optimizeImageUrl(lightboxUrl, { width: 1280, quality: 82 })} alt="Banner preview" decoding="async" referrerPolicy="no-referrer" className="w-full h-auto block" />
+          )}
+
+          <button
+            type="button"
+            onClick={() => openFestivePopup(activeIndex)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold cursor-pointer whitespace-nowrap"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>Watch Reel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleActionClick(current)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#d4af37] hover:bg-[#e7c762] text-[#071f1b] text-xs font-black cursor-pointer shadow-md whitespace-nowrap"
+          >
+            <span>{current.ctaLabel || 'Claim 10% OFF'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* MOBILE & SMALL TABLET: Compact horizontal card (~195px tall) keeping Hero right below */}
+      <div className="lg:hidden relative z-10 p-3.5 space-y-2.5">
+        <div className="flex items-start gap-3">
+          {/* Left: Clean mini 9:16 active reel */}
+          <button
+            type="button"
+            onClick={() => openFestivePopup(activeIndex)}
+            aria-label={`Watch ${shortTag(current)} reel`}
+            className="w-[62px] h-[110px] rounded-xl overflow-hidden bg-black border-2 border-[#d4af37]/80 shadow-md shrink-0 cursor-pointer"
+          >
+            {current.bannerVideoUrl ? (
+              <video
+                key={current.bannerVideoUrl}
+                src={current.bannerVideoUrl}
+                poster={current.bannerImageUrl}
+                autoPlay
+                muted
+                loop
+                playsInline
+                preload="metadata"
+                className="w-full h-full object-cover block"
+              />
+            ) : current.bannerImageUrl ? (
+              <img
+                src={optimizeImageUrl(current.bannerImageUrl, { width: 160, quality: 78 })}
+                alt={current.title}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover block"
+              />
+            ) : null}
+          </button>
+
+          {/* Right: Compact switcher + headline + promo pill */}
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {matchingItems.length > 1 && (
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-white/10 border border-white/15">
+                {matchingItems.map((it, idx) => (
+                  <button
+                    key={it.id}
+                    type="button"
+                    onClick={() => setActiveIndex(idx)}
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                      idx === activeIndex
+                        ? 'bg-[#d4af37] text-[#071f1b]'
+                        : 'text-white/75'
+                    }`}
+                  >
+                    {shortTag(it)}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <h2 className="text-[17px] font-black tracking-tight text-white leading-snug">
+              {displayHeadline}
+            </h2>
+
+            <p className="text-[11px] text-emerald-100/80 leading-snug line-clamp-2">
+              All plans discounted + Free Global Buyer &amp; Supplier Radar.
+            </p>
+
+            {current.promoCode && (
+              <button
+                type="button"
+                onClick={(e) => handleCopyPromo(current, e)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 border border-white/20 font-mono text-[10px] font-bold tracking-wider cursor-pointer"
+              >
+                <span className="text-emerald-200/80 font-sans font-semibold">Code:</span>
+                <span>{current.promoCode}</span>
+                {copiedId === current.id ? (
+                  <Check className="w-3 h-3 text-emerald-300" />
+                ) : (
+                  <Copy className="w-3 h-3 text-white/75" />
+                )}
+              </button>
+            )}
           </div>
         </div>
-      )}
+
+        {/* Clean single bottom action row */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openFestivePopup(activeIndex)}
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-[11px] font-bold cursor-pointer whitespace-nowrap"
+          >
+            <Play className="w-3 h-3 fill-current" />
+            <span>Watch</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleActionClick(current)}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#d4af37] hover:bg-[#e7c762] text-[#071f1b] text-xs font-black cursor-pointer shadow-sm whitespace-nowrap"
+          >
+            <span>{current.ctaLabel || 'Claim 10% OFF'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
     </section>
   );
 };

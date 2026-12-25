@@ -52,6 +52,8 @@ import { TradeHeavenFooter } from './components/common/TradeHeavenFooter';
 import { SEOManager } from './components/common/SEOManager';
 import { BreadcrumbNavigation } from './components/common/BreadcrumbNavigation';
 import { PlatformAnnouncementBanner } from './components/marketplace/PlatformAnnouncementBanner';
+import { FestiveOfferPopupModal } from './components/modals/FestiveOfferPopupModal';
+import { MapsQuotaBanner } from './components/common/MapsQuotaBanner';
 import { CustomerReviews } from './components/marketplace/CustomerReviews';
 import { TradeHeavenDataLoader } from './components/common/TradeHeavenDataLoader';
 // Non-homepage high-traffic views are lazy-loaded via lazyWithRetry below to keep initial homepage load instant
@@ -3594,8 +3596,12 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         </div>
       )}
 
-      {/* 1.5 DYNAMIC ADMIN-CONTROLLED PLATFORM OFFERS & ANNOUNCEMENTS RIBBON */}
-      <PlatformAnnouncementBanner variant="top-ribbon" onNavigate={handleNavigate} />
+      <MapsQuotaBanner />
+
+      {/* 1.5 DYNAMIC ADMIN-CONTROLLED PLATFORM OFFERS RIBBON (SUB-PAGES ONLY — HOMEPAGE HAS COMPACT TOP HERO BANNER) */}
+      {activeView !== 'HOMEPAGE' && (
+        <PlatformAnnouncementBanner variant="top-ribbon" onNavigate={handleNavigate} />
+      )}
 
       {/* 2. MAIN MARKETPLACE APP HEADER */}
       <Header
@@ -3739,7 +3745,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
         <GlobalErrorBoundary fallbackTitle="TradeHeaven Section View Recovery" onReset={() => setActiveView('HOMEPAGE')}>
           {activeView === 'HOMEPAGE' ? (
-            <TradeWheelHomePage
+            <>
+              <PlatformAnnouncementBanner variant="hero-banner" onNavigate={handleNavigate} />
+              <TradeWheelHomePage
               products={products}
               rfqs={rfqs}
               selectedCurrency={selectedCurrency}
@@ -3785,6 +3793,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               onOpenRegisterFree={handleOpenRegisterFree}
               onSelectCountry={handleOpenCountryHub}
             />
+            </>
           ) : (
           <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
             {(() => {
@@ -5006,6 +5015,13 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
         {/* Floating SMTP Test Sandbox Widget (Publicly Accessible) - REMOVED */}
       </React.Suspense>
+
+      <FestiveOfferPopupModal
+        currentUser={currentUser}
+        activeView={activeView}
+        isAuthModalOpen={isAuthModalOpen}
+        onNavigate={handleNavigate}
+      />
 
       {showLoaderDemo && (
         <div

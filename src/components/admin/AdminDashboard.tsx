@@ -51,6 +51,7 @@ const CountryPortalCmsManager = React.lazy(() => import('./CountryPortalCmsManag
 const SiteSpeedOptimizerPanel = React.lazy(() => import('./SiteSpeedOptimizerPanel').then(m => ({ default: m.SiteSpeedOptimizerPanel })));
 const BlogLaunchRecordsAdminModule = React.lazy(() => import('./BlogLaunchRecordsAdminModule').then(m => ({ default: m.BlogLaunchRecordsAdminModule })));
 const AdminCategoryTagExplorer = React.lazy(() => import('./AdminCategoryTagExplorer').then(m => ({ default: m.AdminCategoryTagExplorer })));
+const BuyerRadarModule = React.lazy(() => import('./BuyerRadarModule').then(m => ({ default: m.BuyerRadarModule })));
 import { 
   Layout, 
   Database, 
@@ -91,7 +92,8 @@ import {
   Wallet,
   BookOpen,
   Tag,
-  Layers
+  Layers,
+  Radar
 } from 'lucide-react';
 
 export type AdminDashboardTabId = 
@@ -127,7 +129,8 @@ export type AdminDashboardTabId =
   | 'SEO_HEALTH'
   | 'SEO_RANKING_TRACKER'
   | 'BLOG_LAUNCH_RECORDS'
-  | 'DEPLOYMENT_HEALTH';
+  | 'DEPLOYMENT_HEALTH'
+  | 'BUYER_RADAR';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -174,7 +177,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'PRODUCT_IMAGE_SYSTEM', 'CMS', 'DATABASE', 'DIAGNOSTICS',
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
-          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH'
+          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'BUYER_RADAR'
         ];
 
         // Direct match
@@ -522,6 +525,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           setActiveTab('PRODUCT_IMAGE_SYSTEM');
           return;
         }
+        if (
+          normalized === 'BUYER_RADAR' ||
+          normalized === 'GOOGLE_BUYER_RADAR' ||
+          normalized === 'FIND_BUYERS' ||
+          normalized === 'LIVE_BUYERS'
+        ) {
+          setActiveTab('BUYER_RADAR');
+          return;
+        }
       }
       const resolved = getInitialTab();
       setActiveTab(resolved);
@@ -759,6 +771,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'WHOLE_SITE_MANAGER', label: '🗺️ Whole Site Page Manager', icon: Globe },
     { id: 'ACTIVE_USERS', label: '🟢 Active Users', icon: Users },
     { id: 'WALLET_MANAGER', label: '💰 Financial Management', icon: Wallet },
+    { id: 'BUYER_RADAR', label: '📡 Buyer Radar (Maps & Google)', icon: Radar },
     { id: 'BUYER_CHAT_DESK', label: '💬 Buyer Identities & Live Chat Desk', icon: MessagesSquare },
     { id: 'CLIENT_LISTING_OFFER_STUDIO', label: '➕ Client, Listing & Offer Studio', icon: Plus },
     { id: 'OFFERS_ANNOUNCEMENTS', label: '📢 Offers, Banners & Announcements', icon: Megaphone },
@@ -1714,6 +1727,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {activeTab === 'DEPLOYMENT_HEALTH' && (
           <DeploymentHealthMonitor />
+        )}
+
+        {activeTab === 'BUYER_RADAR' && (
+          <BuyerRadarModule currentUser={effectiveAdminUser} />
         )}
 
         {activeTab === 'COUNTRIES' && (

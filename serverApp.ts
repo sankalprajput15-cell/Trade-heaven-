@@ -14,6 +14,7 @@ import sharp from 'sharp';
 import { GoogleGenAI } from '@google/genai';
 import { WebSocketServer, WebSocket } from 'ws';
 import multer from 'multer';
+import { registerBuyerRadarRoutes } from './serverBuyerRadar';
 import {
   TradeHeavenMediatorEngine,
   TradeHeavenSqlPoolAdapter,
@@ -4313,6 +4314,7 @@ interface ServerPlatformOfferRecord {
   promoCode?: string;
   discountPercent?: number;
   bannerImageUrl?: string;
+  bannerVideoUrl?: string;
   placement: 'TOP_RIBBON' | 'HERO_BANNER' | 'BOTH' | 'EMAIL_ONLY';
   themePreset: 'SLATE_DARK' | 'INDIGO_ROYAL' | 'EMERALD_TRUST' | 'AMBER_GOLD' | 'CRIMSON_ALERT';
   isActive: boolean;
@@ -4524,6 +4526,7 @@ app.post('/api/v1/admin/platform-offers', (req, res) => {
           ? Math.min(95, Math.max(0, Math.round(Number(body.discountPercent))))
           : undefined,
       bannerImageUrl: body.bannerImageUrl ? String(body.bannerImageUrl).trim() : undefined,
+      bannerVideoUrl: body.bannerVideoUrl ? String(body.bannerVideoUrl).trim() : undefined,
       placement,
       themePreset,
       isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
@@ -43803,6 +43806,69 @@ app.post('/api/v1/admin/speed-optimizer/settings', async (req, res) => {
 });
 
 syncAutomaticSpeedOptimizerSchedule();
+
+registerBuyerRadarRoutes(app, {
+  isAdminRequest: isCustomPageAdminRequest,
+  loadImportedRfqs: loadImportedRealRfqsFromDisk,
+  saveImportedRfqs: saveImportedRealRfqsToDisk,
+  sanitizeRfq: sanitizeRfqForB2B,
+  syncSitemaps: syncGoogleImageSitemapsAndNotify,
+  canonicalOrigin: CANONICAL_SITE_ORIGIN,
+  getClientAudience: () => {
+    const allListed = collectListedClientsForBroadcast('ALL_LISTED_CLIENTS');
+    const paidMap = new Set<string>();
+    for (const u of serverUsersStore || []) {
+      if (!u || !u.email) continue;
+      const isPaid = Boolean(
+        u.isPremium ||
+          String(u.membershipStatus || '').toLowerCase() === 'paid' ||
+          ['vip', 'gold', 'platinum', 'enterprise', 'basic', 'pro'].includes(String(u.tier || '').toLowerCase())
+      );
+      if (isPaid) paidMap.add(normalizeRecipientEmail(u.email));
+    }
+    const mapped = allListed.map((c) => {
+      const lowerTier = String(c.tier || '').toLowerCase();
+      const isPaid =
+        paidMap.has(c.email) ||
+        ['vip', 'gold', 'platinum', 'enterprise', 'paid', 'premium', 'pro', 'basic'].some((k) =>
+          lowerTier.includes(k)
+        );
+      return {
+        id: c.id,
+        name: c.name,
+        companyName: c.companyName,
+        email: c.email,
+        country: c.country,
+        role: c.role,
+        tier: c.tier,
+        segment: (isPaid ? 'PAID' : 'FREE') as 'PAID' | 'FREE'
+      };
+    });
+    return {
+      paid: mapped.filter((m) => m.segment === 'PAID'),
+      free: mapped.filter((m) => m.segment === 'FREE'),
+      all: mapped
+    };
+  },
+  sendCustomHtmlEmail: async (payload) => {
+    const receipt = await automatedSmtpService.sendCustomAdminEmail({
+      recipientEmail: payload.recipientEmail,
+      recipientName: payload.recipientName,
+      companyName: payload.companyName,
+      subject: payload.subject,
+      introMessage: payload.introMessage,
+      rawHtmlOverride: payload.rawHtmlOverride,
+      attachments: payload.attachments,
+      dispatchType: 'ADMIN_CAMPAIGN',
+      category: payload.category as any
+    });
+    return {
+      success: Boolean(receipt?.success),
+      error: receipt?.error,
+      messageId: receipt?.messageId
+    };
+  }
+});
 
 // -------------------------------------------------------------
 // FAST STATIC DIST + BROTLI & GZIP SERVING WITH ETAG & VITE FALLBACK

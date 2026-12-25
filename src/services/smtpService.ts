@@ -6706,6 +6706,7 @@ export class AutomatedSmtpService {
           subject,
           text: introMessage,
           html: payload.rawHtmlOverride,
+          attachments: payload.attachments,
           dispatchType: payload.dispatchType || 'MANUAL',
           category: payload.category,
           companyName,
@@ -12093,9 +12094,13 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
     let localBannerPath: string | null = null;
     if (campaign.bannerImageUrl && campaign.bannerImageUrl.startsWith('/')) {
       const rel = campaign.bannerImageUrl.replace(/^\/+/, '');
+      const optimizedRel = rel.replace(/\.jpeg$/i, '-email.jpg');
+      const candidateOptimizedPublic = path.join(process.cwd(), 'public', optimizedRel);
       const candidatePublic = path.join(process.cwd(), 'public', rel);
       const candidateRoot = path.join(process.cwd(), rel);
-      if (fs.existsSync(candidatePublic)) {
+      if (optimizedRel !== rel && fs.existsSync(candidateOptimizedPublic)) {
+        localBannerPath = candidateOptimizedPublic;
+      } else if (fs.existsSync(candidatePublic)) {
         localBannerPath = candidatePublic;
       } else if (fs.existsSync(candidateRoot)) {
         localBannerPath = candidateRoot;
