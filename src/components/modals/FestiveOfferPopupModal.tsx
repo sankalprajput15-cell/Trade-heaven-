@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Copy, Check, ArrowRight, ZoomIn } from 'lucide-react';
-import { ActiveView, UserAccount } from '../../types';
+import { ActiveView, AuthUser } from '../../types';
 import { PlatformOfferAnnouncement } from '../../types/platformOfferTypes';
 import { fetchSharedActiveCampaigns } from '../marketplace/PlatformAnnouncementBanner';
 
 interface FestiveOfferPopupModalProps {
-  currentUser: UserAccount | null;
+  currentUser: AuthUser | null;
   activeView: ActiveView;
   isAuthModalOpen: boolean;
   onNavigate: (view: ActiveView) => void;
@@ -29,7 +29,36 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
   isAuthModalOpen,
   onNavigate
 }) => {
-  const [offers, setOffers] = useState<PlatformOfferAnnouncement[]>([]);
+  const [offers, setOffers] = useState<PlatformOfferAnnouncement[]>(() => {
+    if (typeof window !== 'undefined') {
+      const bootOffers = (window as any).__TH_BOOT__?.platformOffers;
+      if (Array.isArray(bootOffers)) {
+        const found = bootOffers.filter((item: any) => item && item.isActive && item.placement !== 'EMAIL_ONLY');
+        if (found.length > 0) return found;
+      }
+    }
+    return [
+      {
+        id: 'new-year-sale-2027',
+        type: 'OFFER',
+        title: 'New Year Sale 2027 — 10% OFF Big Plans',
+        badgeLabel: 'NEW YEAR 2027',
+        message: '10% OFF Establishment, VIP Business & Advance Buyer plans with code NEWYEAR10 (Excludes Basic Plan).',
+        ctaLabel: 'Claim 10% OFF Plans',
+        ctaView: 'PREMIUM_MEMBERSHIP',
+        promoCode: 'NEWYEAR10',
+        discountPercent: 10,
+        bannerImageUrl: '/assets/campaigns/tradehaven-newyear-sale-2027.jpeg',
+        placement: 'BOTH',
+        themePreset: 'EMERALD_TRUST',
+        isActive: true,
+        startsAt: '2026-12-25',
+        expiresAt: '2027-01-05',
+        createdAt: '2026-12-25T11:55:00.000Z',
+        updatedAt: '2026-12-25T11:55:00.000Z'
+      }
+    ];
+  });
   const [isOpen, setIsOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [isPosterExpanded, setIsPosterExpanded] = useState(false);
@@ -44,7 +73,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
   const loadOffers = useCallback(async (forceRefresh = false) => {
     const items = await fetchSharedActiveCampaigns(forceRefresh);
     const active = items.filter((item) => item.isActive && item.placement !== 'EMAIL_ONLY');
-    setOffers(active);
+    if (active.length > 0) setOffers(active);
   }, []);
 
   useEffect(() => {

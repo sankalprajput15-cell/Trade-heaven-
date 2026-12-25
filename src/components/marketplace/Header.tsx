@@ -266,8 +266,35 @@ export const Header: React.FC<Props> = ({
   const [isSyncingLive, setIsSyncingLive] = useState<boolean>(false);
   const [liveSyncBadgeText, setLiveSyncBadgeText] = useState<string>('');
 
-  // Live Plan Discount Banner state
-  const [headerOffer, setHeaderOffer] = useState<PlatformOfferAnnouncement | null>(null);
+  // Live Plan Discount Banner state (synchronously seeded so banner is visible on initial paint)
+  const [headerOffer, setHeaderOffer] = useState<PlatformOfferAnnouncement | null>(() => {
+    if (typeof window !== 'undefined') {
+      const bootOffers = (window as any).__TH_BOOT__?.platformOffers;
+      if (Array.isArray(bootOffers)) {
+        const found = bootOffers.find((o: any) => o && o.isActive && o.placement !== 'EMAIL_ONLY');
+        if (found) return found;
+      }
+    }
+    return {
+      id: 'new-year-sale-2027',
+      type: 'OFFER',
+      title: 'New Year Sale 2027 — 10% OFF Big Plans',
+      badgeLabel: 'NEW YEAR 2027',
+      message: '10% OFF Establishment, VIP Business & Advance Buyer plans with code NEWYEAR10 (Excludes Basic Plan).',
+      ctaLabel: 'Claim 10% OFF Plans',
+      ctaView: 'PREMIUM_MEMBERSHIP',
+      promoCode: 'NEWYEAR10',
+      discountPercent: 10,
+      bannerImageUrl: '/assets/campaigns/tradehaven-newyear-sale-2027.jpeg',
+      placement: 'BOTH',
+      themePreset: 'EMERALD_TRUST',
+      isActive: true,
+      startsAt: '2026-12-25',
+      expiresAt: '2027-01-05',
+      createdAt: '2026-12-25T11:55:00.000Z',
+      updatedAt: '2026-12-25T11:55:00.000Z'
+    };
+  });
   const [headerOfferDismissed, setHeaderOfferDismissed] = useState(false);
   const [headerCodeCopied, setHeaderCodeCopied] = useState(false);
 
@@ -277,8 +304,10 @@ export const Header: React.FC<Props> = ({
       try {
         const items = await fetchSharedActiveCampaigns(force);
         if (!active) return;
-        const matched = items.find((o) => o && o.isActive && o.placement !== 'EMAIL_ONLY') || null;
-        setHeaderOffer(matched);
+        const matched = items.find((o) => o && o.isActive && o.placement !== 'EMAIL_ONLY');
+        if (matched) {
+          setHeaderOffer(matched);
+        }
       } catch {}
     };
     void syncOffer(false);
@@ -630,69 +659,97 @@ export const Header: React.FC<Props> = ({
         <div
           id="header-live-plan-discount-banner"
           role="region"
-          aria-label="Live Plan Discount Offer"
-          className="w-full bg-gradient-to-r from-[#071f1b] via-[#0c2d27] to-[#071f1b] text-white border-b border-[#d4af37]/45 px-2.5 sm:px-6 py-1.5"
+          aria-label="Live New Year Plan Discount Offer Banner"
+          className="w-full bg-gradient-to-r from-[#041d17] via-[#0b362b] to-[#041d17] text-white border-y border-[#d4af37]/65 px-2.5 sm:px-6 py-2 shadow-sm"
         >
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 min-w-0">
+          <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-3 min-w-0">
             <div
               onClick={handleOpenDiscountPlansFromHeader}
               className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 cursor-pointer"
             >
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span>LIVE</span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  window.dispatchEvent(new CustomEvent('tradeheaven_open_offer_popup'));
+                }}
+                title="View New Year Offer Poster"
+                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-md overflow-hidden border border-[#d4af37]/80 bg-[#071f1b] shrink-0 shadow-xs hover:scale-105 transition-transform cursor-pointer"
+              >
+                <img
+                  src="/assets/campaigns/tradehaven-newyear-sale-2027.jpeg?v=bigplans2027"
+                  alt="New Year 2027 Offer"
+                  className="w-full h-full object-cover"
+                />
+              </button>
+
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span>LIVE OFFER</span>
               </span>
 
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#d4af37] text-[#071f1b] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gradient-to-r from-[#d4af37] to-[#f1d275] text-[#041d17] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs">
                 <Tag className="w-2.5 h-2.5 shrink-0" />
-                <span>{Number(headerOffer.discountPercent || 10)}% OFF Big Plans</span>
+                <span>🎉 {Number(headerOffer.discountPercent || 10)}% OFF Big Plans</span>
               </span>
 
-              <span className="hidden md:inline text-xs font-semibold text-emerald-50 truncate">
-                Establishment <strong className="text-[#f3d27a]">$1,890/yr</strong> · VIP &amp; Advance Buyer <strong className="text-[#f3d27a]">$5,490/yr</strong>
-                <span className="text-emerald-200/70 font-normal"> (Excludes Basic Plan)</span>
+              <span className="hidden lg:inline text-xs font-semibold text-emerald-50 truncate">
+                New Year Offer: Establishment <strong className="text-[#f3d27a]">$1,890/yr</strong> · VIP &amp; Advance Buyer <strong className="text-[#f3d27a]">$5,490/yr</strong>
+                <span className="text-emerald-200/75 font-normal"> (Excludes Basic Plan)</span>
               </span>
 
-              <span className="md:hidden text-[11px] font-semibold text-emerald-50 truncate">
-                Establishment $1,890 · VIP $5,490
+              <span className="hidden sm:inline lg:hidden text-[11px] font-semibold text-emerald-50 truncate">
+                Establishment <strong className="text-[#f3d27a]">$1,890</strong> · VIP <strong className="text-[#f3d27a]">$5,490</strong>
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              {headerOffer.promoCode && (
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto shrink-0">
+              <div className="flex items-center gap-1.5">
+                {headerOffer.promoCode && (
+                  <button
+                    type="button"
+                    onClick={handleCopyHeaderPromo}
+                    title="Copy Promo Code"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-dashed border-[#d4af37]/80 text-[#f3d27a] font-mono text-[10px] font-black cursor-pointer transition-colors"
+                  >
+                    <span>{headerOffer.promoCode}</span>
+                    {headerCodeCopied ? (
+                      <Check className="w-2.5 h-2.5 text-emerald-300" />
+                    ) : (
+                      <Copy className="w-2.5 h-2.5 opacity-85" />
+                    )}
+                  </button>
+                )}
+
                 <button
                   type="button"
-                  onClick={handleCopyHeaderPromo}
-                  title="Copy Promo Code"
-                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/15 border border-dashed border-[#d4af37]/70 text-[#f3d27a] font-mono text-[10px] font-black cursor-pointer transition-colors"
+                  onClick={() => window.dispatchEvent(new CustomEvent('tradeheaven_open_offer_popup'))}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-emerald-400/35 text-emerald-100 text-[10px] font-bold cursor-pointer transition-colors"
                 >
-                  <span>{headerOffer.promoCode}</span>
-                  {headerCodeCopied ? (
-                    <Check className="w-2.5 h-2.5 text-emerald-300" />
-                  ) : (
-                    <Copy className="w-2.5 h-2.5 opacity-80" />
-                  )}
+                  <ImageIcon className="w-3 h-3 text-[#f3d27a]" />
+                  <span>Poster</span>
                 </button>
-              )}
+              </div>
 
-              <button
-                type="button"
-                onClick={handleOpenDiscountPlansFromHeader}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e6c353] hover:to-[#f7df94] text-[#071f1b] text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shadow-xs transition-all"
-              >
-                <span className="hidden sm:inline">View Plan Discount</span>
-                <span className="sm:hidden">Plans</span>
-                <ArrowRight className="w-3 h-3 shrink-0" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleOpenDiscountPlansFromHeader}
+                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-md bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e6c353] hover:to-[#f7df94] text-[#041d17] text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shadow-xs transition-all"
+                >
+                  <span>Claim {Number(headerOffer.discountPercent || 10)}% OFF Plans</span>
+                  <ArrowRight className="w-3 h-3 shrink-0" />
+                </button>
 
-              <button
-                type="button"
-                onClick={() => setHeaderOfferDismissed(true)}
-                aria-label="Hide plan discount banner"
-                className="p-1 rounded hover:bg-white/10 text-emerald-100/70 hover:text-white cursor-pointer transition-colors"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setHeaderOfferDismissed(true)}
+                  aria-label="Hide plan discount banner"
+                  className="p-1 rounded hover:bg-white/10 text-emerald-100/75 hover:text-white cursor-pointer transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         </div>

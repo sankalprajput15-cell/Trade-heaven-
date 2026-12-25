@@ -4050,53 +4050,80 @@ export class ServerDeliveryQueueManager {
           const gmailUser = (process.env.SMTP_USER || '').trim();
           const hasPrimaryCreds = Boolean((process.env.NOREPLY_SMTP_PASS || '').trim());
           const usingBackupAsPrimary = !task.customTransporter && !hasPrimaryCreds && Boolean(gmailUser);
+          const preferGmailRelay = !usingBackupAsPrimary && Boolean(gmailBackup && gmailUser) && taskMeta.category === 'CAMPAIGN';
 
           let primaryInfo: any = null;
           let primaryErr: any = null;
           let backupErr: any = null;
 
-          const effectivePrimaryOptions = usingBackupAsPrimary
-            ? {
-                ...task.mailOptions,
-                from: `"Trade Heaven Security" <${gmailUser}>`,
-                replyTo: task.mailOptions.replyTo || 'help@tradeheaven.net'
-              }
-            : task.mailOptions;
-
-          try {
-            const candidateInfo = await transporter.sendMail(effectivePrimaryOptions);
-            const rejectedList = Array.isArray(candidateInfo?.rejected) ? candidateInfo.rejected : [];
-            const acceptedList = Array.isArray(candidateInfo?.accepted) ? candidateInfo.accepted : [];
-            if (rejectedList.length > 0 && acceptedList.length === 0) {
-              throw new Error(`SMTP rejected recipient(s): ${rejectedList.join(', ')}`);
-            }
-            primaryInfo = candidateInfo;
-          } catch (e: any) {
-            primaryErr = e;
-            console.log(
-              `[ServerDeliveryQueueManager] Primary SMTP notice for ${task.recipient}: ${e?.message || e}. Engaging backup relay...`
-            );
-          }
-
-          // When primary SMTP failed/rejected, OR as secondary reliability relay when primary succeeded with separate backup credentials
-          if (!usingBackupAsPrimary && gmailBackup && gmailUser && (!primaryInfo || taskMeta.category === 'OTP_SECURITY')) {
+          if (preferGmailRelay && gmailBackup && gmailUser) {
             try {
-              const backupInfo = await gmailBackup.sendMail({
+              const gmailInfo = await gmailBackup.sendMail({
                 ...task.mailOptions,
-                from: `"Trade Heaven Verification & Trade Assurance Desk" <${gmailUser}>`,
+                from: `"Trade Heaven Marketplace" <${gmailUser}>`,
                 replyTo: task.mailOptions.replyTo || 'help@tradeheaven.net'
               });
-              const bRejected = Array.isArray(backupInfo?.rejected) ? backupInfo.rejected : [];
-              const bAccepted = Array.isArray(backupInfo?.accepted) ? backupInfo.accepted : [];
-              if (!primaryInfo && bRejected.length > 0 && bAccepted.length === 0) {
-                throw new Error(`Backup SMTP rejected recipient(s): ${bRejected.join(', ')}`);
+              const gRejected = Array.isArray(gmailInfo?.rejected) ? gmailInfo.rejected : [];
+              const gAccepted = Array.isArray(gmailInfo?.accepted) ? gmailInfo.accepted : [];
+              if (gRejected.length > 0 && gAccepted.length === 0) {
+                throw new Error(`Gmail SMTP rejected recipient(s): ${gRejected.join(', ')}`);
               }
-              if (!primaryInfo) {
-                primaryInfo = backupInfo;
+              primaryInfo = gmailInfo;
+              console.log(
+                `[ServerDeliveryQueueManager] Gmail SMTP delivered CAMPAIGN to ${task.recipient} (accepted=${gAccepted.join(',')}, response=${gmailInfo?.response || 'OK'})`
+              );
+            } catch (gPrimaryErr: any) {
+              backupErr = gPrimaryErr;
+              console.log(
+                `[ServerDeliveryQueueManager] Gmail SMTP CAMPAIGN notice for ${task.recipient}: ${gPrimaryErr?.message || gPrimaryErr}. Falling back to primary SMTP...`
+              );
+            }
+          }
+
+          if (!primaryInfo) {
+            const effectivePrimaryOptions = usingBackupAsPrimary
+              ? {
+                  ...task.mailOptions,
+                  from: `"Trade Heaven Marketplace" <${gmailUser}>`,
+                  replyTo: task.mailOptions.replyTo || 'help@tradeheaven.net'
+                }
+              : task.mailOptions;
+
+            try {
+              const candidateInfo = await transporter.sendMail(effectivePrimaryOptions);
+              const rejectedList = Array.isArray(candidateInfo?.rejected) ? candidateInfo.rejected : [];
+              const acceptedList = Array.isArray(candidateInfo?.accepted) ? candidateInfo.accepted : [];
+              if (rejectedList.length > 0 && acceptedList.length === 0) {
+                throw new Error(`SMTP rejected recipient(s): ${rejectedList.join(', ')}`);
               }
-            } catch (gErr: any) {
-              backupErr = gErr;
-              console.log('[ServerDeliveryQueueManager] Backup SMTP notice:', gErr?.message || gErr);
+              primaryInfo = candidateInfo;
+            } catch (e: any) {
+              primaryErr = e;
+              console.log(
+                `[ServerDeliveryQueueManager] Primary SMTP notice for ${task.recipient}: ${e?.message || e}. Engaging backup relay...`
+              );
+            }
+
+            // When primary SMTP failed/rejected, OR as secondary reliability relay when primary succeeded with separate backup credentials
+            if (!preferGmailRelay && !usingBackupAsPrimary && gmailBackup && gmailUser && (!primaryInfo || taskMeta.category === 'OTP_SECURITY')) {
+              try {
+                const backupInfo = await gmailBackup.sendMail({
+                  ...task.mailOptions,
+                  from: `"Trade Heaven Verification & Trade Assurance Desk" <${gmailUser}>`,
+                  replyTo: task.mailOptions.replyTo || 'help@tradeheaven.net'
+                });
+                const bRejected = Array.isArray(backupInfo?.rejected) ? backupInfo.rejected : [];
+                const bAccepted = Array.isArray(backupInfo?.accepted) ? backupInfo.accepted : [];
+                if (!primaryInfo && bRejected.length > 0 && bAccepted.length === 0) {
+                  throw new Error(`Backup SMTP rejected recipient(s): ${bRejected.join(', ')}`);
+                }
+                if (!primaryInfo) {
+                  primaryInfo = backupInfo;
+                }
+              } catch (gErr: any) {
+                backupErr = gErr;
+                console.log('[ServerDeliveryQueueManager] Backup SMTP notice:', gErr?.message || gErr);
+              }
             }
           }
 
@@ -12232,7 +12259,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
         </div>
 
         <div style="width: 100%; box-sizing: border-box; background: #f1f5f9; padding: 14px 18px; text-align: center; color: #475569; font-size: 11px; line-height: 1.5; border-top: 1px solid #cbd5e1;">
-          Trade Heaven Global B2B Marketplace • Automated Dispatch via ${this.senderAddress}<br/>
+          Trade Heaven Global B2B Marketplace • Official Offer &amp; Member Relations Desk<br/>
           Support: ${this.replyToAddress} • WhatsApp ${this.whatsappSupportNumber} • www.tradeheaven.net
         </div>
       </div>
@@ -12253,7 +12280,7 @@ TradeHeaven Ecom Solution LLP | www.tradeheaven.net`;
     return await serverDeliveryQueueManager.enqueueSingle(
       cleanEmail,
       {
-        from: this.senderFormatted,
+        from: `"Trade Heaven Marketplace" <${this.senderAddress}>`,
         replyTo: this.replyToAddress,
         subject,
         text: textBody,
