@@ -40,6 +40,9 @@ const ALLOWED_MARKETPLACE_ROUTES = [
   '/categories/*',
   '/suppliers',
   '/suppliers/*',
+  '/company',
+  '/company/',
+  '/company/*',
   '/buyers',
   '/buyers/*',
   '/rfqs',
@@ -60,6 +63,7 @@ const ALLOWED_MARKETPLACE_ROUTES = [
   '/*.ico',
   '/*.webmanifest',
   '/sitemap.xml',
+  '/sitemap-companies.xml',
   '/image-sitemap.xml',
   '/tradeheaven-indexnow-key.txt',
   '/robots.txt'
@@ -187,6 +191,7 @@ Disallow: /account/
 # Sitemaps Reference
 # ==============================================================================
 Sitemap: ${BASE_URL}/sitemap.xml
+Sitemap: ${BASE_URL}/sitemap-companies.xml
 Sitemap: ${BASE_URL}/image-sitemap.xml
 `;
 

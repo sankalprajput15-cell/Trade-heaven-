@@ -22,8 +22,17 @@ DirectoryIndex index.html index.php
   RewriteCond %{REQUEST_URI} ^/api [NC]
   RewriteRule ^ - [R=404,L]
 
+  # 3b. Permanent 301 redirect from legacy ID-based supplier URLs (/?supplier=ID) to /company/[slug]
+  RewriteCond %{QUERY_STRING} !(?:^|&)(?:action=renew-membership|pay_zac=1)(?:&|$) [NC]
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:supplier|supplierId|company|vendor)=([^&]+) [NC]
+  RewriteRule ^$ /api.php?action=redirect_company&ref=%1 [L,NC]
+
   # 4. Always serve root homepage (/) directly via index.html
   RewriteRule ^$ /index.html [L]
+
+  # 4b. Dynamically serve sitemap-companies.xml from MySQL/JSON registry if physical file absent
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^sitemap-companies\.xml$ /api.php?action=sitemap_companies [L,NC]
 
   # 5. Serve existing physical files (hashed JS/CSS/media/404.html/index.html) directly
   RewriteCond %{REQUEST_FILENAME} -f
@@ -45,7 +54,10 @@ DirectoryIndex index.html index.php
   RewriteCond %{REQUEST_FILENAME}/index.html -f
   RewriteRule ^(.+?)/?$ /$1/index.html [L]
 
-  # 9. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
+  # 9. Clean exact-match Company Profile URLs (/company/[slug]) with server-side SEO & JSON-LD injection
+  RewriteRule ^company/([a-z0-9][a-z0-9-]*)/?$ /api.php?action=render_company_seo&slug=$1 [QSA,L,NC]
+
+  # 9b. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
   RewriteRule ^(?:buyers|open-orders|buy-leads)/?$ /index.html [L]
   RewriteRule ^p/[a-z0-9-]+/?$ /index.html [L]
 

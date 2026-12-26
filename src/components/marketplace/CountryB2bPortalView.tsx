@@ -20,6 +20,7 @@ import { CountryFlag } from '../common/CountryFlag';
 import { SafeImage } from '../common/SafeImage';
 import { formatRequirementDate } from '../../utils/rfqDateUtils';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
+import { getCompanyPath } from '../../utils/companySeo';
 import { api, getAllSuppliersWithUsers } from '../../services/apiService';
 import {
   CountryPortalCmsManager,
@@ -71,6 +72,7 @@ interface CountryB2bPortalViewProps {
   onViewAllBuyers?: (countryName: string) => void;
   onOpenAllCountriesDirectory?: () => void;
   onNavigateBack?: () => void;
+  onOpenStorefront?: (companyId: string) => void;
 }
 
 const REGION_HERO_IMAGE: Record<WorldCountryMeta['region'], string> = {
@@ -123,7 +125,8 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
   onOpenContactModal,
   onPostRfqForCountry,
   onViewAllBuyers,
-  onOpenAllCountriesDirectory
+  onOpenAllCountriesDirectory,
+  onOpenStorefront
 }) => {
   const { isAdmin, currentUser } = useAuth();
   const [cmsRevision, setCmsRevision] = useState(0);
@@ -970,7 +973,24 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
 
                           <div>
                             <h3 className="font-bold text-sm text-slate-900 line-clamp-2 leading-snug group-hover:text-blue-700 transition-colors">
-                              {sup.name}
+                              <a
+                                href={getCompanyPath({ id: sup.id, companyName: sup.name })}
+                                onClick={(e) => {
+                                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                                    e.preventDefault();
+                                    if (onOpenStorefront) {
+                                      onOpenStorefront(sup.id);
+                                    } else {
+                                      window.history.pushState({}, '', getCompanyPath({ id: sup.id, companyName: sup.name }));
+                                      window.dispatchEvent(new PopStateEvent('popstate'));
+                                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                                    }
+                                  }
+                                }}
+                                className="hover:underline"
+                              >
+                                {sup.name}
+                              </a>
                             </h3>
                             <div className="flex items-center gap-1 text-xs text-slate-500 mt-1">
                               <MapPin className="w-3 h-3 text-slate-400 shrink-0" />
@@ -1060,9 +1080,25 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
                         </div>
 
                         <div className="min-w-0 flex-1 space-y-1">
-                          <div className="text-left font-bold text-xs sm:text-[13px] text-slate-900 group-hover:text-blue-700 leading-snug line-clamp-2 transition-colors">
+                          <a
+                            href={getCompanyPath({ id: sup.id, companyName: sup.name })}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                                e.preventDefault();
+                                if (onOpenStorefront) {
+                                  onOpenStorefront(sup.id);
+                                } else {
+                                  window.history.pushState({}, '', getCompanyPath({ id: sup.id, companyName: sup.name }));
+                                  window.dispatchEvent(new PopStateEvent('popstate'));
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }
+                              }
+                            }}
+                            className="block text-left font-bold text-xs sm:text-[13px] text-slate-900 group-hover:text-blue-700 leading-snug line-clamp-2 transition-colors"
+                          >
                             {sup.name}
-                          </div>
+                          </a>
                           <div className="flex flex-wrap items-center gap-1">
                             {sup.tier === 'Free Member' || sup.isFreeMember ? (
                               <span className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-700 text-[9px] font-black uppercase tracking-wide">

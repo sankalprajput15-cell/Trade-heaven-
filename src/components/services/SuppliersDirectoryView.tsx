@@ -23,6 +23,7 @@ import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
 import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndMetrics';
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
+import { getCompanyPath } from '../../utils/companySeo';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
   Search, 
@@ -553,8 +554,14 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                     </div>
 
                     {/* Supplier Product-of-Supply Thumbnail & Title + Country Flag */}
-                    <div
-                      onClick={() => onOpenStorefront(company.id)}
+                    <a
+                      href={getCompanyPath(company)}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                          e.preventDefault();
+                          onOpenStorefront(company.id);
+                        }
+                      }}
                       className="flex items-start gap-3.5 cursor-pointer"
                     >
                       <SafeImage
@@ -587,7 +594,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                           </span>
                         </div>
                       </div>
-                    </div>
+                    </a>
 
                     {/* Structured 3-Column Procurement Metric Strip */}
                     <div className="grid grid-cols-3 gap-2 py-3 border-y border-slate-100 text-xs">

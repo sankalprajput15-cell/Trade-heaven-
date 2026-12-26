@@ -31,6 +31,7 @@ interface CountryTradeHubViewProps {
   onOpenContactModal?: (supplierName: string, country: string) => void;
   onPostRfqForCountry?: (reqData: { productName: string; quantity: string; notes: string; country: string }) => void;
   onViewAllBuyers?: (countryName: string) => void;
+  onOpenStorefront?: (companyId: string) => void;
 }
 
 interface MapCountryHub {
@@ -187,7 +188,8 @@ export const CountryTradeHubView: React.FC<CountryTradeHubViewProps> = ({
   onOpenRfqModal,
   onOpenContactModal,
   onPostRfqForCountry,
-  onViewAllBuyers
+  onViewAllBuyers,
+  onOpenStorefront
 }) => {
   const [selectedCountryId, setSelectedCountryId] = useState<string>(
     () => resolveWorldCountryMeta(initialCountryId).id
@@ -383,6 +385,7 @@ export const CountryTradeHubView: React.FC<CountryTradeHubViewProps> = ({
         onOpenContactModal={onOpenContactModal}
         onPostRfqForCountry={onPostRfqForCountry}
         onViewAllBuyers={onViewAllBuyers}
+        onOpenStorefront={onOpenStorefront}
         onOpenAllCountriesDirectory={() => {
           const el = document.getElementById('all-196-countries-directory');
           if (el) el.scrollIntoView({ behavior: 'smooth' });

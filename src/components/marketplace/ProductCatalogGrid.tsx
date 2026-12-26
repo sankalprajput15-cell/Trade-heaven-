@@ -2,6 +2,7 @@ import React from 'react';
 import { Product, Currency, CompanyProfile } from '../../types';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
+import { getCompanyPath } from '../../utils/companySeo';
 import {
   Building2,
   MapPin,
@@ -177,18 +178,21 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         {/* Supplier Identity, Location & Track Record */}
         <div className="space-y-1.5 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <button
-              type="button"
+            <a
+              href={getCompanyPath({ id: product.supplierId, companyName })}
               onClick={e => {
                 e.stopPropagation();
-                onOpenStorefront(product.supplierId);
+                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                  e.preventDefault();
+                  onOpenStorefront(product.supplierId);
+                }
               }}
               className="text-left inline-flex items-center gap-1.5 text-sm sm:text-base font-extrabold text-slate-900 hover:text-blue-700 transition-colors cursor-pointer min-w-0"
             >
               <Building2 className="w-4 h-4 text-blue-600 shrink-0" />
               <span className="truncate">{companyName}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-            </button>
+            </a>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
@@ -344,14 +348,19 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
           <MessageSquare className="w-3.5 h-3.5 shrink-0" />
           <span>Inquire Supplier</span>
         </button>
-        <button
-          type="button"
-          onClick={() => onOpenStorefront(product.supplierId)}
+        <a
+          href={getCompanyPath({ id: product.supplierId, companyName })}
+          onClick={e => {
+            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+              e.preventDefault();
+              onOpenStorefront(product.supplierId);
+            }
+          }}
           className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold text-xs transition-colors cursor-pointer whitespace-nowrap"
         >
           <Building2 className="w-3.5 h-3.5 shrink-0" />
           <span>Storefront</span>
-        </button>
+        </a>
         <button
           type="button"
           onClick={openProductModal}

@@ -71,6 +71,8 @@ export function toCanonicalTradeHeavenAssetUrl(rawAssetUrl?: string | null): str
 export function buildTradeHeavenEntityUrl(params: {
   type?: 'PRODUCT' | 'RFQ' | 'CATEGORY' | 'SUPPLIER' | 'HERO_SLIDE' | 'SITE_ASSET' | 'PAGE' | string;
   id?: string;
+  slug?: string;
+  companyName?: string;
   category?: string;
   view?: string;
 }): string {
@@ -91,8 +93,18 @@ export function buildTradeHeavenEntityUrl(params: {
   }
 
   if (entityType === 'SUPPLIER') {
-    return entityId
-      ? `${CANONICAL_TRADEHEAVEN_ORIGIN}/?supplier=${encodeURIComponent(entityId)}`
+    const rawSlugSource = String(params.slug || params.companyName || entityId || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/&/g, ' and ')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/-{2,}/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 120)
+      .replace(/-+$/g, '');
+    return rawSlugSource
+      ? `${CANONICAL_TRADEHEAVEN_ORIGIN}/company/${rawSlugSource}`
       : `${CANONICAL_TRADEHEAVEN_ORIGIN}/suppliers`;
   }
 

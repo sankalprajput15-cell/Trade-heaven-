@@ -26,6 +26,7 @@ import {
   resolveSupplierProductMedia,
   isGenuineUploadedSupplierImage
 } from '../../utils/supplierProductImage';
+import { findRelatedCompaniesByCategory, getCompanyPath } from '../../utils/companySeo';
 import { 
   ShieldCheck, 
   Award, 
@@ -106,12 +107,22 @@ export const VendorProfilePage: React.FC<Props> = ({
   };
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'CATALOG' | 'COMPLIANCE' | 'FACTORY_QC'>(getInitialTab);
 
-  // Sync activeTab with URL & ensure supplier id is retained
+  // Sync activeTab with URL & preserve clean exact-match /company/[slug] path
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
-      if (companyId) {
-        url.searchParams.set('supplier', companyId);
+      if (companyId && !isModalView) {
+        const known = getDetailedVendorProfile(companyId);
+        const companySlugPath = getCompanyPath({
+          id: companyId,
+          slug: known?.slug,
+          companyName: known?.companyName || initialCompany?.companyName || companyId
+        });
+        url.pathname = companySlugPath;
+        url.searchParams.delete('supplier');
+        url.searchParams.delete('supplierId');
+        url.searchParams.delete('company');
+        url.searchParams.delete('vendor');
       }
       if (activeTab === 'OVERVIEW') {
         url.searchParams.delete('tab');
@@ -122,7 +133,7 @@ export const VendorProfilePage: React.FC<Props> = ({
         window.history.replaceState({}, '', url.toString());
       }
     }
-  }, [activeTab, companyId]);
+  }, [activeTab, companyId, initialCompany, isModalView]);
   
   // Active Profile state (raw + security-gated for non-paid callers)
   const [rawProfile, setProfile] = useState<DetailedVendorProfile>(() => {
@@ -1725,6 +1736,71 @@ export const VendorProfilePage: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      {/* RELATED VERIFIED SUPPLIERS (INTERNAL CRAWL DISCOVERY) */}
+      {(() => {
+        const relatedSuppliers = findRelatedCompaniesByCategory(
+          profile,
+          getAllSuppliersWithUsers(),
+          products,
+          6
+        );
+        if (!relatedSuppliers.length) return null;
+        return (
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-blue-600 shrink-0" />
+                  <span>Related Verified Suppliers</span>
+                </h2>
+                <a
+                  href="/suppliers"
+                  onClick={(e) => {
+                    if (onNavigate) {
+                      e.preventDefault();
+                      onNavigate('SUPPLIERS_DIRECTORY');
+                    }
+                  }}
+                  className="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline whitespace-nowrap"
+                >
+                  View All Suppliers
+                </a>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {relatedSuppliers.map((rel) => {
+                  const href = getCompanyPath(rel);
+                  return (
+                    <a
+                      key={rel.id}
+                      href={href}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                          e.preventDefault();
+                          window.history.pushState({}, '', href);
+                          window.dispatchEvent(new PopStateEvent('popstate'));
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }
+                      }}
+                      className="flex items-center justify-between gap-3 p-3.5 rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:border-blue-400 transition-all group"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-slate-900 group-hover:text-blue-700 truncate">
+                          {rel.companyName}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                          {rel.primaryCategory} · {rel.country || 'Global'}
+                        </div>
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 shrink-0" />
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* 4. MEDIA MANAGEMENT STUDIO MODAL */}
       {isMediaStudioOpen && (

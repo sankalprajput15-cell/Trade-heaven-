@@ -36,6 +36,7 @@ import {
 import { installGlobalAutoLayoutContainment, runAutoLayoutContainmentPass } from './utils/autoLayoutContainment';
 import { resolveUserStorefrontId } from './utils/storefrontUtils';
 import { toCanonicalTradeHeavenAssetUrl } from './utils/tradeHeavenUrl';
+import { buildCompanySeoMetadata, getCompanyPath } from './utils/companySeo';
 import {
   startWholeSiteBackgroundPreload,
   startAdminBackgroundPreload,
@@ -589,6 +590,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (lowerPathSeg === 'blog' || lowerPathSeg.startsWith('blog/')) {
       return 'SEO_BLOG';
     }
+    if (lowerPathSeg.startsWith('company/') && lowerPathSeg.replace(/^company\//, '').replace(/\/+$/, '').length > 0) {
+      return 'VENDOR_PROFILE';
+    }
     if (lowerPathSeg === '404' || lowerPathSeg === '404.html' || lowerPathSeg === '404-not-found') {
       return 'NOT_FOUND';
     }
@@ -925,6 +929,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
   const [storefrontCompanyId, setStorefrontCompanyId] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
+      const companyMatch = window.location.pathname.match(/^\/company\/([^/]+)\/?$/i);
+      if (companyMatch && companyMatch[1]) {
+        try {
+          return resolveSupplierId(decodeURIComponent(companyMatch[1]));
+        } catch {
+          return resolveSupplierId(companyMatch[1]);
+        }
+      }
       const params = new URLSearchParams(window.location.search);
       const isCheckoutUrl = params.get('action') === 'renew-membership' || params.get('pay_zac') === '1';
       if (!isCheckoutUrl) {
@@ -1132,8 +1144,16 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         setSelectedBuyerId(resolveBuyerId(buyerIdParam) || buyerIdParam);
       }
 
+      const companySlugMatch = window.location.pathname.match(/^\/company\/([^/]+)\/?$/i);
       const isCheckoutUrl = params.get('action') === 'renew-membership' || params.get('pay_zac') === '1';
-      if (supId && !isCheckoutUrl) {
+      if (companySlugMatch && companySlugMatch[1]) {
+        let rawSlug = companySlugMatch[1];
+        try {
+          rawSlug = decodeURIComponent(companySlugMatch[1]);
+        } catch {}
+        setActiveView('VENDOR_PROFILE');
+        setStorefrontCompanyId(resolveSupplierId(rawSlug));
+      } else if (supId && !isCheckoutUrl) {
         setStorefrontCompanyId(resolveSupplierId(supId));
       } else {
         setStorefrontCompanyId(null);
@@ -1275,13 +1295,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           lowerPath.startsWith('/blog') ||
           lowerPath.startsWith('/p/') ||
           lowerPath.startsWith('/us-wholesale') ||
+          lowerPath.startsWith('/company/') ||
           ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads'].includes(lowerPath)
         ) {
           url.pathname = '/';
         }
         if (activeView === 'HOMEPAGE') {
           url.searchParams.delete('view');
-        } else if (!cleanPathViews.has(activeView)) {
+        } else if (!cleanPathViews.has(activeView) && activeView !== 'VENDOR_PROFILE') {
           url.searchParams.set('view', activeView);
         }
       }
@@ -1296,9 +1317,19 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       }
 
       if (storefrontCompanyId) {
-        url.searchParams.set('supplier', storefrontCompanyId);
+        const supProfile = getCatalogDetailedVendorProfiles()[storefrontCompanyId];
+        const supCompany = getCatalogCompanies().find(c => c.id === storefrontCompanyId);
+        const companySlugPath = getCompanyPath({
+          id: storefrontCompanyId,
+          slug: supProfile?.slug || supCompany?.slug,
+          companyName: supProfile?.companyName || supCompany?.companyName || storefrontCompanyId
+        });
+        url.pathname = companySlugPath;
+        url.searchParams.delete('view');
+        url.searchParams.delete('supplier');
         url.searchParams.delete('supplierId');
         url.searchParams.delete('company');
+        url.searchParams.delete('vendor');
       } else {
         url.searchParams.delete('supplier');
         url.searchParams.delete('supplierId');
@@ -2485,15 +2516,26 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       const supProfile = getCatalogDetailedVendorProfiles()[storefrontCompanyId];
       const supCompany = getCatalogCompanies().find(c => c.id === storefrontCompanyId);
       const cName = supProfile?.companyName || supCompany?.companyName || 'Verified Global Supplier';
-      const cCountry = supProfile?.country || supCompany?.country || 'International';
-      const cType = supProfile?.businessType || supCompany?.businessType || 'Wholesale Manufacturer';
-      title = `${cName} (${cCountry}) — Verified ${cType} | Trade Heaven`;
-      description = supProfile?.description?.slice(0, 160) || `View verified factory profile, product catalog, and compliance certificates for ${cName} on Trade Heaven.`;
-      canonical = `https://tradeheaven.net/?supplier=${encodeURIComponent(storefrontCompanyId)}`;
-      if (supProfile?.bannerUrl || supProfile?.logoUrl) {
-        ogImage = toCanonicalTradeHeavenAssetUrl(supProfile.bannerUrl || supProfile.logoUrl) || ogImage;
-        ogImageAlt = `${cName} Storefront | Trade Heaven`;
-      }
+      const seoMeta = buildCompanySeoMetadata(
+        {
+          id: storefrontCompanyId,
+          slug: supProfile?.slug || supCompany?.slug,
+          companyName: cName,
+          country: supProfile?.country || supCompany?.country || 'Global',
+          city: (supProfile as any)?.city || (supCompany as any)?.city || '',
+          businessType: supProfile?.businessType || supCompany?.businessType,
+          primaryCategory: supProfile?.primaryCategory || supCompany?.primaryCategory,
+          categories: supProfile?.categories || supCompany?.categories,
+          logoUrl: supProfile?.logoUrl || supCompany?.logoUrl,
+          bannerUrl: supProfile?.bannerUrl || supCompany?.bannerUrl
+        },
+        products
+      );
+      title = seoMeta.title;
+      description = seoMeta.description;
+      canonical = seoMeta.canonicalUrl;
+      ogImage = seoMeta.ogImage || ogImage;
+      ogImageAlt = `${cName} Storefront | Trade Heaven`;
     } else if (selectedRfqForModal) {
       title = `${selectedRfqForModal.productName} — Active Buyer RFQ | Trade Heaven`;
       description = `Buyer: ${selectedRfqForModal.buyerCompany} (${selectedRfqForModal.buyerCountry}). Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}. Submit your factory quote directly on Trade Heaven.`;
@@ -3569,6 +3611,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         rfqs={rfqs}
         selectedBlogSlug={selectedBlogSlug}
         selectedWholesaleSlug={selectedWholesaleSlug}
+        storefrontCompanyId={storefrontCompanyId}
       />
 
       {/* Active Admin Impersonation Banner */}
@@ -4100,6 +4143,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
                     rfqs={rfqs}
                     onCountryChange={syncCountryHubUrl}
                     onSelectProduct={handleSelectProduct}
+                    onOpenStorefront={handleOpenStorefront}
                     onOpenProductModal={(title) => {
                       const prod = products.find(p => p && p.title && p.title.toLowerCase().includes((title || '').toLowerCase()));
                       if (prod) setSelectedProduct(prod);

@@ -173,8 +173,11 @@ export interface CurrencyRate {
 
 export interface CompanyProfile {
   id: string;
+  slug?: string;
   ownerUid?: string;
   companyName: string;
+  primaryCategory?: string;
+  categories?: string[];
   legalRegistrationNumber: string;
   taxId?: string;
   country: string;

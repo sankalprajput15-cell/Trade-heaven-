@@ -192,6 +192,17 @@ export function resolveSupplierId(input?: string | null): string | null {
   if (detailedProfiles[clean]) return clean;
   if (detailedProfiles[lower]) return lower;
 
+  const foundByExactSlug = catalogCompanies.find(
+    c => (c.slug && c.slug.toLowerCase() === lower) || slugify(c.companyName) === lower
+  );
+  if (foundByExactSlug) return foundByExactSlug.id;
+
+  for (const [id, profile] of Object.entries(detailedProfiles)) {
+    if ((profile.slug && profile.slug.toLowerCase() === lower) || slugify(profile.companyName) === lower) {
+      return id;
+    }
+  }
+
   const foundById = catalogCompanies.find(c => c.id.toLowerCase() === lower || c.ownerUid?.toLowerCase() === lower);
   if (foundById) return foundById.id;
 

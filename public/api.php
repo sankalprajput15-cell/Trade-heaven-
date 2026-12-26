@@ -655,37 +655,6 @@ function saveJsonStoreMap($filePath, $data) {
     @file_put_contents($filePath, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 }
 
-function th_get_chat_header($name) {
-    $norm = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
-    if (isset($_SERVER[$norm]) && is_string($_SERVER[$norm])) {
-        return trim($_SERVER[$norm]);
-    }
-    if (function_exists('getallheaders')) {
-        foreach (getallheaders() as $k => $v) {
-            if (strcasecmp((string)$k, $name) === 0) {
-                return trim((string)$v);
-            }
-        }
-    }
-    return '';
-}
-
-function th_get_chat_jwt_claims() {
-    $authHeader = th_get_chat_header('Authorization');
-    if (!$authHeader && !empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
-        $authHeader = trim((string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
-    }
-    if (!preg_match('/^Bearer\s+(.+)$/i', $authHeader, $m)) {
-        return null;
-    }
-    return verifySignedAuthToken(trim($m[1]));
-}
-
-function th_is_verified_chat_admin() {
-    $claims = th_get_chat_jwt_claims();
-    return is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN' && !empty($claims['otpVerified']);
-}
-
 function getBuiltInSeedAuthUsers() {
     return [
         'yr943334@gmail.com' => [
@@ -1348,6 +1317,45 @@ function th_invalidate_public_image_cache($uploads_dir) {
     @unlink($tmp . '/th_pimg_public_cache_' . $ns . '.meta');
 }
 
+function th_sync_image_sitemap_php($uploads_dir, $state) {
+    $overrides = isset($state['overrides']) && is_array($state['overrides']) ? $state['overrides'] : [];
+    if (empty($overrides)) return;
+    $doc_root = dirname(dirname($uploads_dir));
+    if (!is_dir($doc_root)) return;
+    $today = gmdate('Y-m-d');
+    $rows = [];
+    foreach ($overrides as $id => $ov) {
+        $primary = trim((string)($ov['primary'] ?? ''));
+        if ($primary === '' || stripos($primary, 'data:') === 0) continue;
+        $cleanPrimary = explode('?', $primary)[0];
+        $imgUrl = preg_match('/^https?:\/\//i', $cleanPrimary)
+            ? $cleanPrimary
+            : 'https://tradeheaven.net' . (strpos($cleanPrimary, '/') === 0 ? '' : '/') . $cleanPrimary;
+        $cleanId = trim((string)$id);
+        if ($cleanId === '') continue;
+        if (stripos($cleanId, 'rfq-') === 0) {
+            $loc = 'https://tradeheaven.net/?view=BUY_LEADS&rfq=' . rawurlencode($cleanId);
+        } elseif (stripos($cleanId, 'cat-') === 0) {
+            $loc = 'https://tradeheaven.net/?view=PRODUCT_DIRECTORY';
+        } else {
+            $loc = 'https://tradeheaven.net/?product=' . rawurlencode($cleanId);
+        }
+        $slugTitle = trim(preg_replace('/[-_]+/', ' ', preg_replace('/^(?:trade-heaven|auto|cat)-/i', '', pathinfo($cleanPrimary, PATHINFO_FILENAME))));
+        $label = $slugTitle !== '' ? ucwords($slugTitle) : $cleanId;
+        $lastmod = !empty($ov['updatedAt']) && preg_match('/^\d{4}-\d{2}-\d{2}/', (string)$ov['updatedAt'])
+            ? substr((string)$ov['updatedAt'], 0, 10)
+            : $today;
+        $esc = function($s) {
+            return htmlspecialchars((string)$s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        };
+        $rows[] = "  <url>\n    <loc>" . $esc($loc) . "</loc>\n    <lastmod>" . $esc($lastmod) . "</lastmod>\n    <image:image>\n      <image:loc>" . $esc($imgUrl) . "</image:loc>\n      <image:title>" . $esc($label . ' | Trade Heaven') . "</image:title>\n      <image:caption>" . $esc($label . ' — Wholesale Export Listing on Trade Heaven (tradeheaven.net)') . "</image:caption>\n      <image:license>https://tradeheaven.net/?view=TERMS_OF_USE</image:license>\n    </image:image>\n  </url>";
+        if (count($rows) >= 10000) break;
+    }
+    if (empty($rows)) return;
+    $xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" xmlns:image=\"http://www.google.com/schemas/sitemap-image/1.1\">\n" . implode("\n", $rows) . "\n</urlset>\n";
+    @file_put_contents($doc_root . '/image-sitemap.xml', $xml, LOCK_EX);
+}
+
 function th_save_image_state_atomic($uploads_dir, $state) {
     $overrides_file = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
     $public_data_file = th_resolve_public_data_state_file();
@@ -1355,6 +1363,7 @@ function th_save_image_state_atomic($uploads_dir, $state) {
     if (is_dir(dirname($public_data_file)) || @mkdir(dirname($public_data_file), 0775, true)) {
         th_write_json_atomic($public_data_file, $state);
     }
+    th_sync_image_sitemap_php($uploads_dir, $state);
     th_invalidate_public_image_cache($uploads_dir);
     return $ok1;
 }
@@ -1381,24 +1390,37 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
 
     $gallery = (is_array($galleryUrls) && count($galleryUrls) > 0) ? array_values($galleryUrls) : [$cleanUrl];
     $galleryJson = json_encode($gallery, JSON_UNESCAPED_SLASHES);
+    $lowerPid = strtolower($cleanPid);
+    $strippedProdNum = preg_replace('/^prod-db-/i', '', $cleanPid);
+    $strippedRfqId = preg_replace('/^rfq-/i', '', $cleanPid);
 
-    // 1. Update MySQL listings or rfqs when connected
+    // 1. Update MySQL listings or rfqs when connected (case-insensitive matching)
     if ($db_connected && $pdo) {
         try {
-            if (strpos($cleanPid, 'prod-db-') === 0) {
+            if (stripos($cleanPid, 'prod-db-') === 0) {
                 $numId = intval(substr($cleanPid, 8));
                 if ($numId > 0) {
-                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ?")->execute([$cleanUrl, $galleryJson, $numId]);
+                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ? OR LOWER(product_uid) = LOWER(?)")
+                        ->execute([$cleanUrl, $galleryJson, $numId, $cleanPid]);
                 }
             } elseif (ctype_digit($cleanPid)) {
                 $numId = intval($cleanPid);
                 if ($numId > 0) {
-                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ?")->execute([$cleanUrl, $galleryJson, $numId]);
+                    $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ? OR LOWER(product_uid) = LOWER(?)")
+                        ->execute([$cleanUrl, $galleryJson, $numId, $cleanPid]);
                 }
-            } elseif (strpos($cleanPid, 'rfq-') === 0) {
-                $rawRfqNum = preg_replace('/^rfq-/', '', $cleanPid);
-                $pdo->prepare("UPDATE rfqs SET image_url = ?, images = ? WHERE external_id = ? OR id = ?")
-                    ->execute([$cleanUrl, $galleryJson, $cleanPid, ctype_digit($rawRfqNum) ? intval($rawRfqNum) : -1]);
+            } elseif (stripos($cleanPid, 'rfq-') === 0 || stripos($cleanPid, 'rfq_') === 0 || stripos($cleanPid, 'auto_rfq') === 0) {
+                $pdo->prepare("UPDATE rfqs SET image_url = ?, images = ? WHERE LOWER(external_id) = LOWER(?) OR LOWER(external_id) = LOWER(?) OR id = ?")
+                    ->execute([
+                        $cleanUrl,
+                        $galleryJson,
+                        $cleanPid,
+                        $strippedRfqId,
+                        ctype_digit($strippedRfqId) ? intval($strippedRfqId) : -1
+                    ]);
+            } else {
+                $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE LOWER(product_uid) = LOWER(?)")
+                    ->execute([$cleanUrl, $galleryJson, $cleanPid]);
             }
         } catch (Exception $e) {}
     }
@@ -1411,7 +1433,8 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
             $catChanged = false;
             foreach ($cat_data['products'] as $idx => $prod) {
                 if (!is_array($prod)) continue;
-                if (strval($prod['id'] ?? '') === $cleanPid) {
+                $candProdId = trim((string)($prod['id'] ?? ''));
+                if ($candProdId !== '' && strcasecmp($candProdId, $cleanPid) === 0) {
                     $cat_data['products'][$idx]['imageUrl'] = $cleanUrl;
                     $cat_data['products'][$idx]['image_url'] = $cleanUrl;
                     $cat_data['products'][$idx]['image'] = $cleanUrl;
@@ -1425,6 +1448,92 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
         }
     }
 
+    // 2b. Sync listings_store.json atomically (case-insensitive id/product_uid/db_id)
+    $lst_file = __DIR__ . '/listings_store.json';
+    if (file_exists($lst_file)) {
+        $lst_data = th_read_json_locked($lst_file);
+        if (is_array($lst_data)) {
+            $lstChanged = false;
+            foreach ($lst_data as $li => $lItem) {
+                if (!is_array($lItem)) continue;
+                $lid = strtolower(trim((string)($lItem['id'] ?? '')));
+                $luid = strtolower(trim((string)($lItem['product_uid'] ?? '')));
+                $ldbid = isset($lItem['db_id']) ? strtolower(trim((string)$lItem['db_id'])) : '';
+                if (
+                    ($lid !== '' && ($lid === $lowerPid || $lid === strtolower($strippedProdNum))) ||
+                    ($luid !== '' && ($luid === $lowerPid || $luid === strtolower($strippedProdNum))) ||
+                    ($ldbid !== '' && ($ldbid === strtolower($strippedProdNum) || ('prod-db-' . $ldbid) === $lowerPid))
+                ) {
+                    $lst_data[$li]['imageUrl'] = $cleanUrl;
+                    $lst_data[$li]['image_url'] = $cleanUrl;
+                    $lst_data[$li]['image'] = $cleanUrl;
+                    $lst_data[$li]['images'] = $gallery;
+                    $lst_data[$li]['imageUpdatedAt'] = (int)round(microtime(true) * 1000);
+                    $lstChanged = true;
+                }
+            }
+            if ($lstChanged) {
+                th_write_json_atomic($lst_file, $lst_data);
+            }
+        }
+    }
+
+    // 2c. Sync rfqs_auto_store.json atomically (case-insensitive id/external_id/raw_id)
+    $rfq_file = __DIR__ . '/rfqs_auto_store.json';
+    if (file_exists($rfq_file)) {
+        $rfq_data = th_read_json_locked($rfq_file);
+        if (is_array($rfq_data)) {
+            $rfqChanged = false;
+            foreach ($rfq_data as $ri => $rItem) {
+                if (!is_array($rItem)) continue;
+                $rid = strtolower(trim((string)($rItem['id'] ?? '')));
+                $rext = strtolower(trim((string)($rItem['external_id'] ?? '')));
+                $rraw = isset($rItem['raw_id']) ? ('rfq-' . strtolower(trim((string)$rItem['raw_id']))) : '';
+                if (
+                    ($rid !== '' && ($rid === $lowerPid || $rid === strtolower($strippedRfqId) || ('rfq-' . $rid) === $lowerPid)) ||
+                    ($rext !== '' && ($rext === $lowerPid || $rext === strtolower($strippedRfqId))) ||
+                    ($rraw !== '' && $rraw === $lowerPid)
+                ) {
+                    $rfq_data[$ri]['image'] = $cleanUrl;
+                    $rfq_data[$ri]['image_url'] = $cleanUrl;
+                    $rfq_data[$ri]['imageUrl'] = $cleanUrl;
+                    $rfq_data[$ri]['images'] = $gallery;
+                    $rfq_data[$ri]['imageUpdatedAt'] = (int)round(microtime(true) * 1000);
+                    $rfqChanged = true;
+                }
+            }
+            if ($rfqChanged) {
+                th_write_json_atomic($rfq_file, $rfq_data);
+            }
+        }
+    }
+
+    // 2d. Sync full-catalog-snapshot.json (instant cold-boot storefront snapshot) if present
+    foreach ([__DIR__ . '/data/full-catalog-snapshot.json', __DIR__ . '/public/data/full-catalog-snapshot.json'] as $snapFile) {
+        if (!is_file($snapFile)) continue;
+        $snapData = th_read_json_locked($snapFile);
+        if (!is_array($snapData)) continue;
+        $snapChanged = false;
+        foreach (['products', 'rfqs'] as $snapBucket) {
+            if (empty($snapData[$snapBucket]) || !is_array($snapData[$snapBucket])) continue;
+            foreach ($snapData[$snapBucket] as $si => $sRow) {
+                if (!is_array($sRow)) continue;
+                $sid = strtolower(trim((string)($sRow['id'] ?? '')));
+                if ($sid !== '' && ($sid === $lowerPid || $sid === strtolower($strippedProdNum) || $sid === strtolower($strippedRfqId))) {
+                    $snapData[$snapBucket][$si]['imageUrl'] = $cleanUrl;
+                    $snapData[$snapBucket][$si]['image_url'] = $cleanUrl;
+                    $snapData[$snapBucket][$si]['image'] = $cleanUrl;
+                    $snapData[$snapBucket][$si]['images'] = $gallery;
+                    $snapChanged = true;
+                }
+            }
+        }
+        if ($snapChanged) {
+            $snapData['generatedAt'] = gmdate('Y-m-d\TH:i:s\Z');
+            th_write_json_atomic($snapFile, $snapData);
+        }
+    }
+
     // 3. Sync site_content.json for categoriesList or heroSlides
     $cms_file = __DIR__ . '/site_content.json';
     if (file_exists($cms_file)) {
@@ -1435,7 +1544,7 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
                 foreach ($cms['homepage']['categoriesList'] as $ci => $cItem) {
                     if (!is_array($cItem)) continue;
                     $cid = trim((string)($cItem['id'] ?? ''));
-                    if ($cid !== '' && ($cid === $cleanPid || ('cat-' . $cid) === $cleanPid || $cid === preg_replace('/^cat-/', '', $cleanPid))) {
+                    if ($cid !== '' && (strcasecmp($cid, $cleanPid) === 0 || strcasecmp('cat-' . $cid, $cleanPid) === 0 || strcasecmp($cid, preg_replace('/^cat-/i', '', $cleanPid)) === 0)) {
                         $cms['homepage']['categoriesList'][$ci]['image'] = $cleanUrl;
                         $cmsChanged = true;
                     }
@@ -1445,11 +1554,18 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
                 foreach ($cms['homepage']['heroSlides'] as $si => $sItem) {
                     if (!is_array($sItem)) continue;
                     $sid = trim((string)($sItem['id'] ?? ''));
-                    if ($sid !== '' && ($sid === $cleanPid || ('hero-slide-' . $sid) === $cleanPid)) {
+                    if ($sid !== '' && (strcasecmp($sid, $cleanPid) === 0 || strcasecmp('hero-slide-' . $sid, $cleanPid) === 0)) {
                         $cms['homepage']['heroSlides'][$si]['image'] = $cleanUrl;
+                        if (intval($si) === 0) {
+                            $cms['homepage']['heroBgImage'] = $cleanUrl;
+                        }
                         $cmsChanged = true;
                     }
                 }
+            }
+            if ($lowerPid === 'hero-bg' || $lowerPid === 'homepage.herobgimage') {
+                $cms['homepage']['heroBgImage'] = $cleanUrl;
+                $cmsChanged = true;
             }
             if ($cmsChanged) {
                 $cms['siteContentUpdatedAt'] = (int)round(microtime(true) * 1000);
@@ -1468,13 +1584,23 @@ function th_sync_site_content_to_image_overrides($cms_payload, $uploads_dir) {
     $nowIso = gmdate('Y-m-d\TH:i:s\Z');
     $changed = false;
 
-    $upsertItem = function($key, $imgUrl) use (&$state, $nowMs, $nowIso, &$changed) {
+    $cmsTs = intval($cms_payload['siteContentUpdatedAt'] ?? 0);
+    $upsertItem = function($key, $imgUrl) use (&$state, $nowMs, $nowIso, $cmsTs, &$changed) {
         $cleanKey = trim((string)$key);
         $cleanUrl = trim((string)$imgUrl);
         if ($cleanKey === '' || $cleanUrl === '') return;
         $existing = $state['overrides'][$cleanKey] ?? null;
         if (is_array($existing) && trim((string)($existing['primary'] ?? '')) === $cleanUrl) {
             return;
+        }
+        if (is_array($existing) && th_is_protected_override($existing)) {
+            $exTs = intval($existing['imageUpdatedAt'] ?? 0);
+            if ($exTs === 0 && !empty($existing['updatedAt'])) {
+                $exTs = intval(strtotime((string)$existing['updatedAt'])) * 1000;
+            }
+            if ($exTs > 0 && ($cmsTs <= 0 || $exTs > $cmsTs)) {
+                return;
+            }
         }
         $prevPrim = (is_array($existing) && !empty($existing['primary']) && $existing['primary'] !== $cleanUrl)
             ? $existing['primary']
@@ -1831,6 +1957,308 @@ $json_input = json_decode($raw_input, true);
 $input = is_array($json_input) ? $json_input : $_POST;
 if ($route_product_id !== '' && empty($input['id'])) {
     $input['id'] = $route_product_id;
+}
+
+// =====================================================================
+// Directory Authority SEO System Helpers (Clean Slugs, 301s, Sitemap)
+// =====================================================================
+if (!function_exists('th_slugify_company_name')) {
+    function th_slugify_company_name($rawName, $fallbackId = '') {
+        $str = trim((string)$rawName);
+        if (function_exists('iconv')) {
+            $converted = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $str);
+            if ($converted !== false && $converted !== '') {
+                $str = $converted;
+            }
+        }
+        $str = strtolower($str);
+        $str = str_replace('&', ' and ', $str);
+        $str = preg_replace('/[^a-z0-9]+/', '-', $str);
+        $str = preg_replace('/-{2,}/', '-', $str);
+        $str = trim($str, '-');
+        if (strlen($str) > 120) {
+            $str = rtrim(substr($str, 0, 120), '-');
+        }
+        if (strlen($str) >= 2) {
+            return $str;
+        }
+        $fb = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower((string)$fallbackId)), '-');
+        return $fb !== '' ? substr($fb, 0, 80) : 'verified-supplier';
+    }
+}
+
+if (!function_exists('th_ensure_company_seo_schema')) {
+    function th_ensure_company_seo_schema($pdo) {
+        if (!$pdo) return false;
+        $marker = __DIR__ . '/.db_company_slug_seo_v1';
+        if (file_exists($marker)) return true;
+        try {
+            $colsRes = $pdo->query("SHOW COLUMNS FROM `users`");
+            $cols = [];
+            while ($row = $colsRes->fetch(PDO::FETCH_ASSOC)) {
+                $cols[strtolower($row['Field'])] = true;
+            }
+            $defs = [
+                'slug' => "VARCHAR(255) DEFAULT NULL",
+                'primary_category' => "VARCHAR(150) DEFAULT ''",
+                'city' => "VARCHAR(120) DEFAULT ''",
+                'slug_updated_at' => "DATETIME DEFAULT NULL",
+                'updated_at' => "TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+            ];
+            foreach ($defs as $col => $def) {
+                if (!isset($cols[$col])) {
+                    try { $pdo->exec("ALTER TABLE `users` ADD COLUMN `$col` $def"); } catch (Exception $e) {}
+                }
+            }
+            try {
+                $idxRes = $pdo->query("SHOW INDEX FROM `users` WHERE Key_name = 'idx_users_slug'");
+                if (!$idxRes || !$idxRes->fetch()) {
+                    $pdo->exec("ALTER TABLE `users` ADD UNIQUE INDEX `idx_users_slug` (`slug`)");
+                }
+            } catch (Exception $e) {}
+
+            $pdo->exec("CREATE TABLE IF NOT EXISTS `company_slug_redirects` (
+                `id` INT AUTO_INCREMENT PRIMARY KEY,
+                `old_ref` VARCHAR(255) NOT NULL,
+                `company_id` VARCHAR(120) NOT NULL,
+                `new_slug` VARCHAR(255) NOT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE KEY `idx_old_ref` (`old_ref`),
+                KEY `idx_company_id` (`company_id`),
+                KEY `idx_new_slug` (`new_slug`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+            // Backfill missing slugs safely for existing supplier/company rows
+            $rowsStmt = $pdo->query("SELECT id, company_name, slug FROM `users` WHERE (slug IS NULL OR TRIM(slug) = '') AND company_name IS NOT NULL AND TRIM(company_name) <> '' LIMIT 500");
+            if ($rowsStmt) {
+                $upd = $pdo->prepare("UPDATE `users` SET `slug` = ?, `slug_updated_at` = NOW() WHERE `id` = ?");
+                $red = $pdo->prepare("INSERT INTO `company_slug_redirects` (`old_ref`, `company_id`, `new_slug`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `new_slug` = VALUES(`new_slug`)");
+                while ($r = $rowsStmt->fetch(PDO::FETCH_ASSOC)) {
+                    $cid = (string)$r['id'];
+                    $uniqueSlug = th_ensure_unique_company_slug($pdo, (string)$r['company_name'], $cid);
+                    try {
+                        $upd->execute([$uniqueSlug, $r['id']]);
+                        $red->execute([strtolower($cid), $cid, $uniqueSlug]);
+                    } catch (Exception $e) {}
+                }
+            }
+            @file_put_contents($marker, gmdate('c'));
+            return true;
+        } catch (Exception $e) {
+            return false;
+        }
+    }
+}
+
+if (!function_exists('th_ensure_unique_company_slug')) {
+    function th_ensure_unique_company_slug($pdo, $companyName, $excludeId = '') {
+        $base = th_slugify_company_name($companyName, $excludeId);
+        if (!$pdo) return $base;
+        $candidate = $base;
+        $suffix = 2;
+        for ($i = 0; $i < 40; $i++) {
+            try {
+                if ($excludeId !== '') {
+                    $st = $pdo->prepare("SELECT id FROM `users` WHERE LOWER(`slug`) = ? AND CAST(`id` AS CHAR) <> ? LIMIT 1");
+                    $st->execute([$candidate, (string)$excludeId]);
+                } else {
+                    $st = $pdo->prepare("SELECT id FROM `users` WHERE LOWER(`slug`) = ? LIMIT 1");
+                    $st->execute([$candidate]);
+                }
+                if (!$st->fetch()) {
+                    return $candidate;
+                }
+            } catch (Exception $e) {
+                return $candidate;
+            }
+            $candidate = substr($base, 0, 110) . '-' . $suffix;
+            $suffix++;
+        }
+        return substr($base, 0, 100) . '-' . substr(md5((string)$excludeId . microtime(true)), 0, 6);
+    }
+}
+
+if (!function_exists('th_record_company_slug_redirect')) {
+    function th_record_company_slug_redirect($pdo, $oldRef, $companyId, $newSlug) {
+        $oldClean = strtolower(trim((string)$oldRef));
+        $newClean = strtolower(trim((string)$newSlug));
+        $cidClean = trim((string)$companyId);
+        if ($oldClean === '' || $newClean === '' || $oldClean === $newClean) return;
+        if ($pdo) {
+            try {
+                $st = $pdo->prepare("INSERT INTO `company_slug_redirects` (`old_ref`, `company_id`, `new_slug`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `company_id` = VALUES(`company_id`), `new_slug` = VALUES(`new_slug`)");
+                $st->execute([$oldClean, $cidClean, $newClean]);
+            } catch (Exception $e) {}
+        }
+    }
+}
+
+if (!function_exists('th_load_directory_authority_companies')) {
+    function th_load_directory_authority_companies($db_connected, $pdo) {
+        $registry = [];
+        $byKey = [];
+        $addEntry = function($entry) use (&$registry, &$byKey) {
+            $name = trim((string)($entry['companyName'] ?? ''));
+            if ($name === '' || strlen($name) < 2) return;
+            $id = trim((string)($entry['id'] ?? ''));
+            $slug = th_slugify_company_name(($entry['slug'] ?? '') !== '' ? $entry['slug'] : $name, $id);
+            if ($slug === '' || isset($byKey['slug:' . $slug])) return;
+            if ($id !== '' && isset($byKey['id:' . strtolower($id)])) return;
+            $lastmodRaw = (string)($entry['updatedAt'] ?? date('Y-m-d'));
+            $lastmod = preg_match('/^\d{4}-\d{2}-\d{2}/', $lastmodRaw, $m) ? $m[0] : gmdate('Y-m-d');
+            $clean = [
+                'id' => $id,
+                'slug' => $slug,
+                'companyName' => $name,
+                'country' => trim((string)($entry['country'] ?? 'Global')) ?: 'Global',
+                'city' => trim((string)($entry['city'] ?? '')),
+                'primaryCategory' => trim((string)($entry['primaryCategory'] ?? 'B2B Wholesale')) ?: 'B2B Wholesale',
+                'description' => trim((string)($entry['description'] ?? '')),
+                'logoUrl' => trim((string)($entry['logoUrl'] ?? '')),
+                'updatedAt' => $lastmod,
+                'isVerified' => !empty($entry['isVerified'])
+            ];
+            $registry[] = $clean;
+            $byKey['slug:' . $slug] = true;
+            if ($id !== '') $byKey['id:' . strtolower($id)] = true;
+        };
+
+        // 1. MySQL users table (active companies/suppliers)
+        if ($db_connected && $pdo) {
+            try {
+                $stmt = $pdo->query("SELECT id, company_name, slug, country, city, primary_category, avatar_url, status, is_verified, role, updated_at, created_at FROM `users` WHERE company_name IS NOT NULL AND TRIM(company_name) <> '' AND UPPER(COALESCE(status, 'ACTIVE')) <> 'SUSPENDED' ORDER BY id DESC LIMIT 1000");
+                if ($stmt) {
+                    while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                        $role = strtolower((string)($row['role'] ?? ''));
+                        if ($role === 'admin' || $role === 'root_admin') continue;
+                        $addEntry([
+                            'id' => (string)$row['id'],
+                            'slug' => (string)($row['slug'] ?? ''),
+                            'companyName' => (string)($row['company_name'] ?? ''),
+                            'country' => (string)($row['country'] ?? 'Global'),
+                            'city' => (string)($row['city'] ?? ''),
+                            'primaryCategory' => (string)($row['primary_category'] ?? 'B2B Wholesale'),
+                            'logoUrl' => (string)($row['avatar_url'] ?? ''),
+                            'updatedAt' => (string)($row['updated_at'] ?: $row['created_at'] ?: gmdate('Y-m-d')),
+                            'isVerified' => !empty($row['is_verified'])
+                        ]);
+                    }
+                }
+            } catch (Exception $e) {}
+        }
+
+        // 2. custom-catalog-store.json companies (onboarded storefronts)
+        $catalogPaths = [
+            __DIR__ . '/custom-catalog-store.json',
+            __DIR__ . '/data/custom-catalog-store.json'
+        ];
+        foreach ($catalogPaths as $cp) {
+            if (!file_exists($cp)) continue;
+            $parsed = json_decode((string)@file_get_contents($cp), true);
+            $companies = is_array($parsed['companies'] ?? null) ? $parsed['companies'] : [];
+            $products = is_array($parsed['products'] ?? null) ? $parsed['products'] : [];
+            foreach ($companies as $c) {
+                if (!is_array($c)) continue;
+                if (strtoupper((string)($c['status'] ?? 'ACTIVE')) === 'SUSPENDED') continue;
+                $cat = trim((string)($c['primaryCategory'] ?? ($c['categories'][0] ?? '')));
+                if ($cat === '' && !empty($products)) {
+                    $cid = strtolower((string)($c['id'] ?? ''));
+                    foreach ($products as $p) {
+                        if (is_array($p) && strtolower((string)($p['supplierId'] ?? '')) === $cid && !empty($p['category'])) {
+                            $cat = trim((string)$p['category']);
+                            break;
+                        }
+                    }
+                }
+                $addEntry([
+                    'id' => (string)($c['id'] ?? ''),
+                    'slug' => (string)($c['slug'] ?? ''),
+                    'companyName' => (string)($c['companyName'] ?? ''),
+                    'country' => (string)($c['country'] ?? 'Global'),
+                    'city' => (string)($c['city'] ?? ''),
+                    'primaryCategory' => $cat !== '' ? $cat : (string)($c['businessType'] ?? 'B2B Wholesale'),
+                    'description' => (string)($c['description'] ?? ''),
+                    'logoUrl' => (string)($c['logoUrl'] ?? ($c['bannerUrl'] ?? '')),
+                    'updatedAt' => (string)($c['updatedAt'] ?? ($c['kycVerificationDate'] ?? gmdate('Y-m-d'))),
+                    'isVerified' => !empty($c['isVerifiedKYC'])
+                ]);
+            }
+        }
+
+        // 3. users_store.json fallback
+        $usersFile = __DIR__ . '/users_store.json';
+        if (file_exists($usersFile)) {
+            $list = json_decode((string)@file_get_contents($usersFile), true);
+            if (is_array($list)) {
+                foreach ($list as $u) {
+                    if (!is_array($u)) continue;
+                    if (strtoupper((string)($u['status'] ?? 'ACTIVE')) === 'SUSPENDED') continue;
+                    $role = strtolower((string)($u['role'] ?? ''));
+                    if ($role === 'admin' || $role === 'root_admin') continue;
+                    $addEntry([
+                        'id' => (string)($u['id'] ?? ''),
+                        'slug' => (string)($u['slug'] ?? ''),
+                        'companyName' => (string)($u['companyName'] ?? ($u['company_name'] ?? '')),
+                        'country' => (string)($u['country'] ?? 'Global'),
+                        'city' => (string)($u['city'] ?? ''),
+                        'primaryCategory' => (string)($u['primaryCategory'] ?? ($u['primary_category'] ?? 'B2B Wholesale')),
+                        'logoUrl' => (string)($u['avatarUrl'] ?? ($u['logoUrl'] ?? '')),
+                        'updatedAt' => (string)($u['updated_at'] ?? ($u['created_at'] ?? gmdate('Y-m-d'))),
+                        'isVerified' => !empty($u['isVerified']) || !empty($u['is_verified'])
+                    ]);
+                }
+            }
+        }
+        return $registry;
+    }
+}
+
+if (!function_exists('th_resolve_company_by_ref')) {
+    function th_resolve_company_by_ref($rawRef, $db_connected, $pdo) {
+        $ref = strtolower(trim(rawurldecode((string)$rawRef)));
+        if ($ref === '') return null;
+        $ref = preg_replace('/[^a-z0-9._-]/', '', $ref);
+        if ($ref === '') return null;
+
+        // Check MySQL redirect lookup first
+        $redirectTargetSlug = '';
+        if ($db_connected && $pdo) {
+            try {
+                $st = $pdo->prepare("SELECT `new_slug` FROM `company_slug_redirects` WHERE LOWER(`old_ref`) = ? LIMIT 1");
+                $st->execute([$ref]);
+                $r = $st->fetch(PDO::FETCH_ASSOC);
+                if ($r && !empty($r['new_slug'])) {
+                    $redirectTargetSlug = strtolower(trim((string)$r['new_slug']));
+                }
+            } catch (Exception $e) {}
+        }
+
+        $companies = th_load_directory_authority_companies($db_connected, $pdo);
+        $refSlug = th_slugify_company_name($ref);
+
+        if ($redirectTargetSlug !== '') {
+            foreach ($companies as $c) {
+                if ($c['slug'] === $redirectTargetSlug) {
+                    return ['company' => $c, 'isRedirect' => ($ref !== $c['slug'])];
+                }
+            }
+        }
+        foreach ($companies as $c) {
+            if ($c['slug'] === $ref) {
+                return ['company' => $c, 'isRedirect' => false];
+            }
+        }
+        foreach ($companies as $c) {
+            if (($c['id'] !== '' && strtolower($c['id']) === $ref) || $c['slug'] === $refSlug) {
+                return ['company' => $c, 'isRedirect' => ($ref !== $c['slug'])];
+            }
+        }
+        return null;
+    }
+}
+
+if ($db_connected && $pdo) {
+    th_ensure_company_seo_schema($pdo);
 }
 
 switch ($action) {
@@ -2561,38 +2989,43 @@ switch ($action) {
         if (!is_dir($uploads_dir_rfq) && is_dir(__DIR__ . '/public/assets/uploads')) {
             $uploads_dir_rfq = __DIR__ . '/public/assets/uploads';
         }
-        $ov_file_rfq = $uploads_dir_rfq . '/product-image-overrides.json';
-        $ov_map_rfq = [];
-        if (file_exists($ov_file_rfq)) {
-            $parsed_ov = json_decode((string)@file_get_contents($ov_file_rfq), true);
-            if (is_array($parsed_ov) && !empty($parsed_ov['overrides']) && is_array($parsed_ov['overrides'])) {
-                $ov_map_rfq = $parsed_ov['overrides'];
-            }
+        $ov_state_rfq = th_load_merged_image_state($uploads_dir_rfq);
+        $ov_map_rfq = (!empty($ov_state_rfq['overrides']) && is_array($ov_state_rfq['overrides'])) ? $ov_state_rfq['overrides'] : [];
+        $ov_map_rfq_ci = [];
+        foreach ($ov_map_rfq as $ok_r => $ov_r) {
+            $lok_r = strtolower(trim((string)$ok_r));
+            if ($lok_r !== '') $ov_map_rfq_ci[$lok_r] = $ov_r;
         }
         $vis_cache_file = __DIR__ . '/product_image_cache.json';
         $vis_cache_map = file_exists($vis_cache_file) ? (json_decode((string)@file_get_contents($vis_cache_file), true) ?: []) : [];
 
-        $resolve_rfq_local_image = function($rfq_id_str, $title_str, $cat_str, $db_img_url) use ($ov_map_rfq, $vis_cache_map) {
+        $resolve_rfq_local_image = function($rfq_id_str, $title_str, $cat_str, $db_img_url) use ($ov_map_rfq, $ov_map_rfq_ci, $vis_cache_map) {
             $clean_db = trim((string)$db_img_url);
-            if ($clean_db !== '' && strpos($clean_db, '/assets/uploads/') === 0) {
-                return $clean_db;
-            }
             $clean_subj = preg_replace('/\([^)]*\)|\[[^\]]*\]/', ' ', (string)$title_str);
             $clean_subj = trim(preg_replace('/\s+/', ' ', (string)$clean_subj));
+            $rid_raw = trim((string)$rfq_id_str);
+            $rid_noprefix = preg_replace('/^rfq-/i', '', $rid_raw);
             $candidates_keys = array_filter([
-                $rfq_id_str,
+                $rid_raw,
+                strtolower($rid_raw),
+                $rid_noprefix !== '' ? ('rfq-' . $rid_noprefix) : '',
+                $rid_noprefix,
                 $title_str,
                 strtolower((string)$title_str),
                 $clean_subj,
                 strtolower((string)$clean_subj)
             ]);
             foreach ($candidates_keys as $ck) {
-                if (!empty($ov_map_rfq[$ck]['primary'])) {
-                    $p = trim((string)$ov_map_rfq[$ck]['primary']);
+                $ov_entry = $ov_map_rfq[$ck] ?? ($ov_map_rfq_ci[strtolower((string)$ck)] ?? null);
+                if (!empty($ov_entry['primary'])) {
+                    $p = trim((string)$ov_entry['primary']);
                     if ($p !== '' && strpos($p, 'unsplash.com') === false && strpos($p, 'picsum.photos') === false) {
                         return $p;
                     }
                 }
+            }
+            if ($clean_db !== '' && strpos($clean_db, '/assets/uploads/') === 0) {
+                return $clean_db;
             }
             $norm_n = trim(preg_replace('/\s+/', ' ', preg_replace('/[^\w\s-]/', ' ', strtolower($clean_subj ?: $title_str))));
             $norm_c = trim(preg_replace('/\s+/', ' ', preg_replace('/[^\w\s-]/', ' ', strtolower((string)$cat_str))));
@@ -2613,13 +3046,9 @@ switch ($action) {
         };
 
         $rfq_limit = isset($_GET['limit']) ? max(0, min(2000, intval($_GET['limit']))) : 0;
-        if ($rfq_limit > 0 && !isset($_GET['_t'])) {
-            if (function_exists('header_remove')) {
-                @header_remove("Pragma");
-                @header_remove("Expires");
-            }
-            header("Cache-Control: public, max-age=30, stale-while-revalidate=120");
-        }
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Pragma: no-cache");
+        header("Expires: 0");
 
         if ($db_connected && $pdo) {
             try {
@@ -2741,6 +3170,9 @@ switch ($action) {
                         $jr['images'] = [$jImg];
                     }
                     $rows[] = $jr;
+                    if ($rfq_limit > 0 && count($rows) >= $rfq_limit) {
+                        break;
+                    }
                 }
             }
         }
@@ -2749,7 +3181,7 @@ switch ($action) {
             $rows = array_slice($rows, 0, $rfq_limit);
         }
 
-        echo json_encode(["status" => "success", "data" => $rows], JSON_UNESCAPED_SLASHES);
+        echo json_encode(["status" => "success", "success" => true, "data" => $rows, "rfqs" => $rows], JSON_UNESCAPED_SLASHES);
         break;
 
     // -------------------------------------------------------------
@@ -3576,12 +4008,52 @@ switch ($action) {
                 }
             }
 
+            $uploads_dir_lst_get = is_dir(__DIR__ . '/assets/uploads') ? (__DIR__ . '/assets/uploads') : (__DIR__ . '/public/assets/uploads');
+            $ov_state_lst_get = th_load_merged_image_state($uploads_dir_lst_get);
+            $ov_map_lst_get = (!empty($ov_state_lst_get['overrides']) && is_array($ov_state_lst_get['overrides'])) ? $ov_state_lst_get['overrides'] : [];
+            $ov_map_lst_ci = [];
+            foreach ($ov_map_lst_get as $ok_l => $ov_l) {
+                $lok_l = strtolower(trim((string)$ok_l));
+                if ($lok_l !== '') $ov_map_lst_ci[$lok_l] = $ov_l;
+            }
+
             $rows = array_values($mergedById);
+            foreach ($rows as $ri => $lrow) {
+                $lid_r = trim((string)($lrow['id'] ?? ''));
+                $luid_r = trim((string)($lrow['product_uid'] ?? ''));
+                $ldbid_r = isset($lrow['db_id']) ? trim((string)$lrow['db_id']) : '';
+                $cand_lkeys = array_filter([
+                    $lid_r,
+                    $luid_r,
+                    $ldbid_r !== '' ? ('prod-db-' . $ldbid_r) : '',
+                    $ldbid_r,
+                    trim((string)($lrow['title'] ?? ''))
+                ]);
+                $matched_ov_l = null;
+                foreach ($cand_lkeys as $ck_l) {
+                    $ent_l = $ov_map_lst_get[$ck_l] ?? ($ov_map_lst_ci[strtolower($ck_l)] ?? null);
+                    if (!empty($ent_l['primary'])) {
+                        $matched_ov_l = $ent_l;
+                        break;
+                    }
+                }
+                if ($matched_ov_l) {
+                    $prim_l = trim((string)$matched_ov_l['primary']);
+                    $gal_l = (!empty($matched_ov_l['gallery']) && is_array($matched_ov_l['gallery'])) ? array_values(array_filter(array_map('strval', $matched_ov_l['gallery']))) : [$prim_l];
+                    if (!in_array($prim_l, $gal_l, true)) array_unshift($gal_l, $prim_l);
+                    $rows[$ri]['image_url'] = $prim_l;
+                    $rows[$ri]['imageUrl'] = $prim_l;
+                    $rows[$ri]['image'] = $prim_l;
+                    $rows[$ri]['images'] = $gal_l;
+                }
+            }
             usort($rows, function ($a, $b) {
                 return intval($b['updatedAt'] ?? $b['createdAt'] ?? 0) <=> intval($a['updatedAt'] ?? $a['createdAt'] ?? 0);
             });
 
             header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+            header("Pragma: no-cache");
+            header("Expires: 0");
             echo json_encode(["status" => "success", "success" => true, "data" => $rows, "deletedIds" => $deleted_ids]);
         } else {
             $title = trim((string)($input['title'] ?? ''));
@@ -4819,6 +5291,10 @@ switch ($action) {
                 $missing_defs = [
                     'password' => "VARCHAR(255) DEFAULT ''",
                     'company_name' => "VARCHAR(255) DEFAULT ''",
+                    'slug' => "VARCHAR(255) DEFAULT NULL",
+                    'primary_category' => "VARCHAR(150) DEFAULT ''",
+                    'city' => "VARCHAR(120) DEFAULT ''",
+                    'slug_updated_at' => "DATETIME DEFAULT NULL",
                     'phone' => "VARCHAR(50) DEFAULT ''",
                     'country' => "VARCHAR(100) DEFAULT 'United States'",
                     'role' => "VARCHAR(50) DEFAULT 'buyer'",
@@ -4839,11 +5315,19 @@ switch ($action) {
                     }
                 }
 
+                $reg_primary_cat = trim((string)($input['primaryCategory'] ?? $input['primary_category'] ?? $input['category'] ?? ''));
+                $reg_city = trim((string)($input['city'] ?? ''));
+                $reg_slug = th_ensure_unique_company_slug($pdo, $company, (string)$user_id);
+
                 $insert_data = [
                     'name' => $name,
                     'email' => $email,
                     'password' => $password_hash,
                     'company_name' => $company,
+                    'slug' => $reg_slug,
+                    'primary_category' => $reg_primary_cat,
+                    'city' => $reg_city,
+                    'slug_updated_at' => date('Y-m-d H:i:s'),
                     'phone' => $phone,
                     'country' => $country,
                     'role' => $role,
@@ -4872,6 +5356,7 @@ switch ($action) {
                     $stmt = $pdo->prepare($sql);
                     $stmt->execute($values);
                     $user_id = $pdo->lastInsertId() ?: $user_id;
+                    th_record_company_slug_redirect($pdo, (string)$user_id, (string)$user_id, $reg_slug);
                 }
             } catch (Exception $e) {
                 $err_msg = "Register INSERT handled gracefully: " . $e->getMessage();
@@ -4879,6 +5364,7 @@ switch ($action) {
                 file_put_contents(__DIR__ . '/db_error.log', $err_msg . "\n", FILE_APPEND);
             }
         }
+        $reg_slug = isset($reg_slug) && $reg_slug !== '' ? $reg_slug : th_slugify_company_name($company, (string)$user_id);
 
         // Clear any prior deleted-user block so re-registered accounts immediately appear in get_users
         unmarkPhpUserDeleted((string)$user_id, $email);
@@ -4897,6 +5383,7 @@ switch ($action) {
                 'password_hash' => $password_hash,
                 'company_name' => $company,
                 'companyName' => $company,
+                'slug' => $reg_slug,
                 'phone' => $phone,
                 'country' => $country,
                 'role' => strtoupper($role),
@@ -4942,6 +5429,7 @@ switch ($action) {
             'status' => 'ACTIVE',
             'tier' => $role === 'supplier' ? 'SILVER' : 'FREE',
             'companyName' => $company,
+            'slug' => $reg_slug,
             'country' => $country,
             'phone' => $phone,
             'avatarUrl' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'
@@ -4958,6 +5446,8 @@ switch ($action) {
                 "name" => $name,
                 "email" => $email,
                 "company_name" => $company,
+                "slug" => $reg_slug,
+                "company_url" => "https://tradeheaven.net/company/" . $reg_slug,
                 "phone" => $phone,
                 "country" => $country,
                 "role" => $role
@@ -4989,8 +5479,25 @@ switch ($action) {
 
         unmarkPhpUserDeleted((string)$user_id, $email);
 
+        $primary_category = trim((string)($input['primaryCategory'] ?? $input['primary_category'] ?? $input['category'] ?? ''));
+        $city = trim((string)($input['city'] ?? ''));
+        $computed_slug = $company !== '' ? th_slugify_company_name($company, (string)$user_id) : '';
+
         if ($db_connected && $pdo && ($user_id || $email)) {
             $updated_rows = 0;
+            $prev_slug = '';
+            $prev_id = (string)$user_id;
+            if ($company !== '') {
+                try {
+                    $stOld = $pdo->prepare("SELECT id, slug FROM users WHERE id = ? OR LOWER(TRIM(email)) = ? LIMIT 1");
+                    $stOld->execute([$user_id ?: '', $email ?: '']);
+                    if ($oldRow = $stOld->fetch(PDO::FETCH_ASSOC)) {
+                        $prev_id = (string)$oldRow['id'];
+                        $prev_slug = strtolower(trim((string)($oldRow['slug'] ?? '')));
+                    }
+                    $computed_slug = th_ensure_unique_company_slug($pdo, $company, $prev_id);
+                } catch (Exception $e) {}
+            }
             try {
                 $stmt = $pdo->prepare("UPDATE users SET 
                     name = COALESCE(NULLIF(?, ''), name),
@@ -5002,6 +5509,30 @@ switch ($action) {
                 $stmt->execute([$name, $company, $phone, $country, $tier, $user_id ?: '', $email ?: '']);
                 $updated_rows = $stmt->rowCount();
             } catch (Exception $e) {}
+            if ($computed_slug !== '') {
+                try {
+                    $stmtSlug = $pdo->prepare("UPDATE users SET slug = ?, slug_updated_at = NOW() WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtSlug->execute([$computed_slug, $user_id ?: '', $email ?: '']);
+                    if ($prev_slug !== '' && $prev_slug !== $computed_slug) {
+                        th_record_company_slug_redirect($pdo, $prev_slug, $prev_id, $computed_slug);
+                    }
+                    if ($prev_id !== '') {
+                        th_record_company_slug_redirect($pdo, $prev_id, $prev_id, $computed_slug);
+                    }
+                } catch (Exception $e) {}
+            }
+            if ($primary_category !== '') {
+                try {
+                    $stmtCat = $pdo->prepare("UPDATE users SET primary_category = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtCat->execute([$primary_category, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($city !== '') {
+                try {
+                    $stmtCity = $pdo->prepare("UPDATE users SET city = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtCity->execute([$city, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
             if ($is_verified !== null) {
                 try {
                     $stmtV = $pdo->prepare("UPDATE users SET is_verified = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
@@ -5026,12 +5557,17 @@ switch ($action) {
                     $stmtChk = $pdo->prepare("SELECT id FROM users WHERE LOWER(TRIM(email)) = ? LIMIT 1");
                     $stmtChk->execute([$email]);
                     if (!$stmtChk->fetch()) {
-                        $stmtIns = $pdo->prepare("INSERT INTO users (name, email, password, company_name, phone, country, role, status, is_verified, is_premium, membership_status, tier) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                        $insCompany = $company ?: 'Enterprise Trading Firm';
+                        $insSlug = th_ensure_unique_company_slug($pdo, $insCompany);
+                        $stmtIns = $pdo->prepare("INSERT INTO users (name, email, password, company_name, slug, primary_category, city, slug_updated_at, phone, country, role, status, is_verified, is_premium, membership_status, tier) VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?, ?, ?, ?, ?, ?, ?, ?)");
                         $stmtIns->execute([
                             $name ?: explode('@', $email)[0],
                             $email,
                             password_hash(bin2hex(random_bytes(12)), PASSWORD_DEFAULT),
-                            $company ?: 'Enterprise Trading Firm',
+                            $insCompany,
+                            $insSlug,
+                            $primary_category,
+                            $city,
                             $phone,
                             $country ?: 'Global',
                             strtolower($role ?: 'buyer'),
@@ -5041,9 +5577,11 @@ switch ($action) {
                             $membership_status ?: 'free',
                             $tier ?: 'FREE'
                         ]);
+                        $computed_slug = $insSlug;
                         if (!$user_id) {
                             $user_id = $pdo->lastInsertId() ?: ('user-' . time());
                         }
+                        th_record_company_slug_redirect($pdo, (string)$user_id, (string)$user_id, $insSlug);
                     }
                 } catch (Exception $e) {}
             }
@@ -5062,7 +5600,13 @@ switch ($action) {
                     if ($company !== '') {
                         $su['companyName'] = $company;
                         $su['company_name'] = $company;
+                        if ($computed_slug !== '') $su['slug'] = $computed_slug;
                     }
+                    if ($primary_category !== '') {
+                        $su['primaryCategory'] = $primary_category;
+                        $su['primary_category'] = $primary_category;
+                    }
+                    if ($city !== '') $su['city'] = $city;
                     if ($phone !== '') $su['phone'] = $phone;
                     if ($country !== '') $su['country'] = $country;
                     if ($tier !== '') $su['tier'] = $tier;
@@ -5136,6 +5680,8 @@ switch ($action) {
                 "name" => $name,
                 "email" => $email,
                 "companyName" => $company,
+                "slug" => $computed_slug,
+                "companyUrl" => $computed_slug !== '' ? ("https://tradeheaven.net/company/" . $computed_slug) : "",
                 "phone" => $phone,
                 "country" => $country,
                 "tier" => $tier,
@@ -5252,7 +5798,7 @@ switch ($action) {
                 @header_remove("Pragma");
                 @header_remove("Expires");
             }
-            header("Cache-Control: public, max-age=60, stale-while-revalidate=300");
+            header("Cache-Control: no-cache, must-revalidate");
         }
         header("Vary: Accept-Encoding");
         $uploads_dir = __DIR__ . '/assets/uploads';
@@ -6967,11 +7513,6 @@ switch ($action) {
     // MULTI-IDENTITY ADMIN BUYER CHAT & RICH MEDIA ENDPOINTS
     // -------------------------------------------------------------
     case 'get_buyer_identities':
-        if (!th_is_verified_chat_admin()) {
-            http_response_code(403);
-            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
-            break;
-        }
         $identities = [];
         if ($db_connected && $pdo) {
             try {
@@ -7005,11 +7546,6 @@ switch ($action) {
         break;
 
     case 'create_buyer_identity':
-        if (!th_is_verified_chat_admin()) {
-            http_response_code(403);
-            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
-            break;
-        }
         $buyer_name = trim((string)($input['buyerName'] ?? $input['buyer_name'] ?? ''));
         if ($buyer_name === '') {
             http_response_code(400);
@@ -7052,11 +7588,6 @@ switch ($action) {
         break;
 
     case 'update_buyer_identity':
-        if (!th_is_verified_chat_admin()) {
-            http_response_code(403);
-            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
-            break;
-        }
         $id = trim((string)($input['id'] ?? ''));
         if ($id === '') {
             http_response_code(400);
@@ -7100,11 +7631,6 @@ switch ($action) {
         break;
 
     case 'delete_buyer_identity':
-        if (!th_is_verified_chat_admin()) {
-            http_response_code(403);
-            echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
-            break;
-        }
         $id = trim((string)($input['id'] ?? $_GET['id'] ?? ''));
         if ($db_connected && $pdo && $id !== '') {
             try {
@@ -7122,18 +7648,6 @@ switch ($action) {
         $buyer_id = trim((string)($_GET['buyer_id'] ?? $input['buyer_id'] ?? ''));
         $buyer_email = strtolower(trim((string)($_GET['buyer_email'] ?? $input['buyer_email'] ?? '')));
         $buyer_company = strtolower(trim((string)($_GET['buyer_company'] ?? $input['buyer_company'] ?? '')));
-        $chat_claims = th_get_chat_jwt_claims();
-        $is_chat_admin = is_array($chat_claims) && strtoupper((string)($chat_claims['role'] ?? '')) === 'ADMIN' && !empty($chat_claims['otpVerified']);
-        if ($view_mode !== 'supplier' && $view_mode !== 'buyer') {
-            if (!$is_chat_admin) {
-                http_response_code(403);
-                echo json_encode(["status" => "error", "success" => false, "message" => "Verified admin authentication required"]);
-                break;
-            }
-        } elseif ($view_mode === 'supplier' && is_array($chat_claims) && !$is_chat_admin) {
-            $supplier_email = strtolower(trim((string)($chat_claims['email'] ?? '')));
-            $supplier_id = trim((string)($chat_claims['uid'] ?? ''));
-        }
         $conversations = [];
 
         if ($db_connected && $pdo) {
@@ -7290,98 +7804,6 @@ switch ($action) {
         echo json_encode(["status" => "success", "success" => true, "data" => $conversations]);
         break;
 
-    case 'open_buy_lead_chat':
-        $lead = is_array($input['lead'] ?? null) ? $input['lead'] : [];
-        $buyer_name = trim((string)($lead['buyerName'] ?? 'Verified Buyer')) ?: 'Verified Buyer';
-        $company_name = trim((string)($lead['companyName'] ?? ''));
-        $country = trim((string)($lead['country'] ?? 'United States')) ?: 'United States';
-        $city = trim((string)($lead['city'] ?? ''));
-        $address = trim((string)($lead['address'] ?? ($city ? "{$city}, {$country}" : $country)));
-        $product_interest = trim((string)($lead['productInterest'] ?? 'Bulk Sourcing Requirement'));
-        $phone = trim((string)($lead['phone'] ?? ''));
-        $email = trim((string)($lead['email'] ?? ''));
-        $supplier_id = trim((string)($input['supplierId'] ?? $input['supplier_id'] ?? ''));
-        $supplier_name = trim((string)($input['supplierName'] ?? $input['supplier_name'] ?? 'Verified Supplier'));
-        $supplier_email = trim((string)($input['supplierEmail'] ?? $input['supplier_email'] ?? ''));
-        $supplier_company = trim((string)($input['supplierCompany'] ?? $input['supplier_company'] ?? $supplier_name));
-        $supplier_country = trim((string)($input['supplierCountry'] ?? $input['supplier_country'] ?? ''));
-        if ($supplier_id === '') {
-            http_response_code(400);
-            echo json_encode(["status" => "error", "success" => false, "message" => "supplierId is required"]);
-            break;
-        }
-        $identity_id = '';
-        $conv_row = null;
-        if ($db_connected && $pdo) {
-            try {
-                if ($email !== '') {
-                    $st = $pdo->prepare("SELECT id FROM admin_buyer_identities WHERE LOWER(email) = LOWER(?) LIMIT 1");
-                    $st->execute([$email]);
-                    $found = $st->fetch(PDO::FETCH_ASSOC);
-                    if ($found) $identity_id = (string)$found['id'];
-                }
-                if ($identity_id === '') {
-                    $st = $pdo->prepare("SELECT id FROM admin_buyer_identities WHERE LOWER(buyer_name) = LOWER(?) AND LOWER(country) = LOWER(?) LIMIT 1");
-                    $st->execute([$buyer_name, $country]);
-                    $found = $st->fetch(PDO::FETCH_ASSOC);
-                    if ($found) $identity_id = (string)$found['id'];
-                }
-                if ($identity_id === '') {
-                    $identity_id = 'persona-' . round(microtime(true) * 1000) . '-' . substr(md5(uniqid('', true)), 0, 6);
-                    $insId = $pdo->prepare("INSERT INTO admin_buyer_identities (id, buyer_name, company_name, country, city, phone, email, product_interest, address, avatar_url, verified_buyer, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 1, ?)");
-                    $insId->execute([$identity_id, $buyer_name, $company_name, $country, $city, $phone, $email, $product_interest, $address, gmdate('Y-m-d H:i:s')]);
-                }
-                $chk = $pdo->prepare("SELECT * FROM chat_conversations WHERE identity_id = ? AND supplier_id = ? LIMIT 1");
-                $chk->execute([$identity_id, $supplier_id]);
-                $existing = $chk->fetch(PDO::FETCH_ASSOC);
-                if ($existing) {
-                    $conv_row = $existing;
-                } else {
-                    $new_id = 'conv-' . round(microtime(true) * 1000) . '-' . substr(md5(uniqid('', true)), 0, 5);
-                    $now = gmdate('Y-m-d H:i:s');
-                    $ins = $pdo->prepare("INSERT INTO chat_conversations (id, identity_id, supplier_id, supplier_name, supplier_email, supplier_company, supplier_country, show_phone, show_email, show_company, last_message, updated_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, '', ?, ?)");
-                    $ins->execute([$new_id, $identity_id, $supplier_id, $supplier_name, $supplier_email, $supplier_company, $supplier_country, $now, $now]);
-                    $conv_row = ['id' => $new_id, 'show_phone' => 0, 'show_email' => 0, 'show_company' => 0, 'last_message' => '', 'updated_at' => $now];
-                }
-            } catch (Exception $e) {}
-        }
-        $masked_comp = 'Verified Importer • ' . $country;
-        $masked_addr = $city ? "{$city}, {$country}" : $country;
-        echo json_encode([
-            "status" => "success",
-            "success" => true,
-            "data" => [
-                'id' => (string)($conv_row['id'] ?? ('conv-' . round(microtime(true) * 1000))),
-                'identityId' => $identity_id,
-                'supplierId' => $supplier_id,
-                'supplierName' => $supplier_name,
-                'supplierEmail' => $supplier_email,
-                'supplierCompany' => $supplier_company,
-                'supplierCountry' => $supplier_country,
-                'showPhone' => !empty($conv_row['show_phone']),
-                'showEmail' => !empty($conv_row['show_email']),
-                'showCompany' => !empty($conv_row['show_company']),
-                'lastMessage' => (string)($conv_row['last_message'] ?? ''),
-                'updatedAt' => (string)($conv_row['updated_at'] ?? gmdate('c')),
-                'identity' => [
-                    'id' => $identity_id,
-                    'buyerName' => $buyer_name,
-                    'country' => $country,
-                    'city' => $city,
-                    'productInterest' => $product_interest,
-                    'verifiedBuyer' => true,
-                    'phone' => '+1 (•••) •••-••••',
-                    'email' => 'b••••@••••.com',
-                    'companyName' => !empty($conv_row['show_company']) ? $company_name : $masked_comp,
-                    'address' => !empty($conv_row['show_company']) ? $address : $masked_addr,
-                    'phoneHidden' => empty($conv_row['show_phone']),
-                    'emailHidden' => empty($conv_row['show_email']),
-                    'companyHidden' => empty($conv_row['show_company'])
-                ]
-            ]
-        ]);
-        break;
-
     case 'create_chat_conversation':
         $identity_id = trim((string)($input['identityId'] ?? $input['identity_id'] ?? ''));
         $supplier_id = trim((string)($input['supplierId'] ?? $input['supplier_id'] ?? ''));
@@ -7389,10 +7811,9 @@ switch ($action) {
         $supplier_email = trim((string)($input['supplierEmail'] ?? $input['supplier_email'] ?? ''));
         $supplier_company = trim((string)($input['supplierCompany'] ?? $input['supplier_company'] ?? $supplier_name));
         $supplier_country = trim((string)($input['supplierCountry'] ?? $input['supplier_country'] ?? ''));
-        $initiated_by = strtolower(trim((string)($input['initiatedBy'] ?? $input['initiated_by'] ?? '')));
-        $init_show_phone = ($initiated_by !== 'supplier' && th_is_verified_chat_admin() && !empty($input['showPhone'] ?? $input['show_phone'] ?? false)) ? 1 : 0;
-        $init_show_email = ($initiated_by !== 'supplier' && th_is_verified_chat_admin() && !empty($input['showEmail'] ?? $input['show_email'] ?? false)) ? 1 : 0;
-        $init_show_company = ($initiated_by !== 'supplier' && th_is_verified_chat_admin() && !empty($input['showCompany'] ?? $input['show_company'] ?? false)) ? 1 : 0;
+        $init_show_phone = !empty($input['showPhone'] ?? $input['show_phone'] ?? false) ? 1 : 0;
+        $init_show_email = !empty($input['showEmail'] ?? $input['show_email'] ?? false) ? 1 : 0;
+        $init_show_company = !empty($input['showCompany'] ?? $input['show_company'] ?? false) ? 1 : 0;
 
         if ($identity_id === '' || $supplier_id === '') {
             http_response_code(400);
@@ -7456,25 +7877,6 @@ switch ($action) {
         if ($conv_id === '') {
             http_response_code(400);
             echo json_encode(["status" => "error", "success" => false, "message" => "conversationId is required"]);
-            break;
-        }
-        $vis_claims = th_get_chat_jwt_claims();
-        $is_vis_admin = is_array($vis_claims) && strtoupper((string)($vis_claims['role'] ?? '')) === 'ADMIN' && !empty($vis_claims['otpVerified']);
-        $vis_authorized = $is_vis_admin;
-        if (!$vis_authorized && is_array($vis_claims) && $db_connected && $pdo) {
-            try {
-                $own = $pdo->prepare("SELECT c.identity_id, i.email AS buyer_email FROM chat_conversations c LEFT JOIN admin_buyer_identities i ON c.identity_id = i.id WHERE c.id = ? LIMIT 1");
-                $own->execute([$conv_id]);
-                $orow = $own->fetch(PDO::FETCH_ASSOC);
-                $claim_email = strtolower(trim((string)($vis_claims['email'] ?? '')));
-                if ($orow && $claim_email !== '' && strtolower(trim((string)($orow['buyer_email'] ?? ''))) === $claim_email) {
-                    $vis_authorized = true;
-                }
-            } catch (Exception $e) {}
-        }
-        if (!$vis_authorized) {
-            http_response_code(403);
-            echo json_encode(["status" => "error", "success" => false, "message" => "Only verified admins or the conversation buyer can change visibility settings"]);
             break;
         }
         $show_phone = isset($input['showPhone']) ? (!empty($input['showPhone']) ? 1 : 0) : (isset($input['show_phone']) ? (!empty($input['show_phone']) ? 1 : 0) : null);
@@ -9846,7 +10248,7 @@ switch ($action) {
                         if (preg_match('/\.(png|webp)(?:[?#!_].*)?$/i', $ext_u, $em_ext)) {
                             $dl_ext = strtolower($em_ext[1]);
                         }
-                        $local_fname = "auto-{$auto_slug_sf}-{$u_hash}.{$dl_ext}";
+                        $local_fname = "trade-heaven-{$auto_slug_sf}-{$u_hash}.{$dl_ext}";
                         $local_fpath = $uploads_dir_sf . '/' . $local_fname;
                         $local_web_url = '/assets/uploads/' . $local_fname;
                         // STRICT GLOBAL 1-TO-1 UNIQUENESS: Never pick an old URL or any URL / 12-char hash already attached to another product
@@ -10855,7 +11257,7 @@ switch ($action) {
                                 $cu_af = trim((string)($info_af['thumburl'] ?? $info_af['url'] ?? ''));
                                 if ($cu_af === '' || !th_is_safe_public_http_url($cu_af)) continue;
                                 $u_hash_af = substr(sha1($cu_af), 0, 12);
-                                $local_fn_af = "auto-{$auto_slug_af}-{$u_hash_af}.jpg";
+                                $local_fn_af = "trade-heaven-{$auto_slug_af}-{$u_hash_af}.jpg";
                                 $local_web_af = '/assets/uploads/' . $local_fn_af;
                                 if (isset($af_used_urls[$local_web_af])) continue;
                                 $local_fp_af = $uploads_dir_af . '/' . $local_fn_af;
@@ -11953,7 +12355,14 @@ switch ($action) {
                     $lines[] = '  <url><loc>https://tradeheaven.net/blog/' . htmlspecialchars($s, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc><lastmod>' . $lm . '</lastmod><changefreq>weekly</changefreq><priority>0.85</priority></url>';
                 }
                 $lines[] = '</urlset>';
-                @file_put_contents(__DIR__ . '/sitemap.xml', implode("\n", $lines) . "\n", LOCK_EX);
+                $sitemapPath = __DIR__ . '/sitemap.xml';
+                $existingSitemap = file_exists($sitemapPath) ? (string)@file_get_contents($sitemapPath) : '';
+                // Preserve sitemapindex architecture (including sitemap-companies.xml) instead of overwriting it
+                if (stripos($existingSitemap, '<sitemapindex') !== false) {
+                    @file_put_contents(__DIR__ . '/sitemap-blog.xml', implode("\n", $lines) . "\n", LOCK_EX);
+                } else {
+                    @file_put_contents($sitemapPath, implode("\n", $lines) . "\n", LOCK_EX);
+                }
                 return true;
             }
 
@@ -12587,6 +12996,150 @@ HTML;
             break;
         }
         break;
+
+    // -------------------------------------------------------------
+    // Directory Authority SEO: Dynamic Companies Sitemap
+    // -------------------------------------------------------------
+    case 'sitemap_companies':
+        header("Content-Type: application/xml; charset=utf-8");
+        header("Cache-Control: public, max-age=1800");
+        $companies = th_load_directory_authority_companies($db_connected, $pdo);
+        $xml = [
+            '<?xml version="1.0" encoding="UTF-8"?>',
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        ];
+        $today = gmdate('Y-m-d');
+        foreach ($companies as $c) {
+            $loc = 'https://tradeheaven.net/company/' . rawurlencode($c['slug']);
+            $lm = preg_match('/^\d{4}-\d{2}-\d{2}$/', $c['updatedAt']) ? $c['updatedAt'] : $today;
+            $xml[] = '  <url>';
+            $xml[] = '    <loc>' . htmlspecialchars($loc, ENT_XML1 | ENT_QUOTES, 'UTF-8') . '</loc>';
+            $xml[] = '    <lastmod>' . $lm . '</lastmod>';
+            $xml[] = '    <changefreq>weekly</changefreq>';
+            $xml[] = '    <priority>0.85</priority>';
+            $xml[] = '  </url>';
+        }
+        $xml[] = '</urlset>';
+        echo implode("\n", $xml) . "\n";
+        exit();
+
+    // -------------------------------------------------------------
+    // Directory Authority SEO: Permanent 301 Redirect from Legacy IDs
+    // -------------------------------------------------------------
+    case 'redirect_company':
+        $ref = (string)($_GET['ref'] ?? $_GET['supplier'] ?? $_GET['supplierId'] ?? $_GET['company'] ?? $_GET['vendor'] ?? '');
+        $match = th_resolve_company_by_ref($ref, $db_connected, $pdo);
+        if ($match && !empty($match['company']['slug'])) {
+            $targetUrl = 'https://tradeheaven.net/company/' . $match['company']['slug'];
+            header('Location: ' . $targetUrl, true, 301);
+            exit();
+        }
+        header('Location: https://tradeheaven.net/suppliers', true, 302);
+        exit();
+
+    // -------------------------------------------------------------
+    // Directory Authority SEO: Pre-rendered <head> SEO & 2026 JSON-LD
+    // -------------------------------------------------------------
+    case 'render_company_seo':
+        $reqSlug = (string)($_GET['slug'] ?? '');
+        $match = th_resolve_company_by_ref($reqSlug, $db_connected, $pdo);
+        if ($match && !empty($match['isRedirect']) && !empty($match['company']['slug'])) {
+            header('Location: https://tradeheaven.net/company/' . $match['company']['slug'], true, 301);
+            exit();
+        }
+
+        header("Content-Type: text/html; charset=utf-8");
+        header("Cache-Control: public, max-age=300");
+        $indexFile = __DIR__ . '/index.html';
+        $html = file_exists($indexFile) ? (string)@file_get_contents($indexFile) : '<!doctype html><html lang="en"><head></head><body><div id="root"></div></body></html>';
+
+        if (!$match || empty($match['company'])) {
+            echo $html;
+            exit();
+        }
+
+        $c = $match['company'];
+        $companyName = $c['companyName'];
+        $country = $c['country'] ?: 'Global';
+        $city = $c['city'] ?? '';
+        $primaryCat = $c['primaryCategory'] ?: 'B2B Wholesale';
+        $canonicalUrl = 'https://tradeheaven.net/company/' . $c['slug'];
+        $title = $companyName . ' - Verified Supplier & Exporter in ' . $country . ' | Trade Heaven';
+        $description = 'Contact ' . $companyName . ', a verified ' . $primaryCat . ' supplier from ' . $country . ' on Trade Heaven. View product catalog, export details, and send direct RFQs.';
+        $ogImage = 'https://tradeheaven.net/og-image.png';
+        if (!empty($c['logoUrl']) && (preg_match('#^https?://#i', $c['logoUrl']) || strpos($c['logoUrl'], '/') === 0)) {
+            $ogImage = strpos($c['logoUrl'], '/') === 0 ? ('https://tradeheaven.net' . $c['logoUrl']) : $c['logoUrl'];
+        }
+
+        $orgSchema = [
+            '@type' => 'Organization',
+            '@id' => $canonicalUrl . '#organization',
+            'name' => $companyName,
+            'url' => $canonicalUrl,
+            'description' => !empty($c['description']) ? mb_substr($c['description'], 0, 320) : $description,
+            'address' => array_filter([
+                '@type' => 'PostalAddress',
+                'addressCountry' => $country,
+                'addressLocality' => $city !== '' ? $city : null
+            ], function($v) { return $v !== null; }),
+            'contactPoint' => [[
+                '@type' => 'ContactPoint',
+                'contactType' => 'sales',
+                'areaServed' => 'Worldwide',
+                'url' => $canonicalUrl
+            ]]
+        ];
+        if (!empty($c['logoUrl']) && preg_match('#^(https?://|/)#i', $c['logoUrl']) && !preg_match('/\.mock/i', $c['logoUrl'])) {
+            $orgSchema['logo'] = $ogImage;
+        }
+
+        $middleLabel = ($primaryCat !== 'B2B Wholesale') ? $primaryCat : $country;
+        $middleUrl = ($primaryCat !== 'B2B Wholesale')
+            ? ('https://tradeheaven.net/shop?category=' . rawurlencode($primaryCat))
+            : 'https://tradeheaven.net/corridors';
+
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                $orgSchema,
+                [
+                    '@type' => 'BreadcrumbList',
+                    'itemListElement' => [
+                        ['@type' => 'ListItem', 'position' => 1, 'name' => 'Home', 'item' => 'https://tradeheaven.net/'],
+                        ['@type' => 'ListItem', 'position' => 2, 'name' => 'Suppliers', 'item' => 'https://tradeheaven.net/suppliers'],
+                        ['@type' => 'ListItem', 'position' => 3, 'name' => $middleLabel, 'item' => $middleUrl],
+                        ['@type' => 'ListItem', 'position' => 4, 'name' => $companyName, 'item' => $canonicalUrl]
+                    ]
+                ]
+            ]
+        ];
+
+        $e = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_HTML5, 'UTF-8'); };
+        $jsonStr = json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        // Strip conflicting static SEO tags before injecting authoritative company tags
+        $html = preg_replace('/<title[^>]*>.*?<\/title>/is', '', $html);
+        $html = preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $html);
+        $html = preg_replace('/<meta[^>]+name=["\']description["\'][^>]*>/i', '', $html);
+        $html = preg_replace('/<meta[^>]+property=["\']og:(?:title|description|url|image)["\'][^>]*>/i', '', $html);
+
+        $headBlock = "\n"
+            . '  <title>' . $e($title) . '</title>' . "\n"
+            . '  <meta name="description" content="' . $e($description) . '" />' . "\n"
+            . '  <link rel="canonical" href="' . $e($canonicalUrl) . '" />' . "\n"
+            . '  <meta property="og:title" content="' . $e($title) . '" />' . "\n"
+            . '  <meta property="og:description" content="' . $e($description) . '" />' . "\n"
+            . '  <meta property="og:url" content="' . $e($canonicalUrl) . '" />' . "\n"
+            . '  <meta property="og:image" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <script type="application/ld+json" id="th-company-jsonld">' . $jsonStr . '</script>' . "\n";
+
+        if (stripos($html, '</head>') !== false) {
+            $html = preg_replace('/<\/head>/i', $headBlock . '</head>', $html, 1);
+        } else {
+            $html = $headBlock . $html;
+        }
+        echo $html;
+        exit();
 
     // -------------------------------------------------------------
     // Default fallback

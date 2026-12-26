@@ -12,6 +12,9 @@ import {
 import { DEMO_B2B_BLOG_POSTS } from '../../data/b2bBlogDemoData';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { toCanonicalTradeHeavenAssetUrl } from '../../utils/tradeHeavenUrl';
+import { getCatalogCompanies, getCatalogDetailedVendorProfiles } from '../../data/catalogLoader';
+import { buildCompanyJsonLd, buildCompanySeoMetadata } from '../../utils/companySeo';
+import { resolveSupplierId } from '../../utils/customLinkService';
 
 interface SEOManagerProps {
   activeView: ActiveView | string;
@@ -21,6 +24,7 @@ interface SEOManagerProps {
   rfqs?: RfqRequirement[];
   selectedBlogSlug?: string | null;
   selectedWholesaleSlug?: string | null;
+  storefrontCompanyId?: string | null;
 }
 
 export const SEOManager: React.FC<SEOManagerProps> = ({
@@ -31,6 +35,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
   rfqs,
   selectedBlogSlug,
   selectedWholesaleSlug,
+  storefrontCompanyId,
 }) => {
   const { siteContent } = useSiteContent();
   const [autoSeoMod, setAutoSeoMod] = useState<typeof import('../../services/autoSeoEngine').autoSeoEngine | null>(null);
@@ -73,7 +78,33 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     }
   }, [autoSeoMod, products]);
 
+  // Detect whether current route is a /company/[slug] profile page
+  const activeCompanySlugMatch =
+    typeof window !== 'undefined' ? window.location.pathname.match(/^\/company\/([^/]+)\/?$/i) : null;
+  const activeCompanyId = storefrontCompanyId || (
+    activeCompanySlugMatch && activeCompanySlugMatch[1]
+      ? (() => {
+          try {
+            return resolveSupplierId(decodeURIComponent(activeCompanySlugMatch[1]));
+          } catch {
+            return resolveSupplierId(activeCompanySlugMatch[1]);
+          }
+        })()
+      : null
+  );
+  const isCompanyProfilePage = Boolean(activeCompanyId && activeView !== 'NOT_FOUND');
+
   useEffect(() => {
+    if (isCompanyProfilePage) {
+      // Suppress unrelated global auto-SEO JSON-LD on /company/[slug] so Googlebot only sees visible Organization + BreadcrumbList
+      if (typeof document !== 'undefined') {
+        const existing = document.getElementById('tradeheaven-auto-seo-jsonld');
+        if (existing) {
+          try { existing.remove(); } catch {}
+        }
+      }
+      return;
+    }
     if (!autoSeoMod) return;
     const syncJsonLdToHead = () => {
       try {
@@ -101,7 +132,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       clearTimeout(timer);
       window.removeEventListener('tradeheaven_auto_seo_updated', handleSeoUpdate);
     };
-  }, [autoSeoMod]);
+  }, [autoSeoMod, isCompanyProfilePage]);
 
   // 1. Check if a specific product listing page is targeted (either via prop or URL param)
   const targetProduct = selectedProduct || (
@@ -199,6 +230,42 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         canonicalUrl={`https://tradeheaven.net/?view=BUY_LEADS&rfq=${encodeURIComponent(targetRfq.id)}`}
         ogImage={rfqOgImage}
         ogImageAlt={`${rfqTitle} — Trade Heaven Verified Buyer RFQ`}
+      />
+    );
+  }
+
+  // 1c. Exact-match Directory Authority SEO & 2026 JSON-LD for /company/[slug] profiles
+  if (isCompanyProfilePage && activeCompanyId) {
+    const supProfile = getCatalogDetailedVendorProfiles()[activeCompanyId];
+    const supCompany = getCatalogCompanies().find((c) => c.id === activeCompanyId);
+    const seoInput = {
+      id: activeCompanyId,
+      slug: supProfile?.slug || supCompany?.slug,
+      companyName: supProfile?.companyName || supCompany?.companyName || 'Verified Global Supplier',
+      country: supProfile?.country || supCompany?.country || 'Global',
+      city: (supProfile as any)?.city || (supCompany as any)?.city || '',
+      description: supProfile?.description || (supCompany as any)?.description || '',
+      businessType: supProfile?.businessType || supCompany?.businessType,
+      primaryCategory: supProfile?.primaryCategory || supCompany?.primaryCategory,
+      categories: supProfile?.categories || supCompany?.categories,
+      logoUrl: supProfile?.logoUrl || supCompany?.logoUrl,
+      bannerUrl: supProfile?.bannerUrl || supCompany?.bannerUrl,
+      contactEmail: supProfile?.contactEmail || (supCompany as any)?.contactEmail,
+      contactPhone: supProfile?.contactPhone || (supCompany as any)?.contactPhone,
+      isContactMasked: true,
+    };
+    const meta = buildCompanySeoMetadata(seoInput, products);
+    const jsonLd = buildCompanyJsonLd(seoInput, products);
+
+    return (
+      <PageHead
+        title={meta.title}
+        description={meta.description}
+        canonicalPath={`/company/${meta.slug}`}
+        keywords={meta.keywords}
+        ogImage={meta.ogImage}
+        ogImageAlt={`${seoInput.companyName} — Verified Supplier on Trade Heaven`}
+        jsonLd={jsonLd}
       />
     );
   }

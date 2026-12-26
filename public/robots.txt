@@ -67,6 +67,8 @@ Disallow: /*?*redirect=
 Allow: /
 Allow: /shop
 Allow: /suppliers
+Allow: /company/
+Allow: /company/*
 Allow: /rfqs
 Allow: /about-us
 Allow: /trade-assurance
@@ -92,6 +94,7 @@ Allow: /sitemap-core.xml
 Allow: /sitemap-categories.xml
 Allow: /sitemap-products.xml
 Allow: /sitemap-rfqs.xml
+Allow: /sitemap-companies.xml
 Allow: /image-sitemap.xml
 Allow: /tradeheaven-indexnow-key.txt
 Allow: /robots.txt
@@ -103,6 +106,8 @@ User-agent: Googlebot
 Allow: /
 Allow: /shop
 Allow: /suppliers
+Allow: /company/
+Allow: /company/*
 Allow: /rfqs
 Allow: /about-us
 Allow: /trade-assurance
@@ -247,4 +252,5 @@ Sitemap: https://tradeheaven.net/sitemap-core.xml
 Sitemap: https://tradeheaven.net/sitemap-categories.xml
 Sitemap: https://tradeheaven.net/sitemap-products.xml
 Sitemap: https://tradeheaven.net/sitemap-rfqs.xml
+Sitemap: https://tradeheaven.net/sitemap-companies.xml
 Sitemap: https://tradeheaven.net/image-sitemap.xml

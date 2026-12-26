@@ -1980,6 +1980,205 @@ function buildDynamicRfqsSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
   return { xml, count: rows.length };
 }
 
+interface CanonicalCompanySeoRecord {
+  id: string;
+  slug: string;
+  companyName: string;
+  country: string;
+  city: string;
+  address: string;
+  description: string;
+  businessType: string;
+  primaryCategory: string;
+  categories: string[];
+  logoUrl: string;
+  bannerUrl: string;
+  contactEmail: string;
+  contactPhone: string;
+  isContactMasked: boolean;
+  tier: string;
+  isVerified: boolean;
+  lastmod: string;
+}
+
+function slugifyCompanyNameServer(rawName?: string | null, fallbackId?: string | null): string {
+  const cleaned = String(rawName || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 120)
+    .replace(/-+$/g, '');
+  if (cleaned.length >= 2) return cleaned;
+  const fb = String(fallbackId || 'verified-supplier')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+  return fb || 'verified-supplier';
+}
+
+function getCanonicalCompaniesRegistry(): CanonicalCompanySeoRecord[] {
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const usedSlugs = new Set<string>();
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const results: CanonicalCompanySeoRecord[] = [];
+
+  const reserveUniqueSlug = (rawSlug: string, name: string, id: string): string => {
+    const base = slugifyCompanyNameServer(rawSlug || name, id);
+    if (!usedSlugs.has(base)) {
+      usedSlugs.add(base);
+      return base;
+    }
+    const idTail = slugifyCompanyNameServer(id).slice(-8);
+    let candidate = `${base}-${idTail || 'co'}`;
+    let n = 2;
+    while (usedSlugs.has(candidate)) {
+      candidate = `${base}-${n++}`;
+    }
+    usedSlugs.add(candidate);
+    return candidate;
+  };
+
+  const toIsoDate = (raw?: any): string => {
+    if (!raw) return todayIso;
+    const str = String(raw).slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const parsed = Date.parse(String(raw));
+    return Number.isFinite(parsed) ? new Date(parsed).toISOString().slice(0, 10) : todayIso;
+  };
+
+  const findProductCategory = (cid: string, cname: string, customProds: any[]): string => {
+    const lowId = cid.toLowerCase();
+    const lowName = cname.toLowerCase().trim();
+    const prodMatch =
+      customProds.find(
+        (p: any) =>
+          (lowId && String(p?.supplierId || '').toLowerCase() === lowId) ||
+          (lowName.length > 2 && String(p?.supplierName || '').toLowerCase().trim() === lowName)
+      ) ||
+      (serverProductsStore || []).find(
+        (p: any) =>
+          (lowId && String(p?.supplierId || '').toLowerCase() === lowId) ||
+          (lowName.length > 2 && String(p?.supplierName || '').toLowerCase().trim() === lowName)
+      );
+    return String(prodMatch?.category || '').trim();
+  };
+
+  const catalogStore = loadCustomCatalogFromDisk();
+  const customProducts = Array.isArray(catalogStore.products) ? catalogStore.products : [];
+
+  const pushRecord = (raw: any, forceActive = false) => {
+    if (!raw) return;
+    if (!forceActive && String(raw.status || 'ACTIVE').toUpperCase() === 'SUSPENDED') return;
+    if (String(raw.role || '').toUpperCase() === 'ADMIN') return;
+    const compName = String(raw.companyName || raw.name || '').trim();
+    if (compName.length < 2) return;
+    const compId = String(raw.id || `comp-${slugifyCompanyNameServer(compName)}`).trim();
+    const lowId = compId.toLowerCase();
+    const lowName = compName.toLowerCase();
+    if (seenIds.has(lowId) || seenNames.has(lowName)) return;
+    seenIds.add(lowId);
+    seenNames.add(lowName);
+
+    const slug = reserveUniqueSlug(String(raw.slug || ''), compName, compId);
+    const cats = Array.isArray(raw.categories)
+      ? raw.categories.map((c: any) => String(c || '').trim()).filter(Boolean)
+      : [];
+    const prodCat = findProductCategory(compId, compName, customProducts);
+    const primaryCategory = String(
+      raw.primaryCategory || cats[0] || prodCat || raw.businessType || 'B2B Wholesale'
+    ).trim();
+
+    results.push({
+      id: compId,
+      slug,
+      companyName: compName,
+      country: String(raw.country || 'Global').trim(),
+      city: String(raw.city || '').trim(),
+      address: String(raw.address || '').trim(),
+      description: String(raw.description || '').trim(),
+      businessType: String(raw.businessType || 'Verified Supplier').trim(),
+      primaryCategory,
+      categories: cats.length > 0 ? cats : primaryCategory ? [primaryCategory] : [],
+      logoUrl: String(raw.logoUrl || raw.avatarUrl || '').trim(),
+      bannerUrl: String(raw.bannerUrl || '').trim(),
+      contactEmail: String(raw.contactEmail || '').trim(),
+      contactPhone: String(raw.contactPhone || '').trim(),
+      isContactMasked: raw.isContactMasked !== false,
+      tier: String(raw.tier || 'GOLD').toUpperCase(),
+      isVerified: Boolean(raw.isVerifiedKYC ?? raw.isVerified ?? true),
+      lastmod: toIsoDate(raw.updatedAt || raw.slugUpdatedAt || raw.createdAt || raw.kycVerificationDate)
+    });
+  };
+
+  for (const comp of catalogStore.companies || []) pushRecord(comp);
+  for (const u of serverUsersStore || []) {
+    if (String(u?.role || '').toUpperCase() === 'BUYER' && !u?.companyName) continue;
+    pushRecord(u);
+  }
+  for (const comp of MOCK_COMPANIES || []) pushRecord(comp);
+
+  return results;
+}
+
+function findCanonicalCompanyBySlugOrId(ref?: string | null): CanonicalCompanySeoRecord | null {
+  const clean = String(ref || '').trim();
+  if (!clean) return null;
+  const lower = clean.toLowerCase();
+  const normalizedSlug = slugifyCompanyNameServer(clean);
+  const registry = getCanonicalCompaniesRegistry();
+
+  // 1. Exact slug match
+  const bySlug = registry.find(c => c.slug.toLowerCase() === lower || c.slug.toLowerCase() === normalizedSlug);
+  if (bySlug) return bySlug;
+
+  // 2. Exact ID match
+  const byId = registry.find(c => c.id.toLowerCase() === lower);
+  if (byId) return byId;
+
+  // 3. Partial fallback for legacy aliases
+  if (lower.includes('mpcommodity') || lower.includes('mp-commodity') || lower.includes('melissa')) {
+    const mel = registry.find(c => c.id.toLowerCase().includes('melissa') || c.slug.includes('mp-commodity'));
+    if (mel) return mel;
+  }
+
+  return null;
+}
+
+function buildDynamicCompaniesSitemapXml(): { xml: string; count: number } {
+  const baseUrl = CANONICAL_SITE_ORIGIN;
+  const companies = getCanonicalCompaniesRegistry();
+  const seen = new Set<string>();
+  const rows: string[] = [];
+  for (const comp of companies) {
+    const loc = `${baseUrl}/company/${comp.slug}`;
+    if (seen.has(loc)) continue;
+    seen.add(loc);
+    rows.push(
+      [
+        '  <url>',
+        `    <loc>${escapeXmlText(loc)}</loc>`,
+        `    <lastmod>${escapeXmlText(comp.lastmod)}</lastmod>`,
+        '    <changefreq>weekly</changefreq>',
+        '    <priority>0.85</priority>',
+        '  </url>'
+      ].join('\n')
+    );
+  }
+  const xml = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...rows,
+    '</urlset>'
+  ].join('\n');
+  return { xml, count: rows.length };
+}
+
 function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): {
   xml: string;
   count: number;
@@ -1987,6 +2186,7 @@ function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
   categoriesCount: number;
   productsCount: number;
   rfqsCount: number;
+  companiesCount: number;
 } {
   const todayIso = new Date().toISOString().slice(0, 10);
   const baseUrl = CANONICAL_SITE_ORIGIN;
@@ -1995,12 +2195,14 @@ function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
   const cats = buildDynamicCategoriesSitemapXml(entries);
   const prods = buildDynamicProductsSitemapXml(entries);
   const rfqs = buildDynamicRfqsSitemapXml(entries);
+  const comps = buildDynamicCompaniesSitemapXml();
 
   const sitemaps = [
     `${baseUrl}/sitemap-core.xml`,
     `${baseUrl}/sitemap-categories.xml`,
     `${baseUrl}/sitemap-products.xml`,
     `${baseUrl}/sitemap-rfqs.xml`,
+    `${baseUrl}/sitemap-companies.xml`,
     `${baseUrl}/image-sitemap.xml`
   ];
   const xml = [
@@ -2017,14 +2219,15 @@ function buildDynamicMainSitemapXml(imageEntries?: DynamicImageSitemapEntry[]): 
     '</sitemapindex>'
   ].join('\n');
 
-  const totalCount = core.count + cats.count + prods.count + rfqs.count;
+  const totalCount = core.count + cats.count + prods.count + rfqs.count + comps.count;
   return {
     xml,
     count: totalCount,
     coreCount: core.count,
     categoriesCount: cats.count,
     productsCount: prods.count,
-    rfqsCount: rfqs.count
+    rfqsCount: rfqs.count,
+    companiesCount: comps.count
   };
 }
 
@@ -2268,6 +2471,96 @@ app.get('/sitemap-rfqs.xml', (_req, res) => {
   }
 });
 
+// Dynamic Companies Directory Authority Sitemap (/sitemap-companies.xml)
+app.get('/sitemap-companies.xml', (_req, res) => {
+  try {
+    const { xml } = buildDynamicCompaniesSitemapXml();
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
+    res.setHeader('Last-Modified', new Date().toUTCString());
+    return res.status(200).send(xml);
+  } catch {
+    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+  }
+});
+
+// Public lookup endpoint for clean /company/[slug] profiles (zero PII leaked when masked)
+app.get('/api/v1/public/companies/:slug', (req, res) => {
+  const requested = String(req.params?.slug || '').trim();
+  if (!requested) {
+    return res.status(400).json({ success: false, message: 'Company slug is required' });
+  }
+  const found = findCanonicalCompanyBySlugOrId(requested);
+  if (!found) {
+    return res.status(404).json({ success: false, message: 'Company profile not found' });
+  }
+  const requestedLower = requested.toLowerCase();
+  const isLegacyId = requestedLower !== found.slug.toLowerCase();
+  return res.json({
+    success: true,
+    redirectTo: isLegacyId ? `/company/${found.slug}` : null,
+    company: {
+      id: found.id,
+      slug: found.slug,
+      companyUrl: `${CANONICAL_SITE_ORIGIN}/company/${found.slug}`,
+      companyName: found.companyName,
+      country: found.country,
+      city: found.city,
+      address: found.address,
+      description: found.description,
+      businessType: found.businessType,
+      primaryCategory: found.primaryCategory,
+      categories: found.categories,
+      logoUrl: found.logoUrl,
+      bannerUrl: found.bannerUrl,
+      tier: found.tier,
+      isVerified: found.isVerified,
+      lastmod: found.lastmod
+    }
+  });
+});
+
+// Permanent 301 Redirect Middleware: Legacy ID-based URLs -> clean /company/[slug]
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith('/api/') || req.path.startsWith('/@') || req.path.startsWith('/src/') || req.path.startsWith('/node_modules/')) {
+    return next();
+  }
+  const actionParam = String(req.query?.action || '').toLowerCase();
+  if (actionParam === 'renew-membership' || String(req.query?.pay_zac || '') === '1') {
+    return next();
+  }
+
+  // Case A: Legacy query-param URL (/?supplier=ID, /?supplierId=ID, /?company=ID, /?vendor=ID)
+  const legacySupRef = String(
+    req.query?.supplier || req.query?.supplierId || req.query?.company || req.query?.vendor || ''
+  ).trim();
+  if (legacySupRef && !req.path.toLowerCase().startsWith('/company/')) {
+    const matched = findCanonicalCompanyBySlugOrId(legacySupRef);
+    if (matched) {
+      const tabParam = String(req.query?.tab || '').trim();
+      const suffix = tabParam && tabParam.toUpperCase() !== 'OVERVIEW' ? `?tab=${encodeURIComponent(tabParam.toUpperCase())}` : '';
+      return res.redirect(301, `/company/${matched.slug}${suffix}`);
+    }
+  }
+
+  // Case B: Old ID or non-canonical slug placed under /company/:ref -> 301 to canonical /company/[slug]
+  const companyPathMatch = req.path.match(/^\/company\/([^/?#]+)\/?$/i);
+  if (companyPathMatch && companyPathMatch[1]) {
+    let rawRef = companyPathMatch[1];
+    try {
+      rawRef = decodeURIComponent(rawRef);
+    } catch {}
+    const matched = findCanonicalCompanyBySlugOrId(rawRef);
+    if (matched && rawRef !== matched.slug) {
+      const tabParam = String(req.query?.tab || '').trim();
+      const suffix = tabParam && tabParam.toUpperCase() !== 'OVERVIEW' ? `?tab=${encodeURIComponent(tabParam.toUpperCase())}` : '';
+      return res.redirect(301, `/company/${matched.slug}${suffix}`);
+    }
+  }
+  return next();
+});
+
 // Dynamic Google Image Sitemap with Trade Heaven brand attribution in every <image:title> and <image:caption>
 app.get('/image-sitemap.xml', (_req, res) => {
   try {
@@ -2311,6 +2604,8 @@ interface ServerUserRecord {
   name: string;
   role: 'ADMIN' | 'BUYER' | 'SUPPLIER' | 'VERIFIER';
   companyName: string;
+  slug?: string;
+  primaryCategory?: string;
   country: string;
   status: 'ACTIVE' | 'PENDING' | 'SUSPENDED';
   isVerified: boolean;
@@ -9054,14 +9349,18 @@ app.get('/api/v1/public/registered-companies', (_req, res) => {
       seenIds.add(compId);
       seenNames.add(nameKey);
       const { tier, isFree } = normalizePublicTier(comp.tier || comp.plan, comp.tier === 'GOLD' || comp.tier === 'VIP' || comp.tier === 'PLATINUM', isFreeTierStr(comp.tier));
+      const compSlug = slugifyCompanyNameServer(comp.slug || compName, compId);
       collected.push({
         id: compId,
+        slug: compSlug,
+        companyUrl: `/company/${compSlug}`,
         name: comp.contactPerson || compName,
         companyName: compName,
         country: comp.country || 'Global',
         city: comp.city || undefined,
         address: comp.address || undefined,
         description: comp.description || undefined,
+        primaryCategory: (Array.isArray(comp.categories) && comp.categories[0]) || comp.businessType || undefined,
         categories: Array.isArray(comp.categories) ? comp.categories : undefined,
         businessType: comp.businessType || undefined,
         createdAt: comp.createdAt || (comp.kycVerificationDate ? `${comp.kycVerificationDate}T00:00:00.000Z` : undefined),
@@ -9092,14 +9391,18 @@ app.get('/api/v1/public/registered-companies', (_req, res) => {
       seenIds.add(u.id);
       seenNames.add(nameKey);
       const { tier, isFree } = normalizePublicTier(u.tier || u.plan, u.isPremium, u.membershipStatus);
+      const userSlug = slugifyCompanyNameServer(u.slug || compName, u.id);
       collected.push({
         id: u.id,
+        slug: userSlug,
+        companyUrl: `/company/${userSlug}`,
         name: u.name || u.contactName || compName,
         companyName: compName,
         country: u.country || 'Global',
         city: u.city || undefined,
         address: u.address || undefined,
         description: u.description || undefined,
+        primaryCategory: u.primaryCategory || (Array.isArray(u.categories) && u.categories[0]) || undefined,
         categories: Array.isArray(u.categories) ? u.categories : undefined,
         createdAt: u.createdAt || undefined,
         avatarUrl: u.avatarUrl || undefined,
@@ -22214,8 +22517,86 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
     };
   }
 
-  if (reqSupId) {
-    const supCanonical = `${CANONICAL_SITE_ORIGIN}/?supplier=${encodeURIComponent(reqSupId)}`;
+  const companySlugPathMatch = String(req.path || '').match(/^\/company\/([a-z0-9-]+)\/?$/i);
+  const companyRef = companySlugPathMatch?.[1] || reqSupId;
+  if (companyRef) {
+    const matchedComp = findCanonicalCompanyBySlugOrId(companyRef);
+    if (matchedComp) {
+      const compCanonical = `${CANONICAL_SITE_ORIGIN}/company/${matchedComp.slug}`;
+      const compTitle = `${matchedComp.companyName} - Verified Supplier & Exporter in ${matchedComp.country} | Trade Heaven`;
+      const compDesc = `Contact ${matchedComp.companyName}, a verified ${matchedComp.primaryCategory} supplier from ${matchedComp.country} on Trade Heaven. View product catalog, export details, and send direct RFQs.`;
+      const rawLogo = matchedComp.logoUrl || matchedComp.bannerUrl || '';
+      const compOgImg = rawLogo
+        ? toCanonicalTradeHeavenAssetServerUrl(rawLogo)
+        : `${CANONICAL_SITE_ORIGIN}/og-image.png`;
+
+      const compOrgNode: Record<string, any> = {
+        '@type': 'Organization',
+        '@id': `${compCanonical}#organization`,
+        name: matchedComp.companyName,
+        url: compCanonical,
+        description: matchedComp.description ? matchedComp.description.slice(0, 320) : compDesc,
+        address: {
+          '@type': 'PostalAddress',
+          addressCountry: matchedComp.country,
+          ...(matchedComp.city ? { addressLocality: matchedComp.city } : {})
+        },
+        contactPoint: [
+          {
+            '@type': 'ContactPoint',
+            contactType: 'sales',
+            areaServed: 'Worldwide',
+            url: compCanonical,
+            ...(!matchedComp.isContactMasked && matchedComp.contactPhone && !/mock|555-01/i.test(matchedComp.contactPhone)
+              ? { telephone: matchedComp.contactPhone }
+              : {}),
+            ...(!matchedComp.isContactMasked && matchedComp.contactEmail && !/mock|example\.com/i.test(matchedComp.contactEmail)
+              ? { email: matchedComp.contactEmail }
+              : {})
+          }
+        ]
+      };
+      if (matchedComp.logoUrl && !/\.mock/i.test(matchedComp.logoUrl)) {
+        compOrgNode.logo = toCanonicalTradeHeavenAssetServerUrl(matchedComp.logoUrl);
+      }
+
+      const middleLabel =
+        matchedComp.primaryCategory && matchedComp.primaryCategory !== 'B2B Wholesale'
+          ? matchedComp.primaryCategory
+          : matchedComp.country;
+      const middleUrl =
+        matchedComp.primaryCategory && matchedComp.primaryCategory !== 'B2B Wholesale'
+          ? `${CANONICAL_SITE_ORIGIN}/shop?category=${encodeURIComponent(matchedComp.primaryCategory)}`
+          : `${CANONICAL_SITE_ORIGIN}/corridors`;
+
+      return {
+        title: compTitle,
+        description: compDesc,
+        keywords: `${matchedComp.companyName}, ${matchedComp.companyName} ${matchedComp.country}, verified ${matchedComp.primaryCategory} supplier, ${matchedComp.country} exporter, Trade Heaven`,
+        canonicalUrl: compCanonical,
+        ogType: 'website',
+        ogImage: compOgImg,
+        ogImageAlt: `${matchedComp.companyName} — Verified Supplier on Trade Heaven`,
+        jsonLd: {
+          '@context': 'https://schema.org',
+          '@graph': [
+            compOrgNode,
+            {
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Home', item: `${CANONICAL_SITE_ORIGIN}/` },
+                { '@type': 'ListItem', position: 2, name: 'Suppliers', item: `${CANONICAL_SITE_ORIGIN}/suppliers` },
+                { '@type': 'ListItem', position: 3, name: middleLabel, item: middleUrl },
+                { '@type': 'ListItem', position: 4, name: matchedComp.companyName, item: compCanonical }
+              ]
+            }
+          ]
+        }
+      };
+    }
+
+    const fallbackSlug = slugifyCompanyNameServer(companyRef);
+    const supCanonical = `${CANONICAL_SITE_ORIGIN}/company/${fallbackSlug}`;
     return {
       title: 'Verified Supplier Storefront | Trade Heaven',
       description: 'Inspect KYB-verified global suppliers, product catalogs, and factory compliance on Trade Heaven (tradeheaven.net).',
@@ -22231,8 +22612,8 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
           {
             '@type': 'BreadcrumbList',
             itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: `${CANONICAL_SITE_ORIGIN}/` },
-              { '@type': 'ListItem', position: 2, name: 'Verified Suppliers', item: `${CANONICAL_SITE_ORIGIN}/suppliers` },
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${CANONICAL_SITE_ORIGIN}/` },
+              { '@type': 'ListItem', position: 2, name: 'Suppliers', item: `${CANONICAL_SITE_ORIGIN}/suppliers` },
               { '@type': 'ListItem', position: 3, name: 'Supplier Storefront', item: supCanonical }
             ]
           }
@@ -27977,6 +28358,9 @@ app.post('/api/v1/admin/onboard-member-and-listing', async (req, res) => {
     const companyEntry = {
       id: companyId,
       ownerUid: userId,
+      slug: slugifyCompanyNameServer(cleanCompany, companyId),
+      primaryCategory: String(category || subCategory || 'B2B Wholesale').trim(),
+      categories: [String(category || subCategory || 'B2B Wholesale').trim()],
       companyName: cleanCompany,
       legalRegistrationNumber: `TH-REG-${slug.toUpperCase().slice(0, 10)}`,
       country: String(country || 'United Kingdom').trim(),
@@ -44589,6 +44973,7 @@ async function startServer() {
           cleanRouteSeg === 'buyers' ||
           cleanRouteSeg === 'open-orders' ||
           cleanRouteSeg === 'buy-leads' ||
+          /^company\/[a-z0-9-]+$/i.test(cleanRouteSeg) ||
           (!cleanRouteSeg.includes('/') && Boolean(findCountryByUrlSegmentLite(cleanRouteSeg)));
 
         if (!isValidKnownDynamicPath) {
