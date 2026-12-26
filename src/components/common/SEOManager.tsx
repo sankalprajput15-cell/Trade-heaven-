@@ -25,6 +25,7 @@ interface SEOManagerProps {
   selectedBlogSlug?: string | null;
   selectedWholesaleSlug?: string | null;
   storefrontCompanyId?: string | null;
+  selectedCategory?: string | null;
 }
 
 export const SEOManager: React.FC<SEOManagerProps> = ({
@@ -36,9 +37,11 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
   selectedBlogSlug,
   selectedWholesaleSlug,
   storefrontCompanyId,
+  selectedCategory,
 }) => {
   const { siteContent } = useSiteContent();
   const [autoSeoMod, setAutoSeoMod] = useState<typeof import('../../services/autoSeoEngine').autoSeoEngine | null>(null);
+  const [fetchedCompany, setFetchedCompany] = useState<any | null>(null);
 
   // Remove static pre-hydration SEO tags once Helmet mounts so search engines see single canonical tags
   useEffect(() => {
@@ -93,6 +96,33 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       : null
   );
   const isCompanyProfilePage = Boolean(activeCompanyId && activeView !== 'NOT_FOUND');
+
+  useEffect(() => {
+    if (!isCompanyProfilePage || !activeCompanyId) {
+      setFetchedCompany(null);
+      return;
+    }
+    const supProfile = getCatalogDetailedVendorProfiles()[activeCompanyId];
+    const supCompany = getCatalogCompanies().find((c) => c.id === activeCompanyId);
+    if (supProfile || supCompany) {
+      setFetchedCompany(null);
+      return;
+    }
+    let cancelled = false;
+    const slugRef = (activeCompanySlugMatch?.[1] ? decodeURIComponent(activeCompanySlugMatch[1]) : activeCompanyId).trim();
+    if (!slugRef) return;
+    fetch(`/api/v1/public/companies/${encodeURIComponent(slugRef)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (!cancelled && data?.success && data?.company) {
+          setFetchedCompany(data.company);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isCompanyProfilePage, activeCompanyId]);
 
   useEffect(() => {
     if (isCompanyProfilePage) {
@@ -238,18 +268,23 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
   if (isCompanyProfilePage && activeCompanyId) {
     const supProfile = getCatalogDetailedVendorProfiles()[activeCompanyId];
     const supCompany = getCatalogCompanies().find((c) => c.id === activeCompanyId);
+    const dynCompany = !supProfile && !supCompany ? fetchedCompany : null;
+    if (!supProfile && !supCompany && !dynCompany) {
+      // Preserve SSR-injected exact-match metadata while newly registered company hydrates
+      return null;
+    }
     const seoInput = {
-      id: activeCompanyId,
-      slug: supProfile?.slug || supCompany?.slug,
-      companyName: supProfile?.companyName || supCompany?.companyName || 'Verified Global Supplier',
-      country: supProfile?.country || supCompany?.country || 'Global',
-      city: (supProfile as any)?.city || (supCompany as any)?.city || '',
-      description: supProfile?.description || (supCompany as any)?.description || '',
-      businessType: supProfile?.businessType || supCompany?.businessType,
-      primaryCategory: supProfile?.primaryCategory || supCompany?.primaryCategory,
-      categories: supProfile?.categories || supCompany?.categories,
-      logoUrl: supProfile?.logoUrl || supCompany?.logoUrl,
-      bannerUrl: supProfile?.bannerUrl || supCompany?.bannerUrl,
+      id: dynCompany?.id || activeCompanyId,
+      slug: supProfile?.slug || supCompany?.slug || dynCompany?.slug,
+      companyName: supProfile?.companyName || supCompany?.companyName || dynCompany?.companyName || 'Verified Global Supplier',
+      country: supProfile?.country || supCompany?.country || dynCompany?.country || 'Global',
+      city: (supProfile as any)?.city || (supCompany as any)?.city || dynCompany?.city || '',
+      description: supProfile?.description || (supCompany as any)?.description || dynCompany?.description || '',
+      businessType: supProfile?.businessType || supCompany?.businessType || dynCompany?.businessType,
+      primaryCategory: supProfile?.primaryCategory || supCompany?.primaryCategory || dynCompany?.primaryCategory,
+      categories: supProfile?.categories || supCompany?.categories || dynCompany?.categories,
+      logoUrl: supProfile?.logoUrl || supCompany?.logoUrl || dynCompany?.logoUrl,
+      bannerUrl: supProfile?.bannerUrl || supCompany?.bannerUrl || dynCompany?.bannerUrl,
       contactEmail: supProfile?.contactEmail || (supCompany as any)?.contactEmail,
       contactPhone: supProfile?.contactPhone || (supCompany as any)?.contactPhone,
       isContactMasked: true,
@@ -292,8 +327,8 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         />
       );
     case 'PRODUCT_DIRECTORY': {
-      let dirCategory = '';
-      if (typeof window !== 'undefined') {
+      let dirCategory = selectedCategory && selectedCategory !== 'ALL' ? selectedCategory.trim() : '';
+      if (!dirCategory && typeof window !== 'undefined') {
         try {
           dirCategory = (new URLSearchParams(window.location.search).get('category') || '').trim();
         } catch {}

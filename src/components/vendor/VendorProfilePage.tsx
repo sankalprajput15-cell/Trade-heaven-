@@ -308,6 +308,26 @@ export const VendorProfilePage: React.FC<Props> = ({
   };
 
   useEffect(() => {
+    let cancelled = false;
+    let cachedPublicCompany: any = null;
+    const applyPublicCompany = (c: any, baseProfile: DetailedVendorProfile): DetailedVendorProfile => ({
+      ...baseProfile,
+      id: c.id || baseProfile.id,
+      slug: c.slug || baseProfile.slug,
+      companyName: c.companyName || baseProfile.companyName,
+      country: c.country || baseProfile.country,
+      city: c.city || (baseProfile as any).city || '',
+      address: c.address || baseProfile.address,
+      description: c.description || baseProfile.description,
+      businessType: c.businessType || baseProfile.businessType,
+      primaryCategory: c.primaryCategory || baseProfile.primaryCategory,
+      categories: Array.isArray(c.categories) && c.categories.length > 0 ? c.categories : baseProfile.categories,
+      logoUrl: c.logoUrl || baseProfile.logoUrl,
+      bannerUrl: c.bannerUrl || baseProfile.bannerUrl,
+      tier: c.tier || baseProfile.tier,
+      isVerified: c.isVerified !== undefined ? c.isVerified : baseProfile.isVerified
+    });
+
     const syncProfile = () => {
       const savedCustom = loadCustomVendorProfile(companyId);
       if (savedCustom && savedCustom.id === companyId) {
@@ -321,15 +341,43 @@ export const VendorProfilePage: React.FC<Props> = ({
         const catalogCompany = getCatalogCompanies().find(c => c.id === companyId);
         const matchedSupplier = getAllSuppliersWithUsers().find(s => s.id === companyId);
         const resolved = catalogProfile || getDetailedVendorProfile(companyId, initialCompany || matchedSupplier || catalogCompany);
-        setProfile(
-          catalogCompany?.companyName
-            ? {
-                ...resolved,
-                companyName: catalogCompany.companyName,
-                ...(catalogCompany.slug ? { slug: catalogCompany.slug } : {})
-              }
-            : resolved
-        );
+        const baseResolved = catalogCompany?.companyName
+          ? {
+              ...resolved,
+              companyName: catalogCompany.companyName,
+              ...(catalogCompany.slug ? { slug: catalogCompany.slug } : {})
+            }
+          : resolved;
+
+        if (!catalogProfile && !catalogCompany && !matchedSupplier && cachedPublicCompany) {
+          setProfile(applyPublicCompany(cachedPublicCompany, baseResolved));
+          return;
+        }
+        setProfile(baseResolved);
+
+        // Fallback to live backend public company lookup when slug/ID belongs to a newly registered supplier
+        if (!catalogProfile && !catalogCompany && !matchedSupplier && typeof window !== 'undefined') {
+          const slugMatch = window.location.pathname.match(/^\/company\/([^/?#]+)/i);
+          const lookupRef = (slugMatch && slugMatch[1] ? decodeURIComponent(slugMatch[1]) : companyId).trim();
+          if (lookupRef) {
+            fetch(`/api/v1/public/companies/${encodeURIComponent(lookupRef)}`)
+              .then(r => (r.ok ? r.json() : null))
+              .then((data: any) => {
+                if (cancelled || !data?.success || !data?.company) return;
+                const c = data.company;
+                cachedPublicCompany = c;
+                setProfile(prev => applyPublicCompany(c, prev));
+                if (typeof document !== 'undefined' && c.companyName) {
+                  document.title = `${c.companyName} - Verified Supplier & Exporter in ${c.country || 'Global'} | Trade Heaven`;
+                  const canEl = document.querySelector('link[rel="canonical"]');
+                  if (canEl && c.slug) {
+                    canEl.setAttribute('href', `https://tradeheaven.net/company/${c.slug}`);
+                  }
+                }
+              })
+              .catch(() => {});
+          }
+        }
       }
     };
     syncProfile();
@@ -337,6 +385,7 @@ export const VendorProfilePage: React.FC<Props> = ({
     window.addEventListener('tradeheaven_vendor_profile_updated', syncProfile);
     window.addEventListener('tradeheaven_live_catalog_updated', syncProfile);
     return () => {
+      cancelled = true;
       window.removeEventListener(FULL_CATALOG_LOADED_EVENT, syncProfile);
       window.removeEventListener('tradeheaven_vendor_profile_updated', syncProfile);
       window.removeEventListener('tradeheaven_live_catalog_updated', syncProfile);

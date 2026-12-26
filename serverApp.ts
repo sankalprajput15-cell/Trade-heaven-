@@ -9202,7 +9202,22 @@ app.post('/api/v1/auth/test-email', async (req, res) => {
 
 // POST /api/v1/auth/register - Self-service business registration (requires 6-digit Email OTP verification)
 app.post('/api/v1/auth/register', (req, res) => {
-  const { email, password, name, companyName, country, accountType, otp, code } = req.body || {};
+  const {
+    email,
+    password,
+    name,
+    companyName,
+    country,
+    accountType,
+    otp,
+    code,
+    primaryCategory,
+    category,
+    categories,
+    city,
+    address,
+    description
+  } = req.body || {};
 
   if (!email || !password || !name) {
     logServerActivity(req, 'UNAUTHORIZED_ACCESS_BLOCKED', email || 'anonymous', 'GUEST', '/api/v1/auth/register', 'Registration failed: missing required user credentials.', 'DENIED');
@@ -9263,14 +9278,30 @@ app.post('/api/v1/auth/register', (req, res) => {
 
   // SERVER-ENFORCED ROLE: Users can only register as BUYER or SUPPLIER (never ADMIN)
   const resolvedRole: 'BUYER' | 'SUPPLIER' = accountType === 'SUPPLIER' ? 'SUPPLIER' : 'BUYER';
+  const newUserId = `user-${Date.now()}`;
+  const cleanCompanyName = companyName?.trim() || 'Enterprise Trading Firm';
+  const cleanSlug = slugifyCompanyNameServer(cleanCompanyName, newUserId);
+  const resolvedPrimaryCat = String(primaryCategory || category || (Array.isArray(categories) ? categories[0] : '') || '').trim();
+  const resolvedCats = Array.isArray(categories)
+    ? categories.map((c: any) => String(c || '').trim()).filter(Boolean)
+    : resolvedPrimaryCat
+      ? [resolvedPrimaryCat]
+      : undefined;
 
   const newRecord: ServerUserRecord = {
-    id: `user-${Date.now()}`,
+    id: newUserId,
     email: cleanEmail,
     passwordHash: password,
     name: name.trim(),
     role: resolvedRole,
-    companyName: companyName?.trim() || 'Enterprise Trading Firm',
+    companyName: cleanCompanyName,
+    slug: cleanSlug,
+    ...(resolvedPrimaryCat ? { primaryCategory: resolvedPrimaryCat } : {}),
+    ...(resolvedCats && resolvedCats.length > 0 ? { categories: resolvedCats } : {}),
+    ...(city ? { city: String(city).trim() } : {}),
+    ...(address ? { address: String(address).trim() } : {}),
+    ...(description ? { description: String(description).trim() } : {}),
+    createdAt: new Date().toISOString(),
     country: country?.trim() || 'Global',
     status: 'ACTIVE',
     isVerified: true,
@@ -9288,6 +9319,10 @@ app.post('/api/v1/auth/register', (req, res) => {
 
   serverUsersStore.unshift(newRecord);
   saveServerUsersToDisk();
+  void syncGoogleImageSitemapsAndNotify({
+    reason: resolvedRole === 'SUPPLIER' ? 'new_supplier_registration' : 'new_user_registration',
+    skipNetworkPing: true
+  }).catch(() => {});
   const token = generateServerJwt(newRecord);
   touchActivePlatformSession(req, newRecord, 'HOMEPAGE');
   recordPlatformAuthEvent(req, 'LOGIN', newRecord, 'HOMEPAGE');
@@ -9310,6 +9345,8 @@ app.post('/api/v1/auth/register', (req, res) => {
       otpVerified: true,
       tier: 'FREE',
       companyName: newRecord.companyName,
+      slug: newRecord.slug,
+      primaryCategory: newRecord.primaryCategory,
       country: newRecord.country,
       avatarUrl: newRecord.avatarUrl,
       token
@@ -28467,6 +28504,11 @@ app.post('/api/v1/admin/onboard-member-and-listing', async (req, res) => {
       ...catalogStore.products.filter(p => p.id !== productId)
     ];
     saveCustomCatalogToDisk(catalogStore);
+    void syncGoogleImageSitemapsAndNotify({
+      changedIds: [productId],
+      reason: 'admin_onboard_company_listing',
+      skipNetworkPing: true
+    }).catch(() => {});
 
     // 3. Dispatch Offer Alert Email if requested
     let emailReceipt: any = null;

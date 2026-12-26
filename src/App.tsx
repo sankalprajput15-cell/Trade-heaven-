@@ -2534,6 +2534,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     } else if (storefrontCompanyId) {
       const supProfile = getCatalogDetailedVendorProfiles()[storefrontCompanyId];
       const supCompany = getCatalogCompanies().find(c => c.id === storefrontCompanyId);
+      if (!supCompany && !supProfile) {
+        return;
+      }
       const cName = supCompany?.companyName || supProfile?.companyName || 'Verified Global Supplier';
       const seoMeta = buildCompanySeoMetadata(
         {
@@ -2577,12 +2580,21 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, US wholesale suppliers, verified factory manufacturers, cross border trade portal, bank-to-bank trade settlement, SWIFT MT103 DLC';
           canonical = 'https://tradeheaven.net/';
           break;
-        case 'PRODUCT_DIRECTORY':
-          title = 'Global Wholesale Products Directory | Trade Heaven';
-          description = 'Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
-          keywords = 'wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, container load wholesale pricing, Trade Heaven';
-          canonical = 'https://tradeheaven.net/shop';
+        case 'PRODUCT_DIRECTORY': {
+          const activeDirCat = catalogCategory && catalogCategory !== 'ALL' ? catalogCategory.trim() : '';
+          if (activeDirCat) {
+            title = `Wholesale ${activeDirCat} Suppliers | Trade Heaven`;
+            description = `Source bulk ${activeDirCat} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`;
+            keywords = `${activeDirCat} wholesale, bulk ${activeDirCat} suppliers, ${activeDirCat} manufacturers, B2B ${activeDirCat} exporters, Trade Heaven, tradeheaven.net`;
+            canonical = `https://tradeheaven.net/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(activeDirCat)}`;
+          } else {
+            title = 'Global Wholesale Products Directory | Trade Heaven';
+            description = 'Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
+            keywords = 'wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, container load wholesale pricing, Trade Heaven';
+            canonical = 'https://tradeheaven.net/shop';
+          }
           break;
+        }
         case 'RFQ_HUB':
           title = 'Active B2B Buy Leads & RFQs (<60 Days) | Trade Heaven';
           description = 'Access current commercial Request for Quotations (RFQs) and wholesale buy orders from global importers with transparent MOQ, destination port, and Incoterms.';
@@ -2919,7 +2931,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         ldScript.remove();
       }
     }
-  }, [activeView, selectedCountryHubId, selectedWholesaleSlug, selectedProduct, storefrontCompanyId, catalogLoadedRev, selectedRfqForModal, products, siteContent]);
+  }, [activeView, selectedCountryHubId, selectedWholesaleSlug, selectedProduct, storefrontCompanyId, catalogLoadedRev, selectedRfqForModal, products, siteContent, catalogCategory]);
 
   // Handlers
   const handleSelectProduct = (product: Product) => {
@@ -3631,6 +3643,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         selectedBlogSlug={selectedBlogSlug}
         selectedWholesaleSlug={selectedWholesaleSlug}
         storefrontCompanyId={storefrontCompanyId}
+        selectedCategory={catalogCategory}
       />
 
       {/* Active Admin Impersonation Banner */}
