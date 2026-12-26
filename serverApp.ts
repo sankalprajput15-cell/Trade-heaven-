@@ -22361,7 +22361,7 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
     const pCountry = String(prodMatch?.supplierCountry || 'International').trim();
     const pPrice = Number(prodMatch?.fobPriceUsd || prodMatch?.priceTiers?.[0]?.priceUsd || 0);
     const pCanonical = `${CANONICAL_SITE_ORIGIN}/?product=${encodeURIComponent(reqProdId)}`;
-    const fullTitle = `${truncateSeoText(`${pTitle} — Wholesale ${pCat}`, 54)} | Trade Heaven`;
+    const fullTitle = `${truncateSeoText(pTitle, 48)} | Trade Heaven`;
     const metaDesc = truncateSeoText(
       `Buy ${pTitle} wholesale on Trade Heaven (tradeheaven.net). ${
         pPrice > 0 ? `FOB $${pPrice} USD. ` : ''
@@ -22460,10 +22460,7 @@ function resolveTradeHeavenRouteSeo(req: express.Request): {
     const rCat = String(rfqMatch?.category || 'Buy Leads & RFQs').trim();
     const rCountry = String(rfqMatch?.buyerCountry || 'Global').trim();
     const rCanonical = `${CANONICAL_SITE_ORIGIN}/?view=BUY_LEADS&rfq=${encodeURIComponent(reqRfqId)}`;
-    const fullTitle = `${truncateSeoText(
-      `${rTitle} — Active Buyer RFQ${rCountry ? ` (${rCountry})` : ''}`,
-      54
-    )} | Trade Heaven`;
+    const fullTitle = `${truncateSeoText(rTitle, 44)} — Buyer RFQ | Trade Heaven`;
     const metaDesc = truncateSeoText(
       `Live wholesale buyer RFQ on Trade Heaven (tradeheaven.net): ${rTitle} (${rCountry}) in ${rCat}. Submit verified factory quotes with Trade Assurance.`,
       160
@@ -40057,6 +40054,14 @@ async function handleVerifyAndLockCatalogImages(bodyInput: any) {
     if (siteContentUpdated) {
       saveServerSiteContentToDisk();
     }
+    const updatedImgIds = Object.keys(livePushMap);
+    if (updatedImgIds.length > 0) {
+      void syncGoogleImageSitemapsAndNotify({
+        changedIds: updatedImgIds,
+        reason: 'admin_image_override_save',
+        skipNetworkPing: true
+      }).catch(() => {});
+    }
 
     // Synchronous disk read-back audit across both JSON stores
     let diskReadBackOverrides: Record<string, any> = {};
@@ -41429,6 +41434,11 @@ app.post('/api/v1/admin/site-images/apply-picked-candidate', async (req, res) =>
     if (matchedRfq) saveRfqMarketStoreToDisk();
     updateFullCatalogSnapshotRecords([{ id, imageUrl: mirroredLocal, gallery: [mirroredLocal] }]);
     const savedOk = saveServerProductImageState();
+    void syncGoogleImageSitemapsAndNotify({
+      changedIds: [id],
+      reason: 'admin_pick_candidate_image',
+      skipNetworkPing: true
+    }).catch(() => {});
 
     if (LIVE_UPSTREAM_PROXY_ENABLED) {
       void replicateImageOverrideToLiveServer({

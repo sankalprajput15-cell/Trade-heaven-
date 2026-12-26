@@ -224,7 +224,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
 
     return (
       <SEO
-        title={`${rfqTitle} — Active Buyer RFQ (${rfqCountry}) | Trade Heaven`}
+        title={`${rfqTitle.slice(0, 46).trim()} — Buyer RFQ | Trade Heaven`}
         description={`Active B2B Buyer RFQ on Trade Heaven (tradeheaven.net): ${rfqBuyer} (${rfqCountry}) seeking ${rfqQty} in ${rfqCat}. Submit factory quote directly with Verification-Backed Trade Assurance.`}
         keywords={`${rfqTitle}, ${rfqCat} buy lead, ${rfqCountry} wholesale importer, B2B RFQ tender, factory quote request, Trade Heaven`}
         canonicalUrl={`https://tradeheaven.net/?view=BUY_LEADS&rfq=${encodeURIComponent(targetRfq.id)}`}
@@ -291,7 +291,23 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
           noindex={true}
         />
       );
-    case 'PRODUCT_DIRECTORY':
+    case 'PRODUCT_DIRECTORY': {
+      let dirCategory = '';
+      if (typeof window !== 'undefined') {
+        try {
+          dirCategory = (new URLSearchParams(window.location.search).get('category') || '').trim();
+        } catch {}
+      }
+      if (dirCategory) {
+        return (
+          <SEO
+            title={`Wholesale ${dirCategory} Suppliers | Trade Heaven`}
+            description={`Source bulk ${dirCategory} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`}
+            keywords={`${dirCategory} wholesale, bulk ${dirCategory} suppliers, ${dirCategory} manufacturers, B2B ${dirCategory} exporters, Trade Heaven, tradeheaven.net`}
+            canonicalUrl={`https://tradeheaven.net/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(dirCategory)}`}
+          />
+        );
+      }
       return (
         <SEO
           title="Global Wholesale Products Directory | Trade Heaven"
@@ -300,6 +316,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
           canonicalUrl="https://tradeheaven.net/shop"
         />
       );
+    }
     case 'SUPPLIERS_DIRECTORY':
       return (
         <SEO

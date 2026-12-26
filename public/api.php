@@ -13621,6 +13621,304 @@ HTML;
         exit();
 
     // -------------------------------------------------------------
+    // Catalog / RFQ / Category SSR SEO & JSON-LD (BigRock Apache)
+    // Ensures /?product=, /?rfq=, and /?category= never return homepage canonical duplicates
+    // -------------------------------------------------------------
+    case 'render_listing_seo':
+        header("Content-Type: text/html; charset=utf-8");
+        header("Cache-Control: public, max-age=300");
+        $indexFile = __DIR__ . '/index.html';
+        $html = file_exists($indexFile)
+            ? (string)@file_get_contents($indexFile)
+            : '<!doctype html><html lang="en"><head></head><body><div id="root"></div></body></html>';
+
+        $canonicalOrigin = 'https://tradeheaven.net';
+        $reqProdId = trim((string)($_GET['product'] ?? $_GET['productId'] ?? ''));
+        $reqRfqId = trim((string)($_GET['rfq'] ?? $_GET['rfqId'] ?? $_GET['lead'] ?? ''));
+        $reqCategory = trim((string)($_GET['category'] ?? ''));
+
+        $uploads_dir_seo = is_dir(__DIR__ . '/assets/uploads')
+            ? (__DIR__ . '/assets/uploads')
+            : (__DIR__ . '/public/assets/uploads');
+        $imgState = is_dir($uploads_dir_seo)
+            ? th_load_merged_image_state($uploads_dir_seo)
+            : ['overrides' => []];
+        $overrides = isset($imgState['overrides']) && is_array($imgState['overrides'])
+            ? $imgState['overrides']
+            : [];
+
+        $resolveDataFile = function($name) {
+            $p1 = __DIR__ . '/data/' . $name;
+            if (file_exists($p1)) return $p1;
+            $p2 = __DIR__ . '/public/data/' . $name;
+            if (file_exists($p2)) return $p2;
+            return '';
+        };
+        $toAbsImg = function($raw) use ($canonicalOrigin) {
+            $clean = trim(explode('?', (string)$raw)[0]);
+            if ($clean === '' || stripos($clean, 'data:') === 0) return $canonicalOrigin . '/og-image.png';
+            if (preg_match('#^https?://#i', $clean)) return $clean;
+            return $canonicalOrigin . (strpos($clean, '/') === 0 ? '' : '/') . $clean;
+        };
+        $deriveTitle = function($rawUrl) {
+            $clean = trim(explode('#', explode('?', (string)$rawUrl)[0])[0]);
+            $base = pathinfo($clean, PATHINFO_FILENAME);
+            if ($base === '') return '';
+            $stripped = preg_replace('/^(?:cat|auto|trade-heaven|rfq|prod|hero|site)-/i', '', $base);
+            $stripped = preg_replace('/-[0-9a-f]{10,12}(?:-\d+)?$/i', '', $stripped);
+            $stripped = preg_replace('/-\d{10,14}$/', '', $stripped);
+            $stripped = trim(preg_replace('/[-_]+/', ' ', $stripped));
+            return $stripped !== '' ? ucwords($stripped) : '';
+        };
+        $trunc = function($str, $max) {
+            $s = trim(preg_replace('/\s+/', ' ', (string)$str));
+            if (mb_strlen($s) <= $max) return $s;
+            $cut = mb_substr($s, 0, $max - 1);
+            $sp = mb_strrpos($cut, ' ');
+            return ($sp !== false && $sp > 18 ? mb_substr($cut, 0, $sp) : $cut) . '…';
+        };
+
+        $orgSchema = [
+            '@type' => 'Organization',
+            '@id' => $canonicalOrigin . '/#organization',
+            'name' => 'Trade Heaven',
+            'alternateName' => ['TradeHeaven', 'Trade Heaven B2B', 'tradeheaven.net'],
+            'url' => $canonicalOrigin . '/',
+            'logo' => $canonicalOrigin . '/logo.png',
+            'sameAs' => [
+                'https://www.linkedin.com/in/trade-heaven-957bb633a/',
+                'https://www.youtube.com/@tradeheaven-ce1eo',
+                'https://www.instagram.com/tradeheavenb2b/',
+                'https://www.facebook.com/profile.php?id=61569916454663',
+                'https://twitter.com/tradeheaven'
+            ]
+        ];
+
+        $seoTitle = '';
+        $seoDesc = '';
+        $seoKeywords = 'Trade Heaven, TradeHeaven, tradeheaven.net, global B2B marketplace, wholesale suppliers, verified manufacturers';
+        $canonicalUrl = $canonicalOrigin . '/';
+        $ogType = 'website';
+        $ogImage = $canonicalOrigin . '/og-image.png';
+        $ogImageAlt = 'Trade Heaven — Global B2B Wholesale Marketplace';
+        $jsonLd = null;
+
+        if ($reqProdId !== '') {
+            $prodMatch = null;
+            $snapFile = $resolveDataFile('fullCatalogSnapshot.json');
+            if ($snapFile !== '') {
+                $snapData = json_decode((string)@file_get_contents($snapFile), true);
+                $items = is_array($snapData)
+                    ? (isset($snapData['products']) && is_array($snapData['products']) ? $snapData['products'] : (isset($snapData['items']) && is_array($snapData['items']) ? $snapData['items'] : $snapData))
+                    : [];
+                foreach ($items as $it) {
+                    if (!is_array($it)) continue;
+                    if (strcasecmp((string)($it['id'] ?? ''), $reqProdId) === 0) {
+                        $prodMatch = $it;
+                        break;
+                    }
+                }
+            }
+            if (!$prodMatch) {
+                $lstFile = $resolveDataFile('serverListingsStore.json');
+                if ($lstFile !== '') {
+                    $lstData = json_decode((string)@file_get_contents($lstFile), true);
+                    if (is_array($lstData)) {
+                        foreach ($lstData as $it) {
+                            if (!is_array($it)) continue;
+                            $lid = (string)($it['id'] ?? '');
+                            if ($lid === $reqProdId || strcasecmp('prod-db-' . $lid, $reqProdId) === 0) {
+                                $prodMatch = $it;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            $ov = isset($overrides[$reqProdId]) && is_array($overrides[$reqProdId]) ? $overrides[$reqProdId] : null;
+            $rawImg = (string)($ov['primary'] ?? ($prodMatch['images'][0] ?? ($prodMatch['image'] ?? ($prodMatch['image_url'] ?? ''))));
+            $ogImage = $toAbsImg($rawImg);
+            $pTitle = trim((string)($prodMatch['title'] ?? ($prodMatch['name'] ?? ($deriveTitle($rawImg) ?: $reqProdId))));
+            $pCat = trim((string)($prodMatch['category'] ?? 'Global Wholesale'));
+            $pSup = trim((string)($prodMatch['supplierName'] ?? 'Trade Heaven Verified Supplier'));
+            $pCountry = trim((string)($prodMatch['supplierCountry'] ?? 'International'));
+            $pPrice = (float)($prodMatch['fobPriceUsd'] ?? ($prodMatch['priceTiers'][0]['priceUsd'] ?? 0));
+            $canonicalUrl = $canonicalOrigin . '/?product=' . rawurlencode($reqProdId);
+            $ogType = 'product';
+            $seoTitle = $trunc($pTitle, 48) . ' | Trade Heaven';
+            $seoDesc = $trunc('Buy ' . $pTitle . ' wholesale on Trade Heaven (tradeheaven.net). ' . ($pPrice > 0 ? 'FOB $' . $pPrice . ' USD. ' : '') . 'KYB-verified supplier ' . $pSup . ' (' . $pCountry . ') with Trade Assurance.', 160);
+            $seoKeywords = $pTitle . ', wholesale ' . $pCat . ', ' . $pSup . ', ' . $pCountry . ' supplier, Trade Heaven, tradeheaven.net';
+            $ogImageAlt = $pTitle . ' — Wholesale ' . $pCat . ' on Trade Heaven';
+            $offerNode = [
+                '@type' => 'Offer',
+                'url' => $canonicalUrl,
+                'priceCurrency' => 'USD',
+                'priceValidUntil' => (gmdate('Y') + 1) . '-12-31',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'availability' => 'https://schema.org/InStock',
+                'seller' => ['@type' => 'Organization', 'name' => $pSup]
+            ];
+            if ($pPrice > 0) $offerNode['price'] = (string)$pPrice;
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $orgSchema,
+                    [
+                        '@type' => 'Product',
+                        'name' => $pTitle,
+                        'category' => $pCat,
+                        'sku' => $reqProdId,
+                        'description' => $seoDesc,
+                        'url' => $canonicalUrl,
+                        'image' => [
+                            '@type' => 'ImageObject',
+                            'url' => $ogImage,
+                            'contentUrl' => $ogImage,
+                            'name' => $pTitle . ' | Trade Heaven',
+                            'caption' => $ogImageAlt,
+                            'creditText' => 'Trade Heaven',
+                            'creator' => ['@type' => 'Organization', 'name' => 'Trade Heaven', 'url' => $canonicalOrigin . '/'],
+                            'copyrightNotice' => '© Trade Heaven (https://tradeheaven.net)',
+                            'license' => $canonicalOrigin . '/?view=TERMS_OF_USE',
+                            'representativeOfPage' => true
+                        ],
+                        'brand' => ['@type' => 'Brand', 'name' => $pSup],
+                        'countryOfOrigin' => ['@type' => 'Country', 'name' => $pCountry],
+                        'offers' => $offerNode
+                    ],
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trade Heaven', 'item' => $canonicalOrigin . '/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => $pCat, 'item' => $canonicalOrigin . '/?view=PRODUCT_DIRECTORY&category=' . rawurlencode($pCat)],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $pTitle, 'item' => $canonicalUrl]
+                        ]
+                    ]
+                ]
+            ];
+        } elseif ($reqRfqId !== '') {
+            $rfqMatch = null;
+            $rfqFile = $resolveDataFile('rfqMarketStore.json');
+            if ($rfqFile !== '') {
+                $rfqData = json_decode((string)@file_get_contents($rfqFile), true);
+                if (is_array($rfqData)) {
+                    $rfqList = isset($rfqData['rfqs']) && is_array($rfqData['rfqs']) ? $rfqData['rfqs'] : $rfqData;
+                    foreach ($rfqList as $r) {
+                        if (!is_array($r)) continue;
+                        if (strcasecmp((string)($r['id'] ?? ''), $reqRfqId) === 0) {
+                            $rfqMatch = $r;
+                            break;
+                        }
+                    }
+                }
+            }
+            $ov = isset($overrides[$reqRfqId]) && is_array($overrides[$reqRfqId]) ? $overrides[$reqRfqId] : null;
+            $rawImg = (string)($ov['primary'] ?? ($rfqMatch['image_url'] ?? ($rfqMatch['image'] ?? ($rfqMatch['images'][0] ?? ''))));
+            $ogImage = $toAbsImg($rawImg);
+            $rTitle = trim((string)($rfqMatch['productName'] ?? ($rfqMatch['title'] ?? ($deriveTitle($rawImg) ?: $reqRfqId))));
+            $rCat = trim((string)($rfqMatch['category'] ?? 'Buy Leads & RFQs'));
+            $rCountry = trim((string)($rfqMatch['buyerCountry'] ?? 'Global'));
+            $canonicalUrl = $canonicalOrigin . '/?view=BUY_LEADS&rfq=' . rawurlencode($reqRfqId);
+            $seoTitle = $trunc($rTitle, 44) . ' — Buyer RFQ | Trade Heaven';
+            $seoDesc = $trunc('Live wholesale buyer RFQ on Trade Heaven (tradeheaven.net): ' . $rTitle . ' (' . $rCountry . ') in ' . $rCat . '. Submit verified factory quotes with Trade Assurance.', 160);
+            $seoKeywords = $rTitle . ', ' . $rCat . ' RFQ, ' . $rCountry . ' buyer lead, Trade Heaven, tradeheaven.net';
+            $ogImageAlt = $rTitle . ' — Active Buyer RFQ on Trade Heaven';
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $orgSchema,
+                    [
+                        '@type' => 'WebPage',
+                        'name' => $seoTitle,
+                        'description' => $seoDesc,
+                        'url' => $canonicalUrl,
+                        'primaryImageOfPage' => [
+                            '@type' => 'ImageObject',
+                            'url' => $ogImage,
+                            'contentUrl' => $ogImage,
+                            'name' => $rTitle . ' | Trade Heaven',
+                            'caption' => $ogImageAlt,
+                            'creditText' => 'Trade Heaven',
+                            'creator' => ['@type' => 'Organization', 'name' => 'Trade Heaven', 'url' => $canonicalOrigin . '/'],
+                            'copyrightNotice' => '© Trade Heaven (https://tradeheaven.net)',
+                            'license' => $canonicalOrigin . '/?view=TERMS_OF_USE'
+                        ]
+                    ],
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trade Heaven', 'item' => $canonicalOrigin . '/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Active Buy Leads & RFQs', 'item' => $canonicalOrigin . '/rfqs'],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $rTitle, 'item' => $canonicalUrl]
+                        ]
+                    ]
+                ]
+            ];
+        } elseif ($reqCategory !== '') {
+            $cleanCat = rtrim($trunc('Wholesale ' . $reqCategory . ' Suppliers', 46), " ,&-—|:");
+            $seoTitle = $cleanCat . ' | Trade Heaven';
+            $seoDesc = $trunc('Source bulk ' . $reqCategory . ' wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.', 160);
+            $seoKeywords = $reqCategory . ' wholesale, bulk ' . $reqCategory . ' suppliers, ' . $reqCategory . ' manufacturers, Trade Heaven, tradeheaven.net';
+            $canonicalUrl = $canonicalOrigin . '/?view=PRODUCT_DIRECTORY&category=' . rawurlencode($reqCategory);
+            $ogImageAlt = 'Wholesale ' . $reqCategory . ' Suppliers — Trade Heaven';
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $orgSchema,
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trade Heaven', 'item' => $canonicalOrigin . '/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Wholesale Products', 'item' => $canonicalOrigin . '/shop'],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $reqCategory, 'item' => $canonicalUrl]
+                        ]
+                    ]
+                ]
+            ];
+        } else {
+            echo $html;
+            exit();
+        }
+
+        $e = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_HTML5, 'UTF-8'); };
+        $jsonStr = json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        $html = preg_replace('/<!--th-seo-start-->[\s\S]*?<!--th-seo-end-->/i', '', $html);
+        $html = preg_replace('/<title[^>]*>.*?<\/title>/is', '', $html);
+        $html = preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $html);
+        $html = preg_replace('/<meta[^>]+name=["\'](?:description|keywords|robots|twitter:[^"\']+)["\'][^>]*>/i', '', $html);
+        $html = preg_replace('/<meta[^>]+property=["\']og:[^"\']+["\'][^>]*>/i', '', $html);
+
+        $headBlock = "\n"
+            . '  <title>' . $e($seoTitle) . '</title>' . "\n"
+            . '  <meta data-th-static-seo="true" name="description" content="' . $e($seoDesc) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="keywords" content="' . $e($seoKeywords) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="robots" content="index, follow, max-image-preview:large" />' . "\n"
+            . '  <link data-th-static-seo="true" rel="canonical" href="' . $e($canonicalUrl) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:site_name" content="Trade Heaven" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:type" content="' . $e($ogType) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:title" content="' . $e($seoTitle) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:description" content="' . $e($seoDesc) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:url" content="' . $e($canonicalUrl) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:image" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:image:secure_url" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:image:alt" content="' . $e($ogImageAlt) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:card" content="summary_large_image" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:site" content="@TradeHeavenB2B" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:title" content="' . $e($seoTitle) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:description" content="' . $e($seoDesc) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:image" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <script data-th-static-seo="true" type="application/ld+json">' . $jsonStr . '</script>' . "\n";
+
+        if (stripos($html, '</head>') !== false) {
+            $html = preg_replace('/<\/head>/i', $headBlock . '</head>', $html, 1);
+        } else {
+            $html = $headBlock . $html;
+        }
+        echo $html;
+        exit();
+
+    // -------------------------------------------------------------
     // Admin Platform Offers, Display Controls & Email Broadcasts
     // -------------------------------------------------------------
     case 'admin_platform_offers_display_settings':

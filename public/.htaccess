@@ -27,6 +27,11 @@ DirectoryIndex index.html index.php
   RewriteCond %{QUERY_STRING} (?:^|&)(?:supplier|supplierId|company|vendor)=([^&]+) [NC]
   RewriteRule ^$ /api.php?action=redirect_company&ref=%1 [L,NC]
 
+  # 3c. Server-side SEO & JSON-LD injection for query-based Product, RFQ, and Category URLs
+  # Prevents Googlebot from seeing homepage canonical duplicates for all /?product=, /?rfq=, and /?category= URLs
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:product|productId|rfq|rfqId|lead|category)=[^&]+ [NC]
+  RewriteRule ^$ /api.php?action=render_listing_seo [QSA,L,NC]
+
   # 4. Always serve root homepage (/) directly via index.html
   RewriteRule ^$ /index.html [L]
 
@@ -48,6 +53,10 @@ DirectoryIndex index.html index.php
   RewriteCond %{REQUEST_URI} ^/assets/ [NC]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ - [R=404,L]
+
+  # 8a. Server-side SEO injection for /shop?category=... URLs
+  RewriteCond %{QUERY_STRING} (?:^|&)category=[^&]+ [NC]
+  RewriteRule ^shop/?$ /api.php?action=render_listing_seo&view=PRODUCT_DIRECTORY [QSA,L,NC]
 
   # 8. Serve pre-rendered directory index.html for static hubs (/shop, /suppliers, /rfqs, /about-us, /trade-assurance, /verification-standards, /us-wholesale/*, /corridors, /blog/*)
   RewriteCond %{REQUEST_FILENAME} -d

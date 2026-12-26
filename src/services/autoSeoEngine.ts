@@ -185,7 +185,7 @@ const AUTO_SEO_SCHEDULER_KEY = 'trade_heaven_autonomous_30m_seo_scheduler_v1';
 const AUTO_SEO_KNOWLEDGE_PANEL_KEY = 'trade_heaven_google_knowledge_panel_v1';
 const THIRTY_MINUTES_MS = 30 * 60 * 1000; // 1,800,000 ms (30 minutes)
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000; // 86,400,000 ms (Daily Geo-Distribution Run)
-const SITE_URL = 'https://www.tradeheaven.org';
+const SITE_URL = 'https://tradeheaven.net';
 
 const CORE_B2B_EXPORT_KEYWORDS = [
   'Trade Heaven',

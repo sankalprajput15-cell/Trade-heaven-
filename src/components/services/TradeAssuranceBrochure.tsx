@@ -266,7 +266,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(7.5);
     doc.text(
-      'TradeHeaven Ecom Solution LLP  |  https://tradeheaven.org  |  Full Assurance of Trade Heaven',
+      'TradeHeaven Ecom Solution LLP  |  https://tradeheaven.net  |  Full Assurance of Trade Heaven',
       14,
       pageHeight - 8
     );
