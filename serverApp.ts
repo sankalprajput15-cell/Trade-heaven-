@@ -43859,7 +43859,7 @@ registerBuyerRadarRoutes(app, {
       introMessage: payload.introMessage,
       rawHtmlOverride: payload.rawHtmlOverride,
       attachments: payload.attachments,
-      dispatchType: 'ADMIN_CAMPAIGN',
+      dispatchType: 'MANUAL',
       category: payload.category as any
     });
     return {

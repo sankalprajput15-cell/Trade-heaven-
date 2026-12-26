@@ -440,7 +440,7 @@ async function main() {
     console.log(`[prerender] Built ${route} (${finalDoc.length} bytes)`);
   }
 
-  // Dedicated 404.html: shows ONLY the glowing Trade Heaven logo and redirects to homepage (excluded from sitemap.xml)
+  // Dedicated 404.html: prevents infinite redirect loops if / ever triggers 404 while redirecting unknown subpaths cleanly
   {
     const notFoundDoc = `<!doctype html>
 <html lang="en">
@@ -450,17 +450,24 @@ async function main() {
     <meta name="robots" content="noindex, follow" />
     <title>Trade Heaven</title>
     <link rel="icon" href="/favicon.ico" />
-    <meta http-equiv="refresh" content="0;url=/" />
     <style>
-      html,body{margin:0;padding:0;width:100%;height:100%;background:#f8fafc;display:flex;align-items:center;justify-content:center;overflow:hidden}
+      html,body{margin:0;padding:0;width:100%;height:100%;background:#f8fafc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;overflow:hidden}
       @keyframes thLogoGlow{0%,100%{transform:scale(.98);box-shadow:0 0 22px 4px rgba(37,99,235,.28),0 0 48px 12px rgba(56,189,248,.18)}50%{transform:scale(1.04);box-shadow:0 0 36px 10px rgba(37,99,235,.52),0 0 72px 24px rgba(56,189,248,.32)}}
       @keyframes thHaloPulse{0%,100%{opacity:.55;transform:scale(.95)}50%{opacity:.95;transform:scale(1.18)}}
       .wrap{position:relative;display:flex;align-items:center;justify-content:center}
       .halo-lg{position:absolute;inset:-16px;border-radius:24px;background:rgba(59,130,246,.25);filter:blur(24px);animation:thHaloPulse 2s ease-in-out infinite}
       .halo-sm{position:absolute;inset:-8px;border-radius:16px;background:rgba(56,189,248,.20);filter:blur(12px);animation:thHaloPulse 2s ease-in-out infinite}
       .box{position:relative;width:80px;height:80px;background:#fff;border:2px solid #0f172a;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;animation:thLogoGlow 2s ease-in-out infinite}
+      .home-link{color:#0f172a;font-size:14px;font-weight:700;text-decoration:none;padding:10px 18px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
     </style>
-    <script>try{window.location.replace('/');}catch(e){window.location.href='/';}</script>
+    <script>
+      try {
+        var p = window.location.pathname || '/';
+        if (p !== '/' && p !== '/index.html' && p !== '/404.html') {
+          window.location.replace('/index.html');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div class="wrap" role="status" aria-label="Loading Trade Heaven">
@@ -476,6 +483,7 @@ async function main() {
         </svg>
       </div>
     </div>
+    <a class="home-link" href="/index.html">Open Trade Heaven Home</a>
   </body>
 </html>`;
     fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundDoc, 'utf-8');

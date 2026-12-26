@@ -120,14 +120,18 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
   const resolvedInitialRole: BuyerRadarTargetRole =
     defaultTargetRole || (String(currentUser?.role || '').toUpperCase() === 'BUYER' ? 'SUPPLIERS' : 'BUYERS');
 
-  const { notify } = useNotifications();
+  const { addNotification } = useNotifications();
   const triggerToast = useCallback(
     (type: 'success' | 'error' | 'info' | 'warning', message: string) => {
       try {
-        notify({ type, message } as any);
+        addNotification({
+          type: type === 'warning' || type === 'error' ? 'SECURITY' : 'SYSTEM',
+          title: type === 'error' ? 'Notice' : 'Buyer Radar',
+          message
+        });
       } catch {}
     },
-    [notify]
+    [addNotification]
   );
 
   // Role & mode state
