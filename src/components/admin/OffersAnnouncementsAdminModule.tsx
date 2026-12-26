@@ -43,6 +43,40 @@ interface OffersAnnouncementsAdminModuleProps {
 
 const CHAT_EMOJI_PRESETS = ['🎁', '🎉', '🔥', '💎', '✨', '🏷️', '⚡', '🚀'];
 
+function getOffersAdminHeaders(includeJson = false): Record<string, string> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (includeJson) headers['Content-Type'] = 'application/json';
+  if (typeof window !== 'undefined') {
+    try {
+      let token =
+        localStorage.getItem('th_session_jwt_token') ||
+        localStorage.getItem('th_auth_token') ||
+        localStorage.getItem('th_jwt_token') ||
+        '';
+      if (!token) {
+        const strictAdmin = localStorage.getItem('th_verified_otp_session_v5_strict_admin');
+        if (strictAdmin) {
+          const parsed = JSON.parse(strictAdmin);
+          if (parsed?.token) token = String(parsed.token);
+        }
+      }
+      if (!token) {
+        const sessionUser = localStorage.getItem('th_session_user');
+        if (sessionUser) {
+          const parsed = JSON.parse(sessionUser);
+          if (parsed?.token) token = String(parsed.token);
+        }
+      }
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return headers;
+}
+
 const EMPTY_FORM: {
   id?: string;
   type: PlatformCampaignType;
@@ -221,7 +255,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
 
   useEffect(() => {
     void fetchOffers();
-    fetch('/api/v1/admin/platform-offers/email-status', { headers: { Accept: 'application/json' } })
+    fetch('/api/v1/admin/platform-offers/email-status', { headers: getOffersAdminHeaders() })
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.batch) {
@@ -238,7 +272,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     const timer = setInterval(async () => {
       try {
         const res = await fetch('/api/v1/admin/platform-offers/email-status', {
-          headers: { Accept: 'application/json' }
+          headers: getOffersAdminHeaders()
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -272,7 +306,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     try {
       const res = await fetch('/api/v1/admin/platform-offers/display-settings', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: getOffersAdminHeaders(true),
         body: JSON.stringify({ [key]: nextValue })
       });
       const data = await res.json();
@@ -441,7 +475,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
       });
       const res = await fetch('/api/v1/admin/platform-offers/upload-banner', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: getOffersAdminHeaders(true),
         body: JSON.stringify({ filename: file.name, dataUrl })
       });
       const data = await res.json();
@@ -468,7 +502,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     try {
       const res = await fetch('/api/v1/admin/platform-offers', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: getOffersAdminHeaders(true),
         body: JSON.stringify({
           ...form,
           status: form.isActive ? 'LIVE' : 'PAUSED',
@@ -506,7 +540,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     try {
       const res = await fetch(`/api/v1/admin/platform-offers/${encodeURIComponent(item.id)}/toggle`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: getOffersAdminHeaders(true),
         body: JSON.stringify({ isActive: !item.isActive })
       });
       const data = await res.json();
@@ -529,7 +563,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
         `/api/v1/admin/platform-offers/${encodeURIComponent(item.id)}/activate-replace`,
         {
           method: 'POST',
-          headers: { Accept: 'application/json' }
+          headers: getOffersAdminHeaders()
         }
       );
       const data = await res.json();
@@ -551,7 +585,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
         `/api/v1/admin/platform-offers/${encodeURIComponent(item.id)}/finish`,
         {
           method: 'POST',
-          headers: { Accept: 'application/json' }
+          headers: getOffersAdminHeaders()
         }
       );
       const data = await res.json();
@@ -571,7 +605,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     try {
       const res = await fetch('/api/v1/admin/platform-offers/finish-all', {
         method: 'POST',
-        headers: { Accept: 'application/json' }
+        headers: getOffersAdminHeaders()
       });
       const data = await res.json();
       if (res.ok && data?.success && Array.isArray(data.items)) {
@@ -594,7 +628,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     try {
       const res = await fetch(`/api/v1/admin/platform-offers/${encodeURIComponent(item.id)}`, {
         method: 'DELETE',
-        headers: { Accept: 'application/json' }
+        headers: getOffersAdminHeaders()
       });
       const data = await res.json();
       if (data?.success && Array.isArray(data.items)) {
@@ -625,7 +659,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
         `/api/v1/admin/platform-offers/${encodeURIComponent(selectedEmailCampaignId)}/send-email`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          headers: getOffersAdminHeaders(true),
           body: JSON.stringify({
             audience: emailAudience,
             customEmails: customEmailsInput,

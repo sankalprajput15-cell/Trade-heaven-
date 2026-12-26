@@ -6,6 +6,7 @@ import {
   getCatalogBuyers,
   getCatalogDetailedVendorProfiles
 } from '../data/catalogLoader';
+import { generateCompanySlug } from './companySeo';
 
 export type SupplierTab = 'OVERVIEW' | 'CATALOG' | 'COMPLIANCE' | 'FACTORY_QC';
 export type RfqModalTab = 'DETAILS' | 'QUOTES' | 'SUBMIT_QUOTE';
@@ -193,12 +194,19 @@ export function resolveSupplierId(input?: string | null): string | null {
   if (detailedProfiles[lower]) return lower;
 
   const foundByExactSlug = catalogCompanies.find(
-    c => (c.slug && c.slug.toLowerCase() === lower) || slugify(c.companyName) === lower
+    c =>
+      (c.slug && c.slug.toLowerCase() === lower) ||
+      generateCompanySlug(c.companyName, c.id) === lower ||
+      slugify(c.companyName) === lower
   );
   if (foundByExactSlug) return foundByExactSlug.id;
 
   for (const [id, profile] of Object.entries(detailedProfiles)) {
-    if ((profile.slug && profile.slug.toLowerCase() === lower) || slugify(profile.companyName) === lower) {
+    if (
+      (profile.slug && profile.slug.toLowerCase() === lower) ||
+      generateCompanySlug(profile.companyName, id) === lower ||
+      slugify(profile.companyName) === lower
+    ) {
       return id;
     }
   }
@@ -207,12 +215,26 @@ export function resolveSupplierId(input?: string | null): string | null {
   if (foundById) return foundById.id;
 
   for (const [id, profile] of Object.entries(detailedProfiles)) {
-    if (slugify(profile.companyName).includes(lower) || lower.includes(slugify(profile.companyName))) {
+    const seoSlug = generateCompanySlug(profile.companyName, id);
+    const basicSlug = slugify(profile.companyName);
+    if (
+      seoSlug.includes(lower) ||
+      lower.includes(seoSlug) ||
+      (basicSlug && (basicSlug.includes(lower) || lower.includes(basicSlug)))
+    ) {
       return id;
     }
   }
 
-  const foundByName = catalogCompanies.find(c => slugify(c.companyName).includes(lower) || lower.includes(slugify(c.companyName)));
+  const foundByName = catalogCompanies.find(c => {
+    const seoSlug = generateCompanySlug(c.companyName, c.id);
+    const basicSlug = slugify(c.companyName);
+    return (
+      seoSlug.includes(lower) ||
+      lower.includes(seoSlug) ||
+      (basicSlug && (basicSlug.includes(lower) || lower.includes(basicSlug)))
+    );
+  });
   if (foundByName) return foundByName.id;
 
   return clean;

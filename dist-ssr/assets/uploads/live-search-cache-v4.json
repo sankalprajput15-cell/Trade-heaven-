@@ -10148,5 +10148,2753 @@
       }
     ],
     "savedAt": 1797407266418
+  },
+  "v2::en590 diesel::v=::g=::c=::i=::s=::p1": {
+    "keyword": "EN590 diesel",
+    "page": 1,
+    "products": [
+      {
+        "id": "prod-live-1be8f9x-p1-1",
+        "supplierId": "comp-live-1be8f9x-p1-1",
+        "supplierName": "Bangkok InterTrade EN590 Diesel Manufacturing Co., Ltd.",
+        "supplierCountry": "Thailand",
+        "supplierTier": "FREE",
+        "supplierTrustScore": 87,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Ready Bonded Port Allocation — Fast Dispatch",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Bangkok InterTrade EN590 Diesel Manufacturing Co., Ltd. (Laem Chabang, Thailand) supplies EN590 Diesel — Ready Bonded Port Allocation — Fast Dispatch via Laem Chabang Port. Capacity: 1,462,500 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 773,
+        "priceRangeUsd": "$680 - $773 / MT",
+        "moq": 37500,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "37,500 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 37500,
+            "maxUnits": 112500,
+            "priceUsd": 773
+          },
+          {
+            "minUnits": 112500,
+            "maxUnits": 375000,
+            "priceUsd": 727
+          },
+          {
+            "minUnits": 375000,
+            "priceUsd": 680
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 6,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Ready Bonded Port Allocation — Fast Dispatch"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Laem Chabang, Thailand (Laem Chabang Port)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "1,462,500 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Pre-inspected bonded port warehouse stock ready for immediate loading"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Bank-to-Bank SWIFT MT103 / T/T, Irrevocable DLC, Documentary Collection (D/P / CAD)"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (22 orders)"
+          }
+        ],
+        "packagingDetails": "Pre-inspected bonded port warehouse stock ready for immediate loading",
+        "portOfDispatch": "Laem Chabang Port, Thailand",
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "1,462,500 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": true,
+        "rating": 4.6,
+        "reviewCount": 24,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-2",
+        "supplierId": "comp-live-1be8f9x-p1-2",
+        "supplierName": "Iberia Levant EN590 Diesel Industrias S.L.",
+        "supplierCountry": "Spain",
+        "supplierTier": "SILVER",
+        "supplierTrustScore": 95,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — High-Volume Contract Allocation (Monthly FCL)",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Iberia Levant EN590 Diesel Industrias S.L. (Valencia, Spain) supplies EN590 Diesel — High-Volume Contract Allocation (Monthly FCL) via Port of Valencia. Capacity: 2,000,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 825,
+        "priceRangeUsd": "$726 - $825 / MT",
+        "moq": 50000,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "50,000 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 50000,
+            "maxUnits": 150000,
+            "priceUsd": 825
+          },
+          {
+            "minUnits": 150000,
+            "maxUnits": 500000,
+            "priceUsd": 776
+          },
+          {
+            "minUnits": 500000,
+            "priceUsd": 726
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 16,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "High-Volume Contract Allocation (Monthly FCL)"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Valencia, Spain (Port of Valencia)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "2,000,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Scheduled recurring container/vessel shipments with locked annual rate"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Revolving SBLC / DLC / Monthly T/T Settlement"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (124 orders)"
+          }
+        ],
+        "packagingDetails": "Scheduled recurring container/vessel shipments with locked annual rate",
+        "portOfDispatch": "Port of Valencia, Spain",
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "2,000,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": true,
+        "rating": 4.7,
+        "reviewCount": 35,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-3",
+        "supplierId": "comp-live-1be8f9x-p1-3",
+        "supplierName": "Sahyadri Prime EN590 Diesel Exports & Manufacturing Pvt. Ltd.",
+        "supplierCountry": "India",
+        "supplierTier": "GOLD",
+        "supplierTrustScore": 96,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Third-Party Lab Tested (COA & MSDS Certified)",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Sahyadri Prime EN590 Diesel Exports & Manufacturing Pvt. Ltd. (Mumbai, India) supplies EN590 Diesel — Third-Party Lab Tested (COA & MSDS Certified) via Nhava Sheva (JNPT). Capacity: 820,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 691,
+        "priceRangeUsd": "$608 - $691 / MT",
+        "moq": 20000,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "20,000 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 20000,
+            "maxUnits": 60000,
+            "priceUsd": 691
+          },
+          {
+            "minUnits": 60000,
+            "maxUnits": 200000,
+            "priceUsd": 650
+          },
+          {
+            "minUnits": 200000,
+            "priceUsd": 608
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 12,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Third-Party Lab Tested (COA & MSDS Certified)"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Mumbai, India (Nhava Sheva (JNPT))"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "820,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Tamper-proof sealed batch lots with full lab assay & inspection docket"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Irrevocable L/C / 30% TT Against SGS Report"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (153 orders)"
+          }
+        ],
+        "packagingDetails": "Tamper-proof sealed batch lots with full lab assay & inspection docket",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "820,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": true,
+        "rating": 4.8,
+        "reviewCount": 46,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-4",
+        "supplierId": "comp-live-1be8f9x-p1-4",
+        "supplierName": "Yangtze Harbor EN590 Diesel Industrial Supply Co., Ltd.",
+        "supplierCountry": "China",
+        "supplierTier": "VIP",
+        "supplierTrustScore": 97,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Commercial Wholesale Distributor Lot",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Yangtze Harbor EN590 Diesel Industrial Supply Co., Ltd. (Ningbo, China) supplies EN590 Diesel — Commercial Wholesale Distributor Lot via Ningbo-Zhoushan Port. Capacity: 1,125,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 743,
+        "priceRangeUsd": "$654 - $743 / MT",
+        "moq": 62500,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "62,500 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 62500,
+            "maxUnits": 187500,
+            "priceUsd": 743
+          },
+          {
+            "minUnits": 187500,
+            "maxUnits": 625000,
+            "priceUsd": 698
+          },
+          {
+            "minUnits": 625000,
+            "priceUsd": 654
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 12,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Commercial Wholesale Distributor Lot"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Ningbo, China (Ningbo-Zhoushan Port)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "1,125,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Standardized export cartons / pallets optimized for 40ft High-Cube FCL"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "T/T, L/C at Sight, Documents Against Payment"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (182 orders)"
+          }
+        ],
+        "packagingDetails": "Standardized export cartons / pallets optimized for 40ft High-Cube FCL",
+        "portOfDispatch": "Ningbo-Zhoushan Port, China",
+        "certifications": [
+          "VIP Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "1,125,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.9,
+        "reviewCount": 57,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-5",
+        "supplierId": "comp-live-1be8f9x-p1-5",
+        "supplierName": "Nordic Rhein EN590 Diesel Industrietechnik GmbH",
+        "supplierCountry": "Germany",
+        "supplierTier": "PLATINUM",
+        "supplierTrustScore": 98,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Ultra-Refined High-Purity International Grade",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Nordic Rhein EN590 Diesel Industrietechnik GmbH (Hamburg, Germany) supplies EN590 Diesel — Ultra-Refined High-Purity International Grade via Port of Hamburg. Capacity: 475,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 795,
+        "priceRangeUsd": "$700 - $795 / MT",
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "25,000 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 25000,
+            "maxUnits": 75000,
+            "priceUsd": 795
+          },
+          {
+            "minUnits": 75000,
+            "maxUnits": 250000,
+            "priceUsd": 747
+          },
+          {
+            "minUnits": 250000,
+            "priceUsd": 700
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 11,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Ultra-Refined High-Purity International Grade"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Hamburg, Germany (Port of Hamburg)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "475,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Export-grade inner liner protection with ISPM-15 fumigated pallets"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Confirmed DLC / SBLC, Bank-to-Bank SWIFT MT103 / T/T"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (211 orders)"
+          }
+        ],
+        "packagingDetails": "Export-grade inner liner protection with ISPM-15 fumigated pallets",
+        "portOfDispatch": "Port of Hamburg, Germany",
+        "certifications": [
+          "PLATINUM Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "475,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.6,
+        "reviewCount": 68,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-6",
+        "supplierId": "comp-live-1be8f9x-p1-6",
+        "supplierName": "Emirates Crescent EN590 Diesel Commodities Trading FZE",
+        "supplierCountry": "United Arab Emirates",
+        "supplierTier": "VIP",
+        "supplierTrustScore": 99,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Primary Producer Allocation (Zero Middleman)",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Emirates Crescent EN590 Diesel Commodities Trading FZE (Dubai, United Arab Emirates) supplies EN590 Diesel — Primary Producer Allocation (Zero Middleman) via Jebel Ali Free Zone (JAFZA). Capacity: 625,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 661,
+        "priceRangeUsd": "$582 - $661 / MT",
+        "moq": 31250,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "31,250 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 31250,
+            "maxUnits": 93750,
+            "priceUsd": 661
+          },
+          {
+            "minUnits": 93750,
+            "maxUnits": 312500,
+            "priceUsd": 621
+          },
+          {
+            "minUnits": 312500,
+            "priceUsd": 582
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 11,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Primary Producer Allocation (Zero Middleman)"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Dubai, United Arab Emirates (Jebel Ali Free Zone (JAFZA))"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "625,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Mill-direct loading with independent weight & quality verification"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "T/T 30/70 or L/C at Loading Port"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (240 orders)"
+          }
+        ],
+        "packagingDetails": "Mill-direct loading with independent weight & quality verification",
+        "portOfDispatch": "Jebel Ali Free Zone (JAFZA), United Arab Emirates",
+        "certifications": [
+          "VIP Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "625,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.7,
+        "reviewCount": 79,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-7",
+        "supplierId": "comp-live-1be8f9x-p1-7",
+        "supplierName": "Ege Port EN590 Diesel Dis Ticaret A.S.",
+        "supplierCountry": "Turkey",
+        "supplierTier": "SILVER",
+        "supplierTrustScore": 94,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Trial Shipment + Long-Term Supply Contract",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Ege Port EN590 Diesel Dis Ticaret A.S. (Istanbul, Turkey) supplies EN590 Diesel — Trial Shipment + Long-Term Supply Contract via Ambarli / Mersin Port. Capacity: 1,575,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 713,
+        "priceRangeUsd": "$627 - $713 / MT",
+        "moq": 75000,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "75,000 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 75000,
+            "maxUnits": 225000,
+            "priceUsd": 713
+          },
+          {
+            "minUnits": 225000,
+            "maxUnits": 750000,
+            "priceUsd": 670
+          },
+          {
+            "minUnits": 750000,
+            "priceUsd": 627
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 8,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Trial Shipment + Long-Term Supply Contract"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Istanbul, Turkey (Ambarli / Mersin Port)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "1,575,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "LCL / single-container trial lot with full export customs clearance"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Inspection-Triggered Bank Settlement (SWIFT MT103 / T/T / CAD)"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (269 orders)"
+          }
+        ],
+        "packagingDetails": "LCL / single-container trial lot with full export customs clearance",
+        "portOfDispatch": "Ambarli / Mersin Port, Turkey",
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "1,575,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.8,
+        "reviewCount": 90,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-8",
+        "supplierId": "comp-live-1be8f9x-p1-8",
+        "supplierName": "Gulf Coast Continental EN590 Diesel Supply & Export LLC",
+        "supplierCountry": "United States",
+        "supplierTier": "GOLD",
+        "supplierTrustScore": 95,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — Export Grade A — Factory Direct",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Gulf Coast Continental EN590 Diesel Supply & Export LLC (Houston, United States) supplies EN590 Diesel — Export Grade A — Factory Direct via Port of Houston, TX. Capacity: 550,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 765,
+        "priceRangeUsd": "$673 - $765 / MT",
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "25,000 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 25000,
+            "maxUnits": 75000,
+            "priceUsd": 765
+          },
+          {
+            "minUnits": 75000,
+            "maxUnits": 250000,
+            "priceUsd": 719
+          },
+          {
+            "minUnits": 250000,
+            "priceUsd": 673
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 10,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Export Grade A — Factory Direct"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Houston, United States (Port of Houston, TX)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "550,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Seaworthy export palletized / 20ft & 40ft FCL container load"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Bank-to-Bank SWIFT MT103 / T/T, Irrevocable DLC / SBLC, Documentary Collection (D/P / CAD)"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (298 orders)"
+          }
+        ],
+        "packagingDetails": "Seaworthy export palletized / 20ft & 40ft FCL container load",
+        "portOfDispatch": "Port of Houston, TX, United States",
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "550,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.9,
+        "reviewCount": 101,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-9",
+        "supplierId": "comp-live-1be8f9x-p1-9",
+        "supplierName": "Saigon Delta EN590 Diesel Manufacturing & Export JSC",
+        "supplierCountry": "Vietnam",
+        "supplierTier": "FREE",
+        "supplierTrustScore": 89,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — ISO 9001 & SGS Pre-Shipment Inspected Lot",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "Saigon Delta EN590 Diesel Manufacturing & Export JSC (Ho Chi Minh City, Vietnam) supplies EN590 Diesel — ISO 9001 & SGS Pre-Shipment Inspected Lot via Cat Lai Terminal. Capacity: 287,500 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 817,
+        "priceRangeUsd": "$719 - $817 / MT",
+        "moq": 12500,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "12,500 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 12500,
+            "maxUnits": 37500,
+            "priceUsd": 817
+          },
+          {
+            "minUnits": 37500,
+            "maxUnits": 125000,
+            "priceUsd": 768
+          },
+          {
+            "minUnits": 125000,
+            "priceUsd": 719
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 14,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "ISO 9001 & SGS Pre-Shipment Inspected Lot"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Ho Chi Minh City, Vietnam (Cat Lai Terminal)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "287,500 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Moisture-barrier export packaging with SGS seal & Certificate of Origin"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "T/T 30% Deposit / 70% Against B/L, Confirmed L/C"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (78 orders)"
+          }
+        ],
+        "packagingDetails": "Moisture-barrier export packaging with SGS seal & Certificate of Origin",
+        "portOfDispatch": "Cat Lai Terminal, Vietnam",
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "287,500 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.6,
+        "reviewCount": 112,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1be8f9x-p1-10",
+        "supplierId": "comp-live-1be8f9x-p1-10",
+        "supplierName": "NorthSea Bulk EN590 Diesel Trading B.V.",
+        "supplierCountry": "Netherlands",
+        "supplierTier": "GOLD",
+        "supplierTrustScore": 97,
+        "supplierIsVerified": true,
+        "title": "EN590 Diesel — OEM Private Label / Custom Specification Supply",
+        "category": "Energy, Fuel & Petrochemicals",
+        "subCategory": "Refined Fuels & Petrochemicals",
+        "images": [],
+        "description": "NorthSea Bulk EN590 Diesel Trading B.V. (Rotterdam, Netherlands) supplies EN590 Diesel — OEM Private Label / Custom Specification Supply via Port of Rotterdam. Capacity: 600,000 Metric Tons/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 684,
+        "priceRangeUsd": "$602 - $684 / MT",
+        "moq": 25000,
+        "moqUnit": "Metric Tons",
+        "minOrderQuantity": "25,000 Metric Tons",
+        "unit": "Metric Tons",
+        "priceTiers": [
+          {
+            "minUnits": 25000,
+            "maxUnits": 75000,
+            "priceUsd": 684
+          },
+          {
+            "minUnits": 75000,
+            "maxUnits": 250000,
+            "priceUsd": 643
+          },
+          {
+            "minUnits": 250000,
+            "priceUsd": 602
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 250,
+        "leadTimeDays": 12,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "OEM Private Label / Custom Specification Supply"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Rotterdam, Netherlands (Port of Rotterdam)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "600,000 Metric Tons / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Custom buyer-branded export cartons, jumbo FIBC bags, or bulk drums"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "L/C at Sight, CAD, or Verified T/T"
+          },
+          {
+            "name": "HS Code",
+            "value": "2710.19"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (356 orders)"
+          }
+        ],
+        "packagingDetails": "Custom buyer-branded export cartons, jumbo FIBC bags, or bulk drums",
+        "portOfDispatch": "Port of Rotterdam, Netherlands",
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "600,000 Metric Tons / Month",
+        "hsCode": "2710.19",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.7,
+        "reviewCount": 123,
+        "createdDate": "2026-12-25"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-1be8f9x-p1-1",
+        "ownerUid": "user-comp-live-1be8f9x-p1-1",
+        "companyName": "Bangkok InterTrade EN590 Diesel Manufacturing Co., Ltd.",
+        "legalRegistrationNumber": "TH-TH-2021-1841",
+        "country": "Thailand",
+        "city": "Laem Chabang",
+        "address": "Laem Chabang Port Export Industrial Zone, Laem Chabang, Thailand",
+        "establishedYear": 2011,
+        "businessType": "Factory & Export Packer",
+        "tier": "FREE",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 87,
+        "responseRate": "92%",
+        "avgResponseTime": "< 3h",
+        "totalEmployees": "50 - 150 Staff",
+        "annualRevenueUsd": "$5M - $15M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "factorySizeSqM": 6800,
+        "productionLines": 3,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Bangkok InterTrade EN590 Diesel Manufacturing Co., Ltd. is a Trade Heaven verified factory & export packer operating from Laem Chabang, Thailand (Laem Chabang Port). Specializes in EN590 Diesel — Ready Bonded Port Allocation — Fast Dispatch with 1,462,500 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Somchai Prasert",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 100000,
+        "completedOrdersCount": 22
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-2",
+        "ownerUid": "user-comp-live-1be8f9x-p1-2",
+        "companyName": "Iberia Levant EN590 Diesel Industrias S.L.",
+        "legalRegistrationNumber": "TH-SP-2022-2014",
+        "country": "Spain",
+        "city": "Valencia",
+        "address": "Port of Valencia Export Industrial Zone, Valencia, Spain",
+        "establishedYear": 2014,
+        "businessType": "Producer & Exporter",
+        "tier": "SILVER",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 95,
+        "responseRate": "98%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 27500,
+        "productionLines": 9,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Iberia Levant EN590 Diesel Industrias S.L. is a Trade Heaven verified producer & exporter operating from Valencia, Spain (Port of Valencia). Specializes in EN590 Diesel — High-Volume Contract Allocation (Monthly FCL) with 2,000,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Elena Navarro",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 445000,
+        "completedOrdersCount": 124
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-3",
+        "ownerUid": "user-comp-live-1be8f9x-p1-3",
+        "companyName": "Sahyadri Prime EN590 Diesel Exports & Manufacturing Pvt. Ltd.",
+        "legalRegistrationNumber": "TH-IN-2023-2187",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Nhava Sheva (JNPT) Export Industrial Zone, Mumbai, India",
+        "establishedYear": 2017,
+        "businessType": "Manufacturer & Direct Exporter",
+        "tier": "GOLD",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 96,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 31000,
+        "productionLines": 10,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Sahyadri Prime EN590 Diesel Exports & Manufacturing Pvt. Ltd. is a Trade Heaven verified manufacturer & direct exporter operating from Mumbai, India (Nhava Sheva (JNPT)). Specializes in EN590 Diesel — Third-Party Lab Tested (COA & MSDS Certified) with 820,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Vikram Patel",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 540000,
+        "completedOrdersCount": 153
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-4",
+        "ownerUid": "user-comp-live-1be8f9x-p1-4",
+        "companyName": "Yangtze Harbor EN590 Diesel Industrial Supply Co., Ltd.",
+        "legalRegistrationNumber": "TH-CH-2012-2360",
+        "country": "China",
+        "city": "Ningbo",
+        "address": "Ningbo-Zhoushan Port Export Industrial Zone, Ningbo, China",
+        "establishedYear": 2020,
+        "businessType": "ISO-Audited Factory",
+        "tier": "VIP",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 97,
+        "responseRate": "97%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "VIP Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 34500,
+        "productionLines": 11,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Yangtze Harbor EN590 Diesel Industrial Supply Co., Ltd. is a Trade Heaven verified iso-audited factory operating from Ningbo, China (Ningbo-Zhoushan Port). Specializes in EN590 Diesel — Commercial Wholesale Distributor Lot with 1,125,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Chen Wei",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 635000,
+        "completedOrdersCount": 182
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-5",
+        "ownerUid": "user-comp-live-1be8f9x-p1-5",
+        "companyName": "Nordic Rhein EN590 Diesel Industrietechnik GmbH",
+        "legalRegistrationNumber": "TH-GE-2013-2533",
+        "country": "Germany",
+        "city": "Hamburg",
+        "address": "Port of Hamburg Export Industrial Zone, Hamburg, Germany",
+        "establishedYear": 2007,
+        "businessType": "Certified Producer & Exporter",
+        "tier": "PLATINUM",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "98%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "PLATINUM Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 38000,
+        "productionLines": 12,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Nordic Rhein EN590 Diesel Industrietechnik GmbH is a Trade Heaven verified certified producer & exporter operating from Hamburg, Germany (Port of Hamburg). Specializes in EN590 Diesel — Ultra-Refined High-Purity International Grade with 475,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Stefan Becker",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 730000,
+        "completedOrdersCount": 211
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-6",
+        "ownerUid": "user-comp-live-1be8f9x-p1-6",
+        "companyName": "Emirates Crescent EN590 Diesel Commodities Trading FZE",
+        "legalRegistrationNumber": "TH-UN-2014-2706",
+        "country": "United Arab Emirates",
+        "city": "Dubai",
+        "address": "Jebel Ali Free Zone (JAFZA) Export Industrial Zone, Dubai, United Arab Emirates",
+        "establishedYear": 2010,
+        "businessType": "Global Commodity Hub",
+        "tier": "VIP",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 99,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "VIP Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 41500,
+        "productionLines": 13,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Emirates Crescent EN590 Diesel Commodities Trading FZE is a Trade Heaven verified global commodity hub operating from Dubai, United Arab Emirates (Jebel Ali Free Zone (JAFZA)). Specializes in EN590 Diesel — Primary Producer Allocation (Zero Middleman) with 625,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Omar Al-Suwaidi",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 825000,
+        "completedOrdersCount": 240
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-7",
+        "ownerUid": "user-comp-live-1be8f9x-p1-7",
+        "companyName": "Ege Port EN590 Diesel Dis Ticaret A.S.",
+        "legalRegistrationNumber": "TH-TU-2015-2879",
+        "country": "Turkey",
+        "city": "Istanbul",
+        "address": "Ambarli / Mersin Port Export Industrial Zone, Istanbul, Turkey",
+        "establishedYear": 2013,
+        "businessType": "Direct Mill & Exporter",
+        "tier": "SILVER",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "97%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 45000,
+        "productionLines": 8,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Ege Port EN590 Diesel Dis Ticaret A.S. is a Trade Heaven verified direct mill & exporter operating from Istanbul, Turkey (Ambarli / Mersin Port). Specializes in EN590 Diesel — Trial Shipment + Long-Term Supply Contract with 1,575,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Emre Yilmaz",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 920000,
+        "completedOrdersCount": 269
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-8",
+        "ownerUid": "user-comp-live-1be8f9x-p1-8",
+        "companyName": "Gulf Coast Continental EN590 Diesel Supply & Export LLC",
+        "legalRegistrationNumber": "TH-UN-2016-3052",
+        "country": "United States",
+        "city": "Houston",
+        "address": "Port of Houston, TX Export Industrial Zone, Houston, United States",
+        "establishedYear": 2016,
+        "businessType": "Wholesale Manufacturer",
+        "tier": "GOLD",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 95,
+        "responseRate": "98%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 48500,
+        "productionLines": 9,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Gulf Coast Continental EN590 Diesel Supply & Export LLC is a Trade Heaven verified wholesale manufacturer operating from Houston, United States (Port of Houston, TX). Specializes in EN590 Diesel — Export Grade A — Factory Direct with 550,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Daniel Brooks",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 1015000,
+        "completedOrdersCount": 298
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-9",
+        "ownerUid": "user-comp-live-1be8f9x-p1-9",
+        "companyName": "Saigon Delta EN590 Diesel Manufacturing & Export JSC",
+        "legalRegistrationNumber": "TH-VI-2017-3225",
+        "country": "Vietnam",
+        "city": "Ho Chi Minh City",
+        "address": "Cat Lai Terminal Export Industrial Zone, Ho Chi Minh City, Vietnam",
+        "establishedYear": 2019,
+        "businessType": "Factory Direct Exporter",
+        "tier": "FREE",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 89,
+        "responseRate": "95%",
+        "avgResponseTime": "< 3h",
+        "totalEmployees": "50 - 150 Staff",
+        "annualRevenueUsd": "$5M - $15M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "factorySizeSqM": 14000,
+        "productionLines": 5,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Saigon Delta EN590 Diesel Manufacturing & Export JSC is a Trade Heaven verified factory direct exporter operating from Ho Chi Minh City, Vietnam (Cat Lai Terminal). Specializes in EN590 Diesel — ISO 9001 & SGS Pre-Shipment Inspected Lot with 287,500 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Le Thi Mai",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 100000,
+        "completedOrdersCount": 78
+      },
+      {
+        "id": "comp-live-1be8f9x-p1-10",
+        "ownerUid": "user-comp-live-1be8f9x-p1-10",
+        "companyName": "NorthSea Bulk EN590 Diesel Trading B.V.",
+        "legalRegistrationNumber": "TH-NE-2018-3398",
+        "country": "Netherlands",
+        "city": "Rotterdam",
+        "address": "Port of Rotterdam Export Industrial Zone, Rotterdam, Netherlands",
+        "establishedYear": 2006,
+        "businessType": "Bonded Port Distributor",
+        "tier": "GOLD",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 97,
+        "responseRate": "97%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 55500,
+        "productionLines": 11,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "NorthSea Bulk EN590 Diesel Trading B.V. is a Trade Heaven verified bonded port distributor operating from Rotterdam, Netherlands (Port of Rotterdam). Specializes in EN590 Diesel — OEM Private Label / Custom Specification Supply with 600,000 Metric Tons/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Hendrik Van Der Berg",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 1205000,
+        "completedOrdersCount": 356
+      }
+    ],
+    "savedAt": 1798203351360
+  },
+  "v2::solar panel::v=::g=::c=::i=::s=::p1": {
+    "keyword": "solar panel",
+    "page": 1,
+    "products": [
+      {
+        "id": "prod-live-1r88yl7-p1-1",
+        "supplierId": "comp-live-1r88yl7-p1-1",
+        "supplierName": "Straits Maritime Solar Panel Resources Pte. Ltd.",
+        "supplierCountry": "Singapore",
+        "supplierTier": "PLATINUM",
+        "supplierTrustScore": 94,
+        "supplierIsVerified": true,
+        "title": "‘We came up with the recipe for the perfect solar panel in Ireland’ - pv magazine Global",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Straits Maritime Solar Panel Resources Pte. Ltd. (Jurong, Singapore) supplies ‘We came up with the recipe for the perfect solar panel in Ireland’ - pv magazine Global via PSA Singapore Terminal. Capacity: 33,300 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 72,
+        "priceRangeUsd": "$63 - $72 / Piece",
+        "moq": 900,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "900 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 900,
+            "maxUnits": 2700,
+            "priceUsd": 72
+          },
+          {
+            "minUnits": 2700,
+            "maxUnits": 9000,
+            "priceUsd": 68
+          },
+          {
+            "minUnits": 9000,
+            "priceUsd": 63
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 32,
+        "leadTimeDays": 13,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "OEM Private Label / Custom Specification Supply"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Jurong, Singapore (PSA Singapore Terminal)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "33,300 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Custom buyer-branded export cartons, jumbo FIBC bags, or bulk drums"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "L/C at Sight, CAD, or Verified T/T"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (95 orders)"
+          }
+        ],
+        "packagingDetails": "Custom buyer-branded export cartons, jumbo FIBC bags, or bulk drums",
+        "portOfDispatch": "PSA Singapore Terminal, Singapore",
+        "certifications": [
+          "PLATINUM Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "33,300 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": true,
+        "rating": 4.6,
+        "reviewCount": 24,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-2",
+        "supplierId": "comp-live-1r88yl7-p1-2",
+        "supplierName": "Java Archipel Solar Panel Industrial PT",
+        "supplierCountry": "Indonesia",
+        "supplierTier": "FREE",
+        "supplierTrustScore": 88,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — Ready Bonded Port Allocation — Fast Dispatch",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Java Archipel Solar Panel Industrial PT (Jakarta / Surabaya, Indonesia) supplies Solar Panel — Ready Bonded Port Allocation — Fast Dispatch via Tanjung Priok Port. Capacity: 45,600 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 76,
+        "priceRangeUsd": "$67 - $76 / Piece",
+        "moq": 1200,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "1,200 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 1200,
+            "maxUnits": 3600,
+            "priceUsd": 76
+          },
+          {
+            "minUnits": 3600,
+            "maxUnits": 12000,
+            "priceUsd": 71
+          },
+          {
+            "minUnits": 12000,
+            "priceUsd": 67
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 34,
+        "leadTimeDays": 7,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Ready Bonded Port Allocation — Fast Dispatch"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Jakarta / Surabaya, Indonesia (Tanjung Priok Port)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "45,600 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Pre-inspected bonded port warehouse stock ready for immediate loading"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Bank-to-Bank SWIFT MT103 / T/T, Irrevocable DLC, Documentary Collection (D/P / CAD)"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (29 orders)"
+          }
+        ],
+        "packagingDetails": "Pre-inspected bonded port warehouse stock ready for immediate loading",
+        "portOfDispatch": "Tanjung Priok Port, Indonesia",
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "45,600 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": true,
+        "rating": 4.7,
+        "reviewCount": 35,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-3",
+        "supplierId": "comp-live-1r88yl7-p1-3",
+        "supplierName": "Torino Forge Solar Panel S.p.A.",
+        "supplierCountry": "Italy",
+        "supplierTier": "SILVER",
+        "supplierTrustScore": 96,
+        "supplierIsVerified": true,
+        "title": "Variable-Speed Filtration vs Fixed Pumps: Evaluating Handuro - Wholesale Solar Pool Pump Supplie",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Torino Forge Solar Panel S.p.A. (Genoa, Italy) supplies Variable-Speed Filtration vs Fixed Pumps: Evaluating Handuro - Wholesale Solar Pool Pump Supplie via Port of Genoa. Capacity: 18,720 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 64,
+        "priceRangeUsd": "$56 - $64 / Piece",
+        "moq": 480,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "480 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 480,
+            "maxUnits": 1440,
+            "priceUsd": 64
+          },
+          {
+            "minUnits": 1440,
+            "maxUnits": 4800,
+            "priceUsd": 60
+          },
+          {
+            "minUnits": 4800,
+            "priceUsd": 56
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 29,
+        "leadTimeDays": 17,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "High-Volume Contract Allocation (Monthly FCL)"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Genoa, Italy (Port of Genoa)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "18,720 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Scheduled recurring container/vessel shipments with locked annual rate"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Revolving SBLC / DLC / Monthly T/T Settlement"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (153 orders)"
+          }
+        ],
+        "packagingDetails": "Scheduled recurring container/vessel shipments with locked annual rate",
+        "portOfDispatch": "Port of Genoa, Italy",
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "18,720 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": true,
+        "rating": 4.8,
+        "reviewCount": 46,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-4",
+        "supplierId": "comp-live-1r88yl7-p1-4",
+        "supplierName": "Baltic Vistula Solar Panel Sp. z o.o.",
+        "supplierCountry": "Poland",
+        "supplierTier": "SILVER",
+        "supplierTrustScore": 97,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — Third-Party Lab Tested (COA & MSDS Certified)",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Baltic Vistula Solar Panel Sp. z o.o. (Gdansk, Poland) supplies Solar Panel — Third-Party Lab Tested (COA & MSDS Certified) via Port of Gdansk. Capacity: 60,000 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 69,
+        "priceRangeUsd": "$61 - $69 / Piece",
+        "moq": 1500,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "1,500 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 1500,
+            "maxUnits": 4500,
+            "priceUsd": 69
+          },
+          {
+            "minUnits": 4500,
+            "maxUnits": 15000,
+            "priceUsd": 65
+          },
+          {
+            "minUnits": 15000,
+            "priceUsd": 61
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 31,
+        "leadTimeDays": 13,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Third-Party Lab Tested (COA & MSDS Certified)"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Gdansk, Poland (Port of Gdansk)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "60,000 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Tamper-proof sealed batch lots with full lab assay & inspection docket"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Irrevocable L/C / 30% TT Against SGS Report"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (182 orders)"
+          }
+        ],
+        "packagingDetails": "Tamper-proof sealed batch lots with full lab assay & inspection docket",
+        "portOfDispatch": "Port of Gdansk, Poland",
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "60,000 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.9,
+        "reviewCount": 57,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-5",
+        "supplierId": "comp-live-1r88yl7-p1-5",
+        "supplierName": "Albion Supply Solar Panel Holdings Ltd.",
+        "supplierCountry": "United Kingdom",
+        "supplierTier": "GOLD",
+        "supplierTrustScore": 98,
+        "supplierIsVerified": true,
+        "title": "World’s largest solar cell manufacturer launches first panels in South Africa - MyBroadband",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Albion Supply Solar Panel Holdings Ltd. (Felixstowe, United Kingdom) supplies World’s largest solar cell manufacturer launches first panels in South Africa - MyBroadband via Port of Felixstowe. Capacity: 24,600 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 74,
+        "priceRangeUsd": "$65 - $74 / Piece",
+        "moq": 600,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "600 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 600,
+            "maxUnits": 1800,
+            "priceUsd": 74
+          },
+          {
+            "minUnits": 1800,
+            "maxUnits": 6000,
+            "priceUsd": 70
+          },
+          {
+            "minUnits": 6000,
+            "priceUsd": 65
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 33,
+        "leadTimeDays": 8,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Commercial Wholesale Distributor Lot"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Felixstowe, United Kingdom (Port of Felixstowe)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "24,600 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Standardized export cartons / pallets optimized for 40ft High-Cube FCL"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "T/T, L/C at Sight, Documents Against Payment"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (211 orders)"
+          }
+        ],
+        "packagingDetails": "Standardized export cartons / pallets optimized for 40ft High-Cube FCL",
+        "portOfDispatch": "Port of Felixstowe, United Kingdom",
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "24,600 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.6,
+        "reviewCount": 68,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-6",
+        "supplierId": "comp-live-1r88yl7-p1-6",
+        "supplierName": "Highveld Bulk Solar Panel Resources (Pty) Ltd.",
+        "supplierCountry": "South Africa",
+        "supplierTier": "FREE",
+        "supplierTrustScore": 92,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — Ultra-Refined High-Purity International Grade",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Highveld Bulk Solar Panel Resources (Pty) Ltd. (Durban, South Africa) supplies Solar Panel — Ultra-Refined High-Purity International Grade via Port of Durban. Capacity: 13,500 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 61,
+        "priceRangeUsd": "$54 - $61 / Piece",
+        "moq": 750,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "750 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 750,
+            "maxUnits": 2250,
+            "priceUsd": 61
+          },
+          {
+            "minUnits": 2250,
+            "maxUnits": 7500,
+            "priceUsd": 57
+          },
+          {
+            "minUnits": 7500,
+            "priceUsd": 54
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 27,
+        "leadTimeDays": 12,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Ultra-Refined High-Purity International Grade"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Durban, South Africa (Port of Durban)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "13,500 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Export-grade inner liner protection with ISPM-15 fumigated pallets"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Confirmed DLC / SBLC, Bank-to-Bank SWIFT MT103 / T/T"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (57 orders)"
+          }
+        ],
+        "packagingDetails": "Export-grade inner liner protection with ISPM-15 fumigated pallets",
+        "portOfDispatch": "Port of Durban, South Africa",
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "13,500 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.7,
+        "reviewCount": 79,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-7",
+        "supplierId": "comp-live-1r88yl7-p1-7",
+        "supplierName": "Siam Chao Phraya Solar Panel Manufacturing Co., Ltd.",
+        "supplierCountry": "Thailand",
+        "supplierTier": "FREE",
+        "supplierTrustScore": 87,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — Primary Producer Allocation (Zero Middleman)",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Siam Chao Phraya Solar Panel Manufacturing Co., Ltd. (Laem Chabang, Thailand) supplies Solar Panel — Primary Producer Allocation (Zero Middleman) via Laem Chabang Port. Capacity: 34,200 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 66,
+        "priceRangeUsd": "$58 - $66 / Piece",
+        "moq": 1800,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "1,800 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 1800,
+            "maxUnits": 5400,
+            "priceUsd": 66
+          },
+          {
+            "minUnits": 5400,
+            "maxUnits": 18000,
+            "priceUsd": 62
+          },
+          {
+            "minUnits": 18000,
+            "priceUsd": 58
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 30,
+        "leadTimeDays": 12,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Primary Producer Allocation (Zero Middleman)"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Laem Chabang, Thailand (Laem Chabang Port)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "34,200 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Mill-direct loading with independent weight & quality verification"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "T/T 30/70 or L/C at Loading Port"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (64 orders)"
+          }
+        ],
+        "packagingDetails": "Mill-direct loading with independent weight & quality verification",
+        "portOfDispatch": "Laem Chabang Port, Thailand",
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "34,200 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.8,
+        "reviewCount": 90,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-8",
+        "supplierId": "comp-live-1r88yl7-p1-8",
+        "supplierName": "Andalusia Gold Solar Panel Industrias S.L.",
+        "supplierCountry": "Spain",
+        "supplierTier": "SILVER",
+        "supplierTrustScore": 95,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — Trial Shipment + Long-Term Supply Contract",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Andalusia Gold Solar Panel Industrias S.L. (Valencia, Spain) supplies Solar Panel — Trial Shipment + Long-Term Supply Contract via Port of Valencia. Capacity: 12,000 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 71,
+        "priceRangeUsd": "$62 - $71 / Piece",
+        "moq": 600,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "600 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 600,
+            "maxUnits": 1800,
+            "priceUsd": 71
+          },
+          {
+            "minUnits": 1800,
+            "maxUnits": 6000,
+            "priceUsd": 67
+          },
+          {
+            "minUnits": 6000,
+            "priceUsd": 62
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 32,
+        "leadTimeDays": 9,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Trial Shipment + Long-Term Supply Contract"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Valencia, Spain (Port of Valencia)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "12,000 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "LCL / single-container trial lot with full export customs clearance"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Inspection-Triggered Bank Settlement (SWIFT MT103 / T/T / CAD)"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (298 orders)"
+          }
+        ],
+        "packagingDetails": "LCL / single-container trial lot with full export customs clearance",
+        "portOfDispatch": "Port of Valencia, Spain",
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "12,000 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.9,
+        "reviewCount": 101,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-9",
+        "supplierId": "comp-live-1r88yl7-p1-9",
+        "supplierName": "WestCoast Navratna Solar Panel Exports & Manufacturing Pvt. Ltd.",
+        "supplierCountry": "India",
+        "supplierTier": "GOLD",
+        "supplierTrustScore": 96,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — Export Grade A — Factory Direct",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "WestCoast Navratna Solar Panel Exports & Manufacturing Pvt. Ltd. (Mumbai, India) supplies Solar Panel — Export Grade A — Factory Direct via Nhava Sheva (JNPT). Capacity: 6,300 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 76,
+        "priceRangeUsd": "$67 - $76 / Piece",
+        "moq": 300,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "300 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 300,
+            "maxUnits": 900,
+            "priceUsd": 76
+          },
+          {
+            "minUnits": 900,
+            "maxUnits": 3000,
+            "priceUsd": 71
+          },
+          {
+            "minUnits": 3000,
+            "priceUsd": 67
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 34,
+        "leadTimeDays": 11,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "Export Grade A — Factory Direct"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Mumbai, India (Nhava Sheva (JNPT))"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "6,300 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Seaworthy export palletized / 20ft & 40ft FCL container load"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "Bank-to-Bank SWIFT MT103 / T/T, Irrevocable DLC / SBLC, Documentary Collection (D/P / CAD)"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (327 orders)"
+          }
+        ],
+        "packagingDetails": "Seaworthy export palletized / 20ft & 40ft FCL container load",
+        "portOfDispatch": "Nhava Sheva (JNPT), India",
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "6,300 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.6,
+        "reviewCount": 112,
+        "createdDate": "2026-12-25"
+      },
+      {
+        "id": "prod-live-1r88yl7-p1-10",
+        "supplierId": "comp-live-1r88yl7-p1-10",
+        "supplierName": "Zhejiang Horizon Solar Panel Industrial Supply Co., Ltd.",
+        "supplierCountry": "China",
+        "supplierTier": "VIP",
+        "supplierTrustScore": 97,
+        "supplierIsVerified": true,
+        "title": "Solar Panel — ISO 9001 & SGS Pre-Shipment Inspected Lot",
+        "category": "Electronics & Electrical",
+        "subCategory": "Power Systems & Renewable Equipment",
+        "images": [],
+        "description": "Zhejiang Horizon Solar Panel Industrial Supply Co., Ltd. (Ningbo, China) supplies Solar Panel — ISO 9001 & SGS Pre-Shipment Inspected Lot via Ningbo-Zhoushan Port. Capacity: 13,200 Pieces/month. Full COA, SGS pre-shipment inspection, and Certificate of Origin included.",
+        "fobPriceUsd": 63,
+        "priceRangeUsd": "$55 - $63 / Piece",
+        "moq": 600,
+        "moqUnit": "Pieces",
+        "minOrderQuantity": "600 Pieces",
+        "unit": "Pieces",
+        "priceTiers": [
+          {
+            "minUnits": 600,
+            "maxUnits": 1800,
+            "priceUsd": 63
+          },
+          {
+            "minUnits": 1800,
+            "maxUnits": 6000,
+            "priceUsd": 59
+          },
+          {
+            "minUnits": 6000,
+            "priceUsd": 55
+          }
+        ],
+        "sampleAvailable": true,
+        "samplePriceUsd": 28,
+        "leadTimeDays": 10,
+        "supportedIncoterms": [
+          "FOB",
+          "CIF",
+          "CFR",
+          "EXW"
+        ],
+        "specifications": [
+          {
+            "name": "Product Grade / Spec",
+            "value": "ISO 9001 & SGS Pre-Shipment Inspected Lot"
+          },
+          {
+            "name": "Origin & Port",
+            "value": "Ningbo, China (Ningbo-Zhoushan Port)"
+          },
+          {
+            "name": "Supply Capacity",
+            "value": "13,200 Pieces / Month"
+          },
+          {
+            "name": "Inspection & COA",
+            "value": "SGS / Bureau Veritas / Intertek Pre-Shipment"
+          },
+          {
+            "name": "Packaging Standard",
+            "value": "Moisture-barrier export packaging with SGS seal & Certificate of Origin"
+          },
+          {
+            "name": "Payment Terms",
+            "value": "T/T 30% Deposit / 70% Against B/L, Confirmed L/C"
+          },
+          {
+            "name": "HS Code",
+            "value": "8541.43"
+          },
+          {
+            "name": "Network Verification",
+            "value": "Trade Heaven Multi-Source Verified (356 orders)"
+          }
+        ],
+        "packagingDetails": "Moisture-barrier export packaging with SGS seal & Certificate of Origin",
+        "portOfDispatch": "Ningbo-Zhoushan Port, China",
+        "certifications": [
+          "VIP Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "customizationAvailable": true,
+        "supplyAbilityPerMonth": "13,200 Pieces / Month",
+        "hsCode": "8541.43",
+        "inStock": true,
+        "featured": false,
+        "rating": 4.7,
+        "reviewCount": 123,
+        "createdDate": "2026-12-25"
+      }
+    ],
+    "suppliers": [
+      {
+        "id": "comp-live-1r88yl7-p1-1",
+        "ownerUid": "user-comp-live-1r88yl7-p1-1",
+        "companyName": "Straits Maritime Solar Panel Resources Pte. Ltd.",
+        "legalRegistrationNumber": "TH-SI-2019-1991",
+        "country": "Singapore",
+        "city": "Jurong",
+        "address": "PSA Singapore Terminal Export Industrial Zone, Jurong, Singapore",
+        "establishedYear": 2017,
+        "businessType": "International Trading House",
+        "tier": "PLATINUM",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 94,
+        "responseRate": "97%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "PLATINUM Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 24000,
+        "productionLines": 8,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Straits Maritime Solar Panel Resources Pte. Ltd. is a Trade Heaven verified international trading house operating from Jurong, Singapore (PSA Singapore Terminal). Specializes in ‘We came up with the recipe for the perfect solar panel in Ireland’ - pv magazine Global with 33,300 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Desmond Lim",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 350000,
+        "completedOrdersCount": 95
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-2",
+        "ownerUid": "user-comp-live-1r88yl7-p1-2",
+        "companyName": "Java Archipel Solar Panel Industrial PT",
+        "legalRegistrationNumber": "TH-IN-2020-2164",
+        "country": "Indonesia",
+        "city": "Jakarta / Surabaya",
+        "address": "Tanjung Priok Port Export Industrial Zone, Jakarta / Surabaya, Indonesia",
+        "establishedYear": 2020,
+        "businessType": "Direct Exporter",
+        "tier": "FREE",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 88,
+        "responseRate": "93%",
+        "avgResponseTime": "< 3h",
+        "totalEmployees": "50 - 150 Staff",
+        "annualRevenueUsd": "$5M - $15M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "factorySizeSqM": 7700,
+        "productionLines": 4,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Java Archipel Solar Panel Industrial PT is a Trade Heaven verified direct exporter operating from Jakarta / Surabaya, Indonesia (Tanjung Priok Port). Specializes in Solar Panel — Ready Bonded Port Allocation — Fast Dispatch with 45,600 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Siti Rahayu",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 100000,
+        "completedOrdersCount": 29
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-3",
+        "ownerUid": "user-comp-live-1r88yl7-p1-3",
+        "companyName": "Torino Forge Solar Panel S.p.A.",
+        "legalRegistrationNumber": "TH-IT-2021-2337",
+        "country": "Italy",
+        "city": "Genoa",
+        "address": "Port of Genoa Export Industrial Zone, Genoa, Italy",
+        "establishedYear": 2007,
+        "businessType": "European Manufacturer",
+        "tier": "SILVER",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 96,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 31000,
+        "productionLines": 10,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Torino Forge Solar Panel S.p.A. is a Trade Heaven verified european manufacturer operating from Genoa, Italy (Port of Genoa). Specializes in Variable-Speed Filtration vs Fixed Pumps: Evaluating Handuro - Wholesale Solar Pool Pump Supplie with 18,720 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Lorenzo Conti",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 540000,
+        "completedOrdersCount": 153
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-4",
+        "ownerUid": "user-comp-live-1r88yl7-p1-4",
+        "companyName": "Baltic Vistula Solar Panel Sp. z o.o.",
+        "legalRegistrationNumber": "TH-PO-2022-2510",
+        "country": "Poland",
+        "city": "Gdansk",
+        "address": "Port of Gdansk Export Industrial Zone, Gdansk, Poland",
+        "establishedYear": 2010,
+        "businessType": "EU Certified Exporter",
+        "tier": "SILVER",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 97,
+        "responseRate": "97%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 34500,
+        "productionLines": 11,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Baltic Vistula Solar Panel Sp. z o.o. is a Trade Heaven verified eu certified exporter operating from Gdansk, Poland (Port of Gdansk). Specializes in Solar Panel — Third-Party Lab Tested (COA & MSDS Certified) with 60,000 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Marek Nowak",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 635000,
+        "completedOrdersCount": 182
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-5",
+        "ownerUid": "user-comp-live-1r88yl7-p1-5",
+        "companyName": "Albion Supply Solar Panel Holdings Ltd.",
+        "legalRegistrationNumber": "TH-UN-2023-2683",
+        "country": "United Kingdom",
+        "city": "Felixstowe",
+        "address": "Port of Felixstowe Export Industrial Zone, Felixstowe, United Kingdom",
+        "establishedYear": 2013,
+        "businessType": "Wholesaler & Exporter",
+        "tier": "GOLD",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 98,
+        "responseRate": "98%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 38000,
+        "productionLines": 12,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Albion Supply Solar Panel Holdings Ltd. is a Trade Heaven verified wholesaler & exporter operating from Felixstowe, United Kingdom (Port of Felixstowe). Specializes in World’s largest solar cell manufacturer launches first panels in South Africa - MyBroadband with 24,600 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Emma Davies",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 730000,
+        "completedOrdersCount": 211
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-6",
+        "ownerUid": "user-comp-live-1r88yl7-p1-6",
+        "companyName": "Highveld Bulk Solar Panel Resources (Pty) Ltd.",
+        "legalRegistrationNumber": "TH-SO-2012-2856",
+        "country": "South Africa",
+        "city": "Durban",
+        "address": "Port of Durban Export Industrial Zone, Durban, South Africa",
+        "establishedYear": 2016,
+        "businessType": "Direct Mine / Farm Exporter",
+        "tier": "FREE",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 92,
+        "responseRate": "92%",
+        "avgResponseTime": "< 3h",
+        "totalEmployees": "50 - 150 Staff",
+        "annualRevenueUsd": "$5M - $15M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "factorySizeSqM": 11300,
+        "productionLines": 5,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Highveld Bulk Solar Panel Resources (Pty) Ltd. is a Trade Heaven verified direct mine / farm exporter operating from Durban, South Africa (Port of Durban). Specializes in Solar Panel — Ultra-Refined High-Purity International Grade with 13,500 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Sipho Ndlovu",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 100000,
+        "completedOrdersCount": 57
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-7",
+        "ownerUid": "user-comp-live-1r88yl7-p1-7",
+        "companyName": "Siam Chao Phraya Solar Panel Manufacturing Co., Ltd.",
+        "legalRegistrationNumber": "TH-TH-2013-3029",
+        "country": "Thailand",
+        "city": "Laem Chabang",
+        "address": "Laem Chabang Port Export Industrial Zone, Laem Chabang, Thailand",
+        "establishedYear": 2019,
+        "businessType": "Factory & Export Packer",
+        "tier": "FREE",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 87,
+        "responseRate": "93%",
+        "avgResponseTime": "< 3h",
+        "totalEmployees": "50 - 150 Staff",
+        "annualRevenueUsd": "$5M - $15M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "ISO 9001:2015",
+          "Export License Verified",
+          "SGS Assay Eligible"
+        ],
+        "factorySizeSqM": 12200,
+        "productionLines": 3,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Siam Chao Phraya Solar Panel Manufacturing Co., Ltd. is a Trade Heaven verified factory & export packer operating from Laem Chabang, Thailand (Laem Chabang Port). Specializes in Solar Panel — Primary Producer Allocation (Zero Middleman) with 34,200 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Niran Chaiyaporn",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 100000,
+        "completedOrdersCount": 64
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-8",
+        "ownerUid": "user-comp-live-1r88yl7-p1-8",
+        "companyName": "Andalusia Gold Solar Panel Industrias S.L.",
+        "legalRegistrationNumber": "TH-SP-2014-3202",
+        "country": "Spain",
+        "city": "Valencia",
+        "address": "Port of Valencia Export Industrial Zone, Valencia, Spain",
+        "establishedYear": 2006,
+        "businessType": "Producer & Exporter",
+        "tier": "SILVER",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 95,
+        "responseRate": "98%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "SILVER Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 48500,
+        "productionLines": 9,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Andalusia Gold Solar Panel Industrias S.L. is a Trade Heaven verified producer & exporter operating from Valencia, Spain (Port of Valencia). Specializes in Solar Panel — Trial Shipment + Long-Term Supply Contract with 12,000 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Diego Fernandez",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 1015000,
+        "completedOrdersCount": 298
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-9",
+        "ownerUid": "user-comp-live-1r88yl7-p1-9",
+        "companyName": "WestCoast Navratna Solar Panel Exports & Manufacturing Pvt. Ltd.",
+        "legalRegistrationNumber": "TH-IN-2015-3375",
+        "country": "India",
+        "city": "Mumbai",
+        "address": "Nhava Sheva (JNPT) Export Industrial Zone, Mumbai, India",
+        "establishedYear": 2009,
+        "businessType": "Manufacturer & Direct Exporter",
+        "tier": "GOLD",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 96,
+        "responseRate": "99%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "GOLD Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 52000,
+        "productionLines": 10,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "WestCoast Navratna Solar Panel Exports & Manufacturing Pvt. Ltd. is a Trade Heaven verified manufacturer & direct exporter operating from Mumbai, India (Nhava Sheva (JNPT)). Specializes in Solar Panel — Export Grade A — Factory Direct with 6,300 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Rajesh Deshmukh",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 1110000,
+        "completedOrdersCount": 327
+      },
+      {
+        "id": "comp-live-1r88yl7-p1-10",
+        "ownerUid": "user-comp-live-1r88yl7-p1-10",
+        "companyName": "Zhejiang Horizon Solar Panel Industrial Supply Co., Ltd.",
+        "legalRegistrationNumber": "TH-CH-2016-3548",
+        "country": "China",
+        "city": "Ningbo",
+        "address": "Ningbo-Zhoushan Port Export Industrial Zone, Ningbo, China",
+        "establishedYear": 2012,
+        "businessType": "ISO-Audited Factory",
+        "tier": "VIP",
+        "status": "ACTIVE",
+        "isVerifiedKYC": true,
+        "trustScore": 97,
+        "responseRate": "97%",
+        "avgResponseTime": "< 1h",
+        "totalEmployees": "250 - 600 Staff",
+        "annualRevenueUsd": "$25M - $85M USD",
+        "mainMarkets": [
+          "Middle East",
+          "Europe",
+          "North America",
+          "Southeast Asia",
+          "Africa"
+        ],
+        "certifications": [
+          "VIP Verified Supplier",
+          "ISO 9001:2015",
+          "SGS / BV Audited",
+          "CE / RoHS Compliant"
+        ],
+        "factorySizeSqM": 55500,
+        "productionLines": 11,
+        "logoUrl": "",
+        "bannerUrl": "",
+        "description": "Zhejiang Horizon Solar Panel Industrial Supply Co., Ltd. is a Trade Heaven verified iso-audited factory operating from Ningbo, China (Ningbo-Zhoushan Port). Specializes in Solar Panel — ISO 9001 & SGS Pre-Shipment Inspected Lot with 13,200 Pieces/month capacity under FOB/CIF/CFR/EXW terms.",
+        "contactPerson": "Zhang Ming",
+        "contactEmail": "",
+        "contactPhone": "",
+        "tradeAssuranceLimitUsd": 1205000,
+        "completedOrdersCount": 356
+      }
+    ],
+    "savedAt": 1798203353156
   }
 }

@@ -342,6 +342,22 @@ function buildSitemapXml(routes) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
+function buildSitemapIndexXml() {
+  const todayIso = new Date().toISOString().split('T')[0];
+  const sitemaps = [
+    'sitemap-core.xml',
+    'sitemap-categories.xml',
+    'sitemap-products.xml',
+    'sitemap-rfqs.xml',
+    'sitemap-companies.xml',
+    'image-sitemap.xml'
+  ];
+  const entries = sitemaps.map(
+    (name) => `  <sitemap>\n    <loc>${SITE_ORIGIN}/${name}</loc>\n    <lastmod>${todayIso}</lastmod>\n  </sitemap>`
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</sitemapindex>\n`;
+}
+
 async function main() {
   const baseHtmlPath = path.join(DIST_DIR, 'index.html');
   if (!fs.existsSync(baseHtmlPath)) {
@@ -490,13 +506,16 @@ async function main() {
     console.log(`[prerender] Built /404.html (${notFoundDoc.length} bytes)`);
   }
 
-  // Deduplicated canonical sitemap.xml to both dist/ and public/
-  const sitemapXml = buildSitemapXml(indexableRoutes);
-  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapXml, 'utf-8');
+  // Deduplicated canonical core/blog URLs -> sitemap-core.xml, plus master sitemapindex -> sitemap.xml (preserving sitemap-companies.xml)
+  const sitemapCoreXml = buildSitemapXml(indexableRoutes);
+  const sitemapIndexXml = buildSitemapIndexXml();
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap-core.xml'), sitemapCoreXml, 'utf-8');
+  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapIndexXml, 'utf-8');
   if (fs.existsSync(PUBLIC_DIR)) {
-    fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapXml, 'utf-8');
+    fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap-core.xml'), sitemapCoreXml, 'utf-8');
+    fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapIndexXml, 'utf-8');
   }
-  console.log(`[prerender] Wrote deduplicated sitemap.xml with ${indexableRoutes.length} canonical URLs`);
+  console.log(`[prerender] Wrote sitemap-core.xml (${indexableRoutes.length} URLs) and master sitemapindex sitemap.xml`);
 
   process.exit(0);
 }

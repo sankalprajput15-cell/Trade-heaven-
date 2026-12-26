@@ -1,6 +1,11 @@
+DirectoryIndex index.html index.php
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Preserve Authorization header for PHP FastCGI/CGI Bearer token verification
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
   # 1. Canonical HTTPS + non-www enforcement for tradeheaven.net
   RewriteCond %{HTTPS} !=on [OR]
@@ -10,40 +15,102 @@
   # 2. Custom HTTP 404 document
   ErrorDocument 404 /404.html
 
-  # 3. Direct passthrough for backend PHP gateway, API routes, and static assets
+  # 3. Direct access to backend PHP gateway and API routing (never rewrite /api/* to index.html)
   RewriteRule ^api\.php$ - [L]
-  RewriteRule ^api(?:/|$) - [L]
-  RewriteRule ^assets(?:/|$) - [L]
-  RewriteRule ^data(?:/|$) - [L]
-  RewriteRule ^uploads(?:/|$) - [L]
-  RewriteRule ^(?:robots\.txt|sitemap\.xml|image-sitemap\.xml|site\.webmanifest|favicon\.ico|logo\.png|og-image\.png)$ - [L]
+  RewriteCond %{REQUEST_URI} ^/api(?:/.*)?$ [NC]
+  RewriteRule ^api(?:/(.*))?$ /api.php?__route=$1 [QSA,L,NC]
+  RewriteCond %{REQUEST_URI} ^/api [NC]
+  RewriteRule ^ - [R=404,L]
 
-  # 4. Serve existing physical files (hashed JS/CSS/media/404.html) directly
+  # 3b. Permanent 301 redirect from legacy ID-based supplier URLs (/?supplier=ID) to /company/[slug]
+  RewriteCond %{QUERY_STRING} !(?:^|&)(?:action=renew-membership|pay_zac=1)(?:&|$) [NC]
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:supplier|supplierId|company|vendor)=([^&]+) [NC]
+  RewriteRule ^$ /api.php?action=redirect_company&ref=%1 [L,NC]
+
+  # 4. Always serve root homepage (/) directly via index.html
+  RewriteRule ^$ /index.html [L]
+
+  # 4b. Dynamically serve sitemap-companies.xml from MySQL/JSON registry if physical file absent
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^sitemap-companies\.xml$ /api.php?action=sitemap_companies [L,NC]
+
+  # 5. Serve existing physical files (hashed JS/CSS/media/404.html/index.html) directly
   RewriteCond %{REQUEST_FILENAME} -f
   RewriteRule ^ - [L]
 
-  # 5. Serve pre-rendered directory index.html for static hubs (/shop, /suppliers, /rfqs, /about-us, /trade-assurance, /verification-standards, /us-wholesale/*, /corridors, /blog/*)
+  # 6. Route virtual alias image requests in /assets/uploads/* that do not exist as physical files to api.php
+  RewriteCond %{REQUEST_URI} ^/assets/uploads/([^/?]+)$ [NC]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^assets/uploads/([^/?]+)$ /api.php?action=serve_image&file=$1 [QSA,L,NC]
+
+  # 7. Do NOT rewrite missing static assets to index.html (must return genuine 404)
+  RewriteCond %{REQUEST_URI} \.(js|mjs|css|png|jpg|jpeg|gif|webp|avif|svg|woff|woff2|ttf|eot|ico|json|mp4)$ [NC,OR]
+  RewriteCond %{REQUEST_URI} ^/assets/ [NC]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^ - [R=404,L]
+
+  # 8. Serve pre-rendered directory index.html for static hubs (/shop, /suppliers, /rfqs, /about-us, /trade-assurance, /verification-standards, /us-wholesale/*, /corridors, /blog/*)
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteCond %{REQUEST_FILENAME}/index.html -f
   RewriteRule ^(.+?)/?$ /$1/index.html [L]
 
-  # 6. Support valid query-parameterized SPA entry links (?view=..., ?country=..., ?q=..., ?product=..., ?ms_trk=...)
-  RewriteCond %{QUERY_STRING} (?:^|&)(?:view|page|country|product|productId|supplier|supplierId|vendor|buyer|buyerId|cert|certificate|q|search|query|keyword|category|cat|ms_trk)= [NC]
-  RewriteRule ^$ /index.html [L]
+  # 9. Clean exact-match Company Profile URLs (/company/[slug]) with server-side SEO & JSON-LD injection
+  RewriteRule ^company/([a-z0-9][a-z0-9-]*)/?$ /api.php?action=render_company_seo&slug=$1 [QSA,L,NC]
 
-  # 7. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
+  # 9b. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
   RewriteRule ^(?:buyers|open-orders|buy-leads)/?$ /index.html [L]
   RewriteRule ^p/[a-z0-9-]+/?$ /index.html [L]
 
-  # 8. Return genuine HTTP 404 (not soft-200) for all unknown non-file paths
+  # 10. Return genuine HTTP 404 (not soft-200) for all unknown non-file paths
   RewriteRule ^ - [R=404,L]
 </IfModule>
 
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/manifest+json image/svg+xml application/xml font/woff font/woff2 application/font-woff2 application/wasm
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/json application/manifest+json image/svg+xml image/x-icon application/xml font/woff font/woff2 application/font-woff2 application/wasm
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 month"
+  ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType image/avif "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType application/font-woff2 "access plus 1 year"
+</IfModule>
+
 <IfModule mod_headers.c>
-  <FilesMatch "\.(html)$">
-    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-XSS-Protection "1; mode=block"
+  Header append Vary Accept-Encoding
+
+  <FilesMatch "^(index\.html)?$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
   </FilesMatch>
-  <FilesMatch "\.(js|css|webp|png|jpg|jpeg|svg|woff2)$">
+
+  <FilesMatch "\.json$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  <FilesMatch "\.(js|mjs|css|woff|woff2|ttf|eot|avif|webp|jpg|jpeg|png|gif|svg|ico)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>

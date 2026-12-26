@@ -949,6 +949,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     return null;
   });
 
+  const [catalogLoadedRev, setCatalogLoadedRev] = useState(0);
+
   const [selectedBuyerId, setSelectedBuyerId] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -1289,20 +1291,26 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       } else if (activeView === 'BUY_LEADS') {
         url.pathname = '/rfqs';
         url.searchParams.delete('view');
+      } else if (activeView === 'VENDOR_PROFILE') {
+        url.searchParams.delete('view');
+        const lowerPath = url.pathname.toLowerCase().replace(/\/+$/, '');
+        if (!storefrontCompanyId && !lowerPath.startsWith('/company/')) {
+          url.pathname = '/';
+        }
       } else {
         const lowerPath = url.pathname.toLowerCase().replace(/\/+$/, '');
         if (
           lowerPath.startsWith('/blog') ||
           lowerPath.startsWith('/p/') ||
           lowerPath.startsWith('/us-wholesale') ||
-          lowerPath.startsWith('/company/') ||
+          (lowerPath.startsWith('/company/') && !storefrontCompanyId) ||
           ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads'].includes(lowerPath)
         ) {
           url.pathname = '/';
         }
         if (activeView === 'HOMEPAGE') {
           url.searchParams.delete('view');
-        } else if (!cleanPathViews.has(activeView) && activeView !== 'VENDOR_PROFILE') {
+        } else if (!cleanPathViews.has(activeView)) {
           url.searchParams.set('view', activeView);
         }
       }
@@ -1319,12 +1327,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       if (storefrontCompanyId) {
         const supProfile = getCatalogDetailedVendorProfiles()[storefrontCompanyId];
         const supCompany = getCatalogCompanies().find(c => c.id === storefrontCompanyId);
-        const companySlugPath = getCompanyPath({
-          id: storefrontCompanyId,
-          slug: supProfile?.slug || supCompany?.slug,
-          companyName: supProfile?.companyName || supCompany?.companyName || storefrontCompanyId
-        });
-        url.pathname = companySlugPath;
+        if (supProfile || supCompany) {
+          const companySlugPath = getCompanyPath({
+            id: storefrontCompanyId,
+            slug: supCompany?.slug || supProfile?.slug,
+            companyName: supCompany?.companyName || supProfile?.companyName || storefrontCompanyId
+          });
+          url.pathname = companySlugPath;
+        }
         url.searchParams.delete('view');
         url.searchParams.delete('supplier');
         url.searchParams.delete('supplierId');
@@ -1419,7 +1429,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         }
       }
     }
-  }, [activeView, selectedBlogSlug, selectedWholesaleSlug, selectedCustomPageSlug, storefrontCompanyId, selectedProduct, selectedRfqForModal, selectedBuyerId, catalogCategory, catalogSearch]);
+  }, [activeView, selectedBlogSlug, selectedWholesaleSlug, selectedCustomPageSlug, storefrontCompanyId, catalogLoadedRev, selectedProduct, selectedRfqForModal, selectedBuyerId, catalogCategory, catalogSearch]);
 
   // Global listener for tradeheaven_open_share custom event
   useEffect(() => {
@@ -2123,6 +2133,22 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     };
     const handleFullCatalogLoaded = () => {
       if (!isMounted) return;
+      setCatalogLoadedRev(r => r + 1);
+      if (typeof window !== 'undefined') {
+        const companyMatch = window.location.pathname.match(/^\/company\/([^/]+)\/?$/i);
+        if (companyMatch && companyMatch[1]) {
+          let slugToken = companyMatch[1];
+          try {
+            slugToken = decodeURIComponent(slugToken);
+          } catch {}
+          const resolvedId = resolveSupplierId(slugToken);
+          if (resolvedId) {
+            setStorefrontCompanyId(prev => (prev === resolvedId ? prev : resolvedId));
+          }
+        } else {
+          setStorefrontCompanyId(prev => (prev ? (resolveSupplierId(prev) || prev) : prev));
+        }
+      }
       const deletedSet = getDeletedProductIdsSet();
       const catalogProds = getCatalogProducts().filter(
         p => p && p.id && !deletedSet.has(String(p.id)) && !deletedSet.has(String(p.id).replace(/^prod-db-/, ''))
@@ -2515,13 +2541,13 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     } else if (storefrontCompanyId) {
       const supProfile = getCatalogDetailedVendorProfiles()[storefrontCompanyId];
       const supCompany = getCatalogCompanies().find(c => c.id === storefrontCompanyId);
-      const cName = supProfile?.companyName || supCompany?.companyName || 'Verified Global Supplier';
+      const cName = supCompany?.companyName || supProfile?.companyName || 'Verified Global Supplier';
       const seoMeta = buildCompanySeoMetadata(
         {
           id: storefrontCompanyId,
-          slug: supProfile?.slug || supCompany?.slug,
+          slug: supCompany?.slug || supProfile?.slug,
           companyName: cName,
-          country: supProfile?.country || supCompany?.country || 'Global',
+          country: supCompany?.country || supProfile?.country || 'Global',
           city: (supProfile as any)?.city || (supCompany as any)?.city || '',
           businessType: supProfile?.businessType || supCompany?.businessType,
           primaryCategory: supProfile?.primaryCategory || supCompany?.primaryCategory,
@@ -2900,7 +2926,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         ldScript.remove();
       }
     }
-  }, [activeView, selectedCountryHubId, selectedWholesaleSlug, selectedProduct, storefrontCompanyId, selectedRfqForModal, products, siteContent]);
+  }, [activeView, selectedCountryHubId, selectedWholesaleSlug, selectedProduct, storefrontCompanyId, catalogLoadedRev, selectedRfqForModal, products, siteContent]);
 
   // Handlers
   const handleSelectProduct = (product: Product) => {

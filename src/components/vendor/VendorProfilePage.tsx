@@ -27,6 +27,11 @@ import {
   isGenuineUploadedSupplierImage
 } from '../../utils/supplierProductImage';
 import { findRelatedCompaniesByCategory, getCompanyPath } from '../../utils/companySeo';
+import {
+  FULL_CATALOG_LOADED_EVENT,
+  getCatalogDetailedVendorProfiles,
+  getCatalogCompanies
+} from '../../data/catalogLoader';
 import { 
   ShieldCheck, 
   Award, 
@@ -107,18 +112,34 @@ export const VendorProfilePage: React.FC<Props> = ({
   };
   const [activeTab, setActiveTab] = useState<'OVERVIEW' | 'CATALOG' | 'COMPLIANCE' | 'FACTORY_QC'>(getInitialTab);
 
-  // Sync activeTab with URL & preserve clean exact-match /company/[slug] path
+  // Sync activeTab with URL & preserve clean exact-match /company/[slug] path once profile metadata is hydrated
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (companyId && !isModalView) {
-        const known = getDetailedVendorProfile(companyId);
-        const companySlugPath = getCompanyPath({
-          id: companyId,
-          slug: known?.slug,
-          companyName: known?.companyName || initialCompany?.companyName || companyId
-        });
-        url.pathname = companySlugPath;
+        const savedCustom = loadCustomVendorProfile(companyId);
+        const catalogProfile = getCatalogDetailedVendorProfiles()[companyId];
+        const catalogCompany = getCatalogCompanies().find(c => c.id === companyId);
+        const listedSupplier = getAllSuppliersWithUsers().find(s => s.id === companyId);
+        const isCurrentUserStorefront = Boolean(currentUser && resolveUserStorefrontId(currentUser) === companyId);
+        const hasKnownProfile = Boolean(
+          DETAILED_VENDOR_PROFILES[companyId] ||
+          catalogProfile ||
+          catalogCompany ||
+          initialCompany ||
+          (savedCustom && savedCustom.id === companyId) ||
+          isCurrentUserStorefront ||
+          listedSupplier
+        );
+        if (hasKnownProfile) {
+          const known = catalogProfile || getDetailedVendorProfile(companyId, initialCompany || listedSupplier || catalogCompany);
+          const companySlugPath = getCompanyPath({
+            id: companyId,
+            slug: catalogCompany?.slug || known?.slug || initialCompany?.slug,
+            companyName: catalogCompany?.companyName || known?.companyName || initialCompany?.companyName || companyId
+          });
+          url.pathname = companySlugPath;
+        }
         url.searchParams.delete('supplier');
         url.searchParams.delete('supplierId');
         url.searchParams.delete('company');
@@ -133,7 +154,7 @@ export const VendorProfilePage: React.FC<Props> = ({
         window.history.replaceState({}, '', url.toString());
       }
     }
-  }, [activeTab, companyId, initialCompany, isModalView]);
+  }, [activeTab, companyId, initialCompany, currentUser, isModalView]);
   
   // Active Profile state (raw + security-gated for non-paid callers)
   const [rawProfile, setProfile] = useState<DetailedVendorProfile>(() => {
@@ -296,14 +317,27 @@ export const VendorProfilePage: React.FC<Props> = ({
       } else if (currentUser && resolveUserStorefrontId(currentUser) === companyId) {
         setProfile(buildVendorProfileForUser(currentUser, companyId));
       } else if (companyId) {
+        const catalogProfile = getCatalogDetailedVendorProfiles()[companyId];
+        const catalogCompany = getCatalogCompanies().find(c => c.id === companyId);
         const matchedSupplier = getAllSuppliersWithUsers().find(s => s.id === companyId);
-        setProfile(getDetailedVendorProfile(companyId, initialCompany || matchedSupplier));
+        const resolved = catalogProfile || getDetailedVendorProfile(companyId, initialCompany || matchedSupplier || catalogCompany);
+        setProfile(
+          catalogCompany?.companyName
+            ? {
+                ...resolved,
+                companyName: catalogCompany.companyName,
+                ...(catalogCompany.slug ? { slug: catalogCompany.slug } : {})
+              }
+            : resolved
+        );
       }
     };
     syncProfile();
+    window.addEventListener(FULL_CATALOG_LOADED_EVENT, syncProfile);
     window.addEventListener('tradeheaven_vendor_profile_updated', syncProfile);
     window.addEventListener('tradeheaven_live_catalog_updated', syncProfile);
     return () => {
+      window.removeEventListener(FULL_CATALOG_LOADED_EVENT, syncProfile);
       window.removeEventListener('tradeheaven_vendor_profile_updated', syncProfile);
       window.removeEventListener('tradeheaven_live_catalog_updated', syncProfile);
     };
