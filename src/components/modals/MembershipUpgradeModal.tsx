@@ -19,6 +19,7 @@ import { INITIAL_SAAS_PLANS } from '../../data/planPricingMockData';
 import { SaaSPlan } from '../../types/planPricingTypes';
 import { planPricingService } from '../../services/planPricingService';
 import { isOfferEligibleBigPlan } from '../marketplace/PlatformAnnouncementBanner';
+import { PlatformOfferEligiblePlans } from '../../types/platformOfferTypes';
 
 interface Props {
   isOpen: boolean;
@@ -39,7 +40,12 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
 }) => {
   const [plans, setPlans] = useState<SaaSPlan[]>(INITIAL_SAAS_PLANS);
   const [billingCycle, setBillingCycle] = useState<'ANNUAL' | 'MONTHLY'>('ANNUAL');
-  const [activePromo, setActivePromo] = useState<{ title: string; promoCode: string; discountPercent: number } | null>(null);
+  const [activePromo, setActivePromo] = useState<{
+    title: string;
+    promoCode: string;
+    discountPercent: number;
+    eligiblePlans?: PlatformOfferEligiblePlans;
+  } | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -56,13 +62,23 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
       .then(r => (r.ok ? r.json() : null))
       .then(data => {
         if (!active || !Array.isArray(data?.items)) return;
-        const found = data.items.find((i: any) => i?.isActive && i?.promoCode && Number(i?.discountPercent) > 0);
+        const found = data.items.find(
+          (i: any) =>
+            i?.isActive &&
+            i?.status !== 'FINISHED' &&
+            i?.status !== 'PAUSED' &&
+            i?.promoCode &&
+            Number(i?.discountPercent) > 0
+        );
         if (found) {
           setActivePromo({
             title: String(found.title || 'Seasonal Offer'),
             promoCode: String(found.promoCode),
-            discountPercent: Number(found.discountPercent)
+            discountPercent: Number(found.discountPercent),
+            eligiblePlans: found.eligiblePlans || 'BIG_PLANS_ONLY'
           });
+        } else {
+          setActivePromo(null);
         }
       })
       .catch(() => {});
@@ -105,7 +121,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
   const applyDiscount = (usd?: number, plan?: SaaSPlan) => {
     if (!usd) return 0;
     if (!activePromo?.discountPercent) return usd;
-    if (plan && !isOfferEligibleBigPlan(plan)) return usd;
+    if (plan && !isOfferEligibleBigPlan(plan, activePromo)) return usd;
     return Math.round(usd * (1 - activePromo.discountPercent / 100));
   };
 
@@ -114,7 +130,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
       billingCycle === 'MONTHLY'
         ? plan.monthlyPriceUsd || Math.round((plan.annualPriceUsd || 1100) / 10)
         : plan.annualPriceUsd || 1100;
-    const eligible = isOfferEligibleBigPlan(plan);
+    const eligible = isOfferEligibleBigPlan(plan, activePromo);
     const amountUsd = applyDiscount(baseUsd, plan);
 
     onClose();
@@ -285,7 +301,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                       applyDiscount(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd, basicPlan)
                     )}
                   </span>
-                  {activePromo && isOfferEligibleBigPlan(basicPlan) && (
+                  {activePromo && isOfferEligibleBigPlan(basicPlan, activePromo) && (
                     <span className="text-sm font-semibold text-slate-400 line-through font-mono">
                       {formatMoney(billingCycle === 'MONTHLY' ? basicPlan.monthlyPriceUsd : basicPlan.annualPriceUsd)}
                     </span>
@@ -293,7 +309,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                   <span className="text-xs text-slate-500 font-semibold">
                     /{billingCycle === 'MONTHLY' ? 'month' : 'year'}
                   </span>
-                  {activePromo && !isOfferEligibleBigPlan(basicPlan) && (
+                  {activePromo && !isOfferEligibleBigPlan(basicPlan, activePromo) && (
                     <span className="w-full text-[11px] font-semibold text-slate-500">
                       (Standard rate — offer applies to Big Plans)
                     </span>
@@ -354,7 +370,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                       applyDiscount(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd, premiumPlan)
                     )}
                   </span>
-                  {activePromo && isOfferEligibleBigPlan(premiumPlan) && (
+                  {activePromo && isOfferEligibleBigPlan(premiumPlan, activePromo) && (
                     <span className="text-sm font-semibold text-slate-400 line-through font-mono">
                       {formatMoney(billingCycle === 'MONTHLY' ? premiumPlan.monthlyPriceUsd : premiumPlan.annualPriceUsd)}
                     </span>
@@ -403,7 +419,7 @@ export const MembershipUpgradeModal: React.FC<Props> = ({
                     className="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-amber-200 font-bold text-[11px] transition-colors cursor-pointer"
                   >
                     Or Select {vipPlan.name} ({formatMoney(applyDiscount(billingCycle === 'MONTHLY' ? vipPlan.monthlyPriceUsd : vipPlan.annualPriceUsd, vipPlan))}/{billingCycle === 'MONTHLY' ? 'mo' : 'yr'}
-                    {activePromo && isOfferEligibleBigPlan(vipPlan) ? ` • ${activePromo.discountPercent}% OFF` : ''})
+                    {activePromo && isOfferEligibleBigPlan(vipPlan, activePromo) ? ` • ${activePromo.discountPercent}% OFF` : ''})
                   </button>
                 )}
               </div>

@@ -146,7 +146,12 @@ export const PremiumServicesView: React.FC<Props> = ({
         if (!res.ok) return;
         const data = await res.json();
         const found = (Array.isArray(data?.items) ? data.items : []).find(
-          (i: PlatformOfferAnnouncement) => i.isActive && i.promoCode && (i.discountPercent || 0) > 0
+          (i: PlatformOfferAnnouncement) =>
+            i.isActive &&
+            i.status !== 'FINISHED' &&
+            i.status !== 'PAUSED' &&
+            i.promoCode &&
+            (i.discountPercent || 0) > 0
         );
         if (mounted) {
           setActiveOffer(found || null);
@@ -192,7 +197,7 @@ export const PremiumServicesView: React.FC<Props> = ({
   };
 
   const handleSelectPackage = (plan: SaaSPlan) => {
-    const eligibleForOffer = isOfferEligibleBigPlan(plan);
+    const eligibleForOffer = isOfferEligibleBigPlan(plan, activeOffer);
     const discountPct =
       eligibleForOffer && promoCodeApplied && activeOffer?.discountPercent
         ? activeOffer.discountPercent
@@ -253,7 +258,16 @@ export const PremiumServicesView: React.FC<Props> = ({
               {activeOffer.promoCode}
             </span>
             <span>
-              <strong>{activeOffer.discountPercent}% OFF</strong> on Big Plans (Establishment, VIP &amp; Advance Buyer) — <span className="text-emerald-200/80">Basic Business excluded</span>
+              <strong>{activeOffer.discountPercent}% OFF</strong>{' '}
+              {activeOffer.eligiblePlans === 'ALL_PAID_PLANS' ? (
+                <>
+                  on All Paid Plans (Basic, Establishment, VIP &amp; Advance Buyer)
+                </>
+              ) : (
+                <>
+                  on Big Plans (Establishment, VIP &amp; Advance Buyer) — <span className="text-emerald-200/80">Basic Business excluded</span>
+                </>
+              )}
             </span>
           </div>
           <button
@@ -394,7 +408,7 @@ export const PremiumServicesView: React.FC<Props> = ({
           {displayedCategoryPlans.map(plan => {
             
             const basePrice = plan.annualPriceUsd;
-            const eligibleForOffer = isOfferEligibleBigPlan(plan);
+            const eligibleForOffer = isOfferEligibleBigPlan(plan, activeOffer);
             const discountPct =
               eligibleForOffer && promoCodeApplied && activeOffer?.discountPercent
                 ? activeOffer.discountPercent

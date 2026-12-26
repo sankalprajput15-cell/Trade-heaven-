@@ -1,7 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Copy, Check, ArrowRight, X } from 'lucide-react';
 import { ActiveView } from '../../types';
-import { PlatformOfferAnnouncement, PlatformCampaignTheme } from '../../types/platformOfferTypes';
+import {
+  PlatformOfferAnnouncement,
+  PlatformCampaignTheme,
+  PlatformOfferDisplaySettings,
+  PlatformOfferEligiblePlans
+} from '../../types/platformOfferTypes';
 import { optimizeImageUrl } from '../../services/productImageManagerService';
 
 interface PlatformAnnouncementBannerProps {
@@ -9,6 +14,13 @@ interface PlatformAnnouncementBannerProps {
   variant?: 'top-ribbon' | 'hero-banner';
   onSubscriptionPage?: boolean;
 }
+
+export const DEFAULT_OFFER_DISPLAY_SETTINGS: PlatformOfferDisplaySettings = {
+  headerBannerEnabled: true,
+  popupModalEnabled: true,
+  chatEmojiEnabled: true,
+  subscriptionBannerEnabled: true
+};
 
 const RIBBON_THEMES: Record<
   PlatformCampaignTheme,
@@ -46,16 +58,80 @@ let cachedBootOffersLoaded =
 let cachedPlatformOffers: PlatformOfferAnnouncement[] = cachedBootOffersLoaded
   ? (window as any).__TH_BOOT__.platformOffers
   : [];
-let inFlightOffersPromise: Promise<PlatformOfferAnnouncement[]> | null = null;
+let cachedDisplaySettings: PlatformOfferDisplaySettings =
+  typeof window !== 'undefined' && (window as any).__TH_BOOT__?.platformOfferDisplaySettings
+    ? {
+        ...DEFAULT_OFFER_DISPLAY_SETTINGS,
+        ...(window as any).__TH_BOOT__.platformOfferDisplaySettings
+      }
+    : { ...DEFAULT_OFFER_DISPLAY_SETTINGS };
+let inFlightBundlePromise: Promise<{
+  items: PlatformOfferAnnouncement[];
+  displaySettings: PlatformOfferDisplaySettings;
+}> | null = null;
 
-export function isOfferEligibleBigPlan(plan: {
-  id?: string;
-  slug?: string;
-  name?: string;
-  annualPriceUsd?: number;
-}): boolean {
+export function getCachedOfferDisplaySettings(): PlatformOfferDisplaySettings {
+  return cachedDisplaySettings;
+}
+
+export function formatOfferDateRange(startsAt?: string, expiresAt?: string): string {
+  const fmt = (raw?: string) => {
+    if (!raw) return '';
+    const d = new Date(raw.length === 10 ? `${raw}T12:00:00Z` : raw);
+    if (Number.isNaN(d.getTime())) return raw;
+    return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
+  };
+  const s = fmt(startsAt);
+  const e = fmt(expiresAt);
+  if (s && e) return `${s} – ${e}`;
+  if (e) return `Ends ${e}`;
+  if (s) return `Starts ${s}`;
+  return 'Limited Time Offer';
+}
+
+export function computeOfferPlanPrices(
+  discountPercent?: number,
+  eligiblePlans: PlatformOfferEligiblePlans = 'BIG_PLANS_ONLY'
+) {
+  const discountPct = Math.max(0, Math.min(95, Number(discountPercent || 0)));
+  const factor = discountPct > 0 ? 1 - discountPct / 100 : 1;
+  const estBase = 2100;
+  const vipBase = 6100;
+  const advBase = 6100;
+  const basicBase = 1100;
+  const includesBasic = eligiblePlans === 'ALL_PAID_PLANS';
+  return {
+    discountPct,
+    eligiblePlans,
+    includesBasic,
+    estBase,
+    estFinal: Math.round(estBase * factor),
+    vipBase,
+    vipFinal: Math.round(vipBase * factor),
+    advBase,
+    advFinal: Math.round(advBase * factor),
+    basicBase,
+    basicFinal: includesBasic ? Math.round(basicBase * factor) : basicBase
+  };
+}
+
+export function isOfferEligibleBigPlan(
+  plan: {
+    id?: string;
+    slug?: string;
+    name?: string;
+    annualPriceUsd?: number;
+  },
+  offer?: { eligiblePlans?: PlatformOfferEligiblePlans } | null
+): boolean {
   const haystack = `${plan.id || ''} ${plan.slug || ''} ${plan.name || ''}`.toLowerCase();
-  if (haystack.includes('basic') || haystack.includes('starter') || haystack.includes('free')) {
+  if (haystack.includes('free')) {
+    return false;
+  }
+  if (offer?.eligiblePlans === 'ALL_PAID_PLANS') {
+    return (plan.annualPriceUsd ?? 0) > 0 || !haystack.includes('free');
+  }
+  if (haystack.includes('basic') || haystack.includes('starter')) {
     return false;
   }
   return (
@@ -67,14 +143,17 @@ export function isOfferEligibleBigPlan(plan: {
   );
 }
 
-export async function fetchSharedActiveCampaigns(forceRefresh = false): Promise<PlatformOfferAnnouncement[]> {
+export async function fetchSharedOfferBundle(forceRefresh = false): Promise<{
+  items: PlatformOfferAnnouncement[];
+  displaySettings: PlatformOfferDisplaySettings;
+}> {
   if (!forceRefresh && cachedBootOffersLoaded) {
-    return cachedPlatformOffers;
+    return { items: cachedPlatformOffers, displaySettings: cachedDisplaySettings };
   }
-  if (inFlightOffersPromise) {
-    return inFlightOffersPromise;
+  if (inFlightBundlePromise) {
+    return inFlightBundlePromise;
   }
-  inFlightOffersPromise = (async () => {
+  inFlightBundlePromise = (async () => {
     try {
       const res = await fetch('/api/v1/platform-offers?activeOnly=1', {
         headers: { Accept: 'application/json' }
@@ -85,15 +164,26 @@ export async function fetchSharedActiveCampaigns(forceRefresh = false): Promise<
           cachedPlatformOffers = data.items;
           cachedBootOffersLoaded = true;
         }
+        if (data?.displaySettings && typeof data.displaySettings === 'object') {
+          cachedDisplaySettings = {
+            ...DEFAULT_OFFER_DISPLAY_SETTINGS,
+            ...data.displaySettings
+          };
+        }
       }
     } catch {
       // ignore transient network errors
     } finally {
-      inFlightOffersPromise = null;
+      inFlightBundlePromise = null;
     }
-    return cachedPlatformOffers;
+    return { items: cachedPlatformOffers, displaySettings: cachedDisplaySettings };
   })();
-  return inFlightOffersPromise;
+  return inFlightBundlePromise;
+}
+
+export async function fetchSharedActiveCampaigns(forceRefresh = false): Promise<PlatformOfferAnnouncement[]> {
+  const bundle = await fetchSharedOfferBundle(forceRefresh);
+  return bundle.items;
 }
 
 export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProps> = ({
@@ -102,6 +192,7 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
   onSubscriptionPage = false
 }) => {
   const [items, setItems] = useState<PlatformOfferAnnouncement[]>(() => cachedPlatformOffers);
+  const [displaySettings, setDisplaySettings] = useState<PlatformOfferDisplaySettings>(() => cachedDisplaySettings);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [dismissedIds, setDismissedIds] = useState<string[]>(() => {
     try {
@@ -113,8 +204,9 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
   });
 
   const loadOffers = useCallback(async (forceRefresh = false) => {
-    const next = await fetchSharedActiveCampaigns(forceRefresh);
-    setItems(next);
+    const bundle = await fetchSharedOfferBundle(forceRefresh);
+    setItems(bundle.items);
+    setDisplaySettings(bundle.displaySettings);
   }, []);
 
   useEffect(() => {
@@ -143,7 +235,11 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
         window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: offer.promoCode } }));
       } catch {}
     }
-    if (onSubscriptionPage) {
+    if (offer.ctaView === 'CUSTOM_URL' && offer.ctaUrl) {
+      window.location.href = offer.ctaUrl;
+      return;
+    }
+    if (onSubscriptionPage && (!offer.ctaView || offer.ctaView === 'PREMIUM_MEMBERSHIP')) {
       const target = document.getElementById('subscription-plans-grid');
       if (target) {
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -163,35 +259,44 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
     } catch {}
   };
 
+  if (variant === 'top-ribbon' && !displaySettings.headerBannerEnabled) return null;
+  if (variant === 'hero-banner' && !displaySettings.subscriptionBannerEnabled) return null;
+
   const matchingItems = items.filter((item) => {
-    if (!item.isActive || dismissedIds.includes(item.id)) return false;
+    if (!item.isActive || item.status === 'FINISHED' || item.status === 'PAUSED') return false;
+    if (dismissedIds.includes(item.id)) return false;
     if (item.placement === 'EMAIL_ONLY') return false;
     if (variant === 'top-ribbon') {
-      return item.placement === 'TOP_RIBBON' || item.placement === 'BOTH';
+      return (
+        item.showHeaderBanner !== false &&
+        (item.placement === 'TOP_RIBBON' || item.placement === 'BOTH')
+      );
     }
-    return item.placement === 'HERO_BANNER' || item.placement === 'BOTH';
+    return (
+      item.showSubscriptionBanner !== false &&
+      (item.placement === 'HERO_BANNER' || item.placement === 'BOTH')
+    );
   });
 
   if (matchingItems.length === 0) return null;
 
-  // Always show a single primary active offer without offer-switcher buttons
   const current = matchingItems[0];
-  const hasPromo = Boolean(current.promoCode && (current.discountPercent || 0) > 0);
+  const prices = computeOfferPlanPrices(current.discountPercent, current.eligiblePlans || 'BIG_PLANS_ONLY');
+  const hasPromo = Boolean(current.promoCode && prices.discountPct > 0);
   const badgeText = (current.badgeLabel || current.type || 'OFFER').toUpperCase();
-  const isNewYear =
-    current.id.toLowerCase().includes('new-year') ||
-    current.id.toLowerCase().includes('newyear') ||
-    current.title.toLowerCase().includes('new year');
-  const displayHeadline = hasPromo
-    ? `Flat ${current.discountPercent}% OFF Big Plans`
-    : current.title;
-  const displaySub = isNewYear
-    ? 'Establishment ($1,890/yr), VIP Business ($5,490/yr) & Advance Buyer ($5,490/yr) • Excludes Basic Plan'
-    : 'Valid on Establishment, VIP Business & Advance Buyer plans • Excludes Basic Business Plan';
+  const dateRangeText = formatOfferDateRange(current.startsAt, current.expiresAt);
+  const scopeLabel = prices.includesBasic ? 'All Paid Plans' : 'Big Plans Only (Basic Plan Excluded)';
+  const displayHeadline =
+    prices.discountPct > 0
+      ? `Flat ${prices.discountPct}% OFF ${prices.includesBasic ? 'Paid Plans' : 'Big Plans'}`
+      : current.title;
+  const displaySub =
+    prices.discountPct > 0
+      ? prices.includesBasic
+        ? `Basic ($${prices.basicFinal.toLocaleString()}/yr), Establishment ($${prices.estFinal.toLocaleString()}/yr), VIP ($${prices.vipFinal.toLocaleString()}/yr) & Advance Buyer ($${prices.advFinal.toLocaleString()}/yr)`
+        : `Establishment ($${prices.estFinal.toLocaleString()}/yr), VIP Business ($${prices.vipFinal.toLocaleString()}/yr) & Advance Buyer ($${prices.advFinal.toLocaleString()}/yr) • Excludes Basic Plan`
+      : current.message.split('\n')[0] || current.title;
 
-  // =========================================================================
-  // 1. TOP RIBBON (NO WATCH BUTTON, NO OFFER SWITCHER TABS)
-  // =========================================================================
   if (variant === 'top-ribbon') {
     const theme = RIBBON_THEMES[current.themePreset] || RIBBON_THEMES.EMERALD_TRUST;
     return (
@@ -237,7 +342,7 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
               onClick={() => handleClaim(current)}
               className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-[10px] sm:text-xs font-black transition-all cursor-pointer whitespace-nowrap shadow-xs ${theme.cta}`}
             >
-              <span>{current.ctaLabel || 'Claim 10% OFF'}</span>
+              <span>{current.ctaLabel || (prices.discountPct > 0 ? `Claim ${prices.discountPct}% OFF` : 'Explore Offer')}</span>
               <ArrowRight className="w-3 h-3" />
             </button>
 
@@ -255,16 +360,12 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
     );
   }
 
-  // =========================================================================
-  // 2. SUBSCRIPTION PAGE HERO BANNER (NO WATCH BUTTON, NO OFFER SWITCHER)
-  // =========================================================================
   return (
     <section
       id="platform-offers-banner-section"
-      aria-label="Trade Heaven Big-Plan New Year Offer"
+      aria-label={current.title}
       className="relative w-full overflow-hidden rounded-2xl bg-[#071f1b] border border-[#d4af37]/45 shadow-lg"
     >
-      {/* Subtle Ambient Accent Glows */}
       <div className="pointer-events-none absolute -left-16 top-0 h-32 w-56 rounded-full bg-[#d4af37]/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-12 -bottom-10 h-32 w-56 rounded-full bg-emerald-400/15 blur-3xl" />
 
@@ -288,7 +389,7 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
                 {badgeText}
               </span>
               <span className="text-[11px] font-semibold text-emerald-200/90">
-                26 Dec – 5 Jan • Big Plans Only (Basic Plan Excluded)
+                {dateRangeText} • {scopeLabel}
               </span>
             </div>
 
@@ -326,7 +427,7 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
             onClick={() => handleClaim(current)}
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e4c254] hover:to-[#f8e094] text-[#071f1b] text-xs font-black tracking-wide shadow-md transition-all cursor-pointer whitespace-nowrap"
           >
-            <span>{current.ctaLabel || 'Claim 10% OFF'}</span>
+            <span>{current.ctaLabel || (prices.discountPct > 0 ? `Claim ${prices.discountPct}% OFF` : 'Explore Offer')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
@@ -361,14 +462,16 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
                   {badgeText}
                 </span>
                 <span className="text-[10px] font-semibold text-emerald-200/85">
-                  Big Plans Only
+                  {prices.includesBasic ? 'All Paid Plans' : 'Big Plans Only'}
                 </span>
               </div>
               <h2 className="text-[15px] font-black text-white leading-tight">
                 {displayHeadline}
               </h2>
               <p className="text-[11px] text-emerald-100/80 leading-snug">
-                Establishment, VIP &amp; Advance Buyer • Excludes Basic Plan
+                {prices.includesBasic
+                  ? 'Basic, Establishment, VIP & Advance Buyer plans'
+                  : 'Establishment, VIP & Advance Buyer • Excludes Basic Plan'}
               </p>
             </div>
           </div>
@@ -406,7 +509,7 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
             onClick={() => handleClaim(current)}
             className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#d4af37] to-[#f1d275] text-[#071f1b] text-xs font-black shadow-sm cursor-pointer whitespace-nowrap"
           >
-            <span>{current.ctaLabel || 'Claim 10% OFF'}</span>
+            <span>{current.ctaLabel || (prices.discountPct > 0 ? `Claim ${prices.discountPct}% OFF` : 'Explore Offer')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

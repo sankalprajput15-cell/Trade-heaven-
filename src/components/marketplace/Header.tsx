@@ -9,8 +9,13 @@ import { LanguageRegionSelector } from './LanguageRegionSelector';
 import { SafeImage } from '../common/SafeImage';
 import { resolveUserStorefrontId } from '../../utils/storefrontUtils';
 import { preloadRouteByView } from '../../utils/siteBackgroundPreloader';
-import { fetchSharedActiveCampaigns } from './PlatformAnnouncementBanner';
-import { PlatformOfferAnnouncement } from '../../types/platformOfferTypes';
+import {
+  fetchSharedOfferBundle,
+  getCachedOfferDisplaySettings,
+  computeOfferPlanPrices,
+  DEFAULT_OFFER_DISPLAY_SETTINGS
+} from './PlatformAnnouncementBanner';
+import { PlatformOfferAnnouncement, PlatformOfferDisplaySettings } from '../../types/platformOfferTypes';
 import {
   Mail,
   LogIn,
@@ -266,35 +271,28 @@ export const Header: React.FC<Props> = ({
   const [isSyncingLive, setIsSyncingLive] = useState<boolean>(false);
   const [liveSyncBadgeText, setLiveSyncBadgeText] = useState<string>('');
 
-  // Live Plan Discount Banner state (synchronously seeded so banner is visible on initial paint)
+  // Live Plan Discount Banner state (strictly authoritative from __TH_BOOT__ & Admin Controls)
   const [headerOffer, setHeaderOffer] = useState<PlatformOfferAnnouncement | null>(() => {
     if (typeof window !== 'undefined') {
       const bootOffers = (window as any).__TH_BOOT__?.platformOffers;
       if (Array.isArray(bootOffers)) {
-        const found = bootOffers.find((o: any) => o && o.isActive && o.placement !== 'EMAIL_ONLY');
-        if (found) return found;
+        const found = bootOffers.find(
+          (o: any) =>
+            o &&
+            o.isActive &&
+            o.status !== 'FINISHED' &&
+            o.status !== 'PAUSED' &&
+            o.placement !== 'EMAIL_ONLY' &&
+            o.showHeaderBanner !== false
+        );
+        return found || null;
       }
     }
-    return {
-      id: 'new-year-sale-2027',
-      type: 'OFFER',
-      title: 'New Year Sale 2027 — 10% OFF Big Plans',
-      badgeLabel: 'NEW YEAR 2027',
-      message: '10% OFF Establishment, VIP Business & Advance Buyer plans with code NEWYEAR10 (Excludes Basic Plan).',
-      ctaLabel: 'Claim 10% OFF Plans',
-      ctaView: 'PREMIUM_MEMBERSHIP',
-      promoCode: 'NEWYEAR10',
-      discountPercent: 10,
-      bannerImageUrl: '/assets/campaigns/tradehaven-newyear-sale-2027.jpeg',
-      placement: 'BOTH',
-      themePreset: 'EMERALD_TRUST',
-      isActive: true,
-      startsAt: '2026-12-25',
-      expiresAt: '2027-01-05',
-      createdAt: '2026-12-25T11:55:00.000Z',
-      updatedAt: '2026-12-25T11:55:00.000Z'
-    };
+    return null;
   });
+  const [offerDisplaySettings, setOfferDisplaySettings] = useState<PlatformOfferDisplaySettings>(() =>
+    getCachedOfferDisplaySettings() || DEFAULT_OFFER_DISPLAY_SETTINGS
+  );
   const [headerOfferDismissed, setHeaderOfferDismissed] = useState(false);
   const [headerCodeCopied, setHeaderCodeCopied] = useState(false);
 
@@ -302,12 +300,25 @@ export const Header: React.FC<Props> = ({
     let active = true;
     const syncOffer = async (force = false) => {
       try {
-        const items = await fetchSharedActiveCampaigns(force);
+        const bundle = await fetchSharedOfferBundle(force);
         if (!active) return;
-        const matched = items.find((o) => o && o.isActive && o.placement !== 'EMAIL_ONLY');
-        if (matched) {
-          setHeaderOffer(matched);
-        }
+        setOfferDisplaySettings(bundle.displaySettings);
+        const matched = bundle.items.find(
+          (o) =>
+            o &&
+            o.isActive &&
+            o.status !== 'FINISHED' &&
+            o.status !== 'PAUSED' &&
+            o.placement !== 'EMAIL_ONLY' &&
+            o.showHeaderBanner !== false
+        );
+        setHeaderOffer((prev) => {
+          const next = matched || null;
+          if (next?.id && prev?.id !== next.id) {
+            setHeaderOfferDismissed(false);
+          }
+          return next;
+        });
       } catch {}
     };
     void syncOffer(false);
@@ -320,22 +331,32 @@ export const Header: React.FC<Props> = ({
   }, []);
 
   const handleOpenDiscountPlansFromHeader = () => {
-    const code = headerOffer?.promoCode || 'NEWYEAR10';
-    try {
-      sessionStorage.setItem('th_active_promo_code', code);
-      sessionStorage.removeItem('th_promo_opted_out');
-      window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: code } }));
-    } catch {}
-    handleNavClick('PREMIUM_MEMBERSHIP');
-    setTimeout(() => {
-      const grid = document.getElementById('subscription-plans-grid');
-      if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 180);
+    const code = headerOffer?.promoCode || '';
+    if (code) {
+      try {
+        sessionStorage.setItem('th_active_promo_code', code);
+        sessionStorage.removeItem('th_promo_opted_out');
+        window.dispatchEvent(new CustomEvent('tradeheaven_promo_applied', { detail: { promoCode: code } }));
+      } catch {}
+    }
+    if (headerOffer?.ctaView === 'CUSTOM_URL' && headerOffer?.ctaUrl) {
+      window.location.href = headerOffer.ctaUrl;
+      return;
+    }
+    const targetView = (headerOffer?.ctaView as ActiveView) || 'PREMIUM_MEMBERSHIP';
+    handleNavClick(targetView);
+    if (targetView === 'PREMIUM_MEMBERSHIP' || targetView === 'PREMIUM_SERVICES') {
+      setTimeout(() => {
+        const grid = document.getElementById('subscription-plans-grid');
+        if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 180);
+    }
   };
 
   const handleCopyHeaderPromo = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const code = headerOffer?.promoCode || 'NEWYEAR10';
+    const code = headerOffer?.promoCode || '';
+    if (!code) return;
     try {
       navigator.clipboard?.writeText(code);
       sessionStorage.setItem('th_active_promo_code', code);
@@ -654,106 +675,145 @@ export const Header: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Live Big-Plans Discount Banner (header > div:nth-of-type(2) Focus Slot) */}
-      {headerOffer && !headerOfferDismissed && (
-        <div
-          id="header-live-plan-discount-banner"
-          role="region"
-          aria-label="Live New Year Plan Discount Offer Banner"
-          className="w-full bg-gradient-to-r from-[#041d17] via-[#0b362b] to-[#041d17] text-white border-y border-[#d4af37]/65 px-2.5 sm:px-6 py-2 shadow-sm"
-        >
-          <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+      {/* Live Dynamic Discount Banner (header > div:nth-of-type(2) Focus Slot) */}
+      {headerOffer &&
+        !headerOfferDismissed &&
+        offerDisplaySettings.headerBannerEnabled &&
+        headerOffer.showHeaderBanner !== false &&
+        headerOffer.status !== 'FINISHED' &&
+        headerOffer.status !== 'PAUSED' && (() => {
+          const prices = computeOfferPlanPrices(
+            headerOffer.discountPercent,
+            headerOffer.eligiblePlans || 'BIG_PLANS_ONLY'
+          );
+          const emoji = headerOffer.chatEmoji || '🎉';
+          const shortBadgeText =
+            prices.discountPct > 0
+              ? `${emoji} ${prices.discountPct}% OFF ${prices.includesBasic ? 'Paid Plans' : 'Big Plans'}`
+              : `${emoji} ${headerOffer.badgeLabel || headerOffer.title}`;
+          return (
             <div
-              onClick={handleOpenDiscountPlansFromHeader}
-              className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 cursor-pointer"
+              id="header-live-plan-discount-banner"
+              role="region"
+              aria-label={headerOffer.title || 'Live Plan Discount Offer Banner'}
+              className="w-full bg-gradient-to-r from-[#041d17] via-[#0b362b] to-[#041d17] text-white border-y border-[#d4af37]/65 px-2.5 sm:px-6 py-2 shadow-sm"
             >
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  window.dispatchEvent(new CustomEvent('tradeheaven_open_offer_popup'));
-                }}
-                title="View New Year Offer Poster"
-                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-md overflow-hidden border border-[#d4af37]/80 bg-[#071f1b] shrink-0 shadow-xs hover:scale-105 transition-transform cursor-pointer"
-              >
-                <img
-                  src="/assets/campaigns/tradehaven-newyear-sale-2027.jpeg?v=bigplans2027"
-                  alt="New Year 2027 Offer"
-                  className="w-full h-full object-cover"
-                />
-              </button>
-
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>LIVE OFFER</span>
-              </span>
-
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gradient-to-r from-[#d4af37] to-[#f1d275] text-[#041d17] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs">
-                <Tag className="w-2.5 h-2.5 shrink-0" />
-                <span>🎉 {Number(headerOffer.discountPercent || 10)}% OFF Big Plans</span>
-              </span>
-
-              <span className="hidden lg:inline text-xs font-semibold text-emerald-50 truncate">
-                New Year Offer: Establishment <strong className="text-[#f3d27a]">$1,890/yr</strong> · VIP &amp; Advance Buyer <strong className="text-[#f3d27a]">$5,490/yr</strong>
-                <span className="text-emerald-200/75 font-normal"> (Excludes Basic Plan)</span>
-              </span>
-
-              <span className="hidden sm:inline lg:hidden text-[11px] font-semibold text-emerald-50 truncate">
-                Establishment <strong className="text-[#f3d27a]">$1,890</strong> · VIP <strong className="text-[#f3d27a]">$5,490</strong>
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto shrink-0">
-              <div className="flex items-center gap-1.5">
-                {headerOffer.promoCode && (
-                  <button
-                    type="button"
-                    onClick={handleCopyHeaderPromo}
-                    title="Copy Promo Code"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-dashed border-[#d4af37]/80 text-[#f3d27a] font-mono text-[10px] font-black cursor-pointer transition-colors"
-                  >
-                    <span>{headerOffer.promoCode}</span>
-                    {headerCodeCopied ? (
-                      <Check className="w-2.5 h-2.5 text-emerald-300" />
-                    ) : (
-                      <Copy className="w-2.5 h-2.5 opacity-85" />
-                    )}
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent('tradeheaven_open_offer_popup'))}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-emerald-400/35 text-emerald-100 text-[10px] font-bold cursor-pointer transition-colors"
-                >
-                  <ImageIcon className="w-3 h-3 text-[#f3d27a]" />
-                  <span>Poster</span>
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
+              <div className="max-w-7xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+                <div
                   onClick={handleOpenDiscountPlansFromHeader}
-                  className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-md bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e6c353] hover:to-[#f7df94] text-[#041d17] text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shadow-xs transition-all"
+                  className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1 cursor-pointer"
                 >
-                  <span>Claim {Number(headerOffer.discountPercent || 10)}% OFF Plans</span>
-                  <ArrowRight className="w-3 h-3 shrink-0" />
-                </button>
+                  {headerOffer.bannerImageUrl && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.dispatchEvent(
+                          new CustomEvent('tradeheaven_open_offer_popup', { detail: { campaign: headerOffer } })
+                        );
+                      }}
+                      title="View Offer Poster"
+                      className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-md overflow-hidden border border-[#d4af37]/80 bg-[#071f1b] shrink-0 shadow-xs hover:scale-105 transition-transform cursor-pointer"
+                    >
+                      <img
+                        src={headerOffer.bannerImageUrl}
+                        alt={headerOffer.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </button>
+                  )}
 
-                <button
-                  type="button"
-                  onClick={() => setHeaderOfferDismissed(true)}
-                  aria-label="Hide plan discount banner"
-                  className="p-1 rounded hover:bg-white/10 text-emerald-100/75 hover:text-white cursor-pointer transition-colors"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span>{headerOffer.badgeLabel ? headerOffer.badgeLabel.slice(0, 18) : 'LIVE OFFER'}</span>
+                  </span>
+
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-gradient-to-r from-[#d4af37] to-[#f1d275] text-[#041d17] text-[9px] sm:text-[10px] font-black uppercase tracking-wider shrink-0 shadow-xs">
+                    <Tag className="w-2.5 h-2.5 shrink-0" />
+                    <span>{shortBadgeText}</span>
+                  </span>
+
+                  {prices.discountPct > 0 ? (
+                    <>
+                      <span className="hidden lg:inline text-xs font-semibold text-emerald-50 truncate">
+                        {headerOffer.title}: Establishment <strong className="text-[#f3d27a]">${prices.estFinal.toLocaleString()}/yr</strong> · VIP &amp; Advance Buyer <strong className="text-[#f3d27a]">${prices.vipFinal.toLocaleString()}/yr</strong>
+                        <span className="text-emerald-200/75 font-normal">
+                          {prices.includesBasic
+                            ? ` · Basic $${prices.basicFinal.toLocaleString()}/yr`
+                            : ' (Excludes Basic Plan)'}
+                        </span>
+                      </span>
+
+                      <span className="hidden sm:inline lg:hidden text-[11px] font-semibold text-emerald-50 truncate">
+                        Establishment <strong className="text-[#f3d27a]">${prices.estFinal.toLocaleString()}</strong> · VIP <strong className="text-[#f3d27a]">${prices.vipFinal.toLocaleString()}</strong>
+                      </span>
+                    </>
+                  ) : (
+                    <span className="hidden sm:inline text-xs font-semibold text-emerald-50 truncate">
+                      {headerOffer.message}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between sm:justify-end gap-1.5 w-full sm:w-auto shrink-0">
+                  <div className="flex items-center gap-1.5">
+                    {headerOffer.promoCode && (
+                      <button
+                        type="button"
+                        onClick={handleCopyHeaderPromo}
+                        title="Copy Promo Code"
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-dashed border-[#d4af37]/80 text-[#f3d27a] font-mono text-[10px] font-black cursor-pointer transition-colors"
+                      >
+                        <span>{headerOffer.promoCode}</span>
+                        {headerCodeCopied ? (
+                          <Check className="w-2.5 h-2.5 text-emerald-300" />
+                        ) : (
+                          <Copy className="w-2.5 h-2.5 opacity-85" />
+                        )}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        window.dispatchEvent(
+                          new CustomEvent('tradeheaven_open_offer_popup', { detail: { campaign: headerOffer } })
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-emerald-400/35 text-emerald-100 text-[10px] font-bold cursor-pointer transition-colors"
+                    >
+                      <ImageIcon className="w-3 h-3 text-[#f3d27a]" />
+                      <span>{headerOffer.bannerImageUrl ? 'Poster' : 'Details'}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={handleOpenDiscountPlansFromHeader}
+                      className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-md bg-gradient-to-r from-[#d4af37] to-[#f1d275] hover:from-[#e6c353] hover:to-[#f7df94] text-[#041d17] text-[10px] sm:text-[11px] font-black whitespace-nowrap cursor-pointer shadow-xs transition-all"
+                    >
+                      <span>
+                        {headerOffer.ctaLabel ||
+                          (prices.discountPct > 0 ? `Claim ${prices.discountPct}% OFF Plans` : 'Explore Offer')}
+                      </span>
+                      <ArrowRight className="w-3 h-3 shrink-0" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setHeaderOfferDismissed(true)}
+                      aria-label="Hide plan discount banner"
+                      className="p-1 rounded hover:bg-white/10 text-emerald-100/75 hover:text-white cursor-pointer transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          );
+        })()}
 
       <div className="w-full px-2 sm:px-4 lg:px-6 xl:px-8 py-1.5 sm:py-2 flex flex-wrap items-center justify-between gap-1.5 sm:gap-2.5 min-w-0">
         {/* Zone 1: Brand Identity & Primary Navigation */}

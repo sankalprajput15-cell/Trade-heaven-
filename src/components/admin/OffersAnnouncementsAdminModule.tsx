@@ -14,7 +14,12 @@ import {
   AlertCircle,
   Search,
   RefreshCw,
-  ArrowRight
+  ArrowRight,
+  Power,
+  Repeat,
+  Copy,
+  Sparkles,
+  CheckSquare
 } from 'lucide-react';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import {
@@ -23,12 +28,20 @@ import {
   PlatformCampaignPlacement,
   PlatformCampaignTheme,
   PlatformCampaignEmailAudience,
-  PlatformCampaignBatchStatus
+  PlatformCampaignBatchStatus,
+  PlatformOfferDisplaySettings,
+  PlatformOfferEligiblePlans
 } from '../../types/platformOfferTypes';
+import {
+  DEFAULT_OFFER_DISPLAY_SETTINGS,
+  computeOfferPlanPrices
+} from '../marketplace/PlatformAnnouncementBanner';
 
 interface OffersAnnouncementsAdminModuleProps {
   onRefreshQueue?: () => Promise<any> | any;
 }
+
+const CHAT_EMOJI_PRESETS = ['🎁', '🎉', '🔥', '💎', '✨', '🏷️', '⚡', '🚀'];
 
 const EMPTY_FORM: {
   id?: string;
@@ -45,6 +58,13 @@ const EMPTY_FORM: {
   placement: PlatformCampaignPlacement;
   themePreset: PlatformCampaignTheme;
   isActive: boolean;
+  replaceActiveOthers: boolean;
+  showHeaderBanner: boolean;
+  showPopupModal: boolean;
+  showChatEmoji: boolean;
+  showSubscriptionBanner: boolean;
+  chatEmoji: string;
+  eligiblePlans: PlatformOfferEligiblePlans;
   startsAt: string;
   expiresAt: string;
   emailSubject: string;
@@ -54,15 +74,22 @@ const EMPTY_FORM: {
   title: '',
   badgeLabel: 'Special Offer',
   message: '',
-  ctaLabel: 'Explore Plans',
+  ctaLabel: 'Claim Offer Now',
   ctaView: 'PREMIUM_MEMBERSHIP',
   ctaUrl: '',
   promoCode: '',
   discountPercent: '',
   bannerImageUrl: '',
-  placement: 'TOP_RIBBON',
-  themePreset: 'SLATE_DARK',
+  placement: 'BOTH',
+  themePreset: 'EMERALD_TRUST',
   isActive: true,
+  replaceActiveOthers: false,
+  showHeaderBanner: true,
+  showPopupModal: true,
+  showChatEmoji: true,
+  showSubscriptionBanner: true,
+  chatEmoji: '🎁',
+  eligiblePlans: 'BIG_PLANS_ONLY',
   startsAt: '',
   expiresAt: '',
   emailSubject: '',
@@ -94,8 +121,8 @@ const THEME_PREVIEW_MAP: Record<
     accentHex: '#059669',
     badgeTextHex: '#a7f3d0',
     label: 'Emerald Trade',
-    bgClass: 'bg-emerald-950 text-white',
-    btnClass: 'bg-emerald-400 text-slate-950'
+    bgClass: 'bg-[#071f1b] text-white',
+    btnClass: 'bg-[#d4af37] text-[#071f1b]'
   },
   AMBER_GOLD: {
     headerHex: '#451a03',
@@ -120,12 +147,16 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
 }) => {
   const [subView, setSubView] = useState<'LIST' | 'EDITOR' | 'EMAIL'>('LIST');
   const [items, setItems] = useState<PlatformOfferAnnouncement[]>([]);
+  const [displaySettings, setDisplaySettings] = useState<PlatformOfferDisplaySettings>(
+    DEFAULT_OFFER_DISPLAY_SETTINGS
+  );
   const [clientCounts, setClientCounts] = useState({ all: 0, suppliers: 0, buyers: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingSurface, setIsSavingSurface] = useState(false);
   const [isUploadingBanner, setIsUploadingBanner] = useState(false);
   const [filterType, setFilterType] = useState<'ALL' | PlatformCampaignType>('ALL');
-  const [filterStatus, setFilterStatus] = useState<'ALL' | 'LIVE' | 'PAUSED'>('ALL');
+  const [filterStatus, setFilterStatus] = useState<'ALL' | 'LIVE' | 'PAUSED' | 'FINISHED'>('ALL');
   const [searchTerm, setSearchTerm] = useState('');
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
@@ -171,6 +202,12 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
       if (res.ok) {
         const data = await res.json();
         setItems(Array.isArray(data?.items) ? data.items : []);
+        if (data?.displaySettings && typeof data.displaySettings === 'object') {
+          setDisplaySettings({
+            ...DEFAULT_OFFER_DISPLAY_SETTINGS,
+            ...data.displaySettings
+          });
+        }
         if (data?.clientCounts) {
           setClientCounts(data.clientCounts);
         }
@@ -224,7 +261,48 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     return () => clearInterval(timer);
   }, [isSendingEmails, batchStatus.isRunning, fetchOffers, onRefreshQueue]);
 
-  const handleOpenCreate = (presetType: PlatformCampaignType = 'OFFER') => {
+  const handleToggleDisplaySurface = async (
+    key: keyof Pick<
+      PlatformOfferDisplaySettings,
+      'headerBannerEnabled' | 'popupModalEnabled' | 'chatEmojiEnabled' | 'subscriptionBannerEnabled'
+    >
+  ) => {
+    const nextValue = !displaySettings[key];
+    setIsSavingSurface(true);
+    try {
+      const res = await fetch('/api/v1/admin/platform-offers/display-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ [key]: nextValue })
+      });
+      const data = await res.json();
+      if (res.ok && data?.success && data.displaySettings) {
+        setDisplaySettings({
+          ...DEFAULT_OFFER_DISPLAY_SETTINGS,
+          ...data.displaySettings
+        });
+        notifyStorefront();
+        const labelMap: Record<typeof key, string> = {
+          headerBannerEnabled: 'Top Header Offer Banner',
+          popupModalEnabled: 'Auto Pop-up Modal',
+          chatEmojiEnabled: 'Floating Chat Offer Emoji',
+          subscriptionBannerEnabled: 'Subscription Hero Offer Banner'
+        };
+        showFeedback('success', `${labelMap[key]} turned ${nextValue ? 'ON' : 'OFF'} across the site.`);
+      } else {
+        showFeedback('error', data?.message || 'Could not update display control.');
+      }
+    } catch {
+      showFeedback('error', 'Network error updating display setting.');
+    } finally {
+      setIsSavingSurface(false);
+    }
+  };
+
+  const handleOpenCreate = (
+    presetType: PlatformCampaignType = 'OFFER',
+    replaceActiveOthers = false
+  ) => {
     setForm({
       ...EMPTY_FORM,
       type: presetType,
@@ -234,7 +312,8 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
           : presetType === 'BANNER'
           ? 'Featured Banner'
           : 'Announcement',
-      placement: presetType === 'BANNER' ? 'HERO_BANNER' : 'TOP_RIBBON'
+      placement: 'BOTH',
+      replaceActiveOthers
     });
     setSubView('EDITOR');
   };
@@ -246,7 +325,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
       title: item.title,
       badgeLabel: item.badgeLabel || '',
       message: item.message,
-      ctaLabel: item.ctaLabel || 'Learn More',
+      ctaLabel: item.ctaLabel || 'Claim Offer',
       ctaView: item.ctaView || 'PREMIUM_MEMBERSHIP',
       ctaUrl: item.ctaUrl || '',
       promoCode: item.promoCode || '',
@@ -254,13 +333,89 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
       bannerImageUrl: item.bannerImageUrl || '',
       placement: item.placement,
       themePreset: item.themePreset,
-      isActive: item.isActive,
+      isActive: item.isActive && item.status !== 'FINISHED',
+      replaceActiveOthers: false,
+      showHeaderBanner: item.showHeaderBanner !== false,
+      showPopupModal: item.showPopupModal !== false,
+      showChatEmoji: item.showChatEmoji !== false,
+      showSubscriptionBanner: item.showSubscriptionBanner !== false,
+      chatEmoji: item.chatEmoji || '🎁',
+      eligiblePlans: item.eligiblePlans || 'BIG_PLANS_ONLY',
       startsAt: item.startsAt || '',
       expiresAt: item.expiresAt || '',
       emailSubject: item.emailSubject || '',
       emailIntro: item.emailIntro || ''
     });
     setSubView('EDITOR');
+  };
+
+  const handleCloneAsReplacement = (item: PlatformOfferAnnouncement) => {
+    setForm({
+      id: undefined,
+      type: item.type,
+      title: `${item.title} (New)`,
+      badgeLabel: item.badgeLabel || 'NEW OFFER',
+      message: item.message,
+      ctaLabel: item.ctaLabel || 'Claim Offer',
+      ctaView: item.ctaView || 'PREMIUM_MEMBERSHIP',
+      ctaUrl: item.ctaUrl || '',
+      promoCode: item.promoCode || '',
+      discountPercent: item.discountPercent ? String(item.discountPercent) : '',
+      bannerImageUrl: item.bannerImageUrl || '',
+      placement: item.placement === 'EMAIL_ONLY' ? 'BOTH' : item.placement,
+      themePreset: item.themePreset || 'EMERALD_TRUST',
+      isActive: true,
+      replaceActiveOthers: true,
+      showHeaderBanner: item.showHeaderBanner !== false,
+      showPopupModal: item.showPopupModal !== false,
+      showChatEmoji: item.showChatEmoji !== false,
+      showSubscriptionBanner: item.showSubscriptionBanner !== false,
+      chatEmoji: item.chatEmoji || '🎁',
+      eligiblePlans: item.eligiblePlans || 'BIG_PLANS_ONLY',
+      startsAt: new Date().toISOString().slice(0, 10),
+      expiresAt: item.expiresAt || '',
+      emailSubject: item.emailSubject || '',
+      emailIntro: item.emailIntro || ''
+    });
+    setSubView('EDITOR');
+    showFeedback(
+      'success',
+      'Replacement draft ready — edit details and click "Save & Publish" to replace live offers.'
+    );
+  };
+
+  const handlePreviewPopup = (campaign?: PlatformOfferAnnouncement | null) => {
+    const candidate: PlatformOfferAnnouncement =
+      campaign ||
+      ({
+        id: form.id || 'admin-preview',
+        type: form.type,
+        title: form.title || 'Preview Promotional Offer',
+        badgeLabel: form.badgeLabel || 'LIVE PREVIEW',
+        message: form.message || 'Promotional membership savings on Trade Heaven.',
+        ctaLabel: form.ctaLabel || 'Claim Offer',
+        ctaView: form.ctaView || 'PREMIUM_MEMBERSHIP',
+        ctaUrl: form.ctaUrl || undefined,
+        promoCode: form.promoCode || undefined,
+        discountPercent: form.discountPercent ? Number(form.discountPercent) : undefined,
+        bannerImageUrl: form.bannerImageUrl || undefined,
+        placement: form.placement,
+        themePreset: form.themePreset,
+        isActive: true,
+        showHeaderBanner: form.showHeaderBanner,
+        showPopupModal: form.showPopupModal,
+        showChatEmoji: form.showChatEmoji,
+        showSubscriptionBanner: form.showSubscriptionBanner,
+        chatEmoji: form.chatEmoji || '🎁',
+        eligiblePlans: form.eligiblePlans,
+        startsAt: form.startsAt || undefined,
+        expiresAt: form.expiresAt || undefined,
+        emailSubject: form.emailSubject || undefined,
+        emailIntro: form.emailIntro || undefined,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      } as PlatformOfferAnnouncement);
+    window.dispatchEvent(new CustomEvent('tradeheaven_open_offer_popup', { detail: { campaign: candidate } }));
   };
 
   const handleOpenEmailStudio = (item: PlatformOfferAnnouncement) => {
@@ -316,6 +471,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
           ...form,
+          status: form.isActive ? 'LIVE' : 'PAUSED',
           discountPercent: form.discountPercent ? Number(form.discountPercent) : undefined
         })
       });
@@ -328,7 +484,9 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
       notifyStorefront();
       showFeedback(
         'success',
-        form.id
+        form.replaceActiveOthers && form.isActive
+          ? `Published "${data.item.title}" and finished previous active offer(s).`
+          : form.id
           ? `Updated "${data.item.title}" successfully.`
           : `Created "${data.item.title}" successfully.`
       );
@@ -362,6 +520,72 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
       }
     } catch {
       showFeedback('error', 'Failed to update live visibility.');
+    }
+  };
+
+  const handleActivateReplace = async (item: PlatformOfferAnnouncement) => {
+    try {
+      const res = await fetch(
+        `/api/v1/admin/platform-offers/${encodeURIComponent(item.id)}/activate-replace`,
+        {
+          method: 'POST',
+          headers: { Accept: 'application/json' }
+        }
+      );
+      const data = await res.json();
+      if (res.ok && data?.success && Array.isArray(data.items)) {
+        setItems(data.items);
+        notifyStorefront();
+        showFeedback('success', `"${item.title}" is now LIVE and replaced any previous offer.`);
+      } else {
+        showFeedback('error', data?.message || 'Could not replace active offer.');
+      }
+    } catch {
+      showFeedback('error', 'Network error while replacing active offer.');
+    }
+  };
+
+  const handleFinishOffer = async (item: PlatformOfferAnnouncement) => {
+    try {
+      const res = await fetch(
+        `/api/v1/admin/platform-offers/${encodeURIComponent(item.id)}/finish`,
+        {
+          method: 'POST',
+          headers: { Accept: 'application/json' }
+        }
+      );
+      const data = await res.json();
+      if (res.ok && data?.success && Array.isArray(data.items)) {
+        setItems(data.items);
+        notifyStorefront();
+        showFeedback('success', `Finished "${item.title}" — removed from all storefront surfaces.`);
+      } else {
+        showFeedback('error', data?.message || 'Could not finish offer.');
+      }
+    } catch {
+      showFeedback('error', 'Network error finishing offer.');
+    }
+  };
+
+  const handleFinishAllLive = async () => {
+    try {
+      const res = await fetch('/api/v1/admin/platform-offers/finish-all', {
+        method: 'POST',
+        headers: { Accept: 'application/json' }
+      });
+      const data = await res.json();
+      if (res.ok && data?.success && Array.isArray(data.items)) {
+        setItems(data.items);
+        notifyStorefront();
+        showFeedback(
+          'success',
+          `Finished ${data.finishedCount || 0} active offer(s). All banners, pop-ups & floating offer badges are now hidden.`
+        );
+      } else {
+        showFeedback('error', data?.message || 'Could not finish live offers.');
+      }
+    } catch {
+      showFeedback('error', 'Network error finishing live offers.');
     }
   };
 
@@ -427,8 +651,10 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
 
   const filteredItems = items.filter((item) => {
     if (filterType !== 'ALL' && item.type !== filterType) return false;
-    if (filterStatus === 'LIVE' && !item.isActive) return false;
-    if (filterStatus === 'PAUSED' && item.isActive) return false;
+    const itemStatus = item.status || (item.isActive ? 'LIVE' : 'PAUSED');
+    if (filterStatus === 'LIVE' && (!item.isActive || itemStatus !== 'LIVE')) return false;
+    if (filterStatus === 'PAUSED' && (item.isActive || itemStatus === 'FINISHED')) return false;
+    if (filterStatus === 'FINISHED' && itemStatus !== 'FINISHED') return false;
     if (searchTerm.trim()) {
       const q = searchTerm.toLowerCase();
       return (
@@ -440,39 +666,68 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
     return true;
   });
 
-  const liveCount = items.filter((i) => i.isActive).length;
+  const liveOffers = items.filter((i) => i.isActive && i.status !== 'FINISHED' && i.status !== 'PAUSED');
+  const primaryLiveOffer = liveOffers[0] || null;
+  const liveCount = liveOffers.length;
   const offerCount = items.filter((i) => i.type === 'OFFER').length;
   const totalEmailsSent = items.reduce((acc, i) => acc + (i.lastEmailCount || 0), 0);
 
   const selectedEmailCampaign =
     items.find((i) => i.id === selectedEmailCampaignId) || items[0] || null;
   const activeEmailCampaignId = selectedEmailCampaign?.id || '';
-  const activeThemePreview = THEME_PREVIEW_MAP[form.themePreset] || THEME_PREVIEW_MAP.SLATE_DARK;
+  const activeThemePreview = THEME_PREVIEW_MAP[form.themePreset] || THEME_PREVIEW_MAP.EMERALD_TRUST;
+  const editorPrices = computeOfferPlanPrices(
+    form.discountPercent ? Number(form.discountPercent) : 0,
+    form.eligiblePlans
+  );
 
   return (
     <div id="admin-offers-announcements-hub" className="space-y-6">
       {/* Top Bar Contract Header */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="text-xs font-medium text-slate-500">
-            Admin Console / Offers, Banners &amp; Announcements
+            Admin Console / Offers, Banners, Pop-ups &amp; Email Control Center
           </div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             Offers, Banners &amp; Announcements Hub
           </h1>
           <p className="text-xs sm:text-sm text-slate-600">
-            Create, schedule, and publish promotional offers, storefront banners, or announcements across the platform and broadcast them directly via SMTP email.
+            Control every live offer surface (header banner, pop-up modal, floating chat emoji button, subscription page), replace or finish active offers, and email clients directly.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {primaryLiveOffer && (
+            <button
+              id="admin-preview-live-popup-btn"
+              type="button"
+              onClick={() => handlePreviewPopup(primaryLiveOffer)}
+              className="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Eye className="w-4 h-4 text-amber-700" />
+              <span>Preview Pop-up</span>
+            </button>
+          )}
+          {liveCount > 0 && (
+            <button
+              id="admin-finish-all-offers-btn"
+              type="button"
+              onClick={() => void handleFinishAllLive()}
+              className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Power className="w-4 h-4 text-rose-600" />
+              <span>Finish Live Offer{liveCount > 1 ? `s (${liveCount})` : ''}</span>
+            </button>
+          )}
           <button
+            id="admin-new-offer-btn"
             type="button"
-            onClick={() => handleOpenCreate('OFFER')}
+            onClick={() => handleOpenCreate('OFFER', false)}
             className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
-            <span>New Offer / Banner / Announcement</span>
+            <span>New Offer / Banner</span>
           </button>
           <button
             type="button"
@@ -508,6 +763,111 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
           <span>{feedback.text}</span>
         </div>
       )}
+
+      {/* LIVE STOREFRONT DISPLAY CONTROLS */}
+      <div
+        id="admin-storefront-surface-controls"
+        className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4"
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+          <div className="space-y-0.5">
+            <div className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <span>Live Storefront Display Controls</span>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  primaryLiveOffer
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-slate-100 text-slate-600'
+                }`}
+              >
+                {primaryLiveOffer ? `Active: ${primaryLiveOffer.title}` : 'No Active Offer Live'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Instantly turn ON or OFF any promotional placement across Trade Heaven without deleting your campaigns.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {primaryLiveOffer && (
+              <button
+                type="button"
+                onClick={() => handleOpenEdit(primaryLiveOffer)}
+                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>Edit Live Offer</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => handleOpenCreate('OFFER', true)}
+              className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            >
+              <Repeat className="w-3.5 h-3.5" />
+              <span>Replace With New Offer</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {(
+            [
+              {
+                key: 'headerBannerEnabled',
+                label: 'Header Top Banner',
+                desc: 'Discount bar below navigation on Desktop & Mobile'
+              },
+              {
+                key: 'popupModalEnabled',
+                label: 'Landing / Plan Pop-up',
+                desc: 'Auto-opening promotional modal with poster & code'
+              },
+              {
+                key: 'chatEmojiEnabled',
+                label: 'Floating Chat Emoji',
+                desc: 'Compact offer emoji pill above Live Trade Desk button'
+              },
+              {
+                key: 'subscriptionBannerEnabled',
+                label: 'Subscription Hero Banner',
+                desc: 'Highlighted offer card inside Membership & Pricing page'
+              }
+            ] as const
+          ).map((ctrl) => {
+            const enabled = Boolean(displaySettings[ctrl.key]);
+            return (
+              <button
+                key={ctrl.key}
+                type="button"
+                disabled={isSavingSurface}
+                data-surface-toggle={ctrl.key}
+                aria-pressed={enabled}
+                onClick={() => void handleToggleDisplaySurface(ctrl.key)}
+                className={`text-left p-3.5 rounded-xl border transition-all cursor-pointer flex items-start justify-between gap-2.5 ${
+                  enabled
+                    ? 'bg-emerald-50/60 border-emerald-200 hover:border-emerald-300'
+                    : 'bg-slate-50 border-slate-200 hover:border-slate-300 opacity-85'
+                }`}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="text-xs font-bold text-slate-900">{ctrl.label}</div>
+                  <div className="text-[11px] text-slate-500 leading-snug">{ctrl.desc}</div>
+                </div>
+                <span
+                  className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${
+                    enabled
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-slate-300 text-slate-700'
+                  }`}
+                >
+                  {enabled ? 'ON' : 'OFF'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {/* KPI Metrics Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -560,7 +920,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            {form.id ? 'Edit Campaign' : 'Create Offer / Banner'}
+            {form.id ? 'Edit Campaign' : 'Create / Replace Offer'}
           </button>
           <button
             type="button"
@@ -612,6 +972,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                 <option value="ALL">All Statuses</option>
                 <option value="LIVE">Live on Site</option>
                 <option value="PAUSED">Paused / Draft</option>
+                <option value="FINISHED">Finished / Ended</option>
               </select>
             </div>
 
@@ -636,33 +997,26 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
               </div>
               <div className="space-y-1 max-w-md mx-auto">
                 <h3 className="text-sm font-bold text-slate-900">
-                  No Active Platform Offers or Announcements
+                  No Matching Platform Offers or Announcements
                 </h3>
                 <p className="text-xs text-slate-500 leading-relaxed">
-                  Seasonal Diwali promotions have been removed. Create a new promotional offer, visual storefront banner, or platform announcement to display it live on Trade Heaven or send it via email.
+                  Create a new promotional offer, visual storefront banner, or platform announcement to display it across the header, pop-up modal, floating chat widget, or email broadcast.
                 </p>
               </div>
               <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleOpenCreate('OFFER')}
+                  onClick={() => handleOpenCreate('OFFER', true)}
                   className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Create Promo Offer
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleOpenCreate('BANNER')}
+                  onClick={() => handleOpenCreate('BANNER', false)}
                   className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Create Visual Banner
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleOpenCreate('ANNOUNCEMENT')}
-                  className="px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer whitespace-nowrap"
-                >
-                  Create Announcement
                 </button>
               </div>
             </div>
@@ -671,106 +1025,178 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                    <th className="py-3 px-4">Campaign</th>
-                    <th className="py-3 px-4">Type / Placement</th>
-                    <th className="py-3 px-4">Offer Code</th>
-                    <th className="py-3 px-4">Emails Sent</th>
-                    <th className="py-3 px-4">Site Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-3">Campaign</th>
+                    <th className="py-3 px-2.5">Surfaces</th>
+                    <th className="py-3 px-2.5">Code &amp; Plans</th>
+                    <th className="py-3 px-2.5">Emails</th>
+                    <th className="py-3 px-2.5">Status</th>
+                    <th className="py-3 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
-                  {filteredItems.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <div className="flex items-start gap-3">
-                          {item.bannerImageUrl && (
-                            <img
-                              src={item.bannerImageUrl}
-                              alt={item.title}
-                              referrerPolicy="no-referrer"
-                              className="w-12 h-9 rounded object-cover border border-slate-200 shrink-0"
-                            />
-                          )}
-                          <div className="min-w-0">
-                            <div className="font-bold text-slate-900 truncate">{item.title}</div>
-                            <div className="text-slate-500 truncate mt-0.5">{item.message}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-slate-600">
-                        <span className="font-semibold text-slate-800">{item.type}</span>
-                        <span className="mx-1.5 text-slate-300">·</span>
-                        <span>{item.placement.replace('_', ' ')}</span>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap font-mono tabular-nums">
-                        {item.promoCode ? (
-                          <span className="font-bold text-slate-900">
-                            {item.promoCode}
-                            {item.discountPercent ? ` (-${item.discountPercent}%)` : ''}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">—</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap tabular-nums font-mono text-slate-700">
-                        {item.lastEmailCount ? (
-                          <div>
-                            <div className="font-semibold">{item.lastEmailCount} sent</div>
-                            {item.lastEmailedAt && (
-                              <div className="text-[11px] text-slate-400">
-                                {new Date(item.lastEmailedAt).toLocaleDateString()}
+                  {filteredItems.map((item) => {
+                    const rowStatus = item.status || (item.isActive ? 'LIVE' : 'PAUSED');
+                    const isRowLive = item.isActive && rowStatus === 'LIVE';
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-3 max-w-[230px]">
+                          <div className="flex items-start gap-2.5">
+                            {item.bannerImageUrl && (
+                              <img
+                                src={item.bannerImageUrl}
+                                alt={item.title}
+                                referrerPolicy="no-referrer"
+                                className="w-11 h-8 rounded object-cover border border-slate-200 shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-900 truncate flex items-center gap-1">
+                                <span className="shrink-0">{item.chatEmoji || '🎁'}</span>
+                                <span className="truncate">{item.title}</span>
                               </div>
+                              <div className="text-slate-500 truncate mt-0.5 text-[11px]">{item.message}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2.5">
+                          <div className="grid grid-cols-2 gap-1 w-[132px]">
+                            {item.showHeaderBanner !== false && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold text-center truncate">
+                                Header
+                              </span>
+                            )}
+                            {item.showPopupModal !== false && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold text-center truncate">
+                                Pop-up
+                              </span>
+                            )}
+                            {item.showChatEmoji !== false && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold text-center truncate">
+                                Chat {item.chatEmoji || '🎁'}
+                              </span>
+                            )}
+                            {item.showSubscriptionBanner !== false && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold text-center truncate">
+                                Pricing
+                              </span>
                             )}
                           </div>
-                        ) : (
-                          <span className="text-slate-400">0</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => void handleToggleLive(item)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
-                            item.isActive
-                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-                              : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
-                          }`}
-                        >
-                          {item.isActive ? 'Live' : 'Paused'}
-                        </button>
-                      </td>
-                      <td className="py-3.5 px-4 whitespace-nowrap text-right">
-                        <div className="inline-flex items-center gap-1.5">
+                        </td>
+                        <td className="py-3 px-2.5 whitespace-nowrap font-mono tabular-nums">
+                          <div>
+                            {item.promoCode ? (
+                              <span className="font-bold text-slate-900">
+                                {item.promoCode}
+                                {item.discountPercent ? ` (-${item.discountPercent}%)` : ''}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400">—</span>
+                            )}
+                          </div>
+                          <div className="text-[10px] font-sans text-slate-500 mt-0.5">
+                            {item.eligiblePlans === 'ALL_PAID_PLANS'
+                              ? 'All Paid Plans'
+                              : 'Big Plans Only'}
+                          </div>
+                        </td>
+                        <td className="py-3 px-2.5 whitespace-nowrap tabular-nums font-mono text-slate-700">
+                          {item.lastEmailCount ? (
+                            <div>
+                              <div className="font-semibold">{item.lastEmailCount} sent</div>
+                              {item.lastEmailedAt && (
+                                <div className="text-[10px] text-slate-400">
+                                  {new Date(item.lastEmailedAt).toLocaleDateString()}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">0</span>
+                          )}
+                        </td>
+                        <td className="py-3 px-2.5 whitespace-nowrap">
                           <button
                             type="button"
-                            onClick={() => handleOpenEmailStudio(item)}
-                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold flex items-center gap-1 cursor-pointer"
-                            title="Broadcast this campaign by email"
+                            onClick={() => void handleToggleLive(item)}
+                            className={`px-2 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
+                              isRowLive
+                                ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                                : rowStatus === 'FINISHED'
+                                ? 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100'
+                                : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
+                            }`}
                           >
-                            <Mail className="w-3.5 h-3.5" />
-                            <span>Email</span>
+                            {isRowLive ? 'Live' : rowStatus === 'FINISHED' ? 'Finished' : 'Paused'}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEdit(item)}
-                            className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
-                            title="Edit campaign"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(item)}
-                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
-                            title="Delete campaign"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-1">
+                            {!isRowLive ? (
+                              <button
+                                type="button"
+                                onClick={() => void handleActivateReplace(item)}
+                                className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                title="Make this the live offer and finish older active offers"
+                              >
+                                <Repeat className="w-3 h-3" />
+                                <span>Replace</span>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => void handleFinishOffer(item)}
+                                className="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                title="Finish this offer now and hide it across the site"
+                              >
+                                <Power className="w-3 h-3" />
+                                <span>Finish</span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handlePreviewPopup(item)}
+                              className="p-1.5 rounded-lg text-amber-700 hover:bg-amber-50 cursor-pointer"
+                              title="Preview pop-up modal"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleCloneAsReplacement(item)}
+                              className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                              title="Clone & replace current offer"
+                            >
+                              <Copy className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEmailStudio(item)}
+                              className="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                              title="Broadcast this campaign by email"
+                            >
+                              <Mail className="w-3.5 h-3.5" />
+                              <span>Email</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(item)}
+                              className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                              title="Edit campaign"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(item)}
+                              className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              title="Delete campaign"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -783,19 +1209,32 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Left Column: Campaign Builder Form */}
           <div className="xl:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900">
-                {form.id ? 'Edit Platform Offer / Announcement' : 'Configure New Offer, Banner or Announcement'}
+                {form.id ? 'Edit Offer, Pop-up & Surfaces' : 'Create / Replace Offer, Banner or Announcement'}
               </h2>
-              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.isActive}
-                  onChange={(e) => setForm((p) => ({ ...p, isActive: e.target.checked }))}
-                  className="rounded border-slate-300 text-blue-600"
-                />
-                <span>Publish Live on Platform</span>
-              </label>
+              <div className="flex flex-wrap items-center gap-4">
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.isActive}
+                    onChange={(e) => setForm((p) => ({ ...p, isActive: e.target.checked }))}
+                    className="rounded border-slate-300 text-blue-600"
+                  />
+                  <span>Publish Live on Platform</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs font-semibold text-indigo-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.replaceActiveOthers}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, replaceActiveOthers: e.target.checked }))
+                    }
+                    className="rounded border-slate-300 text-indigo-600"
+                  />
+                  <span>Finish &amp; Replace Other Live Offers</span>
+                </label>
+              </div>
             </div>
 
             {/* Type Selector */}
@@ -834,20 +1273,20 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
-                  placeholder="e.g., Q4 Verified Supplier Launch Offer"
+                  placeholder="e.g., Spring Trade Expansion — 15% OFF"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Short Label / Kicker
+                  Badge Label / Kicker
                 </label>
                 <input
                   type="text"
                   value={form.badgeLabel}
                   onChange={(e) => setForm((p) => ({ ...p, badgeLabel: e.target.value }))}
-                  placeholder="e.g., Flash Offer or Trade Update"
+                  placeholder="e.g., NEW YEAR 2027 or FLASH SALE"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                 />
               </div>
@@ -866,23 +1305,23 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
               />
             </div>
 
-            {/* Promo & Discount Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Promo, Discount & Plan Scope */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Promo Code (Optional)
+                  Promo Code
                 </label>
                 <input
                   type="text"
                   value={form.promoCode}
                   onChange={(e) => setForm((p) => ({ ...p, promoCode: e.target.value.toUpperCase() }))}
-                  placeholder="e.g., EXPORT15"
+                  placeholder="e.g., SPRING15"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                 />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Discount % (Optional, applies to membership checkout)
+                  Discount %
                 </label>
                 <input
                   type="number"
@@ -890,8 +1329,98 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                   max={95}
                   value={form.discountPercent}
                   onChange={(e) => setForm((p) => ({ ...p, discountPercent: e.target.value }))}
-                  placeholder="e.g., 15"
+                  placeholder="e.g., 10"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Eligible Membership Plans
+                </label>
+                <select
+                  value={form.eligiblePlans}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, eligiblePlans: e.target.value as PlatformOfferEligiblePlans }))
+                  }
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                >
+                  <option value="BIG_PLANS_ONLY">Big Plans Only (Excludes Basic $1,100)</option>
+                  <option value="ALL_PAID_PLANS">All Paid Plans (Includes Basic)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Per-Campaign Storefront Surface Controls + Floating Emoji */}
+            <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <CheckSquare className="w-4 h-4 text-emerald-600" />
+                  <span>Where Should This Campaign Appear?</span>
+                </div>
+                <span className="text-[11px] text-slate-500">Per-offer surface toggles</span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {(
+                  [
+                    { key: 'showHeaderBanner', label: 'Header Top Banner' },
+                    { key: 'showPopupModal', label: 'Landing / Login Pop-up' },
+                    { key: 'showChatEmoji', label: 'Chat Emoji Badge' },
+                    { key: 'showSubscriptionBanner', label: 'Subscription Banner' }
+                  ] as const
+                ).map((surface) => (
+                  <label
+                    key={surface.key}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium cursor-pointer ${
+                      form[surface.key]
+                        ? 'bg-white border-emerald-300 text-slate-900'
+                        : 'bg-slate-100 border-slate-200 text-slate-500'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form[surface.key]}
+                      onChange={(e) =>
+                        setForm((p) => ({ ...p, [surface.key]: e.target.checked }))
+                      }
+                      className="rounded border-slate-300 text-emerald-600"
+                    />
+                    <span>{surface.label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Floating Chat Emoji:</span>
+                  </span>
+                  <div className="flex items-center gap-1">
+                    {CHAT_EMOJI_PRESETS.map((em) => (
+                      <button
+                        key={em}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, chatEmoji: em }))}
+                        className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border cursor-pointer transition-colors ${
+                          form.chatEmoji === em
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {em}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  maxLength={6}
+                  value={form.chatEmoji}
+                  onChange={(e) => setForm((p) => ({ ...p, chatEmoji: e.target.value }))}
+                  placeholder="🎁"
+                  className="w-16 px-2.5 py-1.5 rounded-lg border border-slate-300 text-center text-sm bg-white"
+                  aria-label="Custom floating chat emoji"
                 />
               </div>
             </div>
@@ -900,16 +1429,16 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Platform Display Placement
+                  Platform Placement Mode
                 </label>
                 <select
                   value={form.placement}
                   onChange={(e) => setForm((p) => ({ ...p, placement: e.target.value as PlatformCampaignPlacement }))}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white"
                 >
-                  <option value="TOP_RIBBON">Top Site Ribbon Only</option>
-                  <option value="HERO_BANNER">Homepage Banner Section Only</option>
-                  <option value="BOTH">Both (Top Ribbon + Homepage Banner)</option>
+                  <option value="BOTH">All Storefront Surfaces + Banners</option>
+                  <option value="TOP_RIBBON">Top Site Banner Only</option>
+                  <option value="HERO_BANNER">Subscription Hero Banner Only</option>
                   <option value="EMAIL_ONLY">Email Campaign Only (Hidden on Site)</option>
                 </select>
               </div>
@@ -941,7 +1470,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                   type="text"
                   value={form.ctaLabel}
                   onChange={(e) => setForm((p) => ({ ...p, ctaLabel: e.target.value }))}
-                  placeholder="e.g., View Membership Plans"
+                  placeholder="e.g., Claim 15% OFF Plans"
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
               </div>
@@ -981,14 +1510,14 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
             {/* Banner Image Upload & URL */}
             <div className="space-y-2">
               <label className="block text-xs font-semibold text-slate-700">
-                Banner Image (Displayed on Storefront Banner &amp; Embedded in Campaign Emails)
+                Poster / Banner Image (Displayed in Pop-up, Header Thumbnail &amp; Campaign Emails)
               </label>
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={form.bannerImageUrl}
                   onChange={(e) => setForm((p) => ({ ...p, bannerImageUrl: e.target.value }))}
-                  placeholder="/assets/uploads/your-banner.jpg or https://..."
+                  placeholder="/assets/campaigns/tradehaven-newyear-sale-2027.jpeg or https://..."
                   className="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs"
                 />
                 <input
@@ -1010,7 +1539,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
               </div>
             </div>
 
-            {/* Optional Schedule */}
+            {/* Schedule & Default Email Copy */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -1036,76 +1565,174 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Default Email Subject
+                </label>
+                <input
+                  type="text"
+                  value={form.emailSubject}
+                  onChange={(e) => setForm((p) => ({ ...p, emailSubject: e.target.value }))}
+                  placeholder="Optional custom email subject..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Pop-up Subtitle / Email Intro
+                </label>
+                <input
+                  type="text"
+                  value={form.emailIntro}
+                  onChange={(e) => setForm((p) => ({ ...p, emailIntro: e.target.value }))}
+                  placeholder="Short intro line for pop-up and email..."
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs"
+                />
+              </div>
+            </div>
+
             {/* Save Buttons */}
-            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+            <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
               <button
                 type="button"
-                onClick={() => setSubView('LIST')}
-                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                onClick={() => handlePreviewPopup(null)}
+                className="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
-                Cancel
+                <Eye className="w-3.5 h-3.5" />
+                <span>Test Live Pop-up</span>
               </button>
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={() => void saveCampaign('LIST')}
-                className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
-              >
-                {isSaving ? 'Saving...' : form.id ? 'Update Campaign' : 'Save Campaign'}
-              </button>
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={() => void saveCampaign('EMAIL')}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Mail className="w-3.5 h-3.5" />
-                <span>Save &amp; Send via Email</span>
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSubView('LIST')}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void saveCampaign('LIST')}
+                  className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {isSaving
+                    ? 'Saving...'
+                    : form.replaceActiveOthers && form.isActive
+                    ? 'Publish & Replace Live Offer'
+                    : form.id
+                    ? 'Update Campaign'
+                    : 'Save & Publish'}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => void saveCampaign('EMAIL')}
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Mail className="w-3.5 h-3.5" />
+                  <span>Save &amp; Send via Email</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Right Column: Live Storefront Preview */}
+          {/* Right Column: Multi-Surface Live Preview */}
           <div className="xl:col-span-5 space-y-4">
             <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
                   <Eye className="w-4 h-4 text-blue-600" />
-                  <span>Live Platform Preview</span>
+                  <span>Multi-Surface Live Preview</span>
                 </h3>
                 <span className="text-[11px] font-medium text-slate-500">
-                  {form.placement.replace('_', ' ')}
+                  {form.eligiblePlans === 'ALL_PAID_PLANS' ? 'All Paid Plans' : 'Big Plans Only'}
                 </span>
               </div>
 
-              {/* Ribbon Preview */}
+              {/* Header Ribbon Preview */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-medium text-slate-500">Top Site Ribbon Preview</div>
-                <div className={`rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs ${activeThemePreview.bgClass}`}>
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="px-2 py-0.5 rounded bg-white/15 text-white text-[10px] font-bold uppercase shrink-0">
-                      {form.badgeLabel || form.type}
+                <div className="text-[11px] font-medium text-slate-500 flex items-center justify-between">
+                  <span>Header Top Banner Preview</span>
+                  <span>{form.showHeaderBanner ? 'Enabled' : 'Disabled'}</span>
+                </div>
+                <div className={`rounded-xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs overflow-hidden ${activeThemePreview.bgClass}`}>
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                    <span className="px-2 py-0.5 rounded bg-white/15 text-white text-[10px] font-bold uppercase shrink-0 whitespace-nowrap">
+                      {form.chatEmoji || '🎁'} {form.badgeLabel || form.type}
                     </span>
-                    <span className="font-semibold truncate">
+                    <span className="font-semibold truncate min-w-0">
                       {form.title || 'Your Headline Will Appear Here'}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {form.promoCode && (
-                      <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded bg-white/10 font-mono text-[10px] font-bold whitespace-nowrap">
                         {form.promoCode}
                       </span>
                     )}
-                    <span className={`px-2.5 py-1 rounded text-[10px] font-bold ${activeThemePreview.btnClass}`}>
-                      {form.ctaLabel || 'Learn More'}
+                    <span className={`px-2.5 py-1 rounded text-[10px] font-bold max-w-[135px] truncate ${activeThemePreview.btnClass}`}>
+                      {form.ctaLabel || 'Claim'}
                     </span>
                   </div>
                 </div>
               </div>
 
+              {/* Floating Chat Emoji Preview */}
+              <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+                <div className="text-[11px] font-medium text-slate-600">
+                  Floating Offer Button Above Chat ({form.showChatEmoji ? 'Visible' : 'Hidden'})
+                </div>
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#071f1b] text-white border border-[#d4af37]/80 text-[11px] font-black">
+                  <span>{form.chatEmoji || '🎁'}</span>
+                  <span className="text-[#f3d27a]">
+                    {editorPrices.discountPct > 0
+                      ? `${editorPrices.discountPct}% OFF`
+                      : form.badgeLabel || 'OFFER'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Calculated Plan Pricing Preview */}
+              {editorPrices.discountPct > 0 && (
+                <div className="p-3.5 rounded-xl bg-[#071f1b] text-white border border-[#d4af37]/40 space-y-1.5 text-xs">
+                  <div className="text-[10px] font-black uppercase tracking-wider text-[#f3d27a]">
+                    Calculated Discount Rates ({editorPrices.discountPct}% OFF)
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Establishment</span>
+                    <span className="font-mono">
+                      <span className="text-white/40 line-through mr-1">$2,100</span>
+                      <strong className="text-[#f3d27a]">${editorPrices.estFinal.toLocaleString()}/yr</strong>
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-white/10 pt-1">
+                    <span>VIP &amp; Advance Buyer</span>
+                    <span className="font-mono">
+                      <span className="text-white/40 line-through mr-1">$6,100</span>
+                      <strong className="text-[#f3d27a]">${editorPrices.vipFinal.toLocaleString()}/yr</strong>
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-white/10 pt-1">
+                    <span>Basic Business</span>
+                    <span className="font-mono">
+                      {editorPrices.includesBasic ? (
+                        <>
+                          <span className="text-white/40 line-through mr-1">$1,100</span>
+                          <strong className="text-[#f3d27a]">${editorPrices.basicFinal.toLocaleString()}/yr</strong>
+                        </>
+                      ) : (
+                        <span className="text-white/60 italic">$1,100/yr (Excluded)</span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Banner Card Preview */}
-              <div className="space-y-1.5 pt-2">
-                <div className="text-[11px] font-medium text-slate-500">Storefront Banner Card Preview</div>
+              <div className="space-y-1.5 pt-1">
+                <div className="text-[11px] font-medium text-slate-500">Storefront &amp; Subscription Card Preview</div>
                 <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
                   {form.bannerImageUrl && (
                     <img
@@ -1124,7 +1751,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                     <h4 className="text-base font-bold text-slate-900">
                       {form.title || 'Campaign Title'}
                     </h4>
-                    <p className="text-xs text-slate-600 leading-relaxed">
+                    <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                       {form.message || 'Your promotional offer, banner copy, or official announcement message will render cleanly here.'}
                     </p>
                     <div className="pt-2 flex flex-wrap items-center gap-2">
@@ -1339,14 +1966,12 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
 
             {selectedEmailCampaign ? (
               <div className="email-style-container">
-                <div
-                  className="rounded-xl overflow-hidden border-2 border-slate-300 bg-white max-w-[600px] mx-auto"
-                >
+                <div className="rounded-xl overflow-hidden border-2 border-slate-300 bg-white max-w-[600px] mx-auto">
                   <div
                     className="p-6 text-center text-white border-b border-slate-700"
                     style={{
                       backgroundColor:
-                        (THEME_PREVIEW_MAP[selectedEmailCampaign.themePreset] || THEME_PREVIEW_MAP.SLATE_DARK).headerHex
+                        (THEME_PREVIEW_MAP[selectedEmailCampaign.themePreset] || THEME_PREVIEW_MAP.EMERALD_TRUST).headerHex
                     }}
                   >
                     <div className="inline-block px-3 py-1 rounded border border-white/30 bg-white/10 text-[10px] font-bold uppercase tracking-widest mb-2">
@@ -1401,7 +2026,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
                         className="inline-block px-6 py-2.5 rounded-lg text-white text-xs font-bold"
                         style={{
                           backgroundColor:
-                            (THEME_PREVIEW_MAP[selectedEmailCampaign.themePreset] || THEME_PREVIEW_MAP.SLATE_DARK).accentHex
+                            (THEME_PREVIEW_MAP[selectedEmailCampaign.themePreset] || THEME_PREVIEW_MAP.EMERALD_TRUST).accentHex
                         }}
                       >
                         {selectedEmailCampaign.ctaLabel || 'Open Trade Heaven'}

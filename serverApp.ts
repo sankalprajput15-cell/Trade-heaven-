@@ -4301,6 +4301,23 @@ app.post('/api/v1/auth/email-queue-simulate-failures', (req, res) => {
 // -------------------------------------------------------------
 
 const PLATFORM_OFFERS_FILE = path.join(process.cwd(), 'public', 'assets', 'uploads', 'platform-announcements.json');
+const PLATFORM_OFFER_DISPLAY_SETTINGS_FILE = path.join(process.cwd(), 'public', 'assets', 'uploads', 'platform-offer-display-settings.json');
+
+interface ServerPlatformOfferDisplaySettings {
+  headerBannerEnabled: boolean;
+  popupModalEnabled: boolean;
+  chatEmojiEnabled: boolean;
+  subscriptionBannerEnabled: boolean;
+  updatedAt?: string;
+}
+
+const DEFAULT_PLATFORM_OFFER_DISPLAY_SETTINGS: ServerPlatformOfferDisplaySettings = {
+  headerBannerEnabled: true,
+  popupModalEnabled: true,
+  chatEmojiEnabled: true,
+  subscriptionBannerEnabled: true,
+  updatedAt: new Date().toISOString()
+};
 
 interface ServerPlatformOfferRecord {
   id: string;
@@ -4318,6 +4335,14 @@ interface ServerPlatformOfferRecord {
   placement: 'TOP_RIBBON' | 'HERO_BANNER' | 'BOTH' | 'EMAIL_ONLY';
   themePreset: 'SLATE_DARK' | 'INDIGO_ROYAL' | 'EMERALD_TRUST' | 'AMBER_GOLD' | 'CRIMSON_ALERT';
   isActive: boolean;
+  status?: 'LIVE' | 'PAUSED' | 'FINISHED';
+  endedAt?: string;
+  showHeaderBanner?: boolean;
+  showPopupModal?: boolean;
+  showChatEmoji?: boolean;
+  showSubscriptionBanner?: boolean;
+  chatEmoji?: string;
+  eligiblePlans?: 'BIG_PLANS_ONLY' | 'ALL_PAID_PLANS';
   startsAt?: string;
   expiresAt?: string;
   emailSubject?: string;
@@ -4327,6 +4352,42 @@ interface ServerPlatformOfferRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+function loadPlatformOfferDisplaySettings(): ServerPlatformOfferDisplaySettings {
+  try {
+    if (fs.existsSync(PLATFORM_OFFER_DISPLAY_SETTINGS_FILE)) {
+      const raw = fs.readFileSync(PLATFORM_OFFER_DISPLAY_SETTINGS_FILE, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        return {
+          headerBannerEnabled: parsed.headerBannerEnabled !== false,
+          popupModalEnabled: parsed.popupModalEnabled !== false,
+          chatEmojiEnabled: parsed.chatEmojiEnabled !== false,
+          subscriptionBannerEnabled: parsed.subscriptionBannerEnabled !== false,
+          updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString()
+        };
+      }
+    }
+  } catch (err) {
+    console.warn('[PlatformOfferDisplaySettings] Failed to read settings file:', err);
+  }
+  return { ...DEFAULT_PLATFORM_OFFER_DISPLAY_SETTINGS };
+}
+
+function savePlatformOfferDisplaySettings(next: ServerPlatformOfferDisplaySettings) {
+  try {
+    const dir = path.dirname(PLATFORM_OFFER_DISPLAY_SETTINGS_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(PLATFORM_OFFER_DISPLAY_SETTINGS_FILE, JSON.stringify(next, null, 2), 'utf-8');
+    invalidatePublicBootstrapCache();
+  } catch (err) {
+    console.warn('[PlatformOfferDisplaySettings] Failed to write settings file:', err);
+  }
+}
+
+let platformOfferDisplaySettings: ServerPlatformOfferDisplaySettings = loadPlatformOfferDisplaySettings();
 
 function loadPlatformOffersStore(): ServerPlatformOfferRecord[] {
   try {
@@ -4448,7 +4509,7 @@ function getClientRecipientsByAudience(audience: string, customEmailsRaw?: strin
 }
 
 function isCampaignInSchedule(item: ServerPlatformOfferRecord): boolean {
-  if (!item.isActive) return false;
+  if (!item.isActive || item.status === 'FINISHED' || item.status === 'PAUSED') return false;
   if (item.placement === 'EMAIL_ONLY') return false;
   const now = Date.now();
   if (item.startsAt) {
@@ -4476,11 +4537,51 @@ app.get('/api/v1/platform-offers', (req, res) => {
   return res.json({
     success: true,
     items,
+    displaySettings: platformOfferDisplaySettings,
     clientCounts: {
       all: clients.length,
       suppliers: clients.filter((c) => c.role === 'SUPPLIER').length,
       buyers: clients.filter((c) => c.role === 'BUYER').length
     }
+  });
+});
+
+// PATCH /api/v1/admin/platform-offers/display-settings - Toggle storefront offer surfaces globally
+app.patch('/api/v1/admin/platform-offers/display-settings', (req, res) => {
+  const body = req.body || {};
+  platformOfferDisplaySettings = {
+    headerBannerEnabled:
+      typeof body.headerBannerEnabled === 'boolean'
+        ? body.headerBannerEnabled
+        : platformOfferDisplaySettings.headerBannerEnabled,
+    popupModalEnabled:
+      typeof body.popupModalEnabled === 'boolean'
+        ? body.popupModalEnabled
+        : platformOfferDisplaySettings.popupModalEnabled,
+    chatEmojiEnabled:
+      typeof body.chatEmojiEnabled === 'boolean'
+        ? body.chatEmojiEnabled
+        : platformOfferDisplaySettings.chatEmojiEnabled,
+    subscriptionBannerEnabled:
+      typeof body.subscriptionBannerEnabled === 'boolean'
+        ? body.subscriptionBannerEnabled
+        : platformOfferDisplaySettings.subscriptionBannerEnabled,
+    updatedAt: new Date().toISOString()
+  };
+  savePlatformOfferDisplaySettings(platformOfferDisplaySettings);
+  logServerActivity(
+    req,
+    'PLATFORM_OFFER_DISPLAY_SETTINGS_UPDATED',
+    'admin@tradeheaven.net',
+    'ADMIN',
+    '/api/v1/admin/platform-offers/display-settings',
+    `Updated storefront offer surfaces: header=${platformOfferDisplaySettings.headerBannerEnabled}, popup=${platformOfferDisplaySettings.popupModalEnabled}, chatEmoji=${platformOfferDisplaySettings.chatEmojiEnabled}, subscription=${platformOfferDisplaySettings.subscriptionBannerEnabled}`,
+    'SUCCESS'
+  );
+  return res.json({
+    success: true,
+    displaySettings: platformOfferDisplaySettings,
+    items: platformOffersStore
   });
 });
 
@@ -4503,11 +4604,20 @@ app.post('/api/v1/admin/platform-offers', (req, res) => {
     const validThemes = ['SLATE_DARK', 'INDIGO_ROYAL', 'EMERALD_TRUST', 'AMBER_GOLD', 'CRIMSON_ALERT'];
 
     const type = validTypes.includes(body.type) ? body.type : 'ANNOUNCEMENT';
-    const placement = validPlacements.includes(body.placement) ? body.placement : 'TOP_RIBBON';
-    const themePreset = validThemes.includes(body.themePreset) ? body.themePreset : 'SLATE_DARK';
+    const placement = validPlacements.includes(body.placement) ? body.placement : 'BOTH';
+    const themePreset = validThemes.includes(body.themePreset) ? body.themePreset : 'EMERALD_TRUST';
 
     const existingIdx = body.id ? platformOffersStore.findIndex((i) => i.id === String(body.id)) : -1;
     const existing = existingIdx !== -1 ? platformOffersStore[existingIdx] : null;
+    const isActive = body.isActive !== undefined ? Boolean(body.isActive) : true;
+    const requestedStatus =
+      body.status === 'FINISHED' || body.status === 'PAUSED' || body.status === 'LIVE'
+        ? body.status
+        : isActive
+        ? 'LIVE'
+        : 'PAUSED';
+    const finalIsActive = requestedStatus === 'FINISHED' ? false : isActive;
+    const replaceActiveOthers = Boolean(body.replaceActiveOthers);
 
     const record: ServerPlatformOfferRecord = {
       id: existing?.id || `camp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -4529,7 +4639,38 @@ app.post('/api/v1/admin/platform-offers', (req, res) => {
       bannerVideoUrl: body.bannerVideoUrl ? String(body.bannerVideoUrl).trim() : undefined,
       placement,
       themePreset,
-      isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+      isActive: finalIsActive,
+      status: finalIsActive ? 'LIVE' : requestedStatus === 'FINISHED' ? 'FINISHED' : 'PAUSED',
+      endedAt: requestedStatus === 'FINISHED' ? (body.endedAt || existing?.endedAt || nowIso) : undefined,
+      showHeaderBanner:
+        body.showHeaderBanner !== undefined
+          ? Boolean(body.showHeaderBanner)
+          : existing?.showHeaderBanner !== undefined
+          ? existing.showHeaderBanner
+          : true,
+      showPopupModal:
+        body.showPopupModal !== undefined
+          ? Boolean(body.showPopupModal)
+          : existing?.showPopupModal !== undefined
+          ? existing.showPopupModal
+          : true,
+      showChatEmoji:
+        body.showChatEmoji !== undefined
+          ? Boolean(body.showChatEmoji)
+          : existing?.showChatEmoji !== undefined
+          ? existing.showChatEmoji
+          : true,
+      showSubscriptionBanner:
+        body.showSubscriptionBanner !== undefined
+          ? Boolean(body.showSubscriptionBanner)
+          : existing?.showSubscriptionBanner !== undefined
+          ? existing.showSubscriptionBanner
+          : true,
+      chatEmoji: String(body.chatEmoji || existing?.chatEmoji || '🎁').trim() || '🎁',
+      eligiblePlans:
+        body.eligiblePlans === 'ALL_PAID_PLANS' || body.eligiblePlans === 'BIG_PLANS_ONLY'
+          ? body.eligiblePlans
+          : existing?.eligiblePlans || 'BIG_PLANS_ONLY',
       startsAt: body.startsAt ? String(body.startsAt).trim() : undefined,
       expiresAt: body.expiresAt ? String(body.expiresAt).trim() : undefined,
       emailSubject: body.emailSubject ? String(body.emailSubject).trim() : undefined,
@@ -4540,8 +4681,23 @@ app.post('/api/v1/admin/platform-offers', (req, res) => {
       updatedAt: nowIso
     };
 
-    if (existingIdx !== -1) {
-      platformOffersStore[existingIdx] = record;
+    if (replaceActiveOthers && record.isActive) {
+      platformOffersStore = platformOffersStore.map((item) =>
+        item.id !== record.id && (item.isActive || item.status === 'LIVE')
+          ? {
+              ...item,
+              isActive: false,
+              status: 'FINISHED',
+              endedAt: nowIso,
+              updatedAt: nowIso
+            }
+          : item
+      );
+    }
+
+    const updatedExistingIdx = platformOffersStore.findIndex((i) => i.id === record.id);
+    if (updatedExistingIdx !== -1) {
+      platformOffersStore[updatedExistingIdx] = record;
     } else {
       platformOffersStore.unshift(record);
     }
@@ -4553,14 +4709,15 @@ app.post('/api/v1/admin/platform-offers', (req, res) => {
       'admin@tradeheaven.net',
       'ADMIN',
       `/api/v1/admin/platform-offers/${record.id}`,
-      `${existing ? 'Updated' : 'Created'} ${record.type} "${record.title}" (Active: ${record.isActive}, Placement: ${record.placement})`,
+      `${existing ? 'Updated' : 'Created'} ${record.type} "${record.title}" (Active: ${record.isActive}, ReplaceOthers: ${replaceActiveOthers}, Placement: ${record.placement})`,
       'SUCCESS'
     );
 
     return res.json({
       success: true,
       item: record,
-      items: platformOffersStore
+      items: platformOffersStore,
+      displaySettings: platformOfferDisplaySettings
     });
   } catch (err: any) {
     return res.status(500).json({
@@ -4577,18 +4734,142 @@ app.patch('/api/v1/admin/platform-offers/:id/toggle', (req, res) => {
   if (idx === -1) {
     return res.status(404).json({ success: false, message: 'Campaign item not found.' });
   }
+  const nowIso = new Date().toISOString();
   const nextActive =
     typeof req.body?.isActive === 'boolean' ? req.body.isActive : !platformOffersStore[idx].isActive;
   platformOffersStore[idx] = {
     ...platformOffersStore[idx],
     isActive: nextActive,
-    updatedAt: new Date().toISOString()
+    status: nextActive ? 'LIVE' : 'PAUSED',
+    endedAt: nextActive ? undefined : platformOffersStore[idx].endedAt,
+    updatedAt: nowIso
   };
   savePlatformOffersStore(platformOffersStore);
   return res.json({
     success: true,
     item: platformOffersStore[idx],
-    items: platformOffersStore
+    items: platformOffersStore,
+    displaySettings: platformOfferDisplaySettings
+  });
+});
+
+// POST /api/v1/admin/platform-offers/:id/activate-replace - Activate one offer and finish all other live offers
+app.post('/api/v1/admin/platform-offers/:id/activate-replace', (req, res) => {
+  const id = String(req.params.id || '');
+  const targetIdx = platformOffersStore.findIndex((i) => i.id === id);
+  if (targetIdx === -1) {
+    return res.status(404).json({ success: false, message: 'Campaign item not found.' });
+  }
+  const nowIso = new Date().toISOString();
+  platformOffersStore = platformOffersStore.map((item) => {
+    if (item.id === id) {
+      return {
+        ...item,
+        isActive: true,
+        status: 'LIVE',
+        endedAt: undefined,
+        placement: item.placement === 'EMAIL_ONLY' ? 'BOTH' : item.placement,
+        updatedAt: nowIso
+      };
+    }
+    if (item.isActive || item.status === 'LIVE') {
+      return {
+        ...item,
+        isActive: false,
+        status: 'FINISHED',
+        endedAt: nowIso,
+        updatedAt: nowIso
+      };
+    }
+    return item;
+  });
+  const activeItem = platformOffersStore.find((i) => i.id === id);
+  if (activeItem) {
+    platformOffersStore = [activeItem, ...platformOffersStore.filter((i) => i.id !== id)];
+  }
+  savePlatformOffersStore(platformOffersStore);
+  logServerActivity(
+    req,
+    'PLATFORM_OFFER_REPLACED',
+    'admin@tradeheaven.net',
+    'ADMIN',
+    `/api/v1/admin/platform-offers/${id}/activate-replace`,
+    `Activated "${activeItem?.title || id}" and finished previous active offer(s).`,
+    'SUCCESS'
+  );
+  return res.json({
+    success: true,
+    item: activeItem,
+    items: platformOffersStore,
+    displaySettings: platformOfferDisplaySettings
+  });
+});
+
+// POST /api/v1/admin/platform-offers/:id/finish - Finish/end a specific offer cleanly
+app.post('/api/v1/admin/platform-offers/:id/finish', (req, res) => {
+  const id = String(req.params.id || '');
+  const idx = platformOffersStore.findIndex((i) => i.id === id);
+  if (idx === -1) {
+    return res.status(404).json({ success: false, message: 'Campaign item not found.' });
+  }
+  const nowIso = new Date().toISOString();
+  platformOffersStore[idx] = {
+    ...platformOffersStore[idx],
+    isActive: false,
+    status: 'FINISHED',
+    endedAt: nowIso,
+    updatedAt: nowIso
+  };
+  savePlatformOffersStore(platformOffersStore);
+  logServerActivity(
+    req,
+    'PLATFORM_OFFER_FINISHED',
+    'admin@tradeheaven.net',
+    'ADMIN',
+    `/api/v1/admin/platform-offers/${id}/finish`,
+    `Finished offer "${platformOffersStore[idx].title}".`,
+    'SUCCESS'
+  );
+  return res.json({
+    success: true,
+    item: platformOffersStore[idx],
+    items: platformOffersStore,
+    displaySettings: platformOfferDisplaySettings
+  });
+});
+
+// POST /api/v1/admin/platform-offers/finish-all - Finish all currently live offers immediately
+app.post('/api/v1/admin/platform-offers/finish-all', (req, res) => {
+  const nowIso = new Date().toISOString();
+  let finishedCount = 0;
+  platformOffersStore = platformOffersStore.map((item) => {
+    if (item.isActive || item.status === 'LIVE') {
+      finishedCount += 1;
+      return {
+        ...item,
+        isActive: false,
+        status: 'FINISHED',
+        endedAt: nowIso,
+        updatedAt: nowIso
+      };
+    }
+    return item;
+  });
+  savePlatformOffersStore(platformOffersStore);
+  logServerActivity(
+    req,
+    'PLATFORM_OFFER_FINISHED_ALL',
+    'admin@tradeheaven.net',
+    'ADMIN',
+    '/api/v1/admin/platform-offers/finish-all',
+    `Finished ${finishedCount} active offer(s) across the storefront.`,
+    'SUCCESS'
+  );
+  return res.json({
+    success: true,
+    finishedCount,
+    items: platformOffersStore,
+    displaySettings: platformOfferDisplaySettings
   });
 });
 
@@ -21522,7 +21803,8 @@ function getOrBuildPublicBootPayload(): { sig: string; scriptTag: string; bootPa
     }
   } catch {}
   const activeOffers = (platformOffersStore || []).filter((item) => isCampaignInSchedule(item));
-  const sig = `${publicBootstrapEpoch}:${pimgCache.sig}:${scSig}:${customMtime}:${activeOffers.length}:${serverDeletedProductIds.size}`;
+  const offerDisplaySig = `${platformOfferDisplaySettings.headerBannerEnabled}:${platformOfferDisplaySettings.popupModalEnabled}:${platformOfferDisplaySettings.chatEmojiEnabled}:${platformOfferDisplaySettings.subscriptionBannerEnabled}:${platformOfferDisplaySettings.updatedAt || ''}`;
+  const sig = `${publicBootstrapEpoch}:${pimgCache.sig}:${scSig}:${customMtime}:${activeOffers.length}:${activeOffers.map((o) => `${o.id}:${o.updatedAt}`).join(',')}:${offerDisplaySig}:${serverDeletedProductIds.size}`;
   if (publicBootHtmlScriptCache && publicBootHtmlScriptCache.sig === sig) {
     return publicBootHtmlScriptCache;
   }
@@ -21538,6 +21820,7 @@ function getOrBuildPublicBootPayload(): { sig: string; scriptTag: string; bootPa
     version: sig,
     siteContent: serverSiteContent || {},
     platformOffers: activeOffers,
+    platformOfferDisplaySettings,
     customCatalog: {
       companies: customStore.companies || [],
       products: visibleCustomProducts,

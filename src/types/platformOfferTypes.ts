@@ -16,6 +16,18 @@ export type PlatformCampaignEmailAudience =
   | 'ADMIN_PREVIEW'
   | 'CUSTOM';
 
+export type PlatformOfferEligiblePlans = 'BIG_PLANS_ONLY' | 'ALL_PAID_PLANS';
+
+export type PlatformOfferStatus = 'LIVE' | 'PAUSED' | 'FINISHED';
+
+export interface PlatformOfferDisplaySettings {
+  headerBannerEnabled: boolean;
+  popupModalEnabled: boolean;
+  chatEmojiEnabled: boolean;
+  subscriptionBannerEnabled: boolean;
+  updatedAt?: string;
+}
+
 export interface PlatformOfferAnnouncement {
   id: string;
   type: PlatformCampaignType;
@@ -32,6 +44,14 @@ export interface PlatformOfferAnnouncement {
   placement: PlatformCampaignPlacement;
   themePreset: PlatformCampaignTheme;
   isActive: boolean;
+  status?: PlatformOfferStatus;
+  endedAt?: string;
+  showHeaderBanner?: boolean;
+  showPopupModal?: boolean;
+  showChatEmoji?: boolean;
+  showSubscriptionBanner?: boolean;
+  chatEmoji?: string;
+  eligiblePlans?: PlatformOfferEligiblePlans;
   startsAt?: string;
   expiresAt?: string;
   emailSubject?: string;
