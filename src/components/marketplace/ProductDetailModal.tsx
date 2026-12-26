@@ -7,6 +7,7 @@ import { bigrockApi } from '../../services/bigrockApi';
 import { useAuth } from '../../context/AuthContext';
 import { QuickProductImageModal } from '../admin/DedicatedProductImageSystem';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
+import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { 
   X, 
   ShieldCheck, 
@@ -463,6 +464,13 @@ export const ProductDetailModal: React.FC<Props> = ({
                 Monthly Supply Capability: <strong className="text-slate-900">{product.supplyAbilityPerMonth}</strong>
               </div>
             </div>
+            <SeoCrossLinksSection
+              context="product"
+              slug={(product as any).slug || product.id}
+              category={product.category}
+              country={product.supplierCountry}
+              className="rounded-xl border"
+            />
           </div>
         </div>
       </div>

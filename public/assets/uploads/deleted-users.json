@@ -1,0 +1,66 @@
+{
+  "ids": [
+    "user-1798305941638",
+    "user-1798306086623",
+    "user-1798306153046"
+  ],
+  "emails": [
+    "mango-and-co-e2e@tradeheaven.net"
+  ],
+  "logs": [
+    {
+      "id": "del-log-1798306170236-vrv9",
+      "deletedUserId": "user-1798306153046",
+      "deletedUserName": "Mango And Co E2e",
+      "deletedUserEmail": "mango-and-co-e2e@tradeheaven.net",
+      "deletedUserRole": "SUPPLIER",
+      "deletedUserCompany": "Mango & Co Global Exports E2E",
+      "deletedUserTier": "Verified Supplier",
+      "deletedUserCountry": "United States",
+      "deletedAt": "2026-12-26T17:29:30.236Z",
+      "deletedByAdminId": "user-admin-001",
+      "deletedByAdminName": "Administrator (Yash Rajput)",
+      "deletedByAdminEmail": "yr943334@gmail.com",
+      "deletedByAdminRole": "ADMIN",
+      "reason": "api_delete_supplier",
+      "deletionSource": "Admin Console (RBAC Users)",
+      "complianceRef": "TH-COMP-DEL-170236"
+    },
+    {
+      "id": "del-log-1798306095202-macp",
+      "deletedUserId": "user-1798306086623",
+      "deletedUserName": "Mango And Co E2e",
+      "deletedUserEmail": "mango-and-co-e2e@tradeheaven.net",
+      "deletedUserRole": "SUPPLIER",
+      "deletedUserCompany": "Mango & Co Global Exports E2E",
+      "deletedUserTier": "Verified Supplier",
+      "deletedUserCountry": "United States",
+      "deletedAt": "2026-12-26T17:28:15.202Z",
+      "deletedByAdminId": "user-admin-001",
+      "deletedByAdminName": "Administrator (Yash Rajput)",
+      "deletedByAdminEmail": "yr943334@gmail.com",
+      "deletedByAdminRole": "ADMIN",
+      "reason": "api_delete_supplier",
+      "deletionSource": "Admin Console (RBAC Users)",
+      "complianceRef": "TH-COMP-DEL-095202"
+    },
+    {
+      "id": "del-log-1798305947465-vpr9",
+      "deletedUserId": "user-1798305941638",
+      "deletedUserName": "Mango And Co E2e",
+      "deletedUserEmail": "mango-and-co-e2e@tradeheaven.net",
+      "deletedUserRole": "SUPPLIER",
+      "deletedUserCompany": "Mango & Co E2E",
+      "deletedUserTier": "Verified Supplier",
+      "deletedUserCountry": "United States",
+      "deletedAt": "2026-12-26T17:25:47.465Z",
+      "deletedByAdminId": "user-admin-001",
+      "deletedByAdminName": "Administrator (Yash Rajput)",
+      "deletedByAdminEmail": "yr943334@gmail.com",
+      "deletedByAdminRole": "ADMIN",
+      "reason": "api_delete_supplier",
+      "deletionSource": "Admin Console (RBAC Users)",
+      "complianceRef": "TH-COMP-DEL-947465"
+    }
+  ]
+}

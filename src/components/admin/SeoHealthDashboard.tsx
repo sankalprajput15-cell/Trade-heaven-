@@ -71,6 +71,22 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [isProbing, setIsProbing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [autopilotHealth, setAutopilotHealth] = useState<any | null>(null);
+  const [isSyncingAutopilot, setIsSyncingAutopilot] = useState(false);
+
+  const getAdminBearerToken = (): string => {
+    try {
+      return (
+        localStorage.getItem('th_auth_token') ||
+        localStorage.getItem('tradeheaven_jwt') ||
+        localStorage.getItem('token') ||
+        sessionStorage.getItem('th_auth_token') ||
+        ''
+      ).trim();
+    } catch {
+      return '';
+    }
+  };
 
   const [alertSettings, setAlertSettings] = useState<SeoAlertSettings>(() =>
     autoSeoEngine.getSeoAlertSettings()
@@ -133,12 +149,54 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
           setPublishedBlogs(trackerJson.blogs);
         }
       }
+
+      const token = getAdminBearerToken();
+      if (token) {
+        const apRes = await fetch('/api/v1/admin/seo-health', {
+          headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (apRes.ok) {
+          const apJson = await apRes.json();
+          setAutopilotHealth(apJson?.health || apJson?.data || null);
+        }
+      }
     } catch (err: any) {
       setErrorMsg(err?.message || 'Unable to load live server SEO diagnostics.');
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  const handleAutopilotSyncNow = async () => {
+    const token = getAdminBearerToken();
+    if (!token) {
+      setErrorMsg('Admin sign-in token required to trigger SEO Autopilot sync.');
+      return;
+    }
+    setIsSyncingAutopilot(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/v1/admin/seo-sync-now', {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || `SEO sync failed (HTTP ${res.status})`);
+      }
+      setAutopilotHealth(json.health || json.data?.health || null);
+      addNotification({
+        title: 'SEO Autopilot Sync Complete',
+        message: 'Dynamic sitemaps, redirect chains, and caches have been refreshed.',
+        type: 'SUCCESS',
+      });
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'SEO Autopilot sync failed.');
+    } finally {
+      setIsSyncingAutopilot(false);
+    }
+  };
 
   useEffect(() => {
     void fetchRealServerState();
@@ -330,6 +388,61 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
           {errorMsg}
         </div>
       )}
+
+      {/* SEO Autopilot Panel */}
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">SEO Autopilot Engine</h3>
+            <p className="text-xs text-slate-600">
+              Event-driven dynamic SSR, paginated XML sitemaps, single-hop 301 redirect registry, quality gate, and IndexNow queue.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={isSyncingAutopilot}
+            onClick={() => void handleAutopilotSyncNow()}
+            className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAutopilot ? 'animate-spin' : ''}`} />
+            <span>{isSyncingAutopilot ? 'Syncing…' : 'Sync SEO Now'}</span>
+          </button>
+        </div>
+        {autopilotHealth ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+            <div className="rounded bg-white border border-slate-200 p-2.5">
+              <div className="text-slate-500">Products</div>
+              <div className="text-base font-bold text-slate-900">{autopilotHealth.indexedCounts?.products ?? 0}</div>
+            </div>
+            <div className="rounded bg-white border border-slate-200 p-2.5">
+              <div className="text-slate-500">Suppliers</div>
+              <div className="text-base font-bold text-slate-900">{autopilotHealth.indexedCounts?.suppliers ?? 0}</div>
+            </div>
+            <div className="rounded bg-white border border-slate-200 p-2.5">
+              <div className="text-slate-500">Active RFQs</div>
+              <div className="text-base font-bold text-slate-900">{autopilotHealth.indexedCounts?.rfqs ?? 0}</div>
+            </div>
+            <div className="rounded bg-white border border-slate-200 p-2.5">
+              <div className="text-slate-500">Hubs</div>
+              <div className="text-base font-bold text-slate-900">
+                {(autopilotHealth.indexedCounts?.supplierHubs ?? 0) + (autopilotHealth.indexedCounts?.rfqHubs ?? 0)}
+              </div>
+            </div>
+            <div className="rounded bg-white border border-slate-200 p-2.5">
+              <div className="text-slate-500">301 Redirects</div>
+              <div className="text-base font-bold text-slate-900">{autopilotHealth.redirectsCount ?? 0}</div>
+            </div>
+            <div className="rounded bg-white border border-slate-200 p-2.5">
+              <div className="text-slate-500">Noindex Gate</div>
+              <div className="text-base font-bold text-amber-700">{autopilotHealth.lowQualityNoindexCount ?? 0}</div>
+            </div>
+          </div>
+        ) : (
+          <p className="text-xs text-slate-500">
+            Autopilot telemetry loads automatically when signed in as an authorized administrator.
+          </p>
+        )}
+      </div>
 
       {/* Real SMTP Alert Config Panel */}
       {isSettingsOpen && (

@@ -316,8 +316,9 @@ export const ProductCatalog: React.FC<Props> = ({
       const cleanSearch = sanitizeSearchKeyword(searchTerm);
       lastDispatchedSearchRef.current = cleanSearch;
       const url = new URL(window.location.href);
+      const isCleanSeoPath = /^\/(?:suppliers\/|rfq\/|product\/|category\/)/i.test(url.pathname);
       const currentView = url.searchParams.get('view');
-      if (currentView === 'PRODUCT_DIRECTORY' || (!currentView && cleanSearch)) {
+      if (!isCleanSeoPath && (currentView === 'PRODUCT_DIRECTORY' || (!currentView && cleanSearch))) {
         if (cleanSearch) {
           url.searchParams.set('q', cleanSearch);
           url.searchParams.delete('search');
@@ -1082,6 +1083,28 @@ export const ProductCatalog: React.FC<Props> = ({
 
   return (
     <div id="product-catalog-section" className="scroll-mt-28 space-y-4 sm:space-y-6 bg-white p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm min-w-0 max-w-full overflow-hidden">
+      {(() => {
+        const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+        const supMatch = pathname.match(/^\/suppliers\/([^/]+)\/([^/]+)\/?$/i);
+        const catMatch = pathname.match(/^\/category\/([^/]+)\/?$/i);
+        const prodMatch = pathname.match(/^\/product\/([^/]+)\/?$/i);
+        const formatSeg = (s: string) =>
+          decodeURIComponent(s)
+            .split('-')
+            .filter(Boolean)
+            .map((w) => (['usa', 'uae', 'uk', 'b2b', 'rfq'].includes(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+            .join(' ');
+        const headingText = supMatch
+          ? `Verified ${formatSeg(supMatch[1])} Suppliers in ${formatSeg(supMatch[2])}`
+          : catMatch
+          ? `${formatSeg(catMatch[1])} Suppliers & Wholesale Products`
+          : prodMatch
+          ? formatSeg(prodMatch[1])
+          : activeCategory && activeCategory !== 'ALL'
+          ? `Wholesale ${activeCategory} Marketplace`
+          : 'Global Wholesale Products Directory';
+        return <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900">{headingText}</h1>;
+      })()}
       {/* Offline/Cached Connection Banner */}
       {(isOffline || isUsingCache) && (
         <div className="flex items-center justify-between gap-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 text-xs animate-in fade-in slide-in-from-top-1 min-w-0">

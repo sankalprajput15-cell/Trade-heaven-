@@ -42,6 +42,51 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
   const { siteContent } = useSiteContent();
   const [autoSeoMod, setAutoSeoMod] = useState<typeof import('../../services/autoSeoEngine').autoSeoEngine | null>(null);
   const [fetchedCompany, setFetchedCompany] = useState<any | null>(null);
+  const [fetchedProduct, setFetchedProduct] = useState<any | null>(null);
+  const [fetchedRfq, setFetchedRfq] = useState<any | null>(null);
+
+  const cleanPathname = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
+  const productSlugMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/product\/([^/]+)\/?$/i) : null;
+  const rfqSlugOrCatMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/rfq\/([^/]+)\/?$/i) : null;
+  const isProgrammaticHubPath =
+    typeof window !== 'undefined' &&
+    /^\/(?:suppliers\/[^/]+\/[^/]+|rfq\/[^/]+\/[^/]+|category\/[^/]+)\/?$/i.test(window.location.pathname);
+
+  useEffect(() => {
+    if (!productSlugMatch?.[1]) {
+      setFetchedProduct(null);
+      return;
+    }
+    let cancelled = false;
+    const slug = decodeURIComponent(productSlugMatch[1]);
+    fetch(`/api/v1/public/products/${encodeURIComponent(slug)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.success && json.product) setFetchedProduct(json.product);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [productSlugMatch?.[1]]);
+
+  useEffect(() => {
+    if (!rfqSlugOrCatMatch?.[1]) {
+      setFetchedRfq(null);
+      return;
+    }
+    let cancelled = false;
+    const ref = decodeURIComponent(rfqSlugOrCatMatch[1]);
+    fetch(`/api/v1/public/rfqs/${encodeURIComponent(ref)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!cancelled && json?.success && json.rfq) setFetchedRfq(json.rfq);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [rfqSlugOrCatMatch?.[1]]);
 
   // Remove static pre-hydration SEO tags once Helmet mounts so search engines see single canonical tags
   useEffect(() => {
@@ -201,12 +246,16 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         : autoRec?.imageUrl || 'https://tradeheaven.net/og-image.png'
     );
 
+    const prodSlug = String((targetProduct as any).slug || fetchedProduct?.slug || targetProduct.id).trim();
+    const productCanonical = productSlugMatch
+      ? `https://tradeheaven.net${cleanPathname}`
+      : `https://tradeheaven.net/product/${encodeURIComponent(prodSlug)}`;
     return (
       <SEO
         title={autoRec?.seoTitle || `${targetProduct.title} - Wholesale ${targetProduct.category} | Trade Heaven`}
         description={fullDesc}
         keywords={autoRec?.keywords?.join(', ') || `${targetProduct.title}, wholesale ${targetProduct.category}, ${targetProduct.subCategory ? `bulk ${targetProduct.subCategory}, ` : ''}${targetProduct.supplierCountry} manufacturers, factory direct ${targetProduct.title}, custom OEM ${targetProduct.title}, buy ${targetProduct.title} in bulk, ${targetProduct.title} supplier MOQ ${targetProduct.moq || 100}, verified ${targetProduct.supplierName}, international B2B sourcing, export container pricing, FOB wholesale rates, Trade Heaven`}
-        canonicalUrl={`https://tradeheaven.net/?product=${encodeURIComponent(targetProduct.id)}`}
+        canonicalUrl={productCanonical}
         ogImage={productOgImage}
         ogType="product"
         productData={{
@@ -243,23 +292,37 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     ) : null
   );
 
-  if (targetRfq) {
-    const rfqTitle = String(targetRfq.productName || (targetRfq as any).title || targetRfq.id).trim();
-    const rfqCountry = String(targetRfq.buyerCountry || 'Global').trim();
-    const rfqBuyer = String(targetRfq.buyerCompany || 'Verified Enterprise Importer').trim();
-    const rfqCat = String(targetRfq.category || 'Wholesale Sourcing').trim();
-    const rfqQty = targetRfq.targetQuantity ? `${targetRfq.targetQuantity} ${targetRfq.quantityUnit || 'units'}` : 'Bulk Order';
-    const rawRfqImg = (targetRfq as any).image || (targetRfq as any).imageUrl || (targetRfq as any).images?.[0];
+  if (targetRfq || fetchedRfq) {
+    const activeRfq: any = targetRfq || fetchedRfq;
+    const rfqTitle = String(activeRfq.productName || activeRfq.title || activeRfq.id).trim();
+    const rfqCountry = String(activeRfq.buyerCountry || activeRfq.country || 'Global').trim();
+    const rfqCat = String(activeRfq.category || 'Wholesale Sourcing').trim();
+    const rfqQty = activeRfq.targetQuantity || activeRfq.quantity ? `${activeRfq.targetQuantity || activeRfq.quantity} ${activeRfq.quantityUnit || activeRfq.unit || 'units'}` : 'Bulk Order';
+    const rawRfqImg = activeRfq.image || activeRfq.imageUrl || activeRfq.images?.[0];
     const rfqOgImage = toCanonicalTradeHeavenAssetUrl(rawRfqImg) || 'https://tradeheaven.net/og-image.png';
+    const rfqSlug = String(activeRfq.slug || activeRfq.id).trim();
+    const rfqCanonical = rfqSlugOrCatMatch
+      ? `https://tradeheaven.net${cleanPathname}`
+      : `https://tradeheaven.net/rfq/${encodeURIComponent(rfqSlug)}`;
 
     return (
       <SEO
         title={`${rfqTitle.slice(0, 46).trim()} — Buyer RFQ | Trade Heaven`}
-        description={`Active B2B Buyer RFQ on Trade Heaven (tradeheaven.net): ${rfqBuyer} (${rfqCountry}) seeking ${rfqQty} in ${rfqCat}. Submit factory quote directly with Verification-Backed Trade Assurance.`}
+        description={`Verified B2B Buyer RFQ on Trade Heaven (tradeheaven.net) from ${rfqCountry} seeking ${rfqQty} in ${rfqCat}. Direct buyer details are protected behind platform verification.`}
         keywords={`${rfqTitle}, ${rfqCat} buy lead, ${rfqCountry} wholesale importer, B2B RFQ tender, factory quote request, Trade Heaven`}
-        canonicalUrl={`https://tradeheaven.net/?view=BUY_LEADS&rfq=${encodeURIComponent(targetRfq.id)}`}
+        canonicalUrl={rfqCanonical}
         ogImage={rfqOgImage}
         ogImageAlt={`${rfqTitle} — Trade Heaven Verified Buyer RFQ`}
+      />
+    );
+  }
+
+  if (isProgrammaticHubPath || (rfqSlugOrCatMatch && !fetchedRfq) || (productSlugMatch && !fetchedProduct)) {
+    return (
+      <PageHead
+        title="Trade Heaven — Verified Global B2B Directory"
+        description="Explore verified suppliers, wholesale products, and active buyer RFQs on Trade Heaven."
+        canonicalPath={cleanPathname}
       />
     );
   }
@@ -334,12 +397,13 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         } catch {}
       }
       if (dirCategory) {
+        const catSlug = dirCategory.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
         return (
           <SEO
             title={`Wholesale ${dirCategory} Suppliers | Trade Heaven`}
             description={`Source bulk ${dirCategory} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`}
             keywords={`${dirCategory} wholesale, bulk ${dirCategory} suppliers, ${dirCategory} manufacturers, B2B ${dirCategory} exporters, Trade Heaven, tradeheaven.net`}
-            canonicalUrl={`https://tradeheaven.net/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(dirCategory)}`}
+            canonicalUrl={`https://tradeheaven.net/category/${encodeURIComponent(catSlug)}`}
           />
         );
       }

@@ -39,6 +39,7 @@ import { SuppliersByRegionBar } from './SuppliersByRegionBar';
 import { CustomerReviews } from './CustomerReviews';
 import { CountryFlag } from '../common/CountryFlag';
 import { SafeImage } from '../common/SafeImage';
+import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import inlineRfqPortBg from '../../assets/images/country_hero_americas_trade_1795254805062.webp';
 import asiaCityBg from '../../assets/images/country_hero_asia_pacific_trade_1795254797932.webp';
 import europeCityBg from '../../assets/images/country_hero_europe_trade_1795254805670.webp';
@@ -1214,6 +1215,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
           />
         </div>
       )}
+      <div style={{ order: 14 }}>
+        <SeoCrossLinksSection context="home" className="rounded-xl border mt-2" />
+      </div>
     </div>
   );
 };

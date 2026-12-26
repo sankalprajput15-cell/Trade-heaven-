@@ -27,6 +27,7 @@ import {
   isGenuineUploadedSupplierImage
 } from '../../utils/supplierProductImage';
 import { findRelatedCompaniesByCategory, getCompanyPath } from '../../utils/companySeo';
+import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import {
   FULL_CATALOG_LOADED_EVENT,
   getCatalogDetailedVendorProfiles,
@@ -1937,6 +1938,13 @@ export const VendorProfilePage: React.FC<Props> = ({
         supplierCompany={profile.companyName}
         contactEmail={profile.contactEmail}
         contactPhone={profile.contactPhone}
+      />
+      <SeoCrossLinksSection
+        context="company"
+        slug={(profile as any).slug || profile.id}
+        category={profile.primaryCategory}
+        country={profile.country}
+        className="mt-8 rounded-xl border"
       />
     </div>
   );

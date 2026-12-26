@@ -10,6 +10,7 @@ import { DEFAULT_SITE_SECTION_LAYOUTS } from '../../data/defaultSiteContent';
 import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../utils/gridLayoutUtils';
 import { singularizeUnit } from '../../utils/b2bTradeSanitizer';
 import { filterFreshListings } from '../../utils/catalogIntegrity';
+import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { 
   Radio, 
   Search, 
@@ -257,33 +258,36 @@ export const BuyLeadsView: React.FC<Props> = ({
       const cleanSearch = sanitizeSearchKeyword(searchTerm);
       lastDispatchedSearchRef.current = cleanSearch;
       const url = new URL(window.location.href);
-      if (!url.searchParams.get('view')) {
+      const isCleanRfqRoute = /^\/rfqs?(?:\/|$)/i.test(url.pathname);
+      if (!isCleanRfqRoute && !url.searchParams.get('view')) {
         url.searchParams.set('view', 'BUY_LEADS');
       }
-      if (cleanSearch) {
-        url.searchParams.set('q', cleanSearch);
-        url.searchParams.delete('search');
-        url.searchParams.delete('query');
-        url.searchParams.delete('keyword');
-      } else {
-        url.searchParams.delete('q');
-        url.searchParams.delete('search');
-        url.searchParams.delete('query');
-        url.searchParams.delete('keyword');
-      }
-      if (selectedCategory && selectedCategory !== 'ALL') {
-        url.searchParams.set('category', selectedCategory);
-      } else {
-        url.searchParams.delete('category');
-        url.searchParams.delete('cat');
-      }
-      if (selectedCountry && selectedCountry !== 'ALL') {
-        url.searchParams.set('country', selectedCountry);
-      } else {
-        url.searchParams.delete('country');
-      }
-      if (url.toString() !== window.location.href) {
-        window.history.replaceState({}, '', url.toString());
+      if (!isCleanRfqRoute) {
+        if (cleanSearch) {
+          url.searchParams.set('q', cleanSearch);
+          url.searchParams.delete('search');
+          url.searchParams.delete('query');
+          url.searchParams.delete('keyword');
+        } else {
+          url.searchParams.delete('q');
+          url.searchParams.delete('search');
+          url.searchParams.delete('query');
+          url.searchParams.delete('keyword');
+        }
+        if (selectedCategory && selectedCategory !== 'ALL') {
+          url.searchParams.set('category', selectedCategory);
+        } else {
+          url.searchParams.delete('category');
+          url.searchParams.delete('cat');
+        }
+        if (selectedCountry && selectedCountry !== 'ALL') {
+          url.searchParams.set('country', selectedCountry);
+        } else {
+          url.searchParams.delete('country');
+        }
+        if (url.toString() !== window.location.href) {
+          window.history.replaceState({}, '', url.toString());
+        }
       }
       window.dispatchEvent(
         new CustomEvent('tradeheaven_active_search_changed', {
@@ -2104,6 +2108,12 @@ export const BuyLeadsView: React.FC<Props> = ({
         onClose={() => setActiveChatLead(null)}
         lead={activeChatLead}
         currentUser={currentUser || null}
+      />
+      <SeoCrossLinksSection
+        context="rfq"
+        category={selectedCategory && selectedCategory !== 'ALL' ? selectedCategory : undefined}
+        country={selectedCountry && selectedCountry !== 'ALL' ? selectedCountry : undefined}
+        className="mt-6 rounded-xl border"
       />
     </div>
   );

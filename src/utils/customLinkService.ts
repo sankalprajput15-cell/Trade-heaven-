@@ -251,11 +251,13 @@ export function resolveProduct(input?: string | null, pool: Product[] = getCatal
   const lower = clean.toLowerCase();
   const slug = slugify(clean);
 
-  // 1. Exact ID match
-  const exact = pool.find(p => p.id === clean || p.id.toLowerCase() === lower);
+  // 1. Exact ID or slug match
+  const exact = pool.find(
+    p => p.id === clean || p.id.toLowerCase() === lower || String((p as any).slug || '').toLowerCase() === lower
+  );
   if (exact) return exact;
 
-  // 2. Slug or title match
+  // 2. Slugified title or title match
   const byTitle = pool.find(p => slugify(p.title) === slug || p.title.toLowerCase().includes(lower));
   if (byTitle) return byTitle;
 
@@ -271,8 +273,10 @@ export function resolveRfq(input?: string | null, pool: RfqRequirement[] = getCa
   const lower = clean.toLowerCase();
   const slug = slugify(clean);
 
-  // 1. Exact ID match
-  const exact = pool.find(r => r.id === clean || r.id.toLowerCase() === lower);
+  // 1. Exact ID or slug match
+  const exact = pool.find(
+    r => r.id === clean || r.id.toLowerCase() === lower || String((r as any).slug || '').toLowerCase() === lower
+  );
   if (exact) return exact;
 
   // 2. Slug or productName match

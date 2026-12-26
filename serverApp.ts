@@ -51,6 +51,17 @@ import {
   type BlogTargetRegion
 } from './src/data/b2bBlogDemoData';
 import { findCountryByUrlSegmentLite } from './src/utils/countryFlagLite';
+import {
+  seoEcosystem,
+  slugifySeoSegment,
+  redactPublicPiiText,
+  type SeoAdapterData,
+  type SeoProductInput,
+  type SeoSupplierInput,
+  type SeoRfqInput,
+  type SeoCategoryInput,
+  type SeoBlogInput
+} from './services/seoEcosystem';
 
 dotenv.config();
 
@@ -1303,12 +1314,7 @@ app.use((req, res, next) => {
   if (
     req.path === '/api.php' ||
     req.path.endsWith('.php') ||
-    req.path === '/sitemap.xml' ||
-    req.path === '/sitemap-core.xml' ||
-    req.path === '/sitemap-categories.xml' ||
-    req.path === '/sitemap-products.xml' ||
-    req.path === '/sitemap-rfqs.xml' ||
-    req.path === '/image-sitemap.xml' ||
+    /^\/(?:sitemap(?:-[a-z0-9-]+)?|image-sitemap)\.xml$/i.test(req.path) ||
     req.path === '/robots.txt'
   ) {
     return next();
@@ -2298,204 +2304,111 @@ async function syncGoogleImageSitemapsAndNotify(opts?: {
 }): Promise<GoogleInstantSyncStatus> {
   if (googleInstantSyncInFlight) return googleInstantSyncInFlight;
   googleInstantSyncInFlight = (async () => {
-    const reason = String(opts?.reason || 'image_update');
-    const changedIds = Array.isArray(opts?.changedIds) ? opts.changedIds.filter(Boolean) : [];
+    const status = { ...googleInstantSyncState };
     try {
-      const { xml: imgXml, count: imgCount, entries } = buildDynamicImageSitemapXml();
-      const { xml: coreXml } = buildDynamicCoreSitemapXml();
-      const { xml: catsXml } = buildDynamicCategoriesSitemapXml(entries);
-      const { xml: prodsXml } = buildDynamicProductsSitemapXml(entries);
-      const { xml: rfqsXml } = buildDynamicRfqsSitemapXml(entries);
-      const { xml: mainXml, count: mainCount } = buildDynamicMainSitemapXml(entries);
-
-      const pubDir = path.join(process.cwd(), 'public');
-      await Promise.all([
-        fs.promises.writeFile(path.join(pubDir, 'image-sitemap.xml'), imgXml, 'utf8'),
-        fs.promises.writeFile(path.join(pubDir, 'sitemap-core.xml'), coreXml, 'utf8'),
-        fs.promises.writeFile(path.join(pubDir, 'sitemap-categories.xml'), catsXml, 'utf8'),
-        fs.promises.writeFile(path.join(pubDir, 'sitemap-products.xml'), prodsXml, 'utf8'),
-        fs.promises.writeFile(path.join(pubDir, 'sitemap-rfqs.xml'), rfqsXml, 'utf8'),
-        fs.promises.writeFile(path.join(pubDir, 'sitemap.xml'), mainXml, 'utf8')
-      ]);
-
-      const distDir = path.join(process.cwd(), 'dist');
-      if (fs.existsSync(distDir)) {
-        try {
-          await Promise.all([
-            fs.promises.writeFile(path.join(distDir, 'image-sitemap.xml'), imgXml, 'utf8'),
-            fs.promises.writeFile(path.join(distDir, 'sitemap-core.xml'), coreXml, 'utf8'),
-            fs.promises.writeFile(path.join(distDir, 'sitemap-categories.xml'), catsXml, 'utf8'),
-            fs.promises.writeFile(path.join(distDir, 'sitemap-products.xml'), prodsXml, 'utf8'),
-            fs.promises.writeFile(path.join(distDir, 'sitemap-rfqs.xml'), rfqsXml, 'utf8'),
-            fs.promises.writeFile(path.join(distDir, 'sitemap.xml'), mainXml, 'utf8')
-          ]);
-        } catch {}
+      const reason = String(opts?.reason || 'seo_ecosystem_sync');
+      if (opts?.skipNetworkPing) {
+        seoEcosystem.runSelfHealingAudit('hourly');
+      } else {
+        await seoEcosystem.runFullSyncNow();
       }
-
-      // Bust cached SSR HTML so Googlebot immediately receives updated og:image & JSON-LD
+      const report = seoEcosystem.getAdminHealthReport();
       servedDistHtmlCache = null;
-
-      const changedUrls: string[] = [
-        `${CANONICAL_SITE_ORIGIN}/`,
-        `${CANONICAL_SITE_ORIGIN}/shop`,
-        `${CANONICAL_SITE_ORIGIN}/rfqs`,
-        `${CANONICAL_SITE_ORIGIN}/suppliers`,
-        `${CANONICAL_SITE_ORIGIN}/sitemap.xml`,
-        `${CANONICAL_SITE_ORIGIN}/sitemap-products.xml`,
-        `${CANONICAL_SITE_ORIGIN}/sitemap-rfqs.xml`,
-        `${CANONICAL_SITE_ORIGIN}/sitemap-categories.xml`,
-        `${CANONICAL_SITE_ORIGIN}/image-sitemap.xml`
-      ];
-      for (const cid of changedIds.slice(0, 100)) {
-        if (cid.startsWith('rfq-') || cid.startsWith('RFQ-')) {
-          changedUrls.push(`${CANONICAL_SITE_ORIGIN}/?view=BUY_LEADS&rfq=${encodeURIComponent(cid)}`);
-        } else if (!cid.startsWith('site-') && !cid.startsWith('hero-')) {
-          changedUrls.push(`${CANONICAL_SITE_ORIGIN}/?product=${encodeURIComponent(cid)}`);
-        }
-      }
-      const uniqueUrls = Array.from(new Set(changedUrls));
-
-      let indexNowStatus = 'skipped';
-      let googleWebSubStatus = 'skipped';
-      let googleIndexingApiStatus = googleInstantSyncState.googleIndexingApiStatus;
-
-      if (!opts?.skipNetworkPing) {
-        const [inRes, wsRes, gApiRes] = await Promise.allSettled([
-          fetch('https://api.indexnow.org/indexnow', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json; charset=utf-8' },
-            body: JSON.stringify({
-              host: 'tradeheaven.net',
-              key: INDEXNOW_VERIFICATION_KEY,
-              keyLocation: `${CANONICAL_SITE_ORIGIN}/${INDEXNOW_VERIFICATION_KEY}.txt`,
-              urlList: uniqueUrls.slice(0, 200)
-            }),
-            signal: AbortSignal.timeout(4500)
-          }).then(r => `http_${r.status}`),
-          fetch('https://pubsubhubbub.appspot.com/', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `hub.mode=publish&hub.url=${encodeURIComponent(`${CANONICAL_SITE_ORIGIN}/image-sitemap.xml`)}&hub.url=${encodeURIComponent(`${CANONICAL_SITE_ORIGIN}/sitemap.xml`)}`,
-            signal: AbortSignal.timeout(4500)
-          }).then(r => `http_${r.status}`),
-          notifyGoogleIndexingApiIfConfigured(uniqueUrls)
-        ]);
-        indexNowStatus = inRes.status === 'fulfilled' ? inRes.value : 'network_timeout';
-        googleWebSubStatus = wsRes.status === 'fulfilled' ? wsRes.value : 'network_timeout';
-        googleIndexingApiStatus = gApiRes.status === 'fulfilled' ? gApiRes.value : 'sitemap_websub_active';
-      }
-
       googleInstantSyncState.lastSyncedAt = new Date().toISOString();
       googleInstantSyncState.lastReason = reason;
-      googleInstantSyncState.imageSitemapEntries = imgCount;
-      googleInstantSyncState.mainSitemapEntries = mainCount;
-      googleInstantSyncState.lastChangedUrlsCount = uniqueUrls.length;
-      googleInstantSyncState.indexNowStatus = indexNowStatus;
-      googleInstantSyncState.googleWebSubStatus = googleWebSubStatus;
-      googleInstantSyncState.googleIndexingApiStatus = googleIndexingApiStatus;
+      googleInstantSyncState.imageSitemapEntries = report.indexedCounts.products;
+      googleInstantSyncState.mainSitemapEntries =
+        report.indexedCounts.products +
+        report.indexedCounts.suppliers +
+        report.indexedCounts.categories +
+        report.indexedCounts.rfqs;
+      googleInstantSyncState.lastChangedUrlsCount = Array.isArray(opts?.changedIds) ? opts!.changedIds!.length : 0;
+      googleInstantSyncState.indexNowStatus = report.indexNowQueue.lastStatus;
       googleInstantSyncState.totalSyncs += 1;
+      return { ...googleInstantSyncState };
     } catch (err: any) {
-      console.warn('[GoogleInstantSync] warning:', err?.message || err);
+      console.warn('[SEO Ecosystem Sync] warning:', err?.message || err);
+      return status;
     } finally {
       googleInstantSyncInFlight = null;
     }
-    return { ...googleInstantSyncState };
   })();
   return googleInstantSyncInFlight;
 }
 
-// Explicit segmented sitemap endpoints (Alibaba-grade Sitemap Index architecture)
-app.get('/sitemap.xml', (_req, res) => {
+// Dynamic on-the-fly paginated XML sitemaps (45,000 URL split, excludes thin/draft/expired/noindex)
+app.get(/^\/(?:sitemap(?:-[a-z0-9-]+)?|image-sitemap)\.xml$/i, (req, res) => {
   try {
-    const { xml } = buildDynamicMainSitemapXml();
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-    res.setHeader('Last-Modified', new Date().toUTCString());
-    return res.status(200).send(xml);
-  } catch {
-    const sitemapPath = path.join(process.cwd(), 'public', 'sitemap.xml');
-    if (fs.existsSync(sitemapPath)) {
-      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-      res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-      return res.sendFile(sitemapPath);
+    const xml = seoEcosystem.getSitemapXml(req.path);
+    if (!xml) {
+      return res
+        .status(404)
+        .type('application/xml')
+        .send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
     }
-    return res.status(404).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></sitemapindex>');
-  }
-});
-
-app.get('/sitemap-core.xml', (_req, res) => {
-  try {
-    const { xml } = buildDynamicCoreSitemapXml();
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
     res.setHeader('Last-Modified', new Date().toUTCString());
     return res.status(200).send(xml);
   } catch {
-    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    return res
+      .status(500)
+      .type('application/xml')
+      .send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
   }
 });
 
-app.get('/sitemap-categories.xml', (_req, res) => {
-  try {
-    const { xml } = buildDynamicCategoriesSitemapXml();
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-    res.setHeader('Last-Modified', new Date().toUTCString());
-    return res.status(200).send(xml);
-  } catch {
-    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
-  }
-});
-
-app.get('/sitemap-products.xml', (_req, res) => {
-  try {
-    const { xml } = buildDynamicProductsSitemapXml();
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-    res.setHeader('Last-Modified', new Date().toUTCString());
-    return res.status(200).send(xml);
-  } catch {
-    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
-  }
-});
-
-app.get('/sitemap-rfqs.xml', (_req, res) => {
-  try {
-    const { xml } = buildDynamicRfqsSitemapXml();
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-    res.setHeader('Last-Modified', new Date().toUTCString());
-    return res.status(200).send(xml);
-  } catch {
-    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
-  }
-});
-
-// Dynamic Companies Directory Authority Sitemap (/sitemap-companies.xml)
-app.get('/sitemap-companies.xml', (_req, res) => {
-  try {
-    const { xml } = buildDynamicCompaniesSitemapXml();
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-    res.setHeader('Last-Modified', new Date().toUTCString());
-    return res.status(200).send(xml);
-  } catch {
-    return res.status(500).type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
-  }
-});
-
-// Public lookup endpoint for clean /company/[slug] profiles (zero PII leaked when masked)
+// Public lookup endpoint for clean /company/[slug] profiles (zero PII leaked)
 app.get('/api/v1/public/companies/:slug', (req, res) => {
   const requested = String(req.params?.slug || '').trim();
   if (!requested) {
     return res.status(400).json({ success: false, message: 'Company slug is required' });
   }
+  const snap = seoEcosystem.getSnapshot();
+  const sup = snap.supplierBySlug.get(requested) || snap.supplierById.get(requested);
+  if (sup) {
+    const isLegacyId = requested.toLowerCase() !== sup.slug.toLowerCase();
+    const products = snap.products
+      .filter((p) => p.quality.indexable && (p.supplierId === sup.id || p.supplierSlug === sup.slug))
+      .slice(0, 24)
+      .map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        title: p.name,
+        category: p.category,
+        price: p.price,
+        moq: p.moq,
+        unit: p.unit,
+        image: p.image || (Array.isArray(p.images) ? p.images[0] : ''),
+        canonicalPath: p.canonicalPath
+      }));
+    return res.json({
+      success: true,
+      redirectTo: isLegacyId ? sup.canonicalPath : null,
+      company: {
+        id: sup.id,
+        slug: sup.slug,
+        companyUrl: `${CANONICAL_SITE_ORIGIN}${sup.canonicalPath}`,
+        companyName: sup.name,
+        country: sup.country,
+        city: sup.city || '',
+        description: sup.description || '',
+        businessType: sup.businessType || 'Supplier',
+        primaryCategory: sup.category || 'B2B Trade',
+        categories: sup.productCategories || (sup.category ? [sup.category] : []),
+        logoUrl: sup.logo || '',
+        bannerUrl: sup.banner || '',
+        isVerified: Boolean(sup.verified),
+        lastmod: sup.lastmod,
+        products
+      }
+    });
+  }
   const found = findCanonicalCompanyBySlugOrId(requested);
   if (!found) {
     return res.status(404).json({ success: false, message: 'Company profile not found' });
   }
-  const requestedLower = requested.toLowerCase();
-  const isLegacyId = requestedLower !== found.slug.toLowerCase();
+  const isLegacyId = requested.toLowerCase() !== found.slug.toLowerCase();
   return res.json({
     success: true,
     redirectTo: isLegacyId ? `/company/${found.slug}` : null,
@@ -2520,7 +2433,91 @@ app.get('/api/v1/public/companies/:slug', (req, res) => {
   });
 });
 
-// Permanent 301 Redirect Middleware: Legacy ID-based URLs -> clean /company/[slug]
+// Public lookup endpoint for clean /product/[slug] pages
+app.get('/api/v1/public/products/:ref', (req, res) => {
+  const ref = String(req.params?.ref || '').trim();
+  const snap = seoEcosystem.getSnapshot();
+  const prod = snap.productBySlug.get(ref) || snap.productById.get(ref);
+  if (!prod) return res.status(404).json({ success: false, message: 'Product not found' });
+  return res.json({
+    success: true,
+    redirectTo: ref !== prod.slug ? prod.canonicalPath : null,
+    product: {
+      id: prod.id,
+      slug: prod.slug,
+      canonicalPath: prod.canonicalPath,
+      name: prod.name,
+      title: prod.name,
+      category: prod.category,
+      categorySlug: prod.categorySlug,
+      description: prod.description || '',
+      price: prod.price,
+      moq: prod.moq,
+      unit: prod.unit,
+      image: prod.image || (Array.isArray(prod.images) ? prod.images[0] : ''),
+      images: prod.images || [],
+      supplierId: prod.supplierId,
+      supplierName: prod.supplierName,
+      supplierSlug: prod.supplierSlug,
+      originCountry: prod.originCountry,
+      robotsContent: prod.quality.robotsContent,
+      lastmod: prod.lastmod
+    }
+  });
+});
+
+// Public lookup endpoint for clean /rfq/[slug] pages (strict zero-PII projection)
+app.get('/api/v1/public/rfqs/:ref', (req, res) => {
+  const ref = String(req.params?.ref || '').trim();
+  const snap = seoEcosystem.getSnapshot();
+  const rfq = snap.rfqBySlug.get(ref) || snap.rfqById.get(ref);
+  if (!rfq) return res.status(404).json({ success: false, message: 'RFQ not found' });
+  return res.json({
+    success: true,
+    redirectTo: ref !== rfq.slug ? rfq.canonicalPath : null,
+    rfq: {
+      id: rfq.id,
+      slug: rfq.slug,
+      canonicalPath: rfq.canonicalPath,
+      title: rfq.publicTitle,
+      category: rfq.category,
+      categorySlug: rfq.categorySlug,
+      country: rfq.country,
+      countrySlug: rfq.countrySlug,
+      description: rfq.publicDescription,
+      quantity: rfq.quantity,
+      unit: rfq.unit,
+      targetPrice: rfq.targetPrice ? redactPublicPiiText(rfq.targetPrice) : undefined,
+      expired: rfq.expired,
+      status: rfq.expired ? 'EXPIRED' : 'OPEN',
+      robotsContent: rfq.quality.robotsContent,
+      lastmod: rfq.lastmod
+    }
+  });
+});
+
+// Public internal cross-linking graph & programmatic hubs API
+app.get('/api/v1/public/seo-links', (req, res) => {
+  const links = seoEcosystem.getInternalLinks({
+    context: String(req.query?.context || 'global'),
+    slug: String(req.query?.slug || ''),
+    category: String(req.query?.category || ''),
+    country: String(req.query?.country || '')
+  });
+  return res.json({ success: true, ...links });
+});
+
+app.get('/api/v1/public/hubs', (_req, res) => {
+  const snap = seoEcosystem.getSnapshot();
+  return res.json({
+    success: true,
+    supplierHubs: snap.supplierHubs.filter((h) => h.quality.indexable).slice(0, 60).map((h) => ({ path: h.path, h1: h.h1, topic: h.topic, country: h.country, itemCount: h.itemCount })),
+    rfqCategoryHubs: snap.rfqCategoryHubs.slice(0, 60).map((h) => ({ path: h.path, h1: h.h1, topic: h.topic, itemCount: h.itemCount })),
+    rfqCountryHubs: snap.rfqCountryHubs.slice(0, 60).map((h) => ({ path: h.path, h1: h.h1, topic: h.topic, country: h.country, itemCount: h.itemCount }))
+  });
+});
+
+// Permanent single-hop 301 Redirect Middleware (redirect registry + legacy query/ID URLs)
 app.use((req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
   if (req.path.startsWith('/api/') || req.path.startsWith('/@') || req.path.startsWith('/src/') || req.path.startsWith('/node_modules/')) {
@@ -2529,6 +2526,12 @@ app.use((req, res, next) => {
   const actionParam = String(req.query?.action || '').toLowerCase();
   if (actionParam === 'renew-membership' || String(req.query?.pay_zac || '') === '1') {
     return next();
+  }
+
+  // Case 0: Persistent redirect registry (guarantees single-hop 301 on slug rename)
+  const registryTarget = seoEcosystem.resolveRedirectTarget(req.path);
+  if (registryTarget && registryTarget !== seoEcosystem.normalizeRoutePath(req.path)) {
+    return res.redirect(301, registryTarget);
   }
 
   // Case A: Legacy query-param URL (/?supplier=ID, /?supplierId=ID, /?company=ID, /?vendor=ID)
@@ -2561,19 +2564,278 @@ app.use((req, res, next) => {
   return next();
 });
 
-// Dynamic Google Image Sitemap with Trade Heaven brand attribution in every <image:title> and <image:caption>
-app.get('/image-sitemap.xml', (_req, res) => {
+// Admin JWT guard for SEO Autopilot & protected CRUD endpoints
+function requireAdminApiAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const authHeader = String(req.headers.authorization || '').trim();
+  const bearerToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+  if (!bearerToken) {
+    return res.status(401).json({ success: false, message: 'Admin authentication required.' });
+  }
+  const payload = verifyServerJwt(bearerToken);
+  if (!payload) {
+    return res.status(401).json({ success: false, message: 'Invalid or expired authentication token.' });
+  }
+  const email = normalizeRecipientEmail(String(payload.email || ''));
+  if (payload.role !== 'ADMIN' || !AUTHORIZED_ROOT_ADMIN_EMAILS.has(email)) {
+    return res.status(403).json({ success: false, message: 'Admin privileges required.' });
+  }
+  (req as any).adminPayload = payload;
+  return next();
+}
+
+app.get('/api/v1/admin/seo-health', requireAdminApiAuth, (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const health = seoEcosystem.getAdminHealthReport();
+  return res.json({ success: true, health, data: health });
+});
+
+app.post('/api/v1/admin/seo-sync-now', requireAdminApiAuth, async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
-    const { xml } = buildDynamicImageSitemapXml();
-    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=60, must-revalidate');
-    res.setHeader('Last-Modified', new Date().toUTCString());
-    return res.status(200).send(xml);
-  } catch {
-    return res
-      .status(500)
-      .type('application/xml')
-      .send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    const result = await seoEcosystem.runFullSyncNow();
+    servedDistHtmlCache = null;
+    return res.json({ success: true, health: result.health, data: result });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'SEO sync failed' });
+  }
+});
+
+// REST CRUD endpoints for Suppliers with live SEO ecosystem events (Admin JWT protected)
+app.post('/api/v1/suppliers', requireAdminApiAuth, (req, res) => {
+  try {
+    const body = req.body || {};
+    const name = String(body.companyName || body.name || '').trim();
+    if (!name) return res.status(400).json({ success: false, message: 'Supplier name is required.' });
+    const nowIso = new Date().toISOString();
+    const id = String(body.id || `sup-${Date.now()}`).trim();
+    const slug = slugifySeoSegment(body.slug || name, id);
+    const catalogStore = loadCustomCatalogFromDisk();
+    const companyEntry: any = {
+      id,
+      slug,
+      companyName: name,
+      name,
+      country: String(body.country || 'United States').trim(),
+      city: String(body.city || '').trim(),
+      primaryCategory: String(body.category || body.primaryCategory || 'Global Trade').trim(),
+      categories: Array.isArray(body.categories) ? body.categories : [String(body.category || body.primaryCategory || 'Global Trade').trim()],
+      businessType: String(body.businessType || 'Wholesale Supplier').trim(),
+      description: String(body.description || '').trim(),
+      logoUrl: String(body.logo || body.logoUrl || '').trim(),
+      bannerUrl: String(body.banner || body.bannerUrl || '').trim(),
+      status: String(body.status || 'ACTIVE').toUpperCase(),
+      isVerifiedKYC: body.verified !== false,
+      updatedAt: nowIso
+    };
+    catalogStore.companies = [companyEntry, ...catalogStore.companies.filter((c: any) => String(c.id) !== id)];
+    saveCustomCatalogToDisk(catalogStore);
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_PUBLISHED',
+      entityType: 'SUPPLIER',
+      entityId: id,
+      newSlug: slug,
+      newPath: `/company/${slug}`,
+      reason: 'api_create_supplier'
+    });
+    return res.status(201).json({ success: true, data: companyEntry, canonicalPath: `/company/${slug}` });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to create supplier' });
+  }
+});
+
+app.put('/api/v1/suppliers/:id', requireAdminApiAuth, (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const body = req.body || {};
+    const catalogStore = loadCustomCatalogFromDisk();
+    const idx = catalogStore.companies.findIndex((c: any) => String(c.id) === id || String(c.slug) === id);
+    if (idx === -1) return res.status(404).json({ success: false, message: 'Supplier not found' });
+    const existing: any = catalogStore.companies[idx];
+    const oldSlug = String(existing.slug || slugifySeoSegment(existing.companyName || existing.name || existing.id));
+    const nextName = String(body.companyName || body.name || existing.companyName || existing.name || '').trim();
+    const nextSlug = body.slug
+      ? slugifySeoSegment(String(body.slug), existing.id)
+      : body.companyName || body.name
+      ? slugifySeoSegment(nextName, existing.id)
+      : oldSlug;
+    const updated: any = {
+      ...existing,
+      ...body,
+      id: existing.id,
+      companyName: nextName,
+      name: nextName,
+      slug: nextSlug,
+      businessType: String(body.businessType ?? (existing as any)?.businessType ?? 'Wholesale Supplier'),
+      updatedAt: new Date().toISOString()
+    };
+    catalogStore.companies[idx] = updated;
+    saveCustomCatalogToDisk(catalogStore);
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_UPDATED',
+      entityType: 'SUPPLIER',
+      entityId: String(existing.id),
+      oldSlug,
+      newSlug: nextSlug,
+      oldPath: `/company/${oldSlug}`,
+      newPath: `/company/${nextSlug}`,
+      reason: 'api_update_supplier'
+    });
+    return res.json({ success: true, data: updated, canonicalPath: `/company/${nextSlug}` });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to update supplier' });
+  }
+});
+
+app.delete('/api/v1/suppliers/:id', requireAdminApiAuth, (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const catalogStore = loadCustomCatalogFromDisk();
+    const target: any = catalogStore.companies.find((c: any) => String(c.id) === id || String(c.slug) === id);
+    if (!target) return res.status(404).json({ success: false, message: 'Supplier not found' });
+    catalogStore.companies = catalogStore.companies.filter((c: any) => String(c.id) !== String(target.id));
+    saveCustomCatalogToDisk(catalogStore);
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_DELETED',
+      entityType: 'SUPPLIER',
+      entityId: String(target.id),
+      oldSlug: String(target.slug || ''),
+      oldPath: target.slug ? `/company/${target.slug}` : undefined,
+      reason: 'api_delete_supplier'
+    });
+    return res.json({ success: true, deletedId: target.id });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to delete supplier' });
+  }
+});
+
+// REST CRUD endpoints for RFQs with live SEO ecosystem events (Admin JWT protected)
+app.post('/api/v1/rfqs', requireAdminApiAuth, (req, res) => {
+  try {
+    const body = req.body || {};
+    const title = String(body.title || body.productName || '').trim();
+    if (!title) return res.status(400).json({ success: false, message: 'RFQ title is required.' });
+    const nowIso = new Date().toISOString();
+    const id = String(body.id || `rfq-${Date.now()}`).trim();
+    const slug = slugifySeoSegment(body.slug || title, id);
+    const rfqRecord: any = {
+      id,
+      raw_id: Date.now(),
+      slug,
+      title,
+      productName: title,
+      category: String(body.category || 'General Sourcing').trim(),
+      country: String(body.country || body.buyerCountry || 'United States').trim(),
+      buyerCountry: String(body.country || body.buyerCountry || 'United States').trim(),
+      buyerName: String(body.buyerName || body.buyer_name || '').trim(),
+      buyerEmail: String(body.buyerEmail || body.buyer_email || '').trim(),
+      buyerPhone: String(body.buyerPhone || body.buyer_phone || '').trim(),
+      buyerCompany: String(body.buyerCompany || body.buyer_company || '').trim(),
+      quantity: String(body.quantity || '100'),
+      unit: String(body.unit || 'MT'),
+      targetPrice: String(body.targetPrice || ''),
+      specifications: String(body.description || body.specifications || '').trim(),
+      detailedRequirements: String(body.description || body.specifications || '').trim(),
+      status: String(body.status || 'OPEN').toUpperCase(),
+      expiresAt: body.expiresAt || body.expiryDate || undefined,
+      expiryDate: body.expiresAt || body.expiryDate || undefined,
+      persisted: true,
+      created_at: nowIso,
+      updatedAt: nowIso
+    };
+    serverRfqsStore.unshift(rfqRecord);
+    saveRfqMarketStoreToDisk();
+    invalidateUpstreamRfqsCache();
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: rfqRecord.status === 'EXPIRED' ? 'ENTITY_EXPIRED' : 'ENTITY_PUBLISHED',
+      entityType: 'RFQ',
+      entityId: id,
+      newSlug: slug,
+      newPath: `/rfq/${slug}`,
+      reason: 'api_create_rfq'
+    });
+    return res.status(201).json({ success: true, data: rfqRecord, canonicalPath: `/rfq/${slug}` });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to create RFQ' });
+  }
+});
+
+const updateRfqHandler: express.RequestHandler = (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const body = req.body || {};
+    const idx = serverRfqsStore.findIndex((r: any) => String(r.id) === id || String(r.slug) === id);
+    if (idx === -1) return res.status(404).json({ success: false, message: 'RFQ not found' });
+    const existing: any = serverRfqsStore[idx];
+    const oldSlug = String(existing.slug || slugifySeoSegment(existing.title || existing.productName || existing.id));
+    const nextTitle = String(body.title || body.productName || existing.title || existing.productName || '').trim();
+    const nextSlug = body.slug
+      ? slugifySeoSegment(String(body.slug), existing.id)
+      : body.title || body.productName
+      ? slugifySeoSegment(nextTitle, existing.id)
+      : oldSlug;
+    const nextStatus = String(body.status || existing.status || 'OPEN').toUpperCase();
+    const nextExpiry = body.expiresAt ?? body.expiryDate ?? existing.expiresAt ?? existing.expiryDate;
+    const updated: any = {
+      ...existing,
+      ...body,
+      id: existing.id,
+      slug: nextSlug,
+      title: nextTitle,
+      productName: nextTitle,
+      status: nextStatus,
+      ...(body.description !== undefined ? { specifications: body.description, detailedRequirements: body.description } : {}),
+      ...(nextExpiry !== undefined ? { expiresAt: nextExpiry, expiryDate: nextExpiry } : {}),
+      updatedAt: new Date().toISOString()
+    };
+    serverRfqsStore[idx] = updated;
+    saveRfqMarketStoreToDisk();
+    invalidateUpstreamRfqsCache();
+    servedDistHtmlCache = null;
+    const isExpired =
+      ['EXPIRED', 'CLOSED', 'FULFILLED'].includes(nextStatus) ||
+      (nextExpiry ? new Date(nextExpiry).getTime() <= Date.now() : false);
+    seoEcosystem.emitSeoEvent({
+      type: isExpired ? 'ENTITY_EXPIRED' : 'ENTITY_UPDATED',
+      entityType: 'RFQ',
+      entityId: String(existing.id),
+      oldSlug,
+      newSlug: nextSlug,
+      oldPath: `/rfq/${oldSlug}`,
+      newPath: `/rfq/${nextSlug}`,
+      reason: isExpired ? 'api_expire_rfq' : 'api_update_rfq'
+    });
+    return res.json({ success: true, data: updated, canonicalPath: `/rfq/${nextSlug}` });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to update RFQ' });
+  }
+};
+app.put('/api/v1/rfqs/:id', requireAdminApiAuth, updateRfqHandler);
+app.patch('/api/v1/rfqs/:id', requireAdminApiAuth, updateRfqHandler);
+
+app.delete('/api/v1/rfqs/:id', requireAdminApiAuth, (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const idx = serverRfqsStore.findIndex((r: any) => String(r.id) === id || String(r.slug) === id);
+    if (idx === -1) return res.status(404).json({ success: false, message: 'RFQ not found' });
+    const [removed] = serverRfqsStore.splice(idx, 1);
+    saveRfqMarketStoreToDisk();
+    invalidateUpstreamRfqsCache();
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_DELETED',
+      entityType: 'RFQ',
+      entityId: String((removed as any).id),
+      oldSlug: String((removed as any).slug || ''),
+      oldPath: (removed as any).slug ? `/rfq/${(removed as any).slug}` : undefined,
+      reason: 'api_delete_rfq'
+    });
+    return res.json({ success: true, deletedId: (removed as any).id });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to delete RFQ' });
   }
 });
 
@@ -9319,6 +9581,17 @@ app.post('/api/v1/auth/register', (req, res) => {
 
   serverUsersStore.unshift(newRecord);
   saveServerUsersToDisk();
+  if (resolvedRole === 'SUPPLIER') {
+    const regSlug = slugifySeoSegment(newRecord.companyName || newRecord.name, newRecord.id);
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_PUBLISHED',
+      entityType: 'SUPPLIER',
+      entityId: newRecord.id,
+      newSlug: regSlug,
+      newPath: `/company/${regSlug}`,
+      reason: 'new_supplier_registration'
+    });
+  }
   void syncGoogleImageSitemapsAndNotify({
     reason: resolvedRole === 'SUPPLIER' ? 'new_supplier_registration' : 'new_user_registration',
     skipNetworkPing: true
@@ -16052,6 +16325,17 @@ Registered At: ${new Date().toISOString()}`
     }
     saveRfqMarketStoreToDisk();
     invalidateUpstreamRfqsCache();
+    {
+      const rfqSlug = slugifySeoSegment(formattedRfq.title || formattedRfq.id, formattedRfq.id);
+      seoEcosystem.emitSeoEvent({
+        type: 'ENTITY_PUBLISHED',
+        entityType: 'RFQ',
+        entityId: formattedRfq.id,
+        newSlug: rfqSlug,
+        newPath: `/rfq/${rfqSlug}`,
+        reason: 'submit_rfq'
+      });
+    }
 
     if (source !== 'auto_generated') {
       logServerActivity(req, 'RFQ_LISTED', buyerEmail, 'BUYER', `/api.php?action=submit_rfq`, `New B2B RFQ listed for: "${productName}" - Vol: ${quantity} ${unit}.`, 'SUCCESS');
@@ -16408,6 +16692,12 @@ Message: ${formattedInquiry.message}`
     syncSiteContentCategoriesToImageOverrides(serverSiteContent);
     invalidateSiteContentResponseCache();
     saveServerSiteContentToDisk();
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_UPDATED',
+      entityType: 'CATEGORY',
+      entityId: 'site-content-categories',
+      reason: 'save_content'
+    });
     const liveSync = await awaitLiveSyncBounded(replicateSiteContentToLiveServer(serverSiteContent), 900);
 
     return res.json({
@@ -16422,6 +16712,17 @@ Message: ${formattedInquiry.message}`
 
   if (action === 'upsert_user') {
     const savedRecord = upsertServerUserRecord(input);
+    if (String(savedRecord.role || '').toUpperCase() === 'SUPPLIER') {
+      const supSlug = slugifySeoSegment(savedRecord.companyName || savedRecord.name || savedRecord.id, savedRecord.id);
+      seoEcosystem.emitSeoEvent({
+        type: 'ENTITY_UPDATED',
+        entityType: 'SUPPLIER',
+        entityId: savedRecord.id,
+        newSlug: supSlug,
+        newPath: `/company/${supSlug}`,
+        reason: 'upsert_user'
+      });
+    }
     return res.json({
       success: true,
       status: 'success',
@@ -18942,6 +19243,17 @@ app.post('/api/v1/products', async (req, res) => {
   recordServerProductActivityTimestamp(String(newProduct.id), nowMs);
   const persistedProd = upsertServerListingAndProduct(newProduct);
   saveServerProductImageState();
+  {
+    const prodSlug = slugifySeoSegment((persistedProd as any)?.slug || newProduct.title, String(newProduct.id));
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_PUBLISHED',
+      entityType: 'PRODUCT',
+      entityId: String(newProduct.id),
+      newSlug: prodSlug,
+      newPath: `/product/${prodSlug}`,
+      reason: 'post_product'
+    });
+  }
 
   res.status(201).json({ success: true, persisted: true, data: persistedProd, message: 'Product listed successfully' });
 });
@@ -19038,6 +19350,27 @@ app.put('/api/v1/products/:id', (req, res) => {
     }
   }
 
+  {
+    const existingSnap = seoEcosystem.getSnapshot();
+    const prevIndexed = existingSnap.productById.get(id);
+    const oldSlug = prevIndexed?.slug || slugifySeoSegment(updatedProduct?.slug || updatedProduct?.title || id, id);
+    const newSlug = slugifySeoSegment(
+      incomingBody.slug || incomingBody.title || updatedProduct?.slug || updatedProduct?.title || id,
+      id
+    );
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_UPDATED',
+      entityType: 'PRODUCT',
+      entityId: id,
+      oldSlug,
+      newSlug,
+      oldPath: `/product/${oldSlug}`,
+      newPath: `/product/${newSlug}`,
+      reason: 'put_product'
+    });
+  }
+  servedDistHtmlCache = null;
+
   res.json({ success: true, data: updatedProduct, message: 'Product updated successfully' });
 });
 
@@ -19075,6 +19408,13 @@ app.delete('/api/v1/products/:id', (req, res) => {
   if (imageOverrideRemoved) {
     saveServerProductImageState();
   }
+  seoEcosystem.emitSeoEvent({
+    type: 'ENTITY_DELETED',
+    entityType: 'PRODUCT',
+    entityId: rawId,
+    reason: 'delete_product'
+  });
+  servedDistHtmlCache = null;
 
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.json({
@@ -28504,6 +28844,26 @@ app.post('/api/v1/admin/onboard-member-and-listing', async (req, res) => {
       ...catalogStore.products.filter(p => p.id !== productId)
     ];
     saveCustomCatalogToDisk(catalogStore);
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_PUBLISHED',
+      entityType: 'SUPPLIER',
+      entityId: companyId,
+      newSlug: companyEntry.slug,
+      newPath: `/company/${companyEntry.slug}`,
+      reason: 'admin_onboard_company'
+    });
+    {
+      const onboardProdSlug = slugifySeoSegment(productEntry.title, productId);
+      seoEcosystem.emitSeoEvent({
+        type: 'ENTITY_PUBLISHED',
+        entityType: 'PRODUCT',
+        entityId: productId,
+        newSlug: onboardProdSlug,
+        newPath: `/product/${onboardProdSlug}`,
+        reason: 'admin_onboard_listing'
+      });
+    }
     void syncGoogleImageSitemapsAndNotify({
       changedIds: [productId],
       reason: 'admin_onboard_company_listing',
@@ -30783,6 +31143,12 @@ app.post('/api/v1/rfqs/auto-batch-persist', async (req, res) => {
     if (addedItems.length > 0) {
       saveRfqMarketStoreToDisk();
       scheduleSaveOverridesState(true);
+      seoEcosystem.emitSeoEvent({
+        type: 'ENTITY_PUBLISHED',
+        entityType: 'RFQ',
+        entityId: `batch-${addedItems.length}`,
+        reason: 'auto_batch_persist_rfqs'
+      });
       void postLiveAutoBatchRfqs(addedItems, keyword, insightSummary);
     }
 
@@ -45108,12 +45474,34 @@ async function startServer() {
           }
         }
 
+        // Dynamic SEO Ecosystem SSR resolution (/product/:slug, /company/:slug, /category/:slug, /suppliers/:topic/:country, /rfq, /rfq/:category, /rfq/:category/:country, /rfq/:slug, /rfqs)
+        const seoSsrMatch = seoEcosystem.resolveSsrRoute(req);
+        if (seoSsrMatch) {
+          if (seoSsrMatch.status === 301 && seoSsrMatch.redirectTo) {
+            return res.redirect(301, seoSsrMatch.redirectTo);
+          }
+          const renderedHtml = seoEcosystem.injectSeoHeadTags(
+            servedDistHtmlCache.raw.toString('utf-8'),
+            seoSsrMatch
+          );
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+          if (seoSsrMatch.xRobotsTag) {
+            res.setHeader('X-Robots-Tag', seoSsrMatch.xRobotsTag);
+          }
+          return res.status(seoSsrMatch.status).send(renderedHtml);
+        }
+
         // Strict 404 gate for unknown non-file routes in dist mode
         const isRootPath = !cleanRouteSeg || cleanRouteSeg === 'index.html';
         const isValidKnownDynamicPath =
           isRootPath ||
           (isRootPath && hasSpaQueryParam) ||
           hasSpaQueryParam ||
+          cleanRouteSeg === 'shop' ||
+          cleanRouteSeg === 'blog' ||
+          cleanRouteSeg === 'about' ||
+          cleanRouteSeg === 'contact' ||
           cleanRouteSeg === 'buyers' ||
           cleanRouteSeg === 'open-orders' ||
           cleanRouteSeg === 'buy-leads' ||
@@ -45246,14 +45634,24 @@ async function startServer() {
           if (fs.existsSync(devHtmlPath)) {
             const rawTemplate = fs.readFileSync(devHtmlPath, 'utf-8');
             const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
-            const injected = injectTradeHeavenRouteSeoIntoHtml(
-              injectBootDataIntoHtml(transformed),
-              req
-            );
+            const seoSsrDev = seoEcosystem.resolveSsrRoute(req);
+            if (seoSsrDev && seoSsrDev.status === 301 && seoSsrDev.redirectTo) {
+              return res.redirect(301, seoSsrDev.redirectTo);
+            }
+            const baseInjected = injectBootDataIntoHtml(transformed);
+            const injected = seoSsrDev
+              ? seoEcosystem.injectSeoHeadTags(baseInjected, seoSsrDev)
+              : injectTradeHeavenRouteSeoIntoHtml(baseInjected, req);
             const raw = Buffer.from(injected, 'utf-8');
             const acceptEncoding = String(req.headers['accept-encoding'] || '');
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            if (seoSsrDev?.xRobotsTag) {
+              res.setHeader('X-Robots-Tag', seoSsrDev.xRobotsTag);
+            }
+            if (seoSsrDev) {
+              res.status(seoSsrDev.status);
+            }
             res.setHeader('Vary', 'Accept-Encoding');
             if (acceptEncoding.includes('br')) {
               const compressed = zlib.brotliCompressSync(raw, {
@@ -45472,6 +45870,154 @@ async function startServer() {
       if (prewarmVite && !fs.existsSync(path.join(distPath, 'index.html'))) {
         prewarmVite();
       }
+      // Attach Centralized SEO Ecosystem live data adapter + start self-healing scheduler
+      seoEcosystem.attachDataAdapter({
+        getData: (): SeoAdapterData => {
+          const catalog = loadCustomCatalogFromDisk();
+          // Enrich missing images/timestamps from fullCatalogSnapshot.json without creating stub records
+          const snapMetaById = new Map<string, { image?: string; updatedAt?: string }>();
+          try {
+            const snapFile = path.join(process.cwd(), 'public', 'data', 'fullCatalogSnapshot.json');
+            if (fs.existsSync(snapFile)) {
+              const parsed = JSON.parse(fs.readFileSync(snapFile, 'utf8'));
+              const rows = Array.isArray(parsed?.products) ? parsed.products : Array.isArray(parsed) ? parsed : [];
+              for (const row of rows) {
+                if (row && row.id) {
+                  snapMetaById.set(String(row.id), {
+                    image: String(row.image || (Array.isArray(row.images) ? row.images[0] : '') || '').trim() || undefined,
+                    updatedAt: row.updatedAt || row.createdAt || undefined
+                  });
+                }
+              }
+            }
+          } catch {}
+
+          const suppliersMap = new Map<string, SeoSupplierInput>();
+          for (const c of catalog.companies || []) {
+            if (!c || !c.id) continue;
+            suppliersMap.set(String(c.id), {
+              id: String(c.id),
+              slug: c.slug,
+              name: String(c.companyName || c.name || '').trim(),
+              country: c.country,
+              city: c.city,
+              category: c.primaryCategory || (Array.isArray(c.categories) ? c.categories[0] : undefined),
+              businessType: (c as any)?.businessType,
+              description: c.description,
+              logo: c.logoUrl || c.logo,
+              banner: c.bannerUrl || c.banner,
+              verified: Boolean(c.isVerifiedKYC || c.isVerified),
+              status: c.status || 'ACTIVE',
+              role: 'SUPPLIER',
+              productCategories: Array.isArray(c.categories) ? c.categories.map(String) : undefined,
+              updatedAt: (c as any)?.updatedAt || new Date().toISOString()
+            });
+          }
+          for (const u of serverUsersStore || []) {
+            if (!u || !u.id) continue;
+            if (String(u.role || '').toUpperCase() === 'BUYER') continue;
+            if (suppliersMap.has(String(u.id))) continue;
+            suppliersMap.set(String(u.id), {
+              id: String(u.id),
+              slug: (u as any)?.slug,
+              name: String(u.companyName || u.name || '').trim(),
+              country: u.country,
+              category: (u as any)?.primaryCategory || (u as any)?.category,
+              businessType: (u as any)?.businessType,
+              description: (u as any)?.description || '',
+              logo: u.avatarUrl,
+              verified: Boolean(u.isVerified),
+              status: u.status || 'ACTIVE',
+              role: u.role,
+              updatedAt: (u as any)?.updatedAt || new Date().toISOString()
+            });
+          }
+
+          const productsMap = new Map<string, SeoProductInput>();
+          const addProduct = (p: any) => {
+            if (!p || !p.id) return;
+            const pid = String(p.id);
+            if (serverDeletedProductIds.has(pid)) return;
+            const snapMeta = snapMetaById.get(pid);
+            const rawImg = p.image || p.image_url || (Array.isArray(p.images) ? p.images[0] : '') || snapMeta?.image || '';
+            const rawImgs = Array.isArray(p.images) && p.images.length > 0 ? p.images.map(String) : rawImg ? [String(rawImg)] : [];
+            productsMap.set(pid, {
+              id: pid,
+              slug: p.slug,
+              name: String(p.title || p.name || '').trim(),
+              category: p.category,
+              subcategory: p.subCategory || p.subcategory,
+              description: p.description || '',
+              price: p.priceRangeUsd ?? p.price,
+              moq: p.moq ?? p.minOrderQuantity,
+              unit: p.moqUnit || p.unit,
+              image: String(rawImg || '').trim() || undefined,
+              images: rawImgs,
+              supplierId: p.supplierId ? String(p.supplierId) : undefined,
+              supplierName: p.supplierName,
+              supplierSlug: p.supplierSlug,
+              originCountry: p.supplierCountry || p.originCountry || p.country,
+              status: p.status || 'ACTIVE',
+              published: p.published !== false,
+              updatedAt: p.updatedAt || snapMeta?.updatedAt,
+              createdAt: p.createdAt
+            });
+          };
+          for (const l of serverListingsStore || []) addProduct(l);
+          for (const p of serverProductsStore || []) addProduct(p);
+          for (const p of catalog.products || []) addProduct(p);
+
+          const rfqsList: SeoRfqInput[] = (serverRfqsStore || []).map((r: any) => ({
+            id: String(r.id),
+            slug: r.slug,
+            title: String(r.title || r.productName || '').trim(),
+            category: r.category,
+            description: r.specifications || r.detailedRequirements || r.description || '',
+            country: r.buyerCountry || r.buyer_country || r.country,
+            quantity: r.targetQuantity ?? r.quantity,
+            unit: r.quantityUnit || r.unit,
+            targetPrice: r.targetPrice ? String(r.targetPrice) : undefined,
+            image: r.image_url || r.image || (Array.isArray(r.images) ? r.images[0] : undefined),
+            status: r.status || 'OPEN',
+            expiresAt: r.expiresAt || r.expiryDate,
+            createdAt: r.created_at || r.createdAt,
+            updatedAt: r.updatedAt || r.created_at || r.createdAt,
+            buyerName: r.buyerName || r.buyer_name,
+            buyerCompany: r.buyerCompany || r.buyer_company
+          }));
+
+          const rawCategories = Array.isArray((serverSiteContent as any)?.categories)
+            ? (serverSiteContent as any).categories
+            : [];
+          const categoriesList: SeoCategoryInput[] = rawCategories.map((cat: any) => ({
+            id: String(cat.id || cat.slug || cat.name),
+            slug: cat.slug,
+            name: String(cat.name || cat.title || '').trim(),
+            description: cat.description || '',
+            image: cat.image || cat.imageUrl
+          }));
+
+          const blogsList: SeoBlogInput[] = (loadMergedPublishedBlogsFromDisk() || []).map((b: any) => ({
+            id: String(b.id || b.slug),
+            slug: String(b.slug || ''),
+            title: String(b.title || ''),
+            description: String(b.meta_description || b.excerpt || ''),
+            published: b.status !== 'DRAFT',
+            updatedAt: b.updated_at || b.published_at
+          }));
+
+          return {
+            suppliers: Array.from(suppliersMap.values()),
+            products: Array.from(productsMap.values()),
+            categories: categoriesList,
+            rfqs: rfqsList,
+            blogs: blogsList,
+            uptimeSeconds: Math.max(1, Math.round(process.uptime()))
+          };
+        }
+      });
+      seoEcosystem.startScheduler();
+
       // Keep public/ & dist/ sitemap.xml + image-sitemap.xml fresh immediately after boot
       setTimeout(() => {
         void syncGoogleImageSitemapsAndNotify({

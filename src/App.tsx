@@ -365,12 +365,18 @@ function parseIncomingEmailLinkParams(rawSearch: string): ParsedEmailLinkRoute {
     } else if (params.get('supplier') || params.get('supplierId') || params.get('vendor')) {
       forcedView = 'VENDOR_PROFILE';
     } else if (
-      params.get('q') ||
-      params.get('search') ||
-      params.get('query') ||
-      params.get('keyword') ||
-      params.get('category') ||
-      params.get('cat')
+      (params.get('q') ||
+        params.get('search') ||
+        params.get('query') ||
+        params.get('keyword') ||
+        params.get('category') ||
+        params.get('cat')) &&
+      !(
+        typeof window !== 'undefined' &&
+        /^\/(?:suppliers\/[^/]+\/[^/]+|rfq\/[^/]+(?:\/[^/]+)?|category\/[^/]+|product\/[^/]+)\/?$/i.test(
+          window.location.pathname
+        )
+      )
     ) {
       forcedView = 'PRODUCT_DIRECTORY';
     }
@@ -556,8 +562,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (lowerPathSeg === 'buyers') {
       return 'BUYERS_DIRECTORY';
     }
-    if (lowerPathSeg === 'rfqs' || lowerPathSeg === 'open-orders' || lowerPathSeg === 'buy-leads') {
+    if (lowerPathSeg === 'rfq' || lowerPathSeg === 'rfqs' || lowerPathSeg === 'open-orders' || lowerPathSeg === 'buy-leads' || /^rfq\/[^/]+(?:\/[^/]+)?$/.test(lowerPathSeg)) {
       return 'BUY_LEADS';
+    }
+    if (/^product\/[^/]+$/.test(lowerPathSeg) || /^category\/[^/]+$/.test(lowerPathSeg) || /^suppliers\/[^/]+\/[^/]+$/.test(lowerPathSeg)) {
+      return 'PRODUCT_DIRECTORY';
     }
     if (lowerPathSeg === 'about-us') {
       return 'ABOUT_US';
@@ -1227,6 +1236,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         return;
       }
       const url = new URL(window.location.href);
+      if (
+        /^\/(?:product\/[^/]+|category\/[^/]+|suppliers\/[^/]+\/[^/]+|rfq(?:\/[^/]+(?:\/[^/]+)?)?)\/?$/i.test(
+          url.pathname
+        ) &&
+        (activeView === 'PRODUCT_DIRECTORY' || activeView === 'BUY_LEADS')
+      ) {
+        return;
+      }
       const cleanPathViews = new Set<string>([
         'SEO_BLOG',
         'CUSTOM_PAGE',
@@ -2559,9 +2576,13 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       ogImage = seoMeta.ogImage || ogImage;
       ogImageAlt = `${cName} Storefront | Trade Heaven`;
     } else if (selectedRfqForModal) {
+      const rfqPathMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/rfq\/[^/]+\/?$/i) : null;
+      const rfqSlug = String((selectedRfqForModal as any).slug || '').trim() || selectedRfqForModal.id;
       title = `${selectedRfqForModal.productName} — Active Buyer RFQ | Trade Heaven`;
-      description = `Buyer: ${selectedRfqForModal.buyerCompany} (${selectedRfqForModal.buyerCountry}). Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}. Submit your factory quote directly on Trade Heaven.`;
-      canonical = `https://tradeheaven.net/?view=BUY_LEADS&rfq=${encodeURIComponent(selectedRfqForModal.id)}`;
+      description = `Verified B2B sourcing requirement (${selectedRfqForModal.buyerCountry}). Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}. Submit your factory quote directly on Trade Heaven.`;
+      canonical = rfqPathMatch
+        ? `https://tradeheaven.net${window.location.pathname.replace(/\/+$/, '')}`
+        : `https://tradeheaven.net/rfq/${encodeURIComponent(rfqSlug)}`;
       const rfqRawImg =
         (selectedRfqForModal as any).image ||
         (selectedRfqForModal as any).imageUrl ||
@@ -2570,6 +2591,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         ogImage = toCanonicalTradeHeavenAssetUrl(rfqRawImg) || ogImage;
         ogImageAlt = `${selectedRfqForModal.productName} — Verified Buyer RFQ on Trade Heaven`;
       }
+    } else if (
+      typeof window !== 'undefined' &&
+      /^\/(?:suppliers\/[^/]+\/[^/]+|rfq(?:\/[^/]+(?:\/[^/]+)?)?|category\/[^/]+|product\/[^/]+)\/?$/i.test(
+        window.location.pathname
+      )
+    ) {
+      const cleanPath = window.location.pathname.replace(/\/+$/, '') || '/';
+      canonical = `https://tradeheaven.net${cleanPath}`;
     } else {
       switch (activeView) {
         case 'HOMEPAGE':
@@ -2583,10 +2612,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         case 'PRODUCT_DIRECTORY': {
           const activeDirCat = catalogCategory && catalogCategory !== 'ALL' ? catalogCategory.trim() : '';
           if (activeDirCat) {
+            const catSlug = activeDirCat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
             title = `Wholesale ${activeDirCat} Suppliers | Trade Heaven`;
             description = `Source bulk ${activeDirCat} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`;
             keywords = `${activeDirCat} wholesale, bulk ${activeDirCat} suppliers, ${activeDirCat} manufacturers, B2B ${activeDirCat} exporters, Trade Heaven, tradeheaven.net`;
-            canonical = `https://tradeheaven.net/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(activeDirCat)}`;
+            canonical = `https://tradeheaven.net/category/${encodeURIComponent(catSlug)}`;
           } else {
             title = 'Global Wholesale Products Directory | Trade Heaven';
             description = 'Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
