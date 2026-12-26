@@ -187,6 +187,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   const [isCropping, setIsCropping] = useState<boolean>(false);
   const [hideAlreadyInUse, setHideAlreadyInUse] = useState<boolean>(false);
   const [autoFixSourceMode, setAutoFixSourceMode] = useState<ImageAutoPatchSourceMode>('alibaba_first');
+  const [applyToSameTitleAndBan, setApplyToSameTitleAndBan] = useState<boolean>(targetType === 'RFQ');
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -974,7 +975,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   ]);
 
   const replaceViaWholeSiteEndpoint = async (source: { file?: File; imageUrl?: string }) => {
-    return replaceSiteImage({
+    const result = await replaceSiteImage({
       targetId: product.id,
       targetType,
       fieldPath,
@@ -982,8 +983,49 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       category: product.category,
       oldImageUrl: liveUrl,
       file: source.file,
-      imageUrl: source.imageUrl
+      imageUrl: source.imageUrl,
+      applyToSameTitle: applyToSameTitleAndBan,
+      banOldUrl: applyToSameTitleAndBan
     });
+    if (result?.success && result?.newUrl) {
+      const snapshotUpdates: Array<{
+        id: string;
+        url: string;
+        updatedAt: string;
+        updatedBy: string;
+        locked: boolean;
+        serverVerified: boolean;
+      }> = [];
+      if (result.updatedTitleRuleKey) {
+        snapshotUpdates.push({
+          id: result.updatedTitleRuleKey,
+          url: result.newUrl,
+          updatedAt: result.updatedAt,
+          updatedBy: 'admin-manual',
+          locked: true,
+          serverVerified: true
+        });
+      }
+      if (Array.isArray(result.updatedMatchingIds)) {
+        for (const mid of result.updatedMatchingIds) {
+          snapshotUpdates.push({
+            id: mid,
+            url: result.newUrl,
+            updatedAt: result.updatedAt,
+            updatedBy: 'admin-manual',
+            locked: true,
+            serverVerified: true
+          });
+        }
+      }
+      if (snapshotUpdates.length > 0) {
+        productImageManagerService.applyServerOverrideSnapshot(snapshotUpdates);
+      }
+      if (Array.isArray(result.bannedOldUrls) && result.bannedOldUrls.length > 0) {
+        productImageManagerService.pruneDeletedUrlsFromMemory(result.bannedOldUrls);
+      }
+    }
+    return result;
   };
 
   const handleAutoFix = async (overrideMode?: ImageAutoPatchSourceMode, customSearchQuery?: string) => {
@@ -1169,11 +1211,18 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         deletedOldUrls,
         'URL'
       );
+      const titleNote = json.updatedTitleRuleKey
+        ? ` — locked permanently for ALL "${product.title}" items${
+            Array.isArray(json.bannedOldUrls) && json.bannedOldUrls.length > 0
+              ? ` and banned ${json.bannedOldUrls.length} old URL(s) everywhere.`
+              : '.'
+          }`
+        : deletedOldUrls.length > 0
+          ? ` — ${deletedOldUrls.length} old file permanently deleted from server.`
+          : ' and updated live.';
       setStatusMessage({
         type: 'success',
-        text: `Saved photo (${json.newUrl})${
-          deletedOldUrls.length > 0 ? ` — ${deletedOldUrls.length} old file permanently deleted from server.` : ' and updated live.'
-        }`
+        text: `Saved photo (${json.newUrl})${titleNote}`
       });
     } catch (err: any) {
       setStatusMessage({
@@ -1200,11 +1249,18 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         deletedOldUrls,
         'UPLOAD'
       );
+      const titleNote = json.updatedTitleRuleKey
+        ? ` — locked permanently for ALL "${product.title}" items${
+            Array.isArray(json.bannedOldUrls) && json.bannedOldUrls.length > 0
+              ? ` and banned ${json.bannedOldUrls.length} old URL(s) everywhere.`
+              : '.'
+          }`
+        : deletedOldUrls.length > 0
+          ? ` — ${deletedOldUrls.length} old image permanently deleted from server.`
+          : ' and updated live.';
       setStatusMessage({
         type: 'success',
-        text: `Uploaded & saved (${json.newUrl})${
-          deletedOldUrls.length > 0 ? ` — ${deletedOldUrls.length} old image permanently deleted from server.` : ' and updated live.'
-        }`
+        text: `Uploaded & saved (${json.newUrl})${titleNote}`
       });
     } catch (err: any) {
       setStatusMessage({
@@ -1580,6 +1636,20 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
 
           {/* Direct All-In-One Action Toolbar */}
           <div className="space-y-2.5 pt-1">
+            <label className="flex items-start gap-2.5 px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={applyToSameTitleAndBan}
+                onChange={e => setApplyToSameTitleAndBan(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+              />
+              <span className="leading-snug">
+                <strong className="font-bold">Apply permanently to ALL items with this same title and ban old image URL everywhere</strong>
+                <span className="block text-[11px] text-emerald-800/90">
+                  Fixes every duplicate card for &ldquo;{product.title}&rdquo; in one click and blocks the old image from returning.
+                </span>
+              </span>
+            </label>
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"

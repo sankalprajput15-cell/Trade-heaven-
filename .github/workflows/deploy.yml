@@ -67,3 +67,8 @@ jobs:
             assets/uploads/registered-users.json
             assets/uploads/rfq-market-store.json
             assets/uploads/mailsuite-telemetry-state.json
+            assets/uploads/product-image-overrides.json
+            assets/uploads/virtual-image-aliases.json
+            data/productImageSystemState.json
+            data/productImagePublicState.json
+            data/virtual-image-aliases.json

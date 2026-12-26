@@ -162,6 +162,7 @@ const OnboardWithUsPage = lazyWithRetry(() => import('./components/marketplace/O
 const AboutTradeHeavenView = lazyWithRetry(() => import('./components/services/AboutTradeHeavenView'), 'AboutTradeHeavenView');
 const LandingPageView = lazyWithRetry(() => import('./components/marketplace/LandingPageView'), 'LandingPageView');
 const VendorProfilePage = lazyWithRetry(() => import('./components/vendor/VendorProfilePage'), 'VendorProfilePage');
+const DedicatedStorefrontPage = lazyWithRetry(() => import('./components/vendor/DedicatedStorefrontPage'), 'DedicatedStorefrontPage');
 const BuyerProfilePage = lazyWithRetry(() => import('./components/buyer/BuyerProfilePage'), 'BuyerProfilePage');
 const CountryTradeHubView = lazyWithRetry(() => import('./components/marketplace/CountryTradeHubView'), 'CountryTradeHubView');
 const DedicatedTopUpWalletPage = lazyWithRetry(() => import('./components/marketplace/DedicatedTopUpWalletPage'), 'DedicatedTopUpWalletPage');
@@ -1113,6 +1114,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         setActiveView('VERIFICATION_STANDARDS');
       } else if (cleanPath === 'corridors') {
         setActiveView('CORRIDORS');
+      } else if (cleanPath === 'storefront' || cleanPath.startsWith('storefront/')) {
+        setActiveView('DEDICATED_STOREFRONT');
       } else if (cleanPath === 'us-wholesale') {
         setActiveView('US_WHOLESALE_HUB');
         setSelectedWholesaleSlug(null);
@@ -4156,6 +4159,21 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
                     onOpenCreateRfq={handleOpenCreateRfq}
                     currentUser={currentUser}
                     onOpenUpgradeModal={() => handleNavigate('PREMIUM_MEMBERSHIP')}
+                    onNavigate={handleNavigate}
+                  />
+                );
+              }
+
+              case 'DEDICATED_STOREFRONT': {
+                const resolvedVendorCompanyId = storefrontCompanyId || resolveUserStorefrontId(currentUser);
+                return (
+                  <DedicatedStorefrontPage
+                    companyId={resolvedVendorCompanyId}
+                    products={products}
+                    selectedCurrency={selectedCurrency}
+                    onSelectProduct={handleSelectProduct}
+                    onOpenCreateRfq={handleOpenCreateRfq}
+                    currentUser={currentUser}
                     onNavigate={handleNavigate}
                   />
                 );

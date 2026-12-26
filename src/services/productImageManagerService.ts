@@ -303,7 +303,7 @@ export function buildResponsiveImageSrcSet(
 }
 
 const BLOCKED_ADMIN_UPLOAD_MANAGER_RE =
-  /assets\/aistudio|whatsapp_image|cat-whatsapp|screenshot_|screenshot\.2ip\.io|legal-agreement\/terms|img_2026|image00[1-5]|cat-image00|diwali-offer-banner-mail|gemini_generated_image|cat-gemini|tradeheaven_317b5f4c|agricultural_rice_husk_powder|cat-agricultural-rice|__security_alert__|gmail_-____admin|lars_barnhart|trade_heaven_agreement|tradeheaven-certificate|doc-2026|redirect_notice|thbasicplan|screen-2026|leather_belt_|jocelyn-morales|kristy-an-ahfp3|sidath-vimukthi/i;
+  /assets\/aistudio|whatsapp_image|cat-whatsapp|screenshot_|screenshot\.2ip\.io|legal-agreement\/terms|img_2026|image00[1-5]|cat-image00|diwali-offer-banner-mail|gemini_generated_image|cat-gemini|tradeheaven_317b5f4c|agricultural_rice_husk_powder|cat-agricultural-rice|__security_alert__|gmail_-____admin|lars_barnhart|trade_heaven_agreement|tradeheaven-certificate|doc-2026|redirect_notice|thbasicplan|screen-2026|leather_belt_|jocelyn-morales|kristy-an-ahfp3|sidath-vimukthi|auto-diesel-fuel-oil-tank-86a013b06229|auto-diesel-fuel-oil-tank-38bbfdd6d5c6|auto-diesel-fuel-oil-a018a0989e94|auto-diesel-fuel-oil-15bb6eb7c466|auto-diesel-fuel-oil-2e213d6e05db|auto-diesel-fuel-oil-319b5de9c01a|auto-diesel-fuel-oil-4be6c386929c|auto-diesel-fuel-oil-5224a70eeda4|auto-diesel-fuel-oil-ad6b43dab508|auto-diesel-fuel-oil-bca25cdb70fe|auto-diesel-fuel-oil-caab83a164c5|auto-diesel-fuel-oil-e3220552bca8|auto-diesel-fuel-oil-135e5b2b2966|trade-heaven-automotive-diesel-fuel-en590-10ppm-u-249dc454be31|trade-heaven-automotive-diesel-fuel-en590-10ppm-u-6cac7882373c|trade-heaven-automotive-diesel-fuel-en590-10ppm-u-eccbdde49c37|trade-heaven-espo-crude-oil-ocean-tanker-077c9b5aa27f|auto-buyers-en590-export-5ed5912bd0ba|auto-buyers-en590-iso-9001-sgs-inspected--07ea79426791|trade-heaven-en590-10ppm-diesel-557e6404dde4|trade-heaven-en590-10ppm-diesel-fuel-refinery-c982e42853df|trade-heaven-en590-10ppm-ultra-low-sulfur-diesel-4-1795601622218|trade-heaven-standard-fuel-grade-en590-d2-gas-oil-1bf5f221b54c/i;
 
 export function isBlockedAdminUploadedAssetUrl(url?: string | null): boolean {
   const s = String(url || '').trim();
@@ -492,7 +492,7 @@ class ProductImageManagerService {
       ...(Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : []),
       ...deletedSet
     ]);
-    this.state.deletedUrls = Array.from(mergedDeleted).slice(-500);
+    this.state.deletedUrls = Array.from(mergedDeleted).slice(-5000);
 
     // Strip any stale previousPrimary or gallery references pointing to permanently deleted files
     for (const entry of Object.values(this.state.overrides || {})) {
@@ -2241,6 +2241,37 @@ class ProductImageManagerService {
   }): string | undefined {
     const { src, productId, productTitle, category, imageIndex = 0 } = params;
     const normalizedSrc = src ? normalizeProductAssetUrl(src) : undefined;
+    const deletedList = Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : [];
+    const isUrlDeletedOrBlocked = (u?: string): boolean => {
+      if (!u) return true;
+      const base = this.stripLocalAssetQuery(normalizeProductAssetUrl(u));
+      if (!base) return true;
+      if (isBlockedAdminUploadedAssetUrl(base)) return true;
+      return deletedList.some(d => {
+        const cleanD = this.stripLocalAssetQuery(String(d || ''));
+        return Boolean(cleanD) && (cleanD === base || base.endsWith(cleanD));
+      });
+    };
+    const resolveReplacementForBlocked = (u?: string): string | undefined => {
+      const reps = this.state.urlReplacements;
+      if (!u || !reps) return undefined;
+      const norm = normalizeProductAssetUrl(u);
+      const base = this.stripLocalAssetQuery(norm);
+      const hit = reps[norm] || (base ? reps[base] : undefined);
+      if (hit && !isUrlDeletedOrBlocked(hit)) {
+        return normalizeProductAssetUrl(hit);
+      }
+      return undefined;
+    };
+    const getExplicitTitleRule = (): ProductImageOverrideEntry | undefined => {
+      if (!productTitle) return undefined;
+      const normT = productTitle.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (!normT) return undefined;
+      const rule = this.state.overrides[`title:${normT}`];
+      if (!rule || !rule.primary || rule.updatedBy !== 'admin-manual') return undefined;
+      if (isUrlDeletedOrBlocked(rule.primary)) return undefined;
+      return rule;
+    };
 
     // 1. Check direct productId override FIRST (always honor explicit saved overrides before built-in prefixes)
     if (productId) {
@@ -2254,22 +2285,41 @@ class ProductImageManagerService {
               ? normalizeProductAssetUrl(entry.primary)
               : '';
         if (candidateUrl) {
-          if (this.isProtectedManualOrAuditEntry(entry)) {
-            return candidateUrl;
-          }
-          const lowerCand = candidateUrl.toLowerCase();
-          const lowerTitle = (productTitle || '').toLowerCase();
-          const hasCoalFile = /\bcoal\b/.test(lowerCand.replace(/[-_/]/g, ' ')) && !lowerCand.includes('charcoal');
-          const isCharcoalOrLeather = lowerTitle.includes('charcoal') || lowerTitle.includes('leather') || lowerTitle.includes('belt');
-          if (
-            !(hasCoalFile && isCharcoalOrLeather) &&
-            !isGenericOrPlaceholderImageUrl(candidateUrl) &&
-            !isMismatchedProductImageUrl(candidateUrl, productTitle, category)
-          ) {
-            return candidateUrl;
+          if (isUrlDeletedOrBlocked(candidateUrl)) {
+            const rep = resolveReplacementForBlocked(candidateUrl);
+            if (rep) return rep;
+          } else {
+            const explicitTitleRule = getExplicitTitleRule();
+            const isDirectAdminOverride =
+              entry.updatedBy === 'admin-manual' ||
+              entry.updatedBy === 'user-upload' ||
+              entry.updatedBy === 'admin-visual-picker';
+            if (explicitTitleRule && !isDirectAdminOverride) {
+              return normalizeProductAssetUrl(explicitTitleRule.primary);
+            }
+            if (this.isProtectedManualOrAuditEntry(entry)) {
+              return candidateUrl;
+            }
+            const lowerCand = candidateUrl.toLowerCase();
+            const lowerTitle = (productTitle || '').toLowerCase();
+            const hasCoalFile = /\bcoal\b/.test(lowerCand.replace(/[-_/]/g, ' ')) && !lowerCand.includes('charcoal');
+            const isCharcoalOrLeather = lowerTitle.includes('charcoal') || lowerTitle.includes('leather') || lowerTitle.includes('belt');
+            if (
+              !(hasCoalFile && isCharcoalOrLeather) &&
+              !isGenericOrPlaceholderImageUrl(candidateUrl) &&
+              !isMismatchedProductImageUrl(candidateUrl, productTitle, category)
+            ) {
+              return candidateUrl;
+            }
           }
         }
       }
+    }
+
+    // 1b. Honor explicit admin title:<normalizedTitle> rule across duplicate/dynamic RFQ IDs
+    const explicitTitleRule = getExplicitTitleRule();
+    if (explicitTitleRule?.primary) {
+      return normalizeProductAssetUrl(explicitTitleRule.primary);
     }
 
     // 2. Check productTitle override ONLY when no distinct catalog productId is supplied (prevents cross-item image bleed across separate IDs!)
@@ -2279,18 +2329,23 @@ class ProductImageManagerService {
       const matchedEntry = this.state.overrides[cleanTitle] || this.state.overrides[lowerTitle];
 
       if (matchedEntry?.primary) {
-        if (this.isProtectedManualOrAuditEntry(matchedEntry)) {
-          return normalizeProductAssetUrl(matchedEntry.primary);
-        }
-        const candidatePrimary = normalizeProductAssetUrl(matchedEntry.primary);
-        const isTargetSaree = /(saree|sari|textile|apparel|fabric|garment|silk|dress)/i.test(lowerTitle);
-        const isEntrySaree = candidatePrimary.toLowerCase().includes('saree') || candidatePrimary.toLowerCase().includes('shree');
-        if (
-          (!isEntrySaree || isTargetSaree) &&
-          !isGenericOrPlaceholderImageUrl(candidatePrimary) &&
-          !isMismatchedProductImageUrl(candidatePrimary, productTitle, category)
-        ) {
-          return candidatePrimary;
+        if (isUrlDeletedOrBlocked(matchedEntry.primary)) {
+          const rep = resolveReplacementForBlocked(matchedEntry.primary);
+          if (rep) return rep;
+        } else {
+          if (this.isProtectedManualOrAuditEntry(matchedEntry)) {
+            return normalizeProductAssetUrl(matchedEntry.primary);
+          }
+          const candidatePrimary = normalizeProductAssetUrl(matchedEntry.primary);
+          const isTargetSaree = /(saree|sari|textile|apparel|fabric|garment|silk|dress)/i.test(lowerTitle);
+          const isEntrySaree = candidatePrimary.toLowerCase().includes('saree') || candidatePrimary.toLowerCase().includes('shree');
+          if (
+            (!isEntrySaree || isTargetSaree) &&
+            !isGenericOrPlaceholderImageUrl(candidatePrimary) &&
+            !isMismatchedProductImageUrl(candidatePrimary, productTitle, category)
+          ) {
+            return candidatePrimary;
+          }
         }
       }
     }
@@ -2359,40 +2414,79 @@ class ProductImageManagerService {
         ? [normalizeProductAssetUrl(product.image)]
         : [];
 
+    const deletedList = Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : [];
+    const isUrlDeletedOrBlocked = (u?: string): boolean => {
+      if (!u) return true;
+      const base = this.stripLocalAssetQuery(normalizeProductAssetUrl(u));
+      if (!base) return true;
+      if (isBlockedAdminUploadedAssetUrl(base)) return true;
+      return deletedList.some(d => {
+        const cleanD = this.stripLocalAssetQuery(String(d || ''));
+        return Boolean(cleanD) && (cleanD === base || base.endsWith(cleanD));
+      });
+    };
+    const normTitleKey = product.title
+      ? `title:${product.title.trim().toLowerCase().replace(/\s+/g, ' ')}`
+      : '';
+    const explicitTitleRule =
+      normTitleKey &&
+      this.state.overrides[normTitleKey]?.primary &&
+      this.state.overrides[normTitleKey]?.updatedBy === 'admin-manual' &&
+      !isUrlDeletedOrBlocked(this.state.overrides[normTitleKey].primary)
+        ? this.state.overrides[normTitleKey]
+        : undefined;
+
     if (product.id) {
       const cleanId = product.id.trim();
       const entry = this.state.overrides[cleanId] || this.state.overrides[cleanId.toLowerCase()];
       if (entry && entry.primary) {
         const cleanPrimary = normalizeProductAssetUrl(entry.primary);
-        const entryAllowed =
-          this.isProtectedManualOrAuditEntry(entry) ||
-          (!isGenericOrPlaceholderImageUrl(cleanPrimary) &&
-            !isMismatchedProductImageUrl(cleanPrimary, product.title, product.category));
-        if (entryAllowed) {
-          if (Array.isArray(entry.gallery) && entry.gallery.length > 0) {
-            const cleanGallery = entry.gallery
-              .map(u => normalizeProductAssetUrl(u))
-              .filter(
-                u =>
-                  Boolean(u) &&
-                  (this.isProtectedManualOrAuditEntry(entry) || !isMismatchedProductImageUrl(u, product.title, product.category))
-              );
-            return cleanGallery.length > 0 ? [cleanPrimary, ...cleanGallery.filter(u => u !== cleanPrimary)] : [cleanPrimary];
+        if (!isUrlDeletedOrBlocked(cleanPrimary)) {
+          const isDirectAdminOverride =
+            entry.updatedBy === 'admin-manual' ||
+            entry.updatedBy === 'user-upload' ||
+            entry.updatedBy === 'admin-visual-picker';
+          if (explicitTitleRule && !isDirectAdminOverride) {
+            const titlePrimary = normalizeProductAssetUrl(explicitTitleRule.primary);
+            return [titlePrimary];
           }
-          return [cleanPrimary, ...rawImages.slice(1).filter(u => !this.isPlaceholderOverrideUrl(u) && u !== cleanPrimary)];
+          const entryAllowed =
+            this.isProtectedManualOrAuditEntry(entry) ||
+            (!isGenericOrPlaceholderImageUrl(cleanPrimary) &&
+              !isMismatchedProductImageUrl(cleanPrimary, product.title, product.category));
+          if (entryAllowed) {
+            if (Array.isArray(entry.gallery) && entry.gallery.length > 0) {
+              const cleanGallery = entry.gallery
+                .map(u => normalizeProductAssetUrl(u))
+                .filter(
+                  u =>
+                    Boolean(u) &&
+                    !isUrlDeletedOrBlocked(u) &&
+                    (this.isProtectedManualOrAuditEntry(entry) || !isMismatchedProductImageUrl(u, product.title, product.category))
+                );
+              return cleanGallery.length > 0 ? [cleanPrimary, ...cleanGallery.filter(u => u !== cleanPrimary)] : [cleanPrimary];
+            }
+            return [cleanPrimary, ...rawImages.slice(1).filter(u => !this.isPlaceholderOverrideUrl(u) && !isUrlDeletedOrBlocked(u) && u !== cleanPrimary)];
+          }
         }
       }
+    }
+
+    if (explicitTitleRule?.primary) {
+      return [normalizeProductAssetUrl(explicitTitleRule.primary)];
     }
 
     if (product.title && this.state.overrides[product.title.trim()]) {
       const entry = this.state.overrides[product.title.trim()];
       const cleanPrimary = normalizeProductAssetUrl(entry.primary);
-      const entryAllowed =
-        this.isProtectedManualOrAuditEntry(entry) ||
-        (!isGenericOrPlaceholderImageUrl(cleanPrimary) &&
-          !isMismatchedProductImageUrl(cleanPrimary, product.title, product.category));
-      if (entryAllowed) {
-        return [cleanPrimary, ...rawImages.slice(1).filter(u => !this.isPlaceholderOverrideUrl(u) && u !== cleanPrimary)];
+      if (!isUrlDeletedOrBlocked(cleanPrimary)) {
+        const entryAllowed =
+          this.isProtectedManualOrAuditEntry(entry) ||
+          (!isGenericOrPlaceholderImageUrl(cleanPrimary) &&
+            !isMismatchedProductImageUrl(cleanPrimary, product.title, product.category));
+        if (entryAllowed) {
+          return [cleanPrimary, ...rawImages.slice(1).filter(u => !this.isPlaceholderOverrideUrl(u) && !isUrlDeletedOrBlocked(u) && u !== cleanPrimary)];
+        }
       }
     }
 

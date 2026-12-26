@@ -25,6 +25,8 @@ export interface SiteImageReplaceParams {
   oldImageUrl?: string;
   file?: File;
   imageUrl?: string;
+  applyToSameTitle?: boolean;
+  banOldUrl?: boolean;
 }
 
 export interface SiteImageReplaceResult {
@@ -32,6 +34,9 @@ export interface SiteImageReplaceResult {
   newUrl: string;
   deletedOldUrls: string[];
   replacedOldUrls?: string[];
+  updatedTitleRuleKey?: string;
+  updatedMatchingIds?: string[];
+  bannedOldUrls?: string[];
   updatedAt: string;
   imageUpdatedAt: number;
   usedFallback?: boolean;
@@ -246,7 +251,9 @@ export async function replaceSiteImage(
     mimeType,
     base64Data,
     imageUrl: params.imageUrl,
-    oldImageUrl: params.oldImageUrl
+    oldImageUrl: params.oldImageUrl,
+    applyToSameTitle: Boolean(params.applyToSameTitle),
+    banOldUrl: Boolean(params.banOldUrl)
   };
 
   let lastExplicitError = '';
@@ -276,6 +283,9 @@ export async function replaceSiteImage(
           newUrl: cleanNewUrl,
           deletedOldUrls,
           replacedOldUrls: Array.isArray(json.replacedOldUrls) ? json.replacedOldUrls : undefined,
+          updatedTitleRuleKey: typeof json.updatedTitleRuleKey === 'string' ? json.updatedTitleRuleKey : undefined,
+          updatedMatchingIds: Array.isArray(json.updatedMatchingIds) ? json.updatedMatchingIds : undefined,
+          bannedOldUrls: Array.isArray(json.bannedOldUrls) ? json.bannedOldUrls : undefined,
           updatedAt: String(json.updatedAt || new Date().toISOString()),
           imageUpdatedAt: Number(json.imageUpdatedAt || Date.now())
         };

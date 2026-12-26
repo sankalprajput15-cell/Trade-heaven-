@@ -345,7 +345,30 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         u.includes('doc-2026') ||
         u.includes('en590-10ppm-jp54-refined-petroleum-p--1795610446999') ||
         u.includes('auto-jet-fuel-vs-oil-prices-02e400533d01') ||
-        u.includes('auto-bulk-espo-blend-crude-oil-china-orig-6dff2a20dd5a')
+        u.includes('auto-bulk-espo-blend-crude-oil-china-orig-6dff2a20dd5a') ||
+        u.includes('auto-diesel-fuel-oil-tank-86a013b06229') ||
+        u.includes('auto-diesel-fuel-oil-tank-38bbfdd6d5c6') ||
+        u.includes('auto-diesel-fuel-oil-a018a0989e94') ||
+        u.includes('auto-diesel-fuel-oil-15bb6eb7c466') ||
+        u.includes('auto-diesel-fuel-oil-2e213d6e05db') ||
+        u.includes('auto-diesel-fuel-oil-319b5de9c01a') ||
+        u.includes('auto-diesel-fuel-oil-4be6c386929c') ||
+        u.includes('auto-diesel-fuel-oil-5224a70eeda4') ||
+        u.includes('auto-diesel-fuel-oil-ad6b43dab508') ||
+        u.includes('auto-diesel-fuel-oil-bca25cdb70fe') ||
+        u.includes('auto-diesel-fuel-oil-caab83a164c5') ||
+        u.includes('auto-diesel-fuel-oil-e3220552bca8') ||
+        u.includes('auto-diesel-fuel-oil-135e5b2b2966') ||
+        u.includes('trade-heaven-automotive-diesel-fuel-en590-10ppm-u-249dc454be31') ||
+        u.includes('trade-heaven-automotive-diesel-fuel-en590-10ppm-u-6cac7882373c') ||
+        u.includes('trade-heaven-automotive-diesel-fuel-en590-10ppm-u-eccbdde49c37') ||
+        u.includes('trade-heaven-espo-crude-oil-ocean-tanker-077c9b5aa27f') ||
+        u.includes('auto-buyers-en590-export-5ed5912bd0ba') ||
+        u.includes('auto-buyers-en590-iso-9001-sgs-inspected--07ea79426791') ||
+        u.includes('trade-heaven-en590-10ppm-diesel-557e6404dde4') ||
+        u.includes('trade-heaven-en590-10ppm-diesel-fuel-refinery-c982e42853df') ||
+        u.includes('trade-heaven-en590-10ppm-ultra-low-sulfur-diesel-4-1795601622218') ||
+        u.includes('trade-heaven-standard-fuel-grade-en590-d2-gas-oil-1bf5f221b54c')
       );
     };
 
@@ -549,7 +572,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           '/assets/uploads/trade-heaven-refinery-direct-bulk-en590-diesel-je-3d8636f06b1f.webp',
           '/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-04e46d9549df.jpg',
           '/assets/uploads/auto-large-stationary-fuel-storage-tanks--dcf305e5a5af.jpg',
-          '/assets/uploads/trade-heaven-espo-crude-oil-ocean-tanker-077c9b5aa27f.webp',
+          '/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-7d4be968b6c6.jpg',
+          '/assets/uploads/trade-heaven-en590-10ppm-ultra-low-sulfur-diesel-2-1795601598461.webp',
           '/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg'
         ]);
       } else if (/(?:solar|battery|lithium|\bess\b|renewable\s*energy|clean\s*energy|inverter|photovoltaic|solar\s*panel|monocryst|\bpv\b)/.test(subjectText)) {

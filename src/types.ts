@@ -566,6 +566,7 @@ export type ActiveView =
   | 'VERIFICATION_STANDARDS'
   | 'US_WHOLESALE_HUB'
   | 'CORRIDORS'
+  | 'DEDICATED_STOREFRONT'
   | 'NOT_FOUND';
 
 export * from './types/planPricingTypes';

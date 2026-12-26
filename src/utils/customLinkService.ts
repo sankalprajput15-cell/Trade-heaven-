@@ -89,6 +89,8 @@ export const VIEW_ALIASES: Record<string, ActiveView> = {
   importers: 'BUYERS_DIRECTORY',
   'buyer-profile': 'BUYER_PROFILE',
   'vendor-profile': 'VENDOR_PROFILE',
+  storefront: 'DEDICATED_STOREFRONT',
+  store: 'DEDICATED_STOREFRONT',
   sell: 'POST_SELL_OFFER',
   'post-sell': 'POST_SELL_OFFER',
   'post-sell-offer': 'POST_SELL_OFFER',

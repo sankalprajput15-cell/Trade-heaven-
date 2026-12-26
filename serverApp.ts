@@ -19598,7 +19598,7 @@ function loadServerProductImageState(
         const cleanDu = stripUrlQueryBase(String(du || '').trim());
         if (cleanDu) deletedUrlsAccum.add(cleanDu);
       }
-      defaultState.deletedUrls = Array.from(deletedUrlsAccum).slice(0, 1000);
+      defaultState.deletedUrls = Array.from(deletedUrlsAccum).slice(0, 5000);
     }
     if (parsed.productActivityTimestamps && typeof parsed.productActivityTimestamps === 'object') {
       if (!defaultState.productActivityTimestamps) {
@@ -19647,8 +19647,7 @@ function loadServerProductImageState(
           continue;
         }
         if (cleanPrimaryBase && deletedUrlsAccum.has(cleanPrimaryBase)) {
-          deletedUrlsAccum.delete(cleanPrimaryBase);
-          defaultState.deletedUrls = Array.from(deletedUrlsAccum).slice(0, 1000);
+          continue;
         }
         const incomingIsManual = isManualOverrideEntry(entry);
         if (!incomingIsManual && isGenericOrPlaceholderServerUrl(cleanPrimary)) continue;
@@ -20112,7 +20111,7 @@ function permanentlyDeleteReplacedUploadFiles(
     const existingDeleted = Array.isArray((serverProductImageState as any).deletedUrls)
       ? (serverProductImageState as any).deletedUrls
       : [];
-    (serverProductImageState as any).deletedUrls = Array.from(new Set([...deletedUrls, ...existingDeleted])).slice(0, 500);
+    (serverProductImageState as any).deletedUrls = Array.from(new Set([...deletedUrls, ...existingDeleted])).slice(0, 5000);
   }
 
   return deletedUrls;
@@ -40135,7 +40134,9 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
       mimeType,
       base64Data,
       imageUrl,
-      oldImageUrl
+      oldImageUrl,
+      applyToSameTitle,
+      banOldUrl
     } = req.body || {};
 
     const cleanTargetId = String(targetId || '').trim();
@@ -40361,6 +40362,70 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
       updateFullCatalogSnapshotRecords([{ id: cleanTargetId, imageUrl: finalUrl, gallery: [finalUrl] }]);
     }
 
+    const updatedMatchingIds: string[] = [];
+    const bannedOldUrls: string[] = [];
+    let updatedTitleRuleKey: string | undefined;
+
+    if (Boolean(applyToSameTitle) && typeof title === 'string' && title.trim()) {
+      const normTitle = title.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (normTitle) {
+        updatedTitleRuleKey = `title:${normTitle}`;
+        serverProductImageState.overrides[updatedTitleRuleKey] = {
+          primary: finalUrl,
+          gallery: [finalUrl],
+          format: finalFormat,
+          updatedAt: nowIso,
+          imageUpdatedAt: nowMs,
+          updatedBy: 'admin-manual',
+          locked: true,
+          serverVerified: true,
+          verifiedAt: nowIso,
+          ...(replacedOldUrls.length > 0 ? { replacedOldUrls } : {})
+        };
+      }
+    }
+
+    if (Boolean(banOldUrl)) {
+      const banCandidates = Array.from(
+        new Set(oldCandidates.map(u => stripUrlQueryBase(u)))
+      ).filter(u => Boolean(u) && u !== finalUrl && u.startsWith('/assets/uploads/'));
+      if (!Array.isArray((serverProductImageState as any).deletedUrls)) {
+        (serverProductImageState as any).deletedUrls = [];
+      }
+      if (!serverProductImageState.urlReplacements) {
+        serverProductImageState.urlReplacements = {};
+      }
+      const deletedSet = new Set<string>((serverProductImageState as any).deletedUrls);
+      for (const oldBase of banCandidates) {
+        deletedSet.add(oldBase);
+        recentlyDeletedUploadUrls.add(oldBase);
+        serverProductImageState.urlReplacements[oldBase] = finalUrl;
+        bannedOldUrls.push(oldBase);
+      }
+      (serverProductImageState as any).deletedUrls = Array.from(deletedSet).slice(0, 5000);
+      if (bannedOldUrls.length > 0) {
+        const banSet = new Set(bannedOldUrls);
+        for (const [ovKey, ovVal] of Object.entries(serverProductImageState.overrides || {})) {
+          if (ovKey === cleanTargetId || ovKey === updatedTitleRuleKey || !ovVal?.primary) continue;
+          const ovBase = stripUrlQueryBase(ovVal.primary);
+          if (banSet.has(ovBase)) {
+            serverProductImageState.overrides[ovKey] = {
+              ...ovVal,
+              primary: finalUrl,
+              gallery: [finalUrl],
+              updatedAt: nowIso,
+              imageUpdatedAt: nowMs,
+              updatedBy: 'admin-manual',
+              locked: true,
+              serverVerified: true,
+              verifiedAt: nowIso
+            };
+            updatedMatchingIds.push(ovKey);
+          }
+        }
+      }
+    }
+
     // Add new file to mediaLibrary
     if (finalUrl.startsWith('/assets/uploads/')) {
       const mediaEntry = {
@@ -40435,6 +40500,9 @@ app.post('/api/v1/admin/site-images/replace', async (req, res) => {
       deletedOldUrls,
       diskDeletedCount: deletedOldUrls.length,
       replacedOldUrls,
+      ...(updatedTitleRuleKey ? { updatedTitleRuleKey } : {}),
+      ...(updatedMatchingIds.length > 0 ? { updatedMatchingIds } : {}),
+      ...(bannedOldUrls.length > 0 ? { bannedOldUrls } : {}),
       verifiedOnDisk: true,
       locked: true,
       serverVerified: true,
@@ -42656,7 +42724,7 @@ app.post('/api/v1/admin/site-images/delete-file', (req, res) => {
       ? (serverProductImageState as any).deletedUrls
       : [];
     if (!existingDeletedList.includes(cleanBase)) {
-      (serverProductImageState as any).deletedUrls = [cleanBase, ...existingDeletedList].slice(0, 1000);
+      (serverProductImageState as any).deletedUrls = [cleanBase, ...existingDeletedList].slice(0, 5000);
     }
     saveServerProductImageState();
     invalidatePublicProductImagesCache();
@@ -43842,7 +43910,7 @@ app.post('/api/v1/admin/site-items/delete-listing', (req, res) => {
         ? (serverProductImageState as any).deletedUrls
         : [];
       if (!existingDeletedList.includes(cleanBase)) {
-        (serverProductImageState as any).deletedUrls = [cleanBase, ...existingDeletedList].slice(0, 1000);
+        (serverProductImageState as any).deletedUrls = [cleanBase, ...existingDeletedList].slice(0, 5000);
       }
       overridesDirty = true;
       if (removedFromDisk) deletedFiles.push(cleanBase);

@@ -1243,9 +1243,13 @@ function th_load_merged_image_state($uploads_dir) {
         "globalDefaultImage" => null,
         "categoryOverrides" => [],
         "urlReplacements" => [],
+        "deletedUrls" => [],
+        "clearedImageIds" => [],
         "mediaLibrary" => []
     ];
     $seenMedia = [];
+    $seenDeleted = [];
+    $seenCleared = [];
     foreach ([$public_data_file, $overrides_file] as $src_json_file) {
         $parsed = th_read_json_locked($src_json_file);
         if (!is_array($parsed)) continue;
@@ -1274,6 +1278,24 @@ function th_load_merged_image_state($uploads_dir) {
         if (!empty($parsed['urlReplacements']) && is_array($parsed['urlReplacements'])) {
             $state['urlReplacements'] = array_merge($state['urlReplacements'], $parsed['urlReplacements']);
         }
+        if (!empty($parsed['deletedUrls']) && is_array($parsed['deletedUrls'])) {
+            foreach ($parsed['deletedUrls'] as $du) {
+                $cleanDu = th_strip_url_base((string)$du);
+                if ($cleanDu !== '' && !isset($seenDeleted[$cleanDu])) {
+                    $seenDeleted[$cleanDu] = true;
+                    $state['deletedUrls'][] = $cleanDu;
+                }
+            }
+        }
+        if (!empty($parsed['clearedImageIds']) && is_array($parsed['clearedImageIds'])) {
+            foreach ($parsed['clearedImageIds'] as $cid) {
+                $cleanCid = trim((string)$cid);
+                if ($cleanCid !== '' && !isset($seenCleared[$cleanCid])) {
+                    $seenCleared[$cleanCid] = true;
+                    $state['clearedImageIds'][] = $cleanCid;
+                }
+            }
+        }
         if (array_key_exists('globalDefaultImage', $parsed) && !empty($parsed['globalDefaultImage'])) {
             $state['globalDefaultImage'] = $parsed['globalDefaultImage'];
         }
@@ -1287,6 +1309,12 @@ function th_load_merged_image_state($uploads_dir) {
                 }
             }
         }
+    }
+    if (count($state['deletedUrls']) > 5000) {
+        $state['deletedUrls'] = array_slice($state['deletedUrls'], -5000);
+    }
+    if (count($state['clearedImageIds']) > 5000) {
+        $state['clearedImageIds'] = array_slice($state['clearedImageIds'], 0, 5000);
     }
     return $state;
 }
@@ -10902,6 +10930,8 @@ switch ($action) {
         $sr_b64 = (string)($input['base64Data'] ?? '');
         $sr_img_url = trim((string)($input['imageUrl'] ?? ''));
         $sr_old_url = trim((string)($input['oldImageUrl'] ?? ''));
+        $sr_apply_title = !empty($input['applyToSameTitle']);
+        $sr_ban_old = !empty($input['banOldUrl']);
 
         if ($sr_target_id === '' && $sr_field_path === '') {
             http_response_code(400);
@@ -11139,10 +11169,65 @@ switch ($action) {
             })));
         }
 
-        // Permanently delete old replaced /assets/uploads/ files from server disk if no longer referenced
-        $sr_deleted_old = [];
         $sr_final_base = th_strip_url_base($sr_final_url);
         $sr_unique_old = array_values(array_unique(array_filter(array_map('th_strip_url_base', $sr_old_candidates))));
+        $sr_title_rule_key = null;
+        $sr_matching_ids = [];
+        $sr_banned_old = [];
+        if ($sr_apply_title && $sr_title !== '') {
+            $sr_norm_t = trim((string)preg_replace('/\s+/', ' ', strtolower($sr_title)));
+            if ($sr_norm_t !== '') {
+                $sr_title_rule_key = 'title:' . $sr_norm_t;
+                $sr_state['overrides'][$sr_title_rule_key] = [
+                    "primary" => $sr_final_url,
+                    "gallery" => [$sr_final_url],
+                    "format" => $sr_final_format,
+                    "updatedAt" => $sr_now_iso,
+                    "imageUpdatedAt" => $sr_now_ms,
+                    "updatedBy" => "admin-manual",
+                    "locked" => true,
+                    "serverVerified" => true,
+                    "verifiedAt" => $sr_now_iso,
+                    "replacedOldUrls" => $sr_rep_old
+                ];
+            }
+        }
+        if ($sr_ban_old) {
+            if (!isset($sr_state['deletedUrls']) || !is_array($sr_state['deletedUrls'])) {
+                $sr_state['deletedUrls'] = [];
+            }
+            if (!isset($sr_state['urlReplacements']) || !is_array($sr_state['urlReplacements'])) {
+                $sr_state['urlReplacements'] = [];
+            }
+            foreach ($sr_unique_old as $old_u_ban) {
+                if ($old_u_ban === '' || $old_u_ban === $sr_final_base || strpos($old_u_ban, '/assets/uploads/') !== 0) continue;
+                if (!in_array($old_u_ban, $sr_state['deletedUrls'], true)) {
+                    array_unshift($sr_state['deletedUrls'], $old_u_ban);
+                }
+                $sr_state['urlReplacements'][$old_u_ban] = $sr_final_url;
+                $sr_banned_old[] = $old_u_ban;
+            }
+            if (!empty($sr_banned_old)) {
+                foreach ($sr_state['overrides'] as $ov_k_b => &$ov_v_b) {
+                    if ($ov_k_b === $sr_target_id || $ov_k_b === $sr_title_rule_key || !is_array($ov_v_b)) continue;
+                    $ov_p_b = th_strip_url_base($ov_v_b['primary'] ?? '');
+                    if ($ov_p_b !== '' && in_array($ov_p_b, $sr_banned_old, true)) {
+                        $ov_v_b['primary'] = $sr_final_url;
+                        $ov_v_b['gallery'] = [$sr_final_url];
+                        $ov_v_b['updatedAt'] = $sr_now_iso;
+                        $ov_v_b['imageUpdatedAt'] = $sr_now_ms;
+                        $ov_v_b['updatedBy'] = 'admin-manual';
+                        $ov_v_b['locked'] = true;
+                        $sr_matching_ids[] = (string)$ov_k_b;
+                    }
+                }
+                unset($ov_v_b);
+            }
+            $sr_state['deletedUrls'] = array_slice(array_values(array_unique($sr_state['deletedUrls'])), 0, 5000);
+        }
+
+        // Permanently delete old replaced /assets/uploads/ files from server disk if no longer referenced
+        $sr_deleted_old = [];
         $sr_cms_json_str = is_array($sr_cms) ? (string)json_encode($sr_cms) : '';
         foreach ($sr_unique_old as $old_u_sr) {
             if ($old_u_sr === $sr_final_base || strpos($old_u_sr, '/assets/uploads/') !== 0) continue;
@@ -11186,6 +11271,9 @@ switch ($action) {
             "deletedOldUrls" => $sr_deleted_old,
             "diskDeletedCount" => count($sr_deleted_old),
             "replacedOldUrls" => $sr_rep_old,
+            "updatedTitleRuleKey" => $sr_title_rule_key,
+            "updatedMatchingIds" => $sr_matching_ids,
+            "bannedOldUrls" => $sr_banned_old,
             "verifiedOnDisk" => true,
             "locked" => true,
             "serverVerified" => true,
@@ -11279,7 +11367,7 @@ switch ($action) {
         $del_urls_df = is_array($df_state['deletedUrls'] ?? null) ? $df_state['deletedUrls'] : [];
         if (!in_array($df_base, $del_urls_df, true)) {
             array_unshift($del_urls_df, $df_base);
-            $df_state['deletedUrls'] = array_slice($del_urls_df, 0, 1000);
+            $df_state['deletedUrls'] = array_slice($del_urls_df, 0, 5000);
         }
         th_save_image_state_atomic($uploads_dir_df, $df_state);
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
@@ -11379,7 +11467,7 @@ switch ($action) {
         }
 
         $dl_state['clearedImageIds'] = array_slice($cleared_dl, 0, 5000);
-        $dl_state['deletedUrls'] = array_slice($del_urls_dl, 0, 1000);
+        $dl_state['deletedUrls'] = array_slice($del_urls_dl, 0, 5000);
         th_write_json_atomic($dl_prod_file, array_values(array_unique($del_prods_dl)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         th_write_json_atomic($dl_rfq_file, array_values(array_unique($del_rfqs_dl)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         th_save_image_state_atomic($uploads_dir_dl, $dl_state);

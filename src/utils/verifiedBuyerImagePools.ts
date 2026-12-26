@@ -135,7 +135,7 @@ export const VISUALLY_VERIFIED_BUYER_IMAGE_POOLS = {
     "https://tradeheaven.net/assets/uploads/trade-heaven-high-quality-espo-blend-crude-oil-ch-412fe955d065.webp",
     "https://tradeheaven.net/assets/uploads/auto-bulk-espo-blend-crude-oil-china-orig-e006f1209e85.jpg",
     "/assets/uploads/trade-heaven-espo-crude-oil-411d63380b4d.webp",
-    "/assets/uploads/trade-heaven-espo-crude-oil-ocean-tanker-077c9b5aa27f.webp",
+    "/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-7d4be968b6c6.jpg",
     "https://tradeheaven.net/assets/uploads/trade-heaven-light-crude-oil-0ad3cd4124f3.webp"
   ],
   coal: [
