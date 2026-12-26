@@ -51,19 +51,11 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// Automatically recover from stale chunk mismatches after new production deployments in Chrome
+// Handle stale chunk mismatches gracefully without triggering automated reload loops
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
-    try {
-      const lastReload = Number(sessionStorage.getItem('th_vite_chunk_reload_stamp') || 0);
-      if (Date.now() - lastReload > 25000) {
-        sessionStorage.setItem('th_vite_chunk_reload_stamp', String(Date.now()));
-        window.location.reload();
-      }
-    } catch {
-      // Ignore storage restrictions in sandboxed iframes
-    }
+    console.warn('[Vite Preload] Chunk preload mismatch intercepted safely.');
   });
 
   // Google Maps Platform demo key quota defense (dispatches non-intrusive banner event)

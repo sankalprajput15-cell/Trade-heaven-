@@ -27656,57 +27656,81 @@ setInterval(() => {
   } catch {}
 }, 30 * 60 * 1000).unref();
 
+let cachedSeoStatusSummary: {
+  expiresAt: number;
+  sitemapBreakdown: {
+    core: number;
+    categories: number;
+    products: number;
+    rfqs: number;
+    images: number;
+    totalUrls: number;
+  };
+  liveUploadedImagesCount: number;
+  livePublishedBlogsCount: number;
+} | null = null;
+
 // Public permissionless endpoint to inspect the 24/7/365 30-minute SEO daemon & real HTTP telemetry
 app.get('/api/v1/seo/autonomous-status', (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  let sitemapBreakdown = {
-    core: 0,
-    categories: 0,
-    products: 0,
-    rfqs: 0,
-    images: 0,
-    totalUrls: 0
-  };
-  try {
-    const entries = collectDynamicImageSitemapEntries();
-    const core = buildDynamicCoreSitemapXml();
-    const cats = buildDynamicCategoriesSitemapXml(entries);
-    const prods = buildDynamicProductsSitemapXml(entries);
-    const rfqs = buildDynamicRfqsSitemapXml(entries);
-    sitemapBreakdown = {
-      core: core.count,
-      categories: cats.count,
-      products: prods.count,
-      rfqs: rfqs.count,
-      images: entries.length,
-      totalUrls: core.count + cats.count + prods.count + rfqs.count
+  res.setHeader('Cache-Control', 'public, max-age=30');
+  const now = Date.now();
+  if (!cachedSeoStatusSummary || cachedSeoStatusSummary.expiresAt <= now) {
+    let sitemapBreakdown = {
+      core: 0,
+      categories: 0,
+      products: 0,
+      rfqs: 0,
+      images: 0,
+      totalUrls: 0
     };
-  } catch {}
+    try {
+      const entries = collectDynamicImageSitemapEntries();
+      const core = buildDynamicCoreSitemapXml();
+      const cats = buildDynamicCategoriesSitemapXml(entries);
+      const prods = buildDynamicProductsSitemapXml(entries);
+      const rfqs = buildDynamicRfqsSitemapXml(entries);
+      sitemapBreakdown = {
+        core: core.count,
+        categories: cats.count,
+        products: prods.count,
+        rfqs: rfqs.count,
+        images: entries.length,
+        totalUrls: core.count + cats.count + prods.count + rfqs.count
+      };
+    } catch {}
 
-  let liveUploadedImagesCount = 0;
-  try {
-    const uploadsDir = path.join(process.cwd(), 'public', 'assets', 'uploads');
-    if (fs.existsSync(uploadsDir)) {
-      liveUploadedImagesCount = fs
-        .readdirSync(uploadsDir)
-        .filter(f => /\.(jpg|jpeg|png|webp|avif|svg|gif)$/i.test(f) && !isBlockedAdminUploadServerAsset(f)).length;
-    }
-  } catch {}
+    let liveUploadedImagesCount = 0;
+    try {
+      const uploadsDir = path.join(process.cwd(), 'public', 'assets', 'uploads');
+      if (fs.existsSync(uploadsDir)) {
+        liveUploadedImagesCount = fs
+          .readdirSync(uploadsDir)
+          .filter(f => /\.(jpg|jpeg|png|webp|avif|svg|gif)$/i.test(f) && !isBlockedAdminUploadServerAsset(f)).length;
+      }
+    } catch {}
 
-  let livePublishedBlogsCount = 0;
-  try {
-    livePublishedBlogsCount = loadMergedPublishedBlogsFromDisk().filter(b => b.status === 'published').length;
-  } catch {}
+    let livePublishedBlogsCount = 0;
+    try {
+      livePublishedBlogsCount = loadMergedPublishedBlogsFromDisk().filter(b => b.status === 'published').length;
+    } catch {}
+
+    cachedSeoStatusSummary = {
+      expiresAt: now + 5 * 60 * 1000,
+      sitemapBreakdown,
+      liveUploadedImagesCount,
+      livePublishedBlogsCount
+    };
+  }
 
   return res.json({
     success: true,
     data: {
       ...autonomousSeoServerState,
-      sitemapUrlsCount: sitemapBreakdown.totalUrls,
-      sitemapBreakdown,
-      uploadedImagesCount: liveUploadedImagesCount,
-      publishedBlogsCount: livePublishedBlogsCount,
-      indexedUrlsCount: sitemapBreakdown.totalUrls,
+      sitemapUrlsCount: cachedSeoStatusSummary.sitemapBreakdown.totalUrls,
+      sitemapBreakdown: cachedSeoStatusSummary.sitemapBreakdown,
+      uploadedImagesCount: cachedSeoStatusSummary.liveUploadedImagesCount,
+      publishedBlogsCount: cachedSeoStatusSummary.livePublishedBlogsCount,
+      indexedUrlsCount: cachedSeoStatusSummary.sitemapBreakdown.totalUrls,
       serverUptimeSeconds: Math.round(process.uptime()),
       httpTelemetry: realHttpTelemetry
     }

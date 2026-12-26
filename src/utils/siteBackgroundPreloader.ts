@@ -235,8 +235,21 @@ export function preloadRouteByView(view?: string | null): void {
   }
 }
 
+function isPreviewOrLocalHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = String(window.location.hostname || '').toLowerCase();
+  return (
+    import.meta.env.DEV ||
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.includes('ais-dev-') ||
+    host.includes('ais-pre-') ||
+    host.endsWith('.run.app')
+  );
+}
+
 export function startAdminBackgroundPreload(): void {
-  if (typeof window === 'undefined' || adminPreloadStarted || isConstrainedConnection()) return;
+  if (typeof window === 'undefined' || adminPreloadStarted || isConstrainedConnection() || isPreviewOrLocalHost()) return;
   adminPreloadStarted = true;
   runLoaderWave(WAVE_4_ADMIN, 450);
 }
@@ -246,6 +259,8 @@ export function startWholeSiteBackgroundPreload(options?: {
   getSeedImageUrls?: () => Array<string | undefined | null>;
 }): void {
   if (typeof window === 'undefined' || sitePreloadStarted) return;
+  // Never flood Vite, localhost, or AI Studio preview gateways with dozens of dynamic chunk/image requests
+  if (isPreviewOrLocalHost()) return;
   sitePreloadStarted = true;
 
   const begin = () => {

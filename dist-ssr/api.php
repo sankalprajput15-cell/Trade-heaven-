@@ -15,7 +15,7 @@ ini_set('display_errors', '0');
 
 // Direct CORS & JSON response headers
 header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+header("Access-Control-Allow-Methods: GET, POST, PATCH, PUT, DELETE, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Accept, X-API-Key, X-Admin-Key, X-User-Email, X-User-Role");
 header("Content-Type: application/json; charset=UTF-8");
 
@@ -1243,9 +1243,13 @@ function th_load_merged_image_state($uploads_dir) {
         "globalDefaultImage" => null,
         "categoryOverrides" => [],
         "urlReplacements" => [],
+        "deletedUrls" => [],
+        "clearedImageIds" => [],
         "mediaLibrary" => []
     ];
     $seenMedia = [];
+    $seenDeleted = [];
+    $seenCleared = [];
     foreach ([$public_data_file, $overrides_file] as $src_json_file) {
         $parsed = th_read_json_locked($src_json_file);
         if (!is_array($parsed)) continue;
@@ -1274,6 +1278,24 @@ function th_load_merged_image_state($uploads_dir) {
         if (!empty($parsed['urlReplacements']) && is_array($parsed['urlReplacements'])) {
             $state['urlReplacements'] = array_merge($state['urlReplacements'], $parsed['urlReplacements']);
         }
+        if (!empty($parsed['deletedUrls']) && is_array($parsed['deletedUrls'])) {
+            foreach ($parsed['deletedUrls'] as $du) {
+                $cleanDu = th_strip_url_base((string)$du);
+                if ($cleanDu !== '' && !isset($seenDeleted[$cleanDu])) {
+                    $seenDeleted[$cleanDu] = true;
+                    $state['deletedUrls'][] = $cleanDu;
+                }
+            }
+        }
+        if (!empty($parsed['clearedImageIds']) && is_array($parsed['clearedImageIds'])) {
+            foreach ($parsed['clearedImageIds'] as $cid) {
+                $cleanCid = trim((string)$cid);
+                if ($cleanCid !== '' && !isset($seenCleared[$cleanCid])) {
+                    $seenCleared[$cleanCid] = true;
+                    $state['clearedImageIds'][] = $cleanCid;
+                }
+            }
+        }
         if (array_key_exists('globalDefaultImage', $parsed) && !empty($parsed['globalDefaultImage'])) {
             $state['globalDefaultImage'] = $parsed['globalDefaultImage'];
         }
@@ -1287,6 +1309,12 @@ function th_load_merged_image_state($uploads_dir) {
                 }
             }
         }
+    }
+    if (count($state['deletedUrls']) > 5000) {
+        $state['deletedUrls'] = array_slice($state['deletedUrls'], -5000);
+    }
+    if (count($state['clearedImageIds']) > 5000) {
+        $state['clearedImageIds'] = array_slice($state['clearedImageIds'], 0, 5000);
     }
     return $state;
 }
@@ -1646,11 +1674,412 @@ function th_sync_site_content_to_image_overrides($cms_payload, $uploads_dir) {
     }
 }
 
+// -------------------------------------------------------------
+// Platform Offers, Display Controls & Email Broadcast Helpers
+// -------------------------------------------------------------
+function th_offers_get_header($name) {
+    $serverKey = 'HTTP_' . strtoupper(str_replace('-', '_', $name));
+    if (!empty($_SERVER[$serverKey])) {
+        return trim((string)$_SERVER[$serverKey]);
+    }
+    $redirKey = 'REDIRECT_' . $serverKey;
+    if (!empty($_SERVER[$redirKey])) {
+        return trim((string)$_SERVER[$redirKey]);
+    }
+    if (function_exists('apache_request_headers')) {
+        $hdrs = apache_request_headers();
+        foreach ($hdrs as $k => $v) {
+            if (strcasecmp((string)$k, $name) === 0) {
+                return trim((string)$v);
+            }
+        }
+    }
+    return '';
+}
+
+function th_offers_is_authorized_admin() {
+    $envKey = trim((string)(getenv('TH_ADMIN_API_KEY') ?: getenv('ADMIN_API_KEY') ?: ''));
+    $reqApiKey = th_offers_get_header('X-API-Key');
+    if ($reqApiKey === '') $reqApiKey = th_offers_get_header('X-Admin-Key');
+    if ($envKey !== '' && $reqApiKey !== '' && hash_equals($envKey, $reqApiKey)) {
+        return true;
+    }
+
+    $authHeader = th_offers_get_header('Authorization');
+    if ($authHeader !== '' && stripos($authHeader, 'Bearer ') === 0) {
+        $bearer = trim(substr($authHeader, 7));
+        if ($bearer !== '') {
+            $claims = verifySignedAuthToken($bearer);
+            if ($claims && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN') {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function th_offers_uploads_dir() {
+    if (is_dir(__DIR__ . '/assets/uploads')) return __DIR__ . '/assets/uploads';
+    if (is_dir(__DIR__ . '/public/assets/uploads')) return __DIR__ . '/public/assets/uploads';
+    $dir = __DIR__ . '/assets/uploads';
+    @mkdir($dir, 0755, true);
+    return $dir;
+}
+
+function th_offers_data_dir() {
+    if (is_dir(__DIR__ . '/data')) return __DIR__ . '/data';
+    if (is_dir(__DIR__ . '/public/data')) return __DIR__ . '/public/data';
+    $dir = __DIR__ . '/data';
+    @mkdir($dir, 0755, true);
+    return $dir;
+}
+
+function th_offers_read_json($filePath, $defaultVal) {
+    if (!$filePath || !file_exists($filePath)) return $defaultVal;
+    $parsed = th_read_json_locked($filePath);
+    return ($parsed !== null && $parsed !== false) ? $parsed : $defaultVal;
+}
+
+function th_offers_write_json($filePath, $data) {
+    $dir = dirname($filePath);
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    $encoded = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    if ($encoded === false) return false;
+    $tmp = $filePath . '.tmp.' . getmypid() . '.' . mt_rand(1000, 9999);
+    if (@file_put_contents($tmp, $encoded, LOCK_EX) !== false) {
+        @rename($tmp, $filePath);
+        return true;
+    }
+    return @file_put_contents($filePath, $encoded, LOCK_EX) !== false;
+}
+
+function th_offers_default_display_settings() {
+    return [
+        'headerBannerEnabled' => true,
+        'popupModalEnabled' => true,
+        'chatEmojiEnabled' => true,
+        'subscriptionBannerEnabled' => true,
+        'updatedAt' => gmdate('c')
+    ];
+}
+
+function th_offers_load_display_settings() {
+    $candidates = [
+        __DIR__ . '/assets/uploads/platform-offer-display-settings.json',
+        __DIR__ . '/public/assets/uploads/platform-offer-display-settings.json',
+        __DIR__ . '/data/platform-offer-display-settings.json',
+        __DIR__ . '/public/data/platform-offer-display-settings.json'
+    ];
+    foreach ($candidates as $fp) {
+        if (file_exists($fp)) {
+            $parsed = th_offers_read_json($fp, null);
+            if (is_array($parsed)) {
+                $def = th_offers_default_display_settings();
+                return [
+                    'headerBannerEnabled' => isset($parsed['headerBannerEnabled']) ? (bool)$parsed['headerBannerEnabled'] : $def['headerBannerEnabled'],
+                    'popupModalEnabled' => isset($parsed['popupModalEnabled']) ? (bool)$parsed['popupModalEnabled'] : $def['popupModalEnabled'],
+                    'chatEmojiEnabled' => isset($parsed['chatEmojiEnabled']) ? (bool)$parsed['chatEmojiEnabled'] : $def['chatEmojiEnabled'],
+                    'subscriptionBannerEnabled' => isset($parsed['subscriptionBannerEnabled']) ? (bool)$parsed['subscriptionBannerEnabled'] : $def['subscriptionBannerEnabled'],
+                    'updatedAt' => !empty($parsed['updatedAt']) ? (string)$parsed['updatedAt'] : $def['updatedAt']
+                ];
+            }
+        }
+    }
+    return th_offers_default_display_settings();
+}
+
+function th_offers_save_display_settings($settings) {
+    $clean = [
+        'headerBannerEnabled' => !empty($settings['headerBannerEnabled']),
+        'popupModalEnabled' => !empty($settings['popupModalEnabled']),
+        'chatEmojiEnabled' => !empty($settings['chatEmojiEnabled']),
+        'subscriptionBannerEnabled' => !empty($settings['subscriptionBannerEnabled']),
+        'updatedAt' => gmdate('c')
+    ];
+    th_offers_write_json(th_offers_uploads_dir() . '/platform-offer-display-settings.json', $clean);
+    if (is_dir(__DIR__ . '/public/assets/uploads') && th_offers_uploads_dir() !== __DIR__ . '/public/assets/uploads') {
+        th_offers_write_json(__DIR__ . '/public/assets/uploads/platform-offer-display-settings.json', $clean);
+    }
+    return $clean;
+}
+
+function th_offers_load_items() {
+    $candidates = [
+        __DIR__ . '/assets/uploads/platform-announcements.json',
+        __DIR__ . '/public/assets/uploads/platform-announcements.json',
+        __DIR__ . '/data/platform-announcements.json',
+        __DIR__ . '/public/data/platform-announcements.json'
+    ];
+    foreach ($candidates as $fp) {
+        if (file_exists($fp)) {
+            $parsed = th_offers_read_json($fp, null);
+            if (is_array($parsed)) {
+                return array_values(array_filter($parsed, function ($it) {
+                    return is_array($it) && !empty($it['id']);
+                }));
+            }
+        }
+    }
+    return [];
+}
+
+function th_offers_save_items($items) {
+    $list = array_values($items);
+    th_offers_write_json(th_offers_uploads_dir() . '/platform-announcements.json', $list);
+    if (is_dir(__DIR__ . '/public/assets/uploads') && th_offers_uploads_dir() !== __DIR__ . '/public/assets/uploads') {
+        th_offers_write_json(__DIR__ . '/public/assets/uploads/platform-announcements.json', $list);
+    }
+    return $list;
+}
+
+function th_offers_is_campaign_in_schedule($item, $nowMs) {
+    if (!is_array($item) || empty($item['id'])) return false;
+    $status = strtoupper(trim((string)($item['status'] ?? '')));
+    if ($status === 'FINISHED' || $status === 'PAUSED') return false;
+    if (empty($item['isActive'])) return false;
+    if (!empty($item['startsAt'])) {
+        $st = strtotime((string)$item['startsAt']);
+        if ($st !== false && $nowMs < ($st * 1000)) return false;
+    }
+    if (!empty($item['expiresAt'])) {
+        $expStr = trim((string)$item['expiresAt']);
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $expStr)) {
+            $expStr .= 'T23:59:59Z';
+        }
+        $ex = strtotime($expStr);
+        if ($ex !== false && $nowMs > ($ex * 1000)) return false;
+    }
+    return true;
+}
+
+function th_offers_collect_client_recipients($pdo = null) {
+    $map = [];
+    $add = function ($email, $name = '', $role = 'USER') use (&$map) {
+        $e = strtolower(trim((string)$email));
+        if (!$e || !filter_var($e, FILTER_VALIDATE_EMAIL)) return;
+        if (strpos($e, 'example.com') !== false || strpos($e, 'test@') === 0) return;
+        if (!isset($map[$e])) {
+            $map[$e] = ['email' => $e, 'name' => trim((string)$name) ?: 'Valued Partner', 'role' => strtoupper(trim((string)$role)) ?: 'USER'];
+        }
+    };
+
+    if ($pdo) {
+        try {
+            $stmt = $pdo->query("SELECT email, name, company_name, role FROM users WHERE email IS NOT NULL AND email != '' LIMIT 2000");
+            if ($stmt) {
+                while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+                    $add($row['email'] ?? '', $row['company_name'] ?? ($row['name'] ?? ''), $row['role'] ?? 'SUPPLIER');
+                }
+            }
+        } catch (Throwable $e) {
+            // ignore DB query differences
+        }
+    }
+
+    $catFile = __DIR__ . '/custom_catalog.json';
+    if (file_exists($catFile)) {
+        $catData = json_decode((string)@file_get_contents($catFile), true);
+        if (is_array($catData) && !empty($catData['companies']) && is_array($catData['companies'])) {
+            foreach ($catData['companies'] as $c) {
+                if (is_array($c) && !empty($c['contactEmail'])) {
+                    $add($c['contactEmail'], $c['companyName'] ?? ($c['contactPerson'] ?? ''), 'SUPPLIER');
+                }
+            }
+        }
+    }
+
+    $usersFile = __DIR__ . '/registered_users.json';
+    if (file_exists($usersFile)) {
+        $usersData = json_decode((string)@file_get_contents($usersFile), true);
+        if (is_array($usersData)) {
+            foreach ($usersData as $u) {
+                if (is_array($u) && !empty($u['email'])) {
+                    $add($u['email'], $u['companyName'] ?? ($u['name'] ?? ''), $u['role'] ?? 'SUPPLIER');
+                }
+            }
+        }
+    }
+
+    foreach (getBuiltInSeedAuthUsers() as $seed) {
+        if (!empty($seed['email']) && strtoupper((string)($seed['role'] ?? '')) !== 'ADMIN') {
+            $add($seed['email'], $seed['companyName'] ?? ($seed['name'] ?? ''), $seed['role'] ?? 'SUPPLIER');
+        }
+    }
+
+    $all = array_values($map);
+    $suppliers = array_values(array_filter($all, function ($r) {
+        return strpos($r['role'], 'BUYER') === false;
+    }));
+    $buyers = array_values(array_filter($all, function ($r) {
+        return strpos($r['role'], 'BUYER') !== false;
+    }));
+    return ['all' => $all, 'suppliers' => $suppliers, 'buyers' => $buyers];
+}
+
+function th_offers_resolve_local_banner_path($bannerUrl) {
+    $raw = trim((string)$bannerUrl);
+    if ($raw === '') return null;
+    if (preg_match('#^https?://#i', $raw)) {
+        $parsedPath = parse_url($raw, PHP_URL_PATH);
+        $raw = $parsedPath ? (string)$parsedPath : '';
+    }
+    $clean = ltrim(strtok($raw, '?'), '/');
+    if ($clean === '' || strpos($clean, '..') !== false) return null;
+    if (strpos($clean, 'assets/') !== 0) return null;
+
+    $roots = [__DIR__ . '/assets', __DIR__ . '/public/assets'];
+    foreach ($roots as $root) {
+        $realRoot = realpath($root);
+        if (!$realRoot) continue;
+        $candidate = realpath(__DIR__ . '/' . $clean);
+        if (!$candidate) {
+            $candidate = realpath(__DIR__ . '/public/' . $clean);
+        }
+        if ($candidate && is_file($candidate) && strpos($candidate, $realRoot . DIRECTORY_SEPARATOR) === 0) {
+            return $candidate;
+        }
+    }
+    return null;
+}
+
+function th_offers_send_campaign_email_php($toEmail, $toName, $subject, $intro, $campaign) {
+    $e = function ($s) {
+        return htmlspecialchars((string)$s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    };
+    $fromEmail = getenv('SMTP_FROM_EMAIL') ?: 'noreply@tradeheaven.net';
+    $cleanTo = filter_var(trim((string)$toEmail), FILTER_VALIDATE_EMAIL);
+    if (!$cleanTo) return false;
+    $cleanSubject = preg_replace('/[\r\n]+/', ' ', trim((string)$subject));
+    if ($cleanSubject === '') {
+        $cleanSubject = trim((string)($campaign['title'] ?? 'Special Membership Offer')) . ' — Trade Heaven';
+    }
+
+    $title = (string)($campaign['title'] ?? 'Trade Heaven Membership Offer');
+    $badge = (string)($campaign['badgeLabel'] ?? 'SPECIAL OFFER');
+    $message = nl2br($e((string)($campaign['message'] ?? '')));
+    $promoCode = trim((string)($campaign['promoCode'] ?? ''));
+    $ctaLabel = (string)($campaign['ctaLabel'] ?? 'Claim Offer Now');
+    $ctaUrl = 'https://tradeheaven.net/?view=' . rawurlencode((string)($campaign['ctaView'] ?? 'PREMIUM_MEMBERSHIP'));
+    if (!empty($campaign['ctaUrl']) && preg_match('#^https?://#i', (string)$campaign['ctaUrl'])) {
+        $ctaUrl = (string)$campaign['ctaUrl'];
+    }
+    $bannerUrl = trim((string)($campaign['bannerImageUrl'] ?? ''));
+    $localImgPath = th_offers_resolve_local_banner_path($bannerUrl);
+    $cid = 'th-campaign-banner@tradeheaven.net';
+    $imgSrc = '';
+    if ($localImgPath) {
+        $imgSrc = 'cid:' . $cid;
+    } elseif ($bannerUrl !== '') {
+        $imgSrc = preg_match('#^https?://#i', $bannerUrl)
+            ? $bannerUrl
+            : ('https://tradeheaven.net/' . ltrim($bannerUrl, '/'));
+    }
+
+    $htmlBody = '<!DOCTYPE html><html><body style="margin:0;padding:24px;background:#f8fafc;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">'
+        . '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;">'
+        . '<div style="background:#071f1b;color:#ffffff;padding:20px 24px;">'
+        . '<div style="display:inline-block;background:#d4af37;color:#071f1b;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;text-transform:uppercase;">' . $e($badge) . '</div>'
+        . '<h1 style="margin:12px 0 4px;font-size:22px;line-height:1.3;">' . $e($title) . '</h1>'
+        . '<p style="margin:0;font-size:13px;color:#a7f3d0;">Hello ' . $e($toName ?: 'Valued Partner') . ',</p>'
+        . '</div>';
+
+    if ($imgSrc !== '') {
+        $htmlBody .= '<div style="padding:16px 24px 0;"><img src="' . $e($imgSrc) . '" alt="' . $e($title) . '" style="width:100%;max-height:360px;object-fit:cover;border-radius:12px;display:block;border:1px solid #e2e8f0;" /></div>';
+    }
+
+    $htmlBody .= '<div style="padding:20px 24px;font-size:14px;line-height:1.65;color:#334155;">'
+        . ($intro !== '' ? ('<p style="margin:0 0 12px;">' . $e($intro) . '</p>') : '')
+        . '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:12px 0;">' . $message . '</div>'
+        . ($promoCode !== '' ? ('<p style="margin:14px 0;font-size:14px;"><strong>Promo Code:</strong> <span style="display:inline-block;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:3px 10px;border-radius:6px;font-family:monospace;font-weight:800;">' . $e($promoCode) . '</span></p>') : '')
+        . '<div style="margin:22px 0 8px;"><a href="' . $e($ctaUrl) . '" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:800;font-size:14px;padding:12px 22px;border-radius:10px;">' . $e($ctaLabel) . '</a></div>'
+        . '<p style="margin:18px 0 0;font-size:12px;color:#64748b;">Trade Heaven Global B2B Wholesale Marketplace &bull; <a href="https://tradeheaven.net" style="color:#0f172a;">tradeheaven.net</a></p>'
+        . '</div></div></body></html>';
+
+    if ($localImgPath && is_readable($localImgPath)) {
+        $boundaryMixed = 'th_rel_' . md5(uniqid((string)mt_rand(), true));
+        $ext = strtolower(pathinfo($localImgPath, PATHINFO_EXTENSION));
+        $mime = ($ext === 'png') ? 'image/png' : (($ext === 'webp') ? 'image/webp' : 'image/jpeg');
+        $imgData = chunk_split(base64_encode((string)@file_get_contents($localImgPath)));
+        $headers = "MIME-Version: 1.0\r\n"
+            . "From: Trade Heaven <{$fromEmail}>\r\n"
+            . "Reply-To: help@tradeheaven.net\r\n"
+            . "Content-Type: multipart/related; boundary=\"{$boundaryMixed}\"\r\n";
+        $body = "--{$boundaryMixed}\r\n"
+            . "Content-Type: text/html; charset=UTF-8\r\n"
+            . "Content-Transfer-Encoding: base64\r\n\r\n"
+            . chunk_split(base64_encode($htmlBody)) . "\r\n"
+            . "--{$boundaryMixed}\r\n"
+            . "Content-Type: {$mime}; name=\"offer-banner.{$ext}\"\r\n"
+            . "Content-Transfer-Encoding: base64\r\n"
+            . "Content-ID: <{$cid}>\r\n"
+            . "Content-Disposition: inline; filename=\"offer-banner.{$ext}\"\r\n\r\n"
+            . $imgData . "\r\n"
+            . "--{$boundaryMixed}--\r\n";
+        return @mail($cleanTo, $cleanSubject, $body, $headers);
+    }
+
+    $headers = "MIME-Version: 1.0\r\n"
+        . "From: Trade Heaven <{$fromEmail}>\r\n"
+        . "Reply-To: help@tradeheaven.net\r\n"
+        . "Content-Type: text/html; charset=UTF-8\r\n";
+    return @mail($cleanTo, $cleanSubject, $htmlBody, $headers);
+}
+
+function th_match_platform_offer_route($pathStr, $httpMethod, &$offerIdOut) {
+    $clean = trim((string)$pathStr, '/');
+    $clean = preg_replace('#^api/v1/#i', '', $clean);
+    $clean = preg_replace('#^api/#i', '', $clean);
+    $m = strtoupper((string)$httpMethod);
+
+    if (preg_match('#^admin/platform-offers/display-settings/?$#i', $clean)) {
+        return 'admin_platform_offers_display_settings';
+    }
+    if (preg_match('#^admin/platform-offers/upload-banner/?$#i', $clean)) {
+        return 'admin_platform_offers_upload_banner';
+    }
+    if (preg_match('#^admin/platform-offers/email-status/?$#i', $clean)) {
+        return 'admin_platform_offers_email_status';
+    }
+    if (preg_match('#^admin/platform-offers/finish-all/?$#i', $clean)) {
+        return 'admin_platform_offers_finish_all';
+    }
+    if (preg_match('#^admin/platform-offers/([^/]+)/toggle/?$#i', $clean, $matches)) {
+        $offerIdOut = urldecode($matches[1]);
+        return 'admin_platform_offers_toggle';
+    }
+    if (preg_match('#^admin/platform-offers/([^/]+)/activate-replace/?$#i', $clean, $matches)) {
+        $offerIdOut = urldecode($matches[1]);
+        return 'admin_platform_offers_activate_replace';
+    }
+    if (preg_match('#^admin/platform-offers/([^/]+)/finish/?$#i', $clean, $matches)) {
+        $offerIdOut = urldecode($matches[1]);
+        return 'admin_platform_offers_finish';
+    }
+    if (preg_match('#^admin/platform-offers/([^/]+)/send-email/?$#i', $clean, $matches)) {
+        $offerIdOut = urldecode($matches[1]);
+        return 'admin_platform_offers_send_email';
+    }
+    if (preg_match('#^admin/platform-offers/([^/]+)/?$#i', $clean, $matches)) {
+        $offerIdOut = urldecode($matches[1]);
+        if ($m === 'DELETE') return 'admin_platform_offers_delete';
+        if ($m === 'PATCH' || $m === 'PUT') return 'admin_platform_offers_toggle';
+        return 'admin_platform_offers_upsert';
+    }
+    if (preg_match('#^admin/platform-offers/?$#i', $clean)) {
+        if ($m === 'GET') return 'platform_offers';
+        return 'admin_platform_offers_upsert';
+    }
+    return '';
+}
+
 // Parse request action & payload (supporting ?action=, ?__route=, and direct /api/* paths)
 $raw_action = isset($_GET['action']) ? trim($_GET['action']) : '';
 $route_param = isset($_GET['__route']) ? trim($_GET['__route']) : '';
 $route_product_id = '';
 $route_blog_slug = '';
+$route_offer_id = '';
 
 if (empty($raw_action) && !empty($route_param)) {
     $clean_route = trim($route_param, '/');
@@ -1690,6 +2119,8 @@ if (empty($raw_action) && !empty($route_param)) {
         $raw_action = 'auto_upload_product_image';
     } elseif (strpos($clean_route, 'admin/upload-product-image') !== false) {
         $raw_action = 'upload_product_image';
+    } elseif ($matched_offer_action = th_match_platform_offer_route($clean_route, $_SERVER['REQUEST_METHOD'] ?? 'GET', $route_offer_id)) {
+        $raw_action = $matched_offer_action;
     } elseif (strpos($clean_route, 'public/bootstrap') !== false) {
         $raw_action = 'get_bootstrap';
     } elseif (strpos($clean_route, 'platform-offers') !== false) {
@@ -1842,6 +2273,8 @@ if (empty($raw_action)) {
             $raw_action = 'auto_upload_product_image';
         } elseif (strpos($sub, 'admin/upload-product-image') !== false) {
             $raw_action = 'upload_product_image';
+        } elseif ($matched_offer_action = th_match_platform_offer_route($sub, $_SERVER['REQUEST_METHOD'] ?? 'GET', $route_offer_id)) {
+            $raw_action = $matched_offer_action;
         } elseif (strpos($sub, 'public/bootstrap') !== false) {
             $raw_action = 'get_bootstrap';
         } elseif (strpos($sub, 'platform-offers') !== false) {
@@ -2393,40 +2826,31 @@ switch ($action) {
         exit;
 
     case 'platform_offers':
-        $offers_file = __DIR__ . '/data/platform-announcements.json';
-        if (!file_exists($offers_file) && file_exists(__DIR__ . '/public/data/platform-announcements.json')) {
-            $offers_file = __DIR__ . '/public/data/platform-announcements.json';
-        }
+        $all_offers = th_offers_load_items();
+        $display_settings = th_offers_load_display_settings();
+        $active_only = !empty($_GET['activeOnly']) && ($_GET['activeOnly'] === '1' || $_GET['activeOnly'] === 'true');
+        $now_ms = (int)round(microtime(true) * 1000);
         $items = [];
-        if (file_exists($offers_file)) {
-            $parsed_offers = th_read_json_locked($offers_file);
-            if (is_array($parsed_offers)) {
-                $active_only = !empty($_GET['activeOnly']) && ($_GET['activeOnly'] === '1' || $_GET['activeOnly'] === 'true');
-                $now_ms = (int)round(microtime(true) * 1000);
-                foreach ($parsed_offers as $it) {
-                    if (!is_array($it) || empty($it['id'])) continue;
-                    if ($active_only) {
-                        if (empty($it['isActive'])) continue;
-                        if (($it['placement'] ?? '') === 'EMAIL_ONLY') continue;
-                        if (!empty($it['startsAt'])) {
-                            $st = strtotime((string)$it['startsAt']);
-                            if ($st !== false && $now_ms < ($st * 1000)) continue;
-                        }
-                        if (!empty($it['expiresAt'])) {
-                            $exp_str = trim((string)$it['expiresAt']);
-                            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp_str)) {
-                                $exp_str .= 'T23:59:59Z';
-                            }
-                            $ex = strtotime($exp_str);
-                            if ($ex !== false && $now_ms > ($ex * 1000)) continue;
-                        }
-                    }
-                    $items[] = $it;
-                }
+        foreach ($all_offers as $it) {
+            if ($active_only) {
+                if (($it['placement'] ?? '') === 'EMAIL_ONLY') continue;
+                if (!th_offers_is_campaign_in_schedule($it, $now_ms)) continue;
             }
+            $items[] = $it;
         }
+        $recipients = th_offers_collect_client_recipients($pdo ?? null);
         header("Cache-Control: no-cache");
-        echo json_encode(["status" => "success", "success" => true, "items" => $items]);
+        echo json_encode([
+            "status" => "success",
+            "success" => true,
+            "items" => $items,
+            "displaySettings" => $display_settings,
+            "clientCounts" => [
+                "all" => count($recipients['all']),
+                "suppliers" => count($recipients['suppliers']),
+                "buyers" => count($recipients['buyers'])
+            ]
+        ], JSON_UNESCAPED_SLASHES);
         exit;
 
     case 'get_bootstrap':
@@ -2455,20 +2879,14 @@ switch ($action) {
             }
         }
 
-        $offers_file = __DIR__ . '/data/platform-announcements.json';
-        if (!file_exists($offers_file) && file_exists(__DIR__ . '/public/data/platform-announcements.json')) {
-            $offers_file = __DIR__ . '/public/data/platform-announcements.json';
-        }
+        $parsed_offers = th_offers_load_items();
+        $display_settings = th_offers_load_display_settings();
+        $now_ms = (int)round(microtime(true) * 1000);
         $active_offers = [];
-        if (file_exists($offers_file)) {
-            $parsed_offers = th_read_json_locked($offers_file);
-            if (is_array($parsed_offers)) {
-                $now_ms = (int)round(microtime(true) * 1000);
-                foreach ($parsed_offers as $it) {
-                    if (!is_array($it) || empty($it['id']) || empty($it['isActive']) || (($it['placement'] ?? '') === 'EMAIL_ONLY')) continue;
-                    $active_offers[] = $it;
-                }
-            }
+        foreach ($parsed_offers as $it) {
+            if (($it['placement'] ?? '') === 'EMAIL_ONLY') continue;
+            if (!th_offers_is_campaign_in_schedule($it, $now_ms)) continue;
+            $active_offers[] = $it;
         }
 
         $uploads_dir = is_dir(__DIR__ . '/assets/uploads') ? (__DIR__ . '/assets/uploads') : (__DIR__ . '/public/assets/uploads');
@@ -2504,6 +2922,7 @@ switch ($action) {
             "success" => true,
             "siteContent" => $site_content,
             "platformOffers" => $active_offers,
+            "platformOfferDisplaySettings" => $display_settings,
             "customCatalog" => [
                 "companies" => $companies,
                 "products" => $products,
@@ -10511,6 +10930,8 @@ switch ($action) {
         $sr_b64 = (string)($input['base64Data'] ?? '');
         $sr_img_url = trim((string)($input['imageUrl'] ?? ''));
         $sr_old_url = trim((string)($input['oldImageUrl'] ?? ''));
+        $sr_apply_title = !empty($input['applyToSameTitle']);
+        $sr_ban_old = !empty($input['banOldUrl']);
 
         if ($sr_target_id === '' && $sr_field_path === '') {
             http_response_code(400);
@@ -10748,10 +11169,65 @@ switch ($action) {
             })));
         }
 
-        // Permanently delete old replaced /assets/uploads/ files from server disk if no longer referenced
-        $sr_deleted_old = [];
         $sr_final_base = th_strip_url_base($sr_final_url);
         $sr_unique_old = array_values(array_unique(array_filter(array_map('th_strip_url_base', $sr_old_candidates))));
+        $sr_title_rule_key = null;
+        $sr_matching_ids = [];
+        $sr_banned_old = [];
+        if ($sr_apply_title && $sr_title !== '') {
+            $sr_norm_t = trim((string)preg_replace('/\s+/', ' ', strtolower($sr_title)));
+            if ($sr_norm_t !== '') {
+                $sr_title_rule_key = 'title:' . $sr_norm_t;
+                $sr_state['overrides'][$sr_title_rule_key] = [
+                    "primary" => $sr_final_url,
+                    "gallery" => [$sr_final_url],
+                    "format" => $sr_final_format,
+                    "updatedAt" => $sr_now_iso,
+                    "imageUpdatedAt" => $sr_now_ms,
+                    "updatedBy" => "admin-manual",
+                    "locked" => true,
+                    "serverVerified" => true,
+                    "verifiedAt" => $sr_now_iso,
+                    "replacedOldUrls" => $sr_rep_old
+                ];
+            }
+        }
+        if ($sr_ban_old) {
+            if (!isset($sr_state['deletedUrls']) || !is_array($sr_state['deletedUrls'])) {
+                $sr_state['deletedUrls'] = [];
+            }
+            if (!isset($sr_state['urlReplacements']) || !is_array($sr_state['urlReplacements'])) {
+                $sr_state['urlReplacements'] = [];
+            }
+            foreach ($sr_unique_old as $old_u_ban) {
+                if ($old_u_ban === '' || $old_u_ban === $sr_final_base || strpos($old_u_ban, '/assets/uploads/') !== 0) continue;
+                if (!in_array($old_u_ban, $sr_state['deletedUrls'], true)) {
+                    array_unshift($sr_state['deletedUrls'], $old_u_ban);
+                }
+                $sr_state['urlReplacements'][$old_u_ban] = $sr_final_url;
+                $sr_banned_old[] = $old_u_ban;
+            }
+            if (!empty($sr_banned_old)) {
+                foreach ($sr_state['overrides'] as $ov_k_b => &$ov_v_b) {
+                    if ($ov_k_b === $sr_target_id || $ov_k_b === $sr_title_rule_key || !is_array($ov_v_b)) continue;
+                    $ov_p_b = th_strip_url_base($ov_v_b['primary'] ?? '');
+                    if ($ov_p_b !== '' && in_array($ov_p_b, $sr_banned_old, true)) {
+                        $ov_v_b['primary'] = $sr_final_url;
+                        $ov_v_b['gallery'] = [$sr_final_url];
+                        $ov_v_b['updatedAt'] = $sr_now_iso;
+                        $ov_v_b['imageUpdatedAt'] = $sr_now_ms;
+                        $ov_v_b['updatedBy'] = 'admin-manual';
+                        $ov_v_b['locked'] = true;
+                        $sr_matching_ids[] = (string)$ov_k_b;
+                    }
+                }
+                unset($ov_v_b);
+            }
+            $sr_state['deletedUrls'] = array_slice(array_values(array_unique($sr_state['deletedUrls'])), 0, 5000);
+        }
+
+        // Permanently delete old replaced /assets/uploads/ files from server disk if no longer referenced
+        $sr_deleted_old = [];
         $sr_cms_json_str = is_array($sr_cms) ? (string)json_encode($sr_cms) : '';
         foreach ($sr_unique_old as $old_u_sr) {
             if ($old_u_sr === $sr_final_base || strpos($old_u_sr, '/assets/uploads/') !== 0) continue;
@@ -10795,6 +11271,9 @@ switch ($action) {
             "deletedOldUrls" => $sr_deleted_old,
             "diskDeletedCount" => count($sr_deleted_old),
             "replacedOldUrls" => $sr_rep_old,
+            "updatedTitleRuleKey" => $sr_title_rule_key,
+            "updatedMatchingIds" => $sr_matching_ids,
+            "bannedOldUrls" => $sr_banned_old,
             "verifiedOnDisk" => true,
             "locked" => true,
             "serverVerified" => true,
@@ -10888,7 +11367,7 @@ switch ($action) {
         $del_urls_df = is_array($df_state['deletedUrls'] ?? null) ? $df_state['deletedUrls'] : [];
         if (!in_array($df_base, $del_urls_df, true)) {
             array_unshift($del_urls_df, $df_base);
-            $df_state['deletedUrls'] = array_slice($del_urls_df, 0, 1000);
+            $df_state['deletedUrls'] = array_slice($del_urls_df, 0, 5000);
         }
         th_save_image_state_atomic($uploads_dir_df, $df_state);
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
@@ -10988,7 +11467,7 @@ switch ($action) {
         }
 
         $dl_state['clearedImageIds'] = array_slice($cleared_dl, 0, 5000);
-        $dl_state['deletedUrls'] = array_slice($del_urls_dl, 0, 1000);
+        $dl_state['deletedUrls'] = array_slice($del_urls_dl, 0, 5000);
         th_write_json_atomic($dl_prod_file, array_values(array_unique($del_prods_dl)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         th_write_json_atomic($dl_rfq_file, array_values(array_unique($del_rfqs_dl)), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
         th_save_image_state_atomic($uploads_dir_dl, $dl_state);
@@ -13140,6 +13619,356 @@ HTML;
         }
         echo $html;
         exit();
+
+    // -------------------------------------------------------------
+    // Admin Platform Offers, Display Controls & Email Broadcasts
+    // -------------------------------------------------------------
+    case 'admin_platform_offers_display_settings':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $curr = th_offers_load_display_settings();
+        if (array_key_exists('headerBannerEnabled', $body)) $curr['headerBannerEnabled'] = (bool)$body['headerBannerEnabled'];
+        if (array_key_exists('popupModalEnabled', $body)) $curr['popupModalEnabled'] = (bool)$body['popupModalEnabled'];
+        if (array_key_exists('chatEmojiEnabled', $body)) $curr['chatEmojiEnabled'] = (bool)$body['chatEmojiEnabled'];
+        if (array_key_exists('subscriptionBannerEnabled', $body)) $curr['subscriptionBannerEnabled'] = (bool)$body['subscriptionBannerEnabled'];
+        $saved = th_offers_save_display_settings($curr);
+        echo json_encode(["status" => "success", "success" => true, "displaySettings" => $saved]);
+        exit;
+
+    case 'admin_platform_offers_upsert':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $title = trim((string)($body['title'] ?? ''));
+        $message = trim((string)($body['message'] ?? ''));
+        if ($title === '' || $message === '') {
+            http_response_code(400);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Title and message are required."]);
+            exit;
+        }
+        $items = th_offers_load_items();
+        $nowIso = gmdate('c');
+        $targetId = trim((string)($body['id'] ?? $route_offer_id ?? ''));
+        if ($targetId === '') {
+            $slugPart = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $title));
+            $targetId = trim($slugPart, '-') . '-' . substr((string)time(), -5);
+        }
+        $isActive = array_key_exists('isActive', $body) ? (bool)$body['isActive'] : true;
+        $replaceOthers = !empty($body['replaceActiveOthers']);
+        $existingIdx = -1;
+        foreach ($items as $idx => $it) {
+            if (($it['id'] ?? '') === $targetId) {
+                $existingIdx = $idx;
+                break;
+            }
+        }
+        $existing = $existingIdx >= 0 ? $items[$existingIdx] : [];
+        if ($replaceOthers && $isActive) {
+            foreach ($items as $idx => $it) {
+                if (($it['id'] ?? '') !== $targetId && !empty($it['isActive'])) {
+                    $items[$idx]['isActive'] = false;
+                    $items[$idx]['status'] = 'FINISHED';
+                    $items[$idx]['finishedAt'] = $nowIso;
+                    $items[$idx]['updatedAt'] = $nowIso;
+                }
+            }
+        }
+        $record = array_merge($existing, [
+            'id' => $targetId,
+            'type' => strtoupper(trim((string)($body['type'] ?? ($existing['type'] ?? 'OFFER')))),
+            'title' => $title,
+            'badgeLabel' => trim((string)($body['badgeLabel'] ?? ($existing['badgeLabel'] ?? 'Special Offer'))),
+            'message' => $message,
+            'ctaLabel' => trim((string)($body['ctaLabel'] ?? ($existing['ctaLabel'] ?? 'Claim Offer'))),
+            'ctaView' => trim((string)($body['ctaView'] ?? ($existing['ctaView'] ?? 'PREMIUM_MEMBERSHIP'))),
+            'ctaUrl' => !empty($body['ctaUrl']) ? trim((string)$body['ctaUrl']) : null,
+            'promoCode' => !empty($body['promoCode']) ? trim((string)$body['promoCode']) : null,
+            'discountPercent' => isset($body['discountPercent']) && $body['discountPercent'] !== '' ? (float)$body['discountPercent'] : null,
+            'bannerImageUrl' => !empty($body['bannerImageUrl']) ? trim((string)$body['bannerImageUrl']) : null,
+            'placement' => strtoupper(trim((string)($body['placement'] ?? ($existing['placement'] ?? 'BOTH')))),
+            'themePreset' => strtoupper(trim((string)($body['themePreset'] ?? ($existing['themePreset'] ?? 'EMERALD_TRUST')))),
+            'isActive' => $isActive,
+            'status' => $isActive ? 'LIVE' : (strtoupper((string)($body['status'] ?? 'PAUSED')) === 'FINISHED' ? 'FINISHED' : 'PAUSED'),
+            'showHeaderBanner' => array_key_exists('showHeaderBanner', $body) ? (bool)$body['showHeaderBanner'] : true,
+            'showPopupModal' => array_key_exists('showPopupModal', $body) ? (bool)$body['showPopupModal'] : true,
+            'showChatEmoji' => array_key_exists('showChatEmoji', $body) ? (bool)$body['showChatEmoji'] : true,
+            'showSubscriptionBanner' => array_key_exists('showSubscriptionBanner', $body) ? (bool)$body['showSubscriptionBanner'] : true,
+            'chatEmoji' => trim((string)($body['chatEmoji'] ?? ($existing['chatEmoji'] ?? '🎁'))) ?: '🎁',
+            'eligiblePlans' => trim((string)($body['eligiblePlans'] ?? ($existing['eligiblePlans'] ?? 'BIG_PLANS_ONLY'))),
+            'startsAt' => !empty($body['startsAt']) ? trim((string)$body['startsAt']) : null,
+            'expiresAt' => !empty($body['expiresAt']) ? trim((string)$body['expiresAt']) : null,
+            'emailSubject' => !empty($body['emailSubject']) ? trim((string)$body['emailSubject']) : null,
+            'emailIntro' => !empty($body['emailIntro']) ? trim((string)$body['emailIntro']) : null,
+            'createdAt' => $existing['createdAt'] ?? $nowIso,
+            'updatedAt' => $nowIso
+        ]);
+        if ($existingIdx >= 0) {
+            $items[$existingIdx] = $record;
+        } else {
+            array_unshift($items, $record);
+        }
+        $saved = th_offers_save_items($items);
+        echo json_encode(["status" => "success", "success" => true, "item" => $record, "items" => $saved], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_toggle':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $items = th_offers_load_items();
+        $found = null;
+        foreach ($items as $idx => $it) {
+            if (($it['id'] ?? '') === $route_offer_id) {
+                $next = array_key_exists('isActive', $body) ? (bool)$body['isActive'] : empty($it['isActive']);
+                $items[$idx]['isActive'] = $next;
+                $items[$idx]['status'] = $next ? 'LIVE' : 'PAUSED';
+                $items[$idx]['updatedAt'] = gmdate('c');
+                $found = $items[$idx];
+                break;
+            }
+        }
+        if (!$found) {
+            http_response_code(404);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Offer not found."]);
+            exit;
+        }
+        $saved = th_offers_save_items($items);
+        echo json_encode(["status" => "success", "success" => true, "item" => $found, "items" => $saved], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_activate_replace':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $items = th_offers_load_items();
+        $nowIso = gmdate('c');
+        $found = null;
+        foreach ($items as $idx => $it) {
+            if (($it['id'] ?? '') === $route_offer_id) {
+                $items[$idx]['isActive'] = true;
+                $items[$idx]['status'] = 'LIVE';
+                $items[$idx]['updatedAt'] = $nowIso;
+                $found = $items[$idx];
+            } elseif (!empty($it['isActive']) || strtoupper((string)($it['status'] ?? '')) === 'LIVE') {
+                $items[$idx]['isActive'] = false;
+                $items[$idx]['status'] = 'FINISHED';
+                $items[$idx]['finishedAt'] = $nowIso;
+                $items[$idx]['updatedAt'] = $nowIso;
+            }
+        }
+        if (!$found) {
+            http_response_code(404);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Offer not found."]);
+            exit;
+        }
+        $saved = th_offers_save_items($items);
+        echo json_encode(["status" => "success", "success" => true, "item" => $found, "items" => $saved], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_finish':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $items = th_offers_load_items();
+        $nowIso = gmdate('c');
+        $found = null;
+        foreach ($items as $idx => $it) {
+            if (($it['id'] ?? '') === $route_offer_id) {
+                $items[$idx]['isActive'] = false;
+                $items[$idx]['status'] = 'FINISHED';
+                $items[$idx]['finishedAt'] = $nowIso;
+                $items[$idx]['updatedAt'] = $nowIso;
+                $found = $items[$idx];
+                break;
+            }
+        }
+        if (!$found) {
+            http_response_code(404);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Offer not found."]);
+            exit;
+        }
+        $saved = th_offers_save_items($items);
+        echo json_encode(["status" => "success", "success" => true, "item" => $found, "items" => $saved], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_finish_all':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $items = th_offers_load_items();
+        $nowIso = gmdate('c');
+        $finishedCount = 0;
+        foreach ($items as $idx => $it) {
+            if (!empty($it['isActive']) || strtoupper((string)($it['status'] ?? '')) === 'LIVE') {
+                $items[$idx]['isActive'] = false;
+                $items[$idx]['status'] = 'FINISHED';
+                $items[$idx]['finishedAt'] = $nowIso;
+                $items[$idx]['updatedAt'] = $nowIso;
+                $finishedCount++;
+            }
+        }
+        $saved = th_offers_save_items($items);
+        echo json_encode(["status" => "success", "success" => true, "finishedCount" => $finishedCount, "items" => $saved], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_delete':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $items = th_offers_load_items();
+        $remaining = array_values(array_filter($items, function ($it) use ($route_offer_id) {
+            return ($it['id'] ?? '') !== $route_offer_id;
+        }));
+        $saved = th_offers_save_items($remaining);
+        echo json_encode(["status" => "success", "success" => true, "items" => $saved], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_upload_banner':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $dataUrl = (string)($body['dataUrl'] ?? '');
+        if (!preg_match('#^data:image/(png|jpeg|jpg|webp|gif);base64,([A-Za-z0-9+/=]+)$#i', $dataUrl, $m)) {
+            http_response_code(400);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Invalid image payload."]);
+            exit;
+        }
+        $ext = strtolower($m[1]) === 'jpeg' ? 'jpg' : strtolower($m[1]);
+        $bin = base64_decode($m[2], true);
+        if ($bin === false || strlen($bin) > 8 * 1024 * 1024) {
+            http_response_code(400);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Invalid or oversized banner image (max 8MB)."]);
+            exit;
+        }
+        $rawName = preg_replace('/[^a-z0-9_-]+/i', '-', pathinfo((string)($body['filename'] ?? 'offer-banner'), PATHINFO_FILENAME));
+        $fileName = trim($rawName ?: 'offer-banner', '-') . '-' . time() . '.' . $ext;
+        $uploadsDir = th_offers_uploads_dir();
+        $destPath = $uploadsDir . '/' . $fileName;
+        if (@file_put_contents($destPath, $bin, LOCK_EX) === false) {
+            http_response_code(500);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Failed to save banner file."]);
+            exit;
+        }
+        if (is_dir(__DIR__ . '/public/assets/uploads') && $uploadsDir !== __DIR__ . '/public/assets/uploads') {
+            @file_put_contents(__DIR__ . '/public/assets/uploads/' . $fileName, $bin, LOCK_EX);
+        }
+        echo json_encode(["status" => "success", "success" => true, "url" => "/assets/uploads/" . $fileName], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_email_status':
+        $statusFile = th_offers_uploads_dir() . '/platform-offer-email-status.json';
+        $batch = th_offers_read_json($statusFile, [
+            'campaignId' => null,
+            'campaignTitle' => '',
+            'isRunning' => false,
+            'totalRecipients' => 0,
+            'processedCount' => 0,
+            'deliveredCount' => 0,
+            'failedCount' => 0,
+            'currentRecipient' => null,
+            'launchedAt' => null,
+            'completedAt' => null,
+            'receipts' => []
+        ]);
+        echo json_encode(["status" => "success", "success" => true, "batch" => $batch], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'admin_platform_offers_send_email':
+        if (!th_offers_is_authorized_admin()) {
+            http_response_code(403);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Admin authorization required."]);
+            exit;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true) ?: [];
+        $items = th_offers_load_items();
+        $campaign = null;
+        $campaignIdx = -1;
+        foreach ($items as $idx => $it) {
+            if (($it['id'] ?? '') === $route_offer_id) {
+                $campaign = $it;
+                $campaignIdx = $idx;
+                break;
+            }
+        }
+        if (!$campaign) {
+            http_response_code(404);
+            echo json_encode(["status" => "error", "success" => false, "message" => "Campaign not found."]);
+            exit;
+        }
+        $audience = strtoupper(trim((string)($body['audience'] ?? 'ADMIN_PREVIEW')));
+        $recipientsPool = th_offers_collect_client_recipients($pdo ?? null);
+        $targets = [];
+        if ($audience === 'ALL_CLIENTS') {
+            $targets = $recipientsPool['all'];
+        } elseif ($audience === 'SUPPLIERS') {
+            $targets = $recipientsPool['suppliers'];
+        } elseif ($audience === 'BUYERS') {
+            $targets = $recipientsPool['buyers'];
+        } elseif ($audience === 'CUSTOM') {
+            $rawCustom = preg_split('/[\s,;]+/', (string)($body['customEmails'] ?? ''));
+            foreach ($rawCustom as $ce) {
+                $cleanCe = strtolower(trim((string)$ce));
+                if (filter_var($cleanCe, FILTER_VALIDATE_EMAIL)) {
+                    $targets[] = ['email' => $cleanCe, 'name' => 'Valued Partner', 'role' => 'CUSTOM'];
+                }
+            }
+        } else {
+            foreach (getAuthorizedRootAdminEmails() as $adminMail) {
+                $targets[] = ['email' => $adminMail, 'name' => 'Trade Heaven Admin', 'role' => 'ADMIN'];
+            }
+        }
+        $subject = trim((string)($body['emailSubject'] ?? ($campaign['emailSubject'] ?? ''))) ?: ($campaign['title'] . ' — Trade Heaven');
+        $intro = trim((string)($body['emailIntro'] ?? ($campaign['emailIntro'] ?? '')));
+        $delivered = 0;
+        $failed = 0;
+        $receipts = [];
+        foreach (array_slice($targets, 0, 250) as $t) {
+            $ok = th_offers_send_campaign_email_php($t['email'], $t['name'], $subject, $intro, $campaign);
+            if ($ok) $delivered++;
+            else $failed++;
+            $receipts[] = ['email' => $t['email'], 'status' => $ok ? 'DELIVERED' : 'FAILED', 'timestamp' => gmdate('c')];
+        }
+        $nowIso = gmdate('c');
+        $items[$campaignIdx]['lastEmailedAt'] = $nowIso;
+        $items[$campaignIdx]['lastEmailDeliveredCount'] = $delivered;
+        th_offers_save_items($items);
+        $batch = [
+            'campaignId' => $campaign['id'],
+            'campaignTitle' => $campaign['title'],
+            'isRunning' => false,
+            'totalRecipients' => count($receipts),
+            'processedCount' => count($receipts),
+            'deliveredCount' => $delivered,
+            'failedCount' => $failed,
+            'currentRecipient' => null,
+            'launchedAt' => $nowIso,
+            'completedAt' => $nowIso,
+            'receipts' => $receipts
+        ];
+        th_offers_write_json(th_offers_uploads_dir() . '/platform-offer-email-status.json', $batch);
+        echo json_encode(["status" => "success", "success" => true, "batch" => $batch, "deliveredCount" => $delivered, "failedCount" => $failed], JSON_UNESCAPED_SLASHES);
+        exit;
 
     // -------------------------------------------------------------
     // Default fallback

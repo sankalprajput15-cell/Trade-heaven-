@@ -120,17 +120,7 @@ function lazyWithRetry<T extends React.ComponentType<any>>(
       }
     }
 
-    // Trigger loop-guarded automatic reload for Chrome post-deploy chunk mismatch
-    if (typeof window !== 'undefined') {
-      try {
-        const lastReload = Number(sessionStorage.getItem('th_chunk_reload_lock') || 0);
-        if (Date.now() - lastReload > 25000) {
-          sessionStorage.setItem('th_chunk_reload_lock', String(Date.now()));
-          window.location.reload();
-        }
-      } catch {}
-    }
-
+    // Render graceful recovery view without triggering an automated reload storm
     return { default: ChunkRecoveryView as unknown as T };
   });
 }
@@ -4581,8 +4571,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         />
       </div>
 
-      {/* 6. REAL-TIME AI LIVE CHAT & WHATSAPP DESK WIDGET (Deferred post-paint so homepage LCP/TBT stay near-zero) */}
-      {isPostPaintReady && activeView !== 'CLIENT_ADMIN' && activeView !== 'PRODUCT_IMAGE_ADMIN' && (
+      {/* 6. REAL-TIME AI LIVE CHAT & WHATSAPP DESK WIDGET (Deferred post-paint so homepage LCP/TBT stay near-zero; hidden in Negotiation Room to prevent overlapping chat/actions) */}
+      {isPostPaintReady && activeView !== 'CLIENT_ADMIN' && activeView !== 'PRODUCT_IMAGE_ADMIN' && activeView !== 'NEGOTIATION_ROOM' && (
         <React.Suspense fallback={null}>
           <TradeHeavenLiveChatWidget
             currentUser={currentUser}

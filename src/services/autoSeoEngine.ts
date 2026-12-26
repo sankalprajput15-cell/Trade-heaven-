@@ -499,7 +499,19 @@ class AutoSeoEngineService {
   private startUnconditional30MinuteAutonomousScheduler(): void {
     if (typeof window === 'undefined') return;
 
-    // Sync with real server telemetry in background well after initial paint & user interaction
+    const hasAdminSession = (() => {
+      try {
+        return Boolean(localStorage.getItem('th_verified_otp_session_v5_strict_admin'));
+      } catch {
+        return false;
+      }
+    })();
+
+    if (!hasAdminSession) {
+      return;
+    }
+
+    // Sync with real server telemetry in background for authenticated admins only
     setTimeout(() => {
       const runSync = () => {
         this.syncWithRealServerTelemetry().catch(() => {});

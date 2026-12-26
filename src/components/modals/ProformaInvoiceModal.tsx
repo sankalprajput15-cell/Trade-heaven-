@@ -23,13 +23,15 @@ interface Props {
   selectedCurrency: Currency;
   onClose: () => void;
   onProceedToEscrow?: (thread: NegotiationThread) => void;
+  maskBuyerDetails?: boolean;
 }
 
 export const ProformaInvoiceModal: React.FC<Props> = ({
   thread,
   selectedCurrency,
   onClose,
-  onProceedToEscrow
+  onProceedToEscrow,
+  maskBuyerDetails = false
 }) => {
   const curr =
     CURRENCY_RATES.find(c => c.code === selectedCurrency) || CURRENCY_RATES[0];
@@ -75,8 +77,12 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
       amountUsd: totalUsd,
       convertedAmountFormatted: `${formatPrice(totalUsd)} (${curr.code})`,
       currency: curr.code,
-      billingName: thread.buyerName || 'Authorized Procurement Officer',
-      companyName: thread.buyerCompany || 'Global Procurement Corp',
+      billingName: maskBuyerDetails
+        ? 'Protected Buyer (Upgrade Required)'
+        : thread.buyerName || 'Authorized Procurement Officer',
+      companyName: maskBuyerDetails
+        ? 'Protected Company (Upgrade Required)'
+        : thread.buyerCompany || 'Global Procurement Corp',
       supplierCompany: thread.supplierCompany || 'Verified Gold Manufacturer Ltd.',
       supplierContact: thread.supplierName || 'Elena Zhao (Export Director)',
       destinationPort,
@@ -225,22 +231,38 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
 
             {/* Buyer / Importer */}
             <div className="bg-slate-50 rounded-2xl p-5 border border-slate-200 border-l-4 border-l-blue-600 space-y-2">
-              <span className="text-[10px] font-black uppercase tracking-wider text-blue-700">
-                BUYER / CONSIGNEE &amp; BILLED ENTITY
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-black uppercase tracking-wider text-blue-700">
+                  BUYER / CONSIGNEE &amp; BILLED ENTITY
+                </span>
+                {maskBuyerDetails && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9px] font-black uppercase">
+                    <Lock className="w-2.5 h-2.5" /> Locked
+                  </span>
+                )}
+              </div>
               <h4 className="font-black text-slate-900 text-sm flex items-center gap-1.5">
                 <Globe className="w-4 h-4 text-blue-600 shrink-0" />
-                {thread.buyerCompany || 'Global Procurement Corp'}
+                <span className={maskBuyerDetails ? 'blur-[5px] select-none pointer-events-none opacity-80' : ''}>
+                  {maskBuyerDetails ? 'Protected Buyer Company' : thread.buyerCompany || 'Global Procurement Corp'}
+                </span>
               </h4>
               <div className="text-xs text-slate-600 space-y-1">
                 <p>
-                  Attention: <strong>{thread.buyerName || 'Marcus Vance (Procurement Officer)'}</strong>
+                  Attention:{' '}
+                  <strong className={maskBuyerDetails ? 'blur-[5px] select-none pointer-events-none opacity-80' : ''}>
+                    {maskBuyerDetails ? 'Protected Buyer Name' : thread.buyerName || 'Procurement Officer'}
+                  </strong>
                 </p>
                 <p>
                   Destination Port: <strong>{destinationPort}</strong> • Incoterm: <strong>{incoterm} (2020)</strong>
                 </p>
                 <p className="font-mono text-[11px] text-slate-500">
-                  Buyer Ref: {thread.buyerId || 'BUYER-VERIFIED-44'} • Settlement: 30% SWIFT MT103 / 70% B/L
+                  Buyer Ref:{' '}
+                  <span className={maskBuyerDetails ? 'blur-[4px] select-none pointer-events-none' : ''}>
+                    {maskBuyerDetails ? 'HIDDEN-REF' : thread.buyerId || 'BUYER-VERIFIED-44'}
+                  </span>{' '}
+                  • Settlement: 30% SWIFT MT103 / 70% B/L
                 </p>
               </div>
             </div>
@@ -260,8 +282,8 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+              <table className="w-full min-w-[640px] text-left text-xs border-collapse">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200">
                   <tr>
                     <th className="p-3 w-12 text-center">Item</th>
@@ -322,8 +344,8 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
               </span>
             </div>
 
-            <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-              <table className="w-full text-left text-xs border-collapse">
+            <div className="border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+              <table className="w-full min-w-[640px] text-left text-xs border-collapse">
                 <thead className="bg-slate-100 text-slate-800 font-bold border-b border-slate-200">
                   <tr>
                     <th className="p-3 w-12 text-center">Item</th>
@@ -458,7 +480,9 @@ export const ProformaInvoiceModal: React.FC<Props> = ({
               </span>
               <div className="h-16 border-b border-dashed border-slate-300 flex items-center justify-center">
                 <span className="font-serif italic text-sm text-slate-700">
-                  {thread.buyerName || 'Authorized Procurement Officer'}
+                  <span className={maskBuyerDetails ? 'blur-[5px] select-none pointer-events-none opacity-80' : ''}>
+                    {maskBuyerDetails ? 'Protected Buyer Name' : thread.buyerName || 'Authorized Procurement Officer'}
+                  </span>
                 </span>
               </div>
               <p className="text-[10px] text-slate-500">Counter-signature verified upon Trade Assurance confirmation</p>
