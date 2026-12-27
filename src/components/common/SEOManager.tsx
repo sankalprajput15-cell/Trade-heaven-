@@ -317,12 +317,32 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     );
   }
 
-  if (isProgrammaticHubPath || (rfqSlugOrCatMatch && !fetchedRfq) || (productSlugMatch && !fetchedProduct)) {
+  if (
+    isProgrammaticHubPath ||
+    cleanPathname.toLowerCase() === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
+    cleanPathname.toLowerCase() === '/about' ||
+    cleanPathname.toLowerCase() === '/contact' ||
+    (rfqSlugOrCatMatch && !fetchedRfq) ||
+    (productSlugMatch && !fetchedProduct)
+  ) {
+    const cleanLower = cleanPathname.toLowerCase();
     return (
       <PageHead
-        title="Trade Heaven — Verified Global B2B Directory"
-        description="Explore verified suppliers, wholesale products, and active buyer RFQs on Trade Heaven."
-        canonicalPath={cleanPathname}
+        title={
+          cleanLower === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
+            ? 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar | Trade Heaven'
+            : cleanLower === '/about'
+              ? 'About Trade Heaven | Global B2B Wholesale Marketplace'
+              : cleanLower === '/contact'
+                ? 'Contact Trade Heaven | Buyer & Supplier Support'
+                : 'Trade Heaven — Verified Global B2B Directory'
+        }
+        description={
+          cleanLower === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
+            ? 'Dedicated B2B commodity hub for EN590 10ppm diesel, Jet Fuel A1, and ICUMSA 45 sugar wholesale listings and active buyer RFQs on Trade Heaven.'
+            : 'Explore verified suppliers, wholesale products, and active buyer RFQs on Trade Heaven.'
+        }
+        canonicalPath={cleanLower}
       />
     );
   }

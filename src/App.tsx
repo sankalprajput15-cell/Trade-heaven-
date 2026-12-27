@@ -565,10 +565,10 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (lowerPathSeg === 'rfq' || lowerPathSeg === 'rfqs' || lowerPathSeg === 'open-orders' || lowerPathSeg === 'buy-leads' || /^rfq\/[^/]+(?:\/[^/]+)?$/.test(lowerPathSeg)) {
       return 'BUY_LEADS';
     }
-    if (/^product\/[^/]+$/.test(lowerPathSeg) || /^category\/[^/]+$/.test(lowerPathSeg) || /^suppliers\/[^/]+\/[^/]+$/.test(lowerPathSeg)) {
+    if (/^product\/[^/]+$/.test(lowerPathSeg) || /^category\/[^/]+$/.test(lowerPathSeg) || /^suppliers\/[^/]+\/[^/]+$/.test(lowerPathSeg) || lowerPathSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar') {
       return 'PRODUCT_DIRECTORY';
     }
-    if (lowerPathSeg === 'about-us') {
+    if (lowerPathSeg === 'about-us' || lowerPathSeg === 'about' || lowerPathSeg === 'contact') {
       return 'ABOUT_US';
     }
     if (lowerPathSeg === 'trade-assurance') {
@@ -1314,7 +1314,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           lowerPath.startsWith('/p/') ||
           lowerPath.startsWith('/us-wholesale') ||
           (lowerPath.startsWith('/company/') && !storefrontCompanyId) ||
-          ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads'].includes(lowerPath)
+          ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/about', '/contact', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads', '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'].includes(lowerPath)
         ) {
           url.pathname = '/';
         }

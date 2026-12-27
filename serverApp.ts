@@ -2349,6 +2349,9 @@ async function syncGoogleImageSitemapsAndNotify(opts?: {
 // Dynamic on-the-fly paginated XML sitemaps (45,000 URL split, excludes thin/draft/expired/noindex)
 app.get(/^\/(?:sitemap(?:-[a-z0-9-]+)?|image-sitemap)\.xml$/i, (req, res) => {
   try {
+    if (req.path.toLowerCase() === '/sitemap-static.xml') {
+      return res.redirect(301, '/sitemap-core.xml');
+    }
     const xml = seoEcosystem.getSitemapXml(req.path);
     if (!xml) {
       return res
@@ -2538,10 +2541,51 @@ app.use((req, res, next) => {
     return next();
   }
 
-  // Case 0: Persistent redirect registry (guarantees single-hop 301 on slug rename)
+  // Case 0A: Legacy duplicate sitemap redirect (/sitemap-static.xml -> /sitemap-core.xml)
+  if (req.path.toLowerCase() === '/sitemap-static.xml') {
+    return res.redirect(301, '/sitemap-core.xml');
+  }
+
+  // Case 0B: Legacy WordPress / old-site route patterns -> single-hop 301 (run BEFORE trailing-slash strip!)
+  const lowerCleanPath = seoEcosystem.normalizeRoutePath(req.path).toLowerCase();
+  if (lowerCleanPath.startsWith('/product-category/')) {
+    const segs = lowerCleanPath.replace(/^\/product-category\//, '').split('/').filter(Boolean);
+    const catSlug = segs[segs.length - 1] ? slugifySeoSegment(segs[segs.length - 1]) : '';
+    const snap = seoEcosystem.getSnapshot();
+    if (catSlug && snap.categoryBySlug.has(catSlug)) {
+      return res.redirect(301, `/category/${catSlug}`);
+    }
+    return res.redirect(301, '/shop');
+  }
+  if (lowerCleanPath.startsWith('/shop/')) {
+    const seg = lowerCleanPath.replace(/^\/shop\//, '').split('/')[0];
+    const catSlug = seg ? slugifySeoSegment(seg) : '';
+    const snap = seoEcosystem.getSnapshot();
+    if (catSlug && snap.categoryBySlug.has(catSlug)) {
+      return res.redirect(301, `/category/${catSlug}`);
+    }
+    return res.redirect(301, '/shop');
+  }
+  if (lowerCleanPath.startsWith('/products/')) {
+    const seg = lowerCleanPath.replace(/^\/products\//, '').split('/')[0];
+    const snap = seoEcosystem.getSnapshot();
+    const matched = seg ? snap.productBySlug.get(seg) || snap.productById.get(seg) : undefined;
+    if (matched) return res.redirect(301, matched.canonicalPath);
+    return res.redirect(301, '/shop');
+  }
+
+  // Case 0C: Persistent redirect registry (guarantees single-hop 301 on slug rename)
   const registryTarget = seoEcosystem.resolveRedirectTarget(req.path);
   if (registryTarget && registryTarget !== seoEcosystem.normalizeRoutePath(req.path)) {
     return res.redirect(301, registryTarget);
+  }
+
+  // Case 0D: Single-hop trailing-slash normalization (except '/') on non-asset routes
+  if (req.path.length > 1 && req.path.endsWith('/') && !path.extname(req.path)) {
+    const stripped = req.path.replace(/\/+$/, '') || '/';
+    const regTarget = seoEcosystem.resolveRedirectTarget(stripped);
+    const finalTarget = regTarget && regTarget !== stripped ? regTarget : stripped;
+    return res.redirect(301, finalTarget);
   }
 
   // Case A: Legacy query-param URL (/?supplier=ID, /?supplierId=ID, /?company=ID, /?vendor=ID)
@@ -45654,13 +45698,33 @@ async function startServer() {
           fs.existsSync(prerenderedRouteFile)
       );
 
-      // Serve pre-rendered directory index.html cleanly for known static routes (/shop, /suppliers, /rfqs, /about-us, /verification-standards, /us-wholesale/*, /corridors, /blog, /blog/*)
+      // Prefer live dynamic SEO Ecosystem SSR for /blog, /blog/*, /about, /contact, /en590-*, /product/*, /company/*, /category/*, /suppliers/*/*, /rfq*
       if (hasPrerenderedFile && prerenderedRouteFile) {
         try {
+          const dynamicOverride = seoEcosystem.resolveSsrRoute(req);
+          if (dynamicOverride) {
+            if (dynamicOverride.status === 301 && dynamicOverride.redirectTo) {
+              return res.redirect(301, dynamicOverride.redirectTo);
+            }
+            const baseHtml = fs.readFileSync(prerenderedRouteFile, 'utf-8');
+            const renderedDynamic = seoEcosystem.injectSeoHeadTags(injectBootDataIntoHtml(baseHtml), dynamicOverride);
+            res.setHeader('Content-Type', 'text/html; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+            if (dynamicOverride.xRobotsTag) {
+              res.setHeader('X-Robots-Tag', dynamicOverride.xRobotsTag);
+            }
+            return res.status(dynamicOverride.status).send(renderedDynamic);
+          }
           const preHtmlRaw = fs.readFileSync(prerenderedRouteFile, 'utf-8');
-          const injectedPreHtml = injectTradeHeavenRouteSeoIntoHtml(
+          let injectedPreHtml = injectTradeHeavenRouteSeoIntoHtml(
             injectBootDataIntoHtml(preHtmlRaw),
             req
+          );
+          // Rewrite any dead /company/<slug> links inside static prerendered directory HTML to /suppliers so internal links never 404
+          const knownSlugs = seoEcosystem.getSnapshot().supplierBySlug;
+          injectedPreHtml = injectedPreHtml.replace(
+            /href=(["'])\/company\/([^"'#?/]+)\1/gi,
+            (full, quote, slug) => (knownSlugs.has(String(slug).toLowerCase()) ? full : `href=${quote}/suppliers${quote}`)
           );
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -45852,35 +45916,37 @@ async function startServer() {
           return res.status(seoSsrMatch.status).send(renderedHtml);
         }
 
-        // Strict 404 gate for unknown non-file routes in dist mode
+        // Strict 404 gate for unknown non-file routes in dist mode (no soft-404 homepage fallback)
         const isRootPath = !cleanRouteSeg || cleanRouteSeg === 'index.html';
         const isValidKnownDynamicPath =
           isRootPath ||
           (isRootPath && hasSpaQueryParam) ||
-          hasSpaQueryParam ||
           cleanRouteSeg === 'shop' ||
+          cleanRouteSeg === 'suppliers' ||
           cleanRouteSeg === 'blog' ||
           cleanRouteSeg === 'about' ||
+          cleanRouteSeg === 'about-us' ||
           cleanRouteSeg === 'contact' ||
           cleanRouteSeg === 'buyers' ||
+          cleanRouteSeg === 'rfq' ||
+          cleanRouteSeg === 'rfqs' ||
           cleanRouteSeg === 'open-orders' ||
           cleanRouteSeg === 'buy-leads' ||
+          cleanRouteSeg === 'trade-assurance' ||
+          cleanRouteSeg === 'verification-standards' ||
+          cleanRouteSeg === 'corridors' ||
+          cleanRouteSeg === 'us-wholesale' ||
+          cleanRouteSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
           /^company\/[a-z0-9-]+$/i.test(cleanRouteSeg) ||
           (!cleanRouteSeg.includes('/') && Boolean(findCountryByUrlSegmentLite(cleanRouteSeg)));
 
         if (!isValidKnownDynamicPath) {
-          const notFoundPath = path.join(distPath, '404.html');
+          const nfSsr = seoEcosystem.buildPublicNotFoundResult(req.path);
+          const nfHtml = seoEcosystem.injectSeoHeadTags(servedDistHtmlCache.raw.toString('utf-8'), nfSsr);
           res.setHeader('Content-Type', 'text/html; charset=utf-8');
           res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
           res.setHeader('X-Robots-Tag', 'noindex, follow');
-          if (fs.existsSync(notFoundPath)) {
-            const nfHtml = injectBootDataIntoHtml(fs.readFileSync(notFoundPath, 'utf-8'));
-            return res.status(404).send(nfHtml);
-          }
-          const fallback404Html = servedDistHtmlCache.raw
-            .toString('utf-8')
-            .replace('</head>', '<meta name="robots" content="noindex, follow" />\n</head>');
-          return res.status(404).send(fallback404Html);
+          return res.status(404).send(nfHtml);
         }
 
         // Inject route-specific Trade Heaven SEO (products, RFQs, suppliers, clean routes) when non-default URL/query
@@ -45994,23 +46060,49 @@ async function startServer() {
           if (fs.existsSync(devHtmlPath)) {
             const rawTemplate = fs.readFileSync(devHtmlPath, 'utf-8');
             const transformed = await vite.transformIndexHtml(req.originalUrl, rawTemplate);
-            const seoSsrDev = seoEcosystem.resolveSsrRoute(req);
+            const cleanDevSeg = req.path.replace(/^\/+|\/+$/g, '').toLowerCase();
+            const isDevRootPath = !cleanDevSeg || cleanDevSeg === 'index.html';
+            let seoSsrDev = seoEcosystem.resolveSsrRoute(req);
             if (seoSsrDev && seoSsrDev.status === 301 && seoSsrDev.redirectTo) {
               return res.redirect(301, seoSsrDev.redirectTo);
             }
+            const isValidDevKnownPath =
+              isDevRootPath ||
+              cleanDevSeg === 'shop' ||
+              cleanDevSeg === 'suppliers' ||
+              cleanDevSeg === 'blog' ||
+              cleanDevSeg === 'about' ||
+              cleanDevSeg === 'about-us' ||
+              cleanDevSeg === 'contact' ||
+              cleanDevSeg === 'buyers' ||
+              cleanDevSeg === 'rfq' ||
+              cleanDevSeg === 'rfqs' ||
+              cleanDevSeg === 'open-orders' ||
+              cleanDevSeg === 'buy-leads' ||
+              cleanDevSeg === 'trade-assurance' ||
+              cleanDevSeg === 'verification-standards' ||
+              cleanDevSeg === 'corridors' ||
+              cleanDevSeg === 'us-wholesale' ||
+              cleanDevSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
+              cleanDevSeg.startsWith('us-wholesale/') ||
+              cleanDevSeg.startsWith('p/') ||
+              (!cleanDevSeg.includes('/') && Boolean(findCountryByUrlSegmentLite(cleanDevSeg)));
+
+            if (!seoSsrDev && !isValidDevKnownPath) {
+              seoSsrDev = seoEcosystem.buildPublicNotFoundResult(req.path);
+            }
+
             const baseInjected = injectBootDataIntoHtml(transformed);
             const injected = seoSsrDev
               ? seoEcosystem.injectSeoHeadTags(baseInjected, seoSsrDev)
               : injectTradeHeavenRouteSeoIntoHtml(baseInjected, req);
+            const httpStatus = seoSsrDev ? seoSsrDev.status : 200;
             const raw = Buffer.from(injected, 'utf-8');
             const acceptEncoding = String(req.headers['accept-encoding'] || '');
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
             if (seoSsrDev?.xRobotsTag) {
               res.setHeader('X-Robots-Tag', seoSsrDev.xRobotsTag);
-            }
-            if (seoSsrDev) {
-              res.status(seoSsrDev.status);
             }
             res.setHeader('Vary', 'Accept-Encoding');
             if (acceptEncoding.includes('br')) {
@@ -46022,18 +46114,18 @@ async function startServer() {
               });
               res.setHeader('Content-Encoding', 'br');
               res.setHeader('Content-Length', String(compressed.length));
-              res.status(200).end(compressed);
+              res.status(httpStatus).end(compressed);
               return;
             }
             if (acceptEncoding.includes('gzip')) {
               const compressed = zlib.gzipSync(raw, { level: 3 });
               res.setHeader('Content-Encoding', 'gzip');
               res.setHeader('Content-Length', String(compressed.length));
-              res.status(200).end(compressed);
+              res.status(httpStatus).end(compressed);
               return;
             }
             res.setHeader('Content-Length', String(raw.length));
-            res.status(200).end(raw);
+            res.status(httpStatus).end(raw);
             return;
           }
         }
@@ -46275,7 +46367,9 @@ async function startServer() {
           }
           for (const u of serverUsersStore || []) {
             if (!u || !u.id) continue;
-            if (String(u.role || '').toUpperCase() === 'BUYER') continue;
+            const roleUpper = String(u.role || '').toUpperCase();
+            if (roleUpper === 'BUYER' || roleUpper === 'ADMIN' || roleUpper === 'SUPER_ADMIN') continue;
+            if (String(u.id) === 'user-admin-root' || String(u.id) === 'user-admin-sankalp') continue;
             if (suppliersMap.has(String(u.id))) continue;
             suppliersMap.set(String(u.id), {
               id: String(u.id),
@@ -46306,21 +46400,21 @@ async function startServer() {
               slug: p.slug,
               name: String(p.title || p.name || '').trim(),
               category: p.category,
-              subcategory: p.subCategory || p.subcategory,
+              subcategory: p.subCategory || p.sub_category || p.subcategory,
               description: p.description || '',
               price: p.priceRangeUsd ?? p.price,
               moq: p.moq ?? p.minOrderQuantity,
-              unit: p.moqUnit || p.unit,
+              unit: p.moqUnit || p.moq_unit || p.unit,
               image: String(rawImg || '').trim() || undefined,
               images: rawImgs,
-              supplierId: p.supplierId ? String(p.supplierId) : undefined,
-              supplierName: p.supplierName,
-              supplierSlug: p.supplierSlug,
-              originCountry: p.supplierCountry || p.originCountry || p.country,
+              supplierId: p.supplierId || p.supplier_id ? String(p.supplierId || p.supplier_id) : undefined,
+              supplierName: p.supplierName || p.supplier_name,
+              supplierSlug: p.supplierSlug || p.supplier_slug,
+              originCountry: p.supplierCountry || p.supplier_country || p.originCountry || p.country,
               status: p.status || 'ACTIVE',
               published: p.published !== false,
               updatedAt: p.updatedAt || snapMeta?.updatedAt,
-              createdAt: p.createdAt
+              createdAt: p.createdAt || p.created_at
             });
           };
           for (const l of serverListingsStore || []) addProduct(l);

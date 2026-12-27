@@ -141,6 +141,9 @@ export interface IndexedSupplier extends SeoSupplierInput {
   slug: string;
   canonicalPath: string;
   countrySlug: string;
+  publicDescription: string;
+  hasAutoDescription: boolean;
+  linkedProductCount: number;
   quality: SeoQualityResult;
   lastmod: string;
 }
@@ -568,7 +571,12 @@ const COUNTRY_NAME_TO_SLUG: Record<string, string> = {
 };
 
 function normalizeCountryInfo(country?: string, countryCode?: string): { label: string; slug: string } {
-  const raw = String(country || '').trim();
+  // Strip any parenthetical street address or extra notes (e.g., "United States (1521 north 9th street...)")
+  const raw = String(country || '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\s*,.*$/, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
   const code = String(countryCode || '').trim().toLowerCase();
   const lower = raw.toLowerCase();
   if (lower && COUNTRY_NAME_TO_SLUG[lower]) {
@@ -584,6 +592,26 @@ function normalizeCountryInfo(country?: string, countryCode?: string): { label: 
     return { label: raw, slug };
   }
   return { label: 'Global', slug: 'global' };
+}
+
+function normalizeSupplierMatchKey(raw?: string): string {
+  return String(raw || '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+const EXCLUDED_INTERNAL_SUPPLIER_IDS = new Set([
+  'user-admin-root',
+  'user-admin-sankalp',
+]);
+
+function isExcludedInternalSupplier(s: SeoSupplierInput): boolean {
+  const role = String(s.role || '').toUpperCase();
+  if (role === 'BUYER' || role === 'ADMIN' || role === 'SUPER_ADMIN') return true;
+  if (EXCLUDED_INTERNAL_SUPPLIER_IDS.has(String(s.id || '').trim())) return true;
+  return false;
 }
 
 export function redactPublicPiiText(raw: unknown, extraNames: string[] = []): string {
@@ -629,10 +657,13 @@ function getImageUrlForProduct(p: SeoProductInput): string {
 // Quality Gates (Publicly Exported)
 // ============================================================================
 
-export function evaluateSupplierQuality(s: SeoSupplierInput): SeoQualityResult {
+export function evaluateSupplierQuality(s: SeoSupplierInput, effectiveDescription?: string): SeoQualityResult {
   const reasons: string[] = [];
   const role = String(s.role || '').toUpperCase();
   if (role === 'BUYER') reasons.push('buyer-only account');
+  if (role === 'ADMIN' || role === 'SUPER_ADMIN' || EXCLUDED_INTERNAL_SUPPLIER_IDS.has(String(s.id || '').trim())) {
+    reasons.push('internal admin account');
+  }
 
   const status = String(s.status || 'ACTIVE').toUpperCase();
   if (['DRAFT', 'PENDING', 'REJECTED', 'SUSPENDED', 'DELETED', 'ARCHIVED', 'BANNED', 'INACTIVE'].includes(status)) {
@@ -640,9 +671,9 @@ export function evaluateSupplierQuality(s: SeoSupplierInput): SeoQualityResult {
   }
 
   const name = String(s.name || '').trim();
-  if (name.length < 3 || /^test\b/i.test(name) && name.length < 6) reasons.push('missing/short company name');
+  if (name.length < 3 || (/^test\b/i.test(name) && name.length < 6)) reasons.push('missing/short company name');
 
-  const desc = String(s.description || '').trim();
+  const desc = String(effectiveDescription !== undefined ? effectiveDescription : s.description || '').trim();
   if (desc.length < 15) reasons.push('description under 15 chars');
 
   const indexable = reasons.length === 0;
@@ -960,9 +991,11 @@ class SeoEcosystemEngine {
     const supplierBySlug = new Map<string, IndexedSupplier>();
     const supplierById = new Map<string, IndexedSupplier>();
 
+    const rawProducts = (raw.products || []).filter((p) => p && p.id);
+
     for (const s of raw.suppliers || []) {
       if (!s || !s.id) continue;
-      if (String(s.role || '').toUpperCase() === 'BUYER') continue;
+      if (isExcludedInternalSupplier(s)) continue;
       const alloc = this.allocateCollisionSafeSlug(
         'suppliers',
         s.id,
@@ -973,13 +1006,66 @@ class SeoEcosystemEngine {
       );
       if (alloc.changed) registryDirty = true;
       const country = normalizeCountryInfo(s.country, s.countryCode);
+
+      // Find real products linked to this supplier via ID, slug, or normalized company name
+      const supMatchKey = normalizeSupplierMatchKey(s.name);
+      const linkedRawProducts = rawProducts.filter((p) => {
+        if (p.supplierId && String(p.supplierId) === String(s.id)) return true;
+        if (p.supplierSlug && String(p.supplierSlug).toLowerCase() === alloc.slug.toLowerCase()) return true;
+        const pSupKey = normalizeSupplierMatchKey(p.supplierName);
+        if (pSupKey && supMatchKey && (pSupKey === supMatchKey || supMatchKey.startsWith(pSupKey) || pSupKey.startsWith(supMatchKey))) {
+          return true;
+        }
+        return false;
+      });
+
+      const derivedCats = Array.from(
+        new Set(
+          [
+            ...(s.category ? [s.category] : []),
+            ...(Array.isArray(s.productCategories) ? s.productCategories : []),
+            ...linkedRawProducts.map((p) => String(p.category || '').trim()).filter(Boolean),
+          ].filter(Boolean)
+        )
+      );
+
+      const manualDesc = String(s.description || '').trim();
+      let publicDescription = manualDesc;
+      let hasAutoDescription = false;
+
+      // Deterministic factual catalog overview ONLY when manual description is blank
+      if (publicDescription.length < 15 && s.name && String(s.name).trim().length >= 3) {
+        const typeLabel = s.businessType ? String(s.businessType).trim() : 'B2B supplier';
+        const locLabel = country.label && country.label !== 'Global' ? `based in ${country.label}` : 'serving global wholesale buyers';
+        const parts: string[] = [`${String(s.name).trim()} is a ${typeLabel} ${locLabel} listed on Trade Heaven.`];
+        if (derivedCats.length > 0) {
+          parts.push(`Listed catalog categories include ${derivedCats.slice(0, 4).join(', ')}.`);
+        }
+        if (linkedRawProducts.length > 0) {
+          const prodHighlights = linkedRawProducts.slice(0, 3).map((p) => {
+            const moqTxt = p.moq ? ` (MOQ: ${p.moq}${p.unit ? ` ${p.unit}` : ''})` : '';
+            return `${String(p.name).trim()}${moqTxt}`;
+          });
+          parts.push(`Active wholesale listings include: ${prodHighlights.join('; ')}.`);
+        } else {
+          parts.push('Buyers can submit wholesale inquiries and request verified quotes through the Trade Heaven RFQ platform.');
+        }
+        publicDescription = parts.join(' ');
+        hasAutoDescription = true;
+      }
+
       const indexed: IndexedSupplier = {
         ...s,
         slug: alloc.slug,
         canonicalPath: `/company/${alloc.slug}`,
         country: country.label,
         countrySlug: country.slug,
-        quality: evaluateSupplierQuality(s),
+        category: s.category || derivedCats[0],
+        productCategories: derivedCats.length > 0 ? derivedCats : undefined,
+        publicDescription,
+        hasAutoDescription,
+        linkedProductCount: linkedRawProducts.length,
+        quality: evaluateSupplierQuality({ ...s, country: country.label }, publicDescription),
         lastmod: toIsoLastmod(s.updatedAt),
       };
       suppliers.push(indexed);
@@ -991,7 +1077,7 @@ class SeoEcosystemEngine {
     const productBySlug = new Map<string, IndexedProduct>();
     const productById = new Map<string, IndexedProduct>();
 
-    for (const p of raw.products || []) {
+    for (const p of rawProducts) {
       if (!p || !p.id) continue;
       const alloc = this.allocateCollisionSafeSlug(
         'products',
@@ -1002,18 +1088,28 @@ class SeoEcosystemEngine {
         '/product'
       );
       if (alloc.changed) registryDirty = true;
-      const linkedSupplier = p.supplierId ? supplierById.get(p.supplierId) : undefined;
+      const pSupKey = normalizeSupplierMatchKey(p.supplierName);
+      const linkedSupplier =
+        (p.supplierId ? supplierById.get(p.supplierId) : undefined) ||
+        (pSupKey
+          ? suppliers.find((s) => {
+              const sk = normalizeSupplierMatchKey(s.name);
+              return sk && (sk === pSupKey || sk.startsWith(pSupKey) || pSupKey.startsWith(sk));
+            })
+          : undefined);
       const catName = String(p.category || 'General Trade').trim() || 'General Trade';
       const catSlug = slugifySeoSegment(catName, 'general-trade');
+      const originInfo = normalizeCountryInfo(p.originCountry || linkedSupplier?.country);
       const indexed: IndexedProduct = {
         ...p,
         slug: alloc.slug,
         canonicalPath: `/product/${alloc.slug}`,
         category: catName,
         categorySlug: catSlug,
+        supplierId: p.supplierId || linkedSupplier?.id,
         supplierName: p.supplierName || linkedSupplier?.name,
         supplierSlug: p.supplierSlug || linkedSupplier?.slug,
-        originCountry: p.originCountry || linkedSupplier?.country,
+        originCountry: originInfo.label !== 'Global' ? originInfo.label : undefined,
         quality: evaluateProductQuality(p),
         lastmod: toIsoLastmod(p.updatedAt || p.createdAt),
       };
@@ -1183,6 +1279,9 @@ class SeoEcosystemEngine {
       if (s.category) addSupplierHubHit(s.category, s.country || 'Global', s.countrySlug, s.canonicalPath, s.lastmod);
       for (const pc of s.productCategories || []) {
         addSupplierHubHit(pc, s.country || 'Global', s.countrySlug, s.canonicalPath, s.lastmod);
+      }
+      if (!s.category && (!s.productCategories || s.productCategories.length === 0) && s.countrySlug && s.countrySlug !== 'global') {
+        addSupplierHubHit('Wholesale Trade', s.country || 'Global', s.countrySlug, s.canonicalPath, s.lastmod);
       }
     }
     for (const p of products) {
@@ -1518,7 +1617,6 @@ class SeoEcosystemEngine {
 
     if (cleanPath === '/sitemap.xml') {
       const children: Array<{ loc: string; lastmod: string }> = [
-        { loc: `${CANONICAL_ORIGIN}/sitemap-static.xml`, lastmod: nowIso },
         { loc: `${CANONICAL_ORIGIN}/sitemap-core.xml`, lastmod: nowIso },
         { loc: `${CANONICAL_ORIGIN}/image-sitemap.xml`, lastmod: nowIso },
       ];
@@ -1540,10 +1638,11 @@ class SeoEcosystemEngine {
       return this.buildSitemapIndexXml(children);
     }
 
-    if (cleanPath === '/sitemap-static.xml' || cleanPath === '/sitemap-core.xml') {
-      const staticUrls = [
+    if (cleanPath === '/sitemap-core.xml') {
+      const coreUrls = [
         { loc: `${CANONICAL_ORIGIN}/`, lastmod: nowIso, changefreq: 'daily', priority: '1.0' },
         { loc: `${CANONICAL_ORIGIN}/shop`, lastmod: nowIso, changefreq: 'daily', priority: '0.9' },
+        { loc: `${CANONICAL_ORIGIN}/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar`, lastmod: nowIso, changefreq: 'daily', priority: '0.9' },
         { loc: `${CANONICAL_ORIGIN}/rfq`, lastmod: nowIso, changefreq: 'hourly', priority: '0.9' },
         { loc: `${CANONICAL_ORIGIN}/rfqs`, lastmod: nowIso, changefreq: 'hourly', priority: '0.8' },
         { loc: `${CANONICAL_ORIGIN}/blog`, lastmod: nowIso, changefreq: 'daily', priority: '0.8' },
@@ -1553,7 +1652,7 @@ class SeoEcosystemEngine {
           .filter((b) => b.quality.indexable)
           .map((b) => ({ loc: `${CANONICAL_ORIGIN}${b.canonicalPath}`, lastmod: b.lastmod, changefreq: 'weekly', priority: '0.7' })),
       ];
-      return this.buildUrlsetXml(staticUrls);
+      return this.buildUrlsetXml(coreUrls);
     }
 
     if (cleanPath === '/image-sitemap.xml') {
@@ -1719,6 +1818,25 @@ class SeoEcosystemEngine {
     return `<section><h2>${escapeHtmlAndXml(heading)}</h2><ul>${lis}</ul></section>`;
   }
 
+  private renderRfqProcessContextHtml(topic: string, contextCountry?: string): string {
+    const safeTopic = escapeHtmlAndXml(topic || 'Global B2B Trade');
+    const safeRegion = escapeHtmlAndXml(contextCountry && contextCountry !== 'Global' ? `in ${contextCountry}` : 'worldwide');
+    return `<section>
+      <h2>How Sourcing ${safeTopic} Works on Trade Heaven</h2>
+      <p>Trade Heaven connects verified wholesale buyers, procurement teams, exporters, and commodity suppliers ${safeRegion}. Each listing in the ${safeTopic} directory links directly to structured product specifications, origin countries, minimum order quantities, and active buyer requests for quotation so commercial teams can evaluate counterparties and compare terms efficiently before initiating formal negotiations.</p>
+      <p>Whether sourcing container loads, industrial machinery, bulk raw materials, or agricultural commodities, procurement managers can compare delivery Incoterms, inspect origin listings, and maintain structured inquiry records inside one centralized B2B marketplace designed for international trade.</p>
+      <h3>Frequently Asked Questions</h3>
+      <dl>
+        <dt>How do buyers request a formal quotation for ${safeTopic}?</dt>
+        <dd>Submit a structured buying request via the <a href="/rfq">Trade Heaven RFQ Marketplace</a> specifying product grade, quantity, destination port, and preferred Incoterms (FOB, CIF, or DDP). Direct buyer contact details remain protected inside the platform until supplier verification is complete.</dd>
+        <dt>Can international suppliers respond to active buyer RFQs?</dt>
+        <dd>Yes. Registered wholesale suppliers and exporters can browse active requests across categories, review required specifications and delivery regions, and submit competitive commercial offers directly through Trade Heaven.</dd>
+        <dt>Where can buyers explore additional wholesale categories?</dt>
+        <dd>Visit the <a href="/shop">Wholesale Product Catalog</a>, browse the <a href="/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar">EN590, Jet Fuel A1 &amp; ICUMSA 45 Commodity Hub</a>, or review sourcing guides on the <a href="/blog">Trade Heaven Trade Blog</a>.</dd>
+      </dl>
+    </section>`;
+  }
+
   resolveSsrRoute(req: Request | string): SsrRouteRenderResult | null {
     const rawPath = typeof req === 'string' ? req : req.path || req.originalUrl || '/';
     const normalized = this.normalizeRoutePath(rawPath);
@@ -1809,6 +1927,7 @@ class SeoEcosystemEngine {
             ${p.moq ? `<dt>MOQ</dt><dd>${escapeHtmlAndXml(p.moq)} ${escapeHtmlAndXml(p.unit || '')}</dd>` : ''}
             ${p.price ? `<dt>Price</dt><dd>${escapeHtmlAndXml(p.price)}</dd>` : ''}
           </dl>
+          ${this.renderRfqProcessContextHtml(p.category || p.name, p.originCountry)}
           ${this.renderLinksListHtml('Related Products', links.relatedProducts)}
           ${this.renderLinksListHtml('Regional Supplier Hubs', links.supplierHubs)}
           ${this.renderLinksListHtml('Active Buyer RFQs', links.relatedRfqs)}
@@ -1853,13 +1972,14 @@ class SeoEcosystemEngine {
         tags.push('type:SUPPLIER', `entity:SUPPLIER:${s.id}`);
         const companyProducts = snap.products.filter((p) => p.supplierId === s.id || p.supplierSlug === s.slug).slice(0, 16);
         const links = this.getInternalLinks({ context: 'company', slug: s.slug, category: s.category, country: s.country });
-        const safeDesc = (s.description || `${s.name} verified B2B supplier in ${s.country} on Trade Heaven.`).slice(0, 160);
+        const companyOverview = s.publicDescription || s.description || `${s.name} is a B2B supplier in ${s.country} listed on Trade Heaven.`;
+        const safeDesc = companyOverview.slice(0, 160);
         const logoUrl = toSafeHttpUrl(s.logo);
         const jsonLd: Record<string, unknown> = {
           '@context': 'https://schema.org',
           '@type': 'Organization',
           name: s.name,
-          description: s.description || safeDesc,
+          description: companyOverview,
           url: `${CANONICAL_ORIGIN}${s.canonicalPath}`,
           ...(logoUrl ? { logo: logoUrl } : {}),
           address: { '@type': 'PostalAddress', addressCountry: s.country || 'Global', ...(s.city ? { addressLocality: s.city } : {}) },
@@ -1867,13 +1987,15 @@ class SeoEcosystemEngine {
         const bodyHtml = `<main><article>
           <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/shop">Suppliers</a> / <span>${escapeHtmlAndXml(s.name)}</span></nav>
           <h1>${escapeHtmlAndXml(s.name)}</h1>
-          <p>${escapeHtmlAndXml(s.description || safeDesc)}</p>
+          <p>${escapeHtmlAndXml(companyOverview)}</p>
           <dl>
             <dt>Country</dt><dd>${escapeHtmlAndXml(s.country || 'Global')}</dd>
             ${s.category ? `<dt>Primary Sector</dt><dd>${escapeHtmlAndXml(s.category)}</dd>` : ''}
             ${s.businessType ? `<dt>Business Type</dt><dd>${escapeHtmlAndXml(s.businessType)}</dd>` : ''}
+            <dt>Active Listed Products</dt><dd>${companyProducts.length}</dd>
           </dl>
           ${this.renderLinksListHtml(`Products from ${s.name}`, companyProducts.map((p) => ({ label: p.name, href: p.canonicalPath, meta: p.category })))}
+          ${this.renderRfqProcessContextHtml(s.category || 'B2B Wholesale', s.country)}
           ${this.renderLinksListHtml('Regional Supplier Hubs', links.supplierHubs)}
           ${this.renderLinksListHtml('Related Categories', links.relatedCategories)}
         </article></main>`;
@@ -1882,7 +2004,7 @@ class SeoEcosystemEngine {
           status: 200,
           canonicalUrl: `${CANONICAL_ORIGIN}${s.canonicalPath}`,
           canonicalPath: s.canonicalPath,
-          title: `${s.name} — Verified Supplier in ${s.country} | Trade Heaven`,
+          title: `${s.name} — Supplier in ${s.country} | Trade Heaven`,
           description: safeDesc,
           robotsContent: s.quality.robotsContent,
           ogType: 'profile',
@@ -1920,6 +2042,7 @@ class SeoEcosystemEngine {
           ${this.renderLinksListHtml(`${c.name} Products`, catProducts.map((p) => ({ label: p.name, href: p.canonicalPath, meta: p.originCountry })))}
           ${this.renderLinksListHtml(`${c.name} Suppliers by Country`, catHubs.map((h) => ({ label: h.h1, href: h.path, meta: `${h.itemCount} listings` })))}
           ${this.renderLinksListHtml(`Active ${c.name} RFQs`, catRfqs.map((r) => ({ label: r.publicTitle, href: r.canonicalPath, meta: r.country })))}
+          ${this.renderRfqProcessContextHtml(c.name)}
         </main>`;
         result = {
           matched: true,
@@ -1972,6 +2095,7 @@ class SeoEcosystemEngine {
           <h1>${escapeHtmlAndXml(hub.h1)}</h1>
           <p>${escapeHtmlAndXml(hub.description)}</p>
           ${this.renderLinksListHtml(`Verified ${hub.topic} Listings in ${hub.country}`, matchedItems)}
+          ${this.renderRfqProcessContextHtml(hub.topic, hub.country)}
           ${this.renderLinksListHtml('Related Supplier Hubs', links.supplierHubs)}
           ${this.renderLinksListHtml('Related Buyer RFQs', links.relatedRfqs)}
         </main>`;
@@ -2088,6 +2212,7 @@ class SeoEcosystemEngine {
             ${rfq.quantity ? `<dt>Quantity</dt><dd>${escapeHtmlAndXml(rfq.quantity)} ${escapeHtmlAndXml(rfq.unit || '')}</dd>` : ''}
             ${rfq.targetPrice ? `<dt>Target Price</dt><dd>${escapeHtmlAndXml(redactPublicPiiText(rfq.targetPrice))}</dd>` : ''}
           </dl>
+          ${this.renderRfqProcessContextHtml(rfq.category, rfq.country)}
           ${this.renderLinksListHtml('Related Supplier Hubs', links.supplierHubs)}
           ${this.renderLinksListHtml('More Active Buyer RFQs', links.relatedRfqs)}
         </article></main>`;
@@ -2137,6 +2262,183 @@ class SeoEcosystemEngine {
       }
     }
 
+    // Dedicated SSR B2B Commodity Hub: /en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar
+    else if (normalized.toLowerCase() === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar') {
+      tags.push('hubs', 'type:PRODUCT', 'type:RFQ', 'type:SUPPLIER');
+      const kw = /en590|jet\s*a-?1|aviation|diesel|fuel|icumsa|sugar|coal|energy|oil|petroleum/i;
+      const matchingProducts = snap.products
+        .filter((p) => p.quality.indexable && kw.test(`${p.name} ${p.category || ''} ${p.description || ''}`))
+        .slice(0, 16);
+      const matchingRfqs = snap.rfqs
+        .filter((r) => r.quality.indexable && kw.test(`${r.publicTitle} ${r.category || ''} ${r.publicDescription || ''}`))
+        .slice(0, 16);
+      const matchingSuppliers = snap.suppliers
+        .filter((s) => s.quality.indexable && kw.test(`${s.name} ${s.category || ''} ${(s.productCategories || []).join(' ')} ${s.publicDescription}`))
+        .slice(0, 12);
+      const relatedLinks = this.getInternalLinks({ context: 'commodity-hub', category: 'Energy & Minerals' });
+      const hubPath = '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar';
+      const hubUrl = `${CANONICAL_ORIGIN}${hubPath}`;
+      const listItems = [
+        ...matchingProducts.map((p) => ({ name: p.name, url: `${CANONICAL_ORIGIN}${p.canonicalPath}` })),
+        ...matchingRfqs.map((r) => ({ name: r.publicTitle, url: `${CANONICAL_ORIGIN}${r.canonicalPath}` })),
+      ];
+      const jsonLd = {
+        '@context': 'https://schema.org',
+        '@graph': [
+          {
+            '@type': 'CollectionPage',
+            name: 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar — Wholesale Suppliers & RFQs',
+            description: 'Browse Energy & Agriculture commodity trade specifications, active wholesale listings, and verified buyer RFQs for EN590 10ppm diesel, Jet Fuel A1, and ICUMSA 45 sugar on Trade Heaven.',
+            url: hubUrl,
+          },
+          {
+            '@type': 'ItemList',
+            name: 'EN590 Diesel, Jet Fuel A1 & ICUMSA 45 Active Listings and RFQs',
+            numberOfItems: listItems.length,
+            itemListElement: listItems.slice(0, 20).map((it, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name: it.name,
+              url: it.url,
+            })),
+          },
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${CANONICAL_ORIGIN}/` },
+              { '@type': 'ListItem', position: 2, name: 'EN590 Diesel, Jet Fuel A1 & ICUMSA 45 Sugar', item: hubUrl },
+            ],
+          },
+        ],
+      };
+      const bodyHtml = `<main>
+        <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/shop">Marketplace</a> / <span>EN590 10ppm Diesel, Jet Fuel A1 &amp; ICUMSA 45 Sugar</span></nav>
+        <h1>EN590 10ppm Diesel, Jet Fuel A1 &amp; ICUMSA 45 Sugar — Wholesale Suppliers &amp; Buyer RFQs</h1>
+        <p>Dedicated Trade Heaven B2B sourcing hub connecting bulk energy, aviation fuel, and agricultural commodity buyers with global wholesale suppliers and active buyer requests for quotation.</p>
+        <p><a href="/rfq"><strong>Request Quote / Post RFQ</strong></a> | <a href="/shop">Browse Full Product Catalog</a> | <a href="/rfq/energy-and-minerals">View Energy &amp; Minerals RFQs</a></p>
+        <section>
+          <h2>Standard Commodity Trade Specifications (Reference Parameters)</h2>
+          <table>
+            <thead><tr><th>Commodity</th><th>Sector</th><th>Standard Industry Grade / Reference</th><th>Common Trade Terms</th></tr></thead>
+            <tbody>
+              <tr><td>EN590 Diesel 10ppm</td><td>Refined Energy</td><td>EN 590 European Ultra-Low Sulfur Diesel, max 10 ppm sulfur</td><td>FOB / CIF (Rotterdam, Fujairah, Houston)</td></tr>
+              <tr><td>Jet Fuel A1</td><td>Aviation Fuel</td><td>Aviation Turbine Fuel, ASTM D1655 / DEF STAN 91-091 reference</td><td>FOB / CIF / Dip &amp; Pay</td></tr>
+              <tr><td>ICUMSA 45 Sugar</td><td>Agricultural Commodities</td><td>Refined White Cane Sugar, ICUMSA 45 RBU polarization reference</td><td>FOB / CIF bulk vessel or 50kg bags</td></tr>
+            </tbody>
+          </table>
+          <p><em>Note: Actual product availability, pricing, testing documentation (e.g., SGS/CIQ), and contract terms are provided directly by suppliers during verified RFQ negotiations.</em></p>
+        </section>
+        ${this.renderLinksListHtml('Matching Energy & Commodity Listings on Trade Heaven', matchingProducts.map((p) => ({ label: p.name, href: p.canonicalPath, meta: p.originCountry || p.category })))}
+        ${this.renderLinksListHtml('Active Related Buyer RFQs', matchingRfqs.map((r) => ({ label: r.publicTitle, href: r.canonicalPath, meta: r.country })))}
+        ${this.renderLinksListHtml('Related Trade Heaven Suppliers', matchingSuppliers.map((s) => ({ label: s.name, href: s.canonicalPath, meta: s.country })))}
+        ${this.renderRfqProcessContextHtml('EN590 Diesel, Jet Fuel A1 & ICUMSA 45 Sugar')}
+        ${this.renderLinksListHtml('Browse Related Categories', relatedLinks.relatedCategories)}
+      </main>`;
+      result = {
+        matched: true,
+        status: 200,
+        canonicalUrl: hubUrl,
+        canonicalPath: hubPath,
+        title: 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar | Trade Heaven',
+        description: 'Dedicated B2B commodity hub for EN590 10ppm diesel, Jet Fuel A1, and ICUMSA 45 sugar wholesale listings, active buyer RFQs, and sourcing quotes on Trade Heaven.',
+        robotsContent: 'index, follow',
+        jsonLd,
+        bodyHtml,
+      };
+    }
+
+    // /about, /about-us, /contact static core SSR routes with self-referencing canonicals
+    else if (parts.length === 1 && (parts[0] === 'about' || parts[0] === 'contact')) {
+      const isAbout = parts[0] === 'about';
+      const canonicalPath = isAbout ? '/about' : '/contact';
+      const canonicalUrl = `${CANONICAL_ORIGIN}${canonicalPath}`;
+      const title = isAbout ? 'About Trade Heaven | Global B2B Wholesale Marketplace' : 'Contact Trade Heaven | Buyer & Supplier Support';
+      const description = isAbout
+        ? 'Learn how Trade Heaven connects wholesale buyers, verified suppliers, and exporters globally through structured RFQs and product directories.'
+        : 'Contact Trade Heaven for buyer sourcing support, supplier onboarding, RFQ verification, and platform assistance.';
+      const links = this.getInternalLinks({ context: canonicalPath });
+      const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': isAbout ? 'AboutPage' : 'ContactPage',
+        name: title,
+        description,
+        url: canonicalUrl,
+      };
+      const bodyHtml = `<main>
+        <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span>${isAbout ? 'About' : 'Contact'}</span></nav>
+        <h1>${isAbout ? 'About Trade Heaven' : 'Contact Trade Heaven'}</h1>
+        <p>${escapeHtmlAndXml(description)}</p>
+        ${this.renderRfqProcessContextHtml('Global B2B Wholesale Trade')}
+        ${this.renderLinksListHtml('Explore Categories', links.relatedCategories)}
+        ${this.renderLinksListHtml('Recent Active Buyer RFQs', links.relatedRfqs)}
+      </main>`;
+      result = {
+        matched: true,
+        status: 200,
+        canonicalUrl,
+        canonicalPath,
+        title,
+        description,
+        robotsContent: 'index, follow',
+        jsonLd,
+        bodyHtml,
+      };
+    }
+
+    // /blog and /blog/:slug SSR routes with exact self-referencing canonicals
+    else if (parts[0] === 'blog' && parts.length === 1) {
+      const activeBlogs = snap.blogs.filter((b) => b.quality.indexable);
+      const canonicalUrl = `${CANONICAL_ORIGIN}/blog`;
+      const bodyHtml = `<main>
+        <nav aria-label="Breadcrumb"><a href="/">Home</a> / <span>Trade Blog</span></nav>
+        <h1>Trade Heaven B2B Sourcing &amp; Logistics Guides</h1>
+        <p>Port clearance insights, import regulations, and wholesale procurement guides published by Trade Heaven.</p>
+        ${this.renderLinksListHtml('Published Articles', activeBlogs.map((b) => ({ label: b.title, href: b.canonicalPath })))}
+        ${this.renderRfqProcessContextHtml('International Trade & Logistics')}
+      </main>`;
+      result = {
+        matched: true,
+        status: 200,
+        canonicalUrl,
+        canonicalPath: '/blog',
+        title: 'B2B Trade, Port Clearance & Sourcing Blog | Trade Heaven',
+        description: 'Practical guides on international shipping, customs clearance, wholesale procurement, and global commodity trade.',
+        robotsContent: 'index, follow',
+        jsonLd: { '@context': 'https://schema.org', '@type': 'Blog', name: 'Trade Heaven Blog', url: canonicalUrl },
+        bodyHtml,
+      };
+    } else if (parts[0] === 'blog' && parts.length === 2) {
+      const bSlug = parts[1].toLowerCase();
+      const post = snap.blogs.find((b) => b.slug.toLowerCase() === bSlug);
+      if (!post) {
+        result = this.buildNotFoundResult(normalized, 'Article Not Found | Trade Heaven');
+      } else {
+        const canonicalUrl = `${CANONICAL_ORIGIN}${post.canonicalPath}`;
+        const links = this.getInternalLinks({ context: 'blog' });
+        const desc = (post.description || `${post.title} — B2B trade and logistics guide on Trade Heaven.`).slice(0, 160);
+        const bodyHtml = `<main><article>
+          <nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/blog">Blog</a> / <span>${escapeHtmlAndXml(post.title)}</span></nav>
+          <h1>${escapeHtmlAndXml(post.title)}</h1>
+          <p>${escapeHtmlAndXml(post.description || desc)}</p>
+          ${this.renderRfqProcessContextHtml(post.title)}
+          ${this.renderLinksListHtml('Browse Categories', links.relatedCategories)}
+          ${this.renderLinksListHtml('Active Buyer RFQs', links.relatedRfqs)}
+        </article></main>`;
+        result = {
+          matched: true,
+          status: 200,
+          canonicalUrl,
+          canonicalPath: post.canonicalPath,
+          title: `${post.title} | Trade Heaven Blog`,
+          description: desc,
+          robotsContent: post.quality.robotsContent,
+          ogType: 'article',
+          jsonLd: { '@context': 'https://schema.org', '@type': 'Article', headline: post.title, description: desc, url: canonicalUrl },
+          bodyHtml,
+        };
+      }
+    }
+
     if (result) {
       this.pageCache.set(normalized, result, tags);
     }
@@ -2144,6 +2446,11 @@ class SeoEcosystemEngine {
   }
 
   private buildNotFoundResult(normalizedPath: string, title: string): SsrRouteRenderResult {
+    const snap = this.getSnapshot();
+    const catLinks = snap.categories
+      .filter((c) => c.quality.indexable)
+      .slice(0, 8)
+      .map((c) => ({ label: c.name, href: c.canonicalPath }));
     return {
       matched: true,
       status: 404,
@@ -2153,8 +2460,13 @@ class SeoEcosystemEngine {
       description: 'The requested Trade Heaven listing or page could not be found.',
       robotsContent: 'noindex, follow',
       xRobotsTag: 'noindex, follow',
-      bodyHtml: `<main><h1>Page Not Found</h1><p>The requested Trade Heaven listing or directory page could not be found.</p><p><a href="/">Return to Trade Heaven Home</a> | <a href="/shop">Browse Marketplace</a> | <a href="/rfq">Browse Buyer RFQs</a></p></main>`,
+      bodyHtml: `<main><h1>Page Not Found (404)</h1><p>The requested Trade Heaven listing or directory page could not be found or has been moved.</p><p><a href="/">Return to Trade Heaven Home</a> | <a href="/shop">Browse Marketplace</a> | <a href="/rfq">Browse Buyer RFQs</a> | <a href="/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar">EN590, Jet A1 &amp; ICUMSA 45 Hub</a></p>${this.renderLinksListHtml('Browse Trade Categories', catLinks)}</main>`,
     };
+  }
+
+  buildPublicNotFoundResult(rawPath: string): SsrRouteRenderResult {
+    const normalized = this.normalizeRoutePath(rawPath);
+    return this.buildNotFoundResult(normalized, 'Page Not Found (404) | Trade Heaven');
   }
 
   // ==========================================================================
@@ -2290,7 +2602,6 @@ class SeoEcosystemEngine {
     // Warm sitemap index & all child sitemaps so first crawler hit is instant
     const sitemapPaths = [
       '/sitemap.xml',
-      '/sitemap-static.xml',
       '/sitemap-core.xml',
       '/sitemap-categories.xml',
       '/sitemap-companies.xml',
@@ -2433,7 +2744,6 @@ class SeoEcosystemEngine {
       },
       sitemaps: [
         '/sitemap.xml',
-        '/sitemap-static.xml',
         '/sitemap-core.xml',
         '/sitemap-categories.xml',
         '/sitemap-companies.xml',
