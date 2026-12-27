@@ -83,7 +83,7 @@ if (!function_exists('th_indexnow_ping')) {
             return false;
         }
 
-        // Write lightweight timestamped local ping audit log (capped at 100 lines)
+        // Write lightweight timestamped local ping audit log (capped at 50 entries)
         $statusCode = 0;
         $endpoint = 'https://api.indexnow.org/indexnow';
 
@@ -193,7 +193,7 @@ if (!function_exists('th_indexnow_cascade_product')) {
 if (!function_exists('th_indexnow_cascade_supplier')) {
     /**
      * Single non-blocking cascade batch ping when a Supplier is created, approved, or updated.
-     * Covers /company/[slug], /suppliers, primary /category/*, and /suppliers/*/*.
+     * Covers /company/[slug], /suppliers, primary /category/[cat], and /suppliers/[cat]/[country].
      */
     function th_indexnow_cascade_supplier(array $sup): bool {
         $urls = ['/suppliers'];
@@ -250,4 +250,3 @@ if (!function_exists('th_indexnow_last_status')) {
         return ['key' => th_get_indexnow_key(), 'lastPingAt' => '', 'lastStatus' => 0, 'lastCount' => 0, 'lastUrls' => []];
     }
 }
-
