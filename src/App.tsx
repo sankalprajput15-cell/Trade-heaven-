@@ -576,7 +576,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (!lowerPathSeg || lowerPathSeg === 'index.html') {
       return 'HOMEPAGE';
     }
-    if (lowerPathSeg === 'shop') {
+    if (lowerPathSeg === 'shop' || lowerPathSeg === 'products') {
       return 'PRODUCT_DIRECTORY';
     }
     if (lowerPathSeg === 'suppliers') {

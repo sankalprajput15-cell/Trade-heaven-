@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, RefreshCw, XCircle } from 'lucide-react';
+import { CheckCircle2, ExternalLink, RefreshCw, Search, XCircle } from 'lucide-react';
+import { GoogleVerifyButtonsBar } from '../../utils/googleVerify';
 
 interface PendingCandidate {
   platform: string;
@@ -40,6 +41,7 @@ export const SocialAutoFetchAdminModule: React.FC<SocialAutoFetchAdminModuleProp
   const [loading, setLoading] = useState(false);
   const [busyKey, setBusyKey] = useState('');
   const [message, setMessage] = useState('');
+  const [expandedVerifySlug, setExpandedVerifySlug] = useState('');
 
   const token =
     authToken ||
@@ -98,7 +100,7 @@ export const SocialAutoFetchAdminModule: React.FC<SocialAutoFetchAdminModuleProp
     }
   };
 
-  const handleSingle = async (slug: string, id: string) => {
+  const handleSingle = async (slug: string, id: string, websiteOverride?: string) => {
     setBusyKey(`single:${slug}`);
     setMessage('');
     try {
@@ -108,11 +110,19 @@ export const SocialAutoFetchAdminModule: React.FC<SocialAutoFetchAdminModuleProp
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({ slug, id }),
+        body: JSON.stringify({
+          slug,
+          id,
+          ...(websiteOverride && websiteOverride.trim() ? { website: websiteOverride.trim() } : {}),
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.success) {
-        setMessage(`Refreshed ${slug}.`);
+        setMessage(
+          websiteOverride
+            ? `Saved website and re-enriched ${slug}.`
+            : `Refreshed ${slug}.`
+        );
         await loadQueue();
       } else {
         setMessage(json.message || `Refresh failed for ${slug}.`);
@@ -207,12 +217,32 @@ export const SocialAutoFetchAdminModule: React.FC<SocialAutoFetchAdminModuleProp
           <div className="space-y-4">
             {pending.map((sup) => (
               <div key={sup.slug} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-bold text-slate-900">{sup.companyName}</div>
                     <div className="text-xs text-slate-500 font-mono">/company/{sup.slug}</div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedVerifySlug((prev) =>
+                        prev === `pending:${sup.slug}` ? '' : `pending:${sup.slug}`
+                      )
+                    }
+                    className="px-2.5 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Search className="w-3 h-3" />
+                    <span>Google Verify</span>
+                  </button>
                 </div>
+                {expandedVerifySlug === `pending:${sup.slug}` && (
+                  <GoogleVerifyButtonsBar
+                    companyName={sup.companyName}
+                    website={sup.website}
+                    compact
+                    onApplyWebsite={(url) => void handleSingle(sup.slug, sup.id, url)}
+                  />
+                )}
                 <div className="space-y-2">
                   {sup.candidates.map((cand) => (
                     <div
@@ -278,32 +308,67 @@ export const SocialAutoFetchAdminModule: React.FC<SocialAutoFetchAdminModuleProp
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {suppliers.map((row) => (
-                <tr key={row.id || row.slug}>
-                  <td className="px-4 py-2.5 font-semibold text-slate-900">
-                    {row.companyName || row.slug}
-                  </td>
-                  <td className="px-4 py-2.5 text-slate-600 truncate max-w-[200px]">
-                    {row.website || '—'}
-                  </td>
-                  <td className="px-4 py-2.5 uppercase text-[11px] font-semibold text-slate-700">
-                    {row.status}
-                  </td>
-                  <td className="px-4 py-2.5 text-slate-500">
-                    {row.fetchedAt || 'Never'}
-                  </td>
-                  <td className="px-4 py-2.5 text-right">
-                    <button
-                      type="button"
-                      disabled={busyKey === `single:${row.slug}`}
-                      onClick={() => void handleSingle(row.slug, row.id)}
-                      className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
-                    >
-                      {busyKey === `single:${row.slug}` ? 'Fetching...' : 'Fetch Now'}
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {suppliers.map((row) => {
+                const isVerifyOpen = expandedVerifySlug === `row:${row.slug}`;
+                return (
+                  <React.Fragment key={row.id || row.slug}>
+                    <tr>
+                      <td className="px-4 py-2.5 font-semibold text-slate-900">
+                        {row.companyName || row.slug}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-600 truncate max-w-[200px]">
+                        {row.website || '—'}
+                      </td>
+                      <td className="px-4 py-2.5 uppercase text-[11px] font-semibold text-slate-700">
+                        {row.status}
+                      </td>
+                      <td className="px-4 py-2.5 text-slate-500">
+                        {row.fetchedAt || 'Never'}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExpandedVerifySlug((prev) =>
+                                prev === `row:${row.slug}` ? '' : `row:${row.slug}`
+                              )
+                            }
+                            className={`px-2.5 py-1 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                              isVerifyOpen
+                                ? 'bg-slate-900 text-white border-slate-900'
+                                : 'border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700'
+                            }`}
+                          >
+                            <Search className="w-3 h-3" />
+                            <span>Google Verify</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyKey === `single:${row.slug}`}
+                            onClick={() => void handleSingle(row.slug, row.id)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 cursor-pointer"
+                          >
+                            {busyKey === `single:${row.slug}` ? 'Fetching...' : 'Fetch Now'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                    {isVerifyOpen && (
+                      <tr className="bg-slate-50">
+                        <td colSpan={5} className="px-4 py-3">
+                          <GoogleVerifyButtonsBar
+                            companyName={row.companyName || row.slug}
+                            website={row.website}
+                            compact
+                            onApplyWebsite={(url) => void handleSingle(row.slug, row.id, url)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>

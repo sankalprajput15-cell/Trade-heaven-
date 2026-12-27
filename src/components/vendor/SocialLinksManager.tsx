@@ -172,7 +172,7 @@ export const SocialLinksManager: React.FC<SocialLinksManagerProps> = ({
               type="text"
               value={row.label}
               onChange={(e) => updateCustomRow(idx, { label: e.target.value })}
-              placeholder="Platform name (e.g. Alibaba, Crunchbase, Behance)"
+              placeholder="Platform name (e.g. Crunchbase, Trustpilot, Behance)"
               className="sm:w-48 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900"
             />
             <input

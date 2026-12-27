@@ -53,20 +53,20 @@ export interface SocialFeedCache {
 }
 
 export const SOCIAL_PLATFORM_PRESETS: SocialPlatformPreset[] = [
+  { key: 'website', label: 'Official Website', placeholder: 'https://www.yourcompany.com' },
   { key: 'linkedin', label: 'LinkedIn', placeholder: 'https://www.linkedin.com/company/your-company' },
   { key: 'facebook', label: 'Facebook', placeholder: 'https://www.facebook.com/yourpage' },
   { key: 'instagram', label: 'Instagram', placeholder: 'https://www.instagram.com/yourhandle' },
   { key: 'youtube', label: 'YouTube', placeholder: 'https://www.youtube.com/@yourchannel' },
   { key: 'x', label: 'X (Twitter)', placeholder: 'https://x.com/yourhandle' },
   { key: 'tiktok', label: 'TikTok', placeholder: 'https://www.tiktok.com/@yourhandle' },
-  { key: 'threads', label: 'Threads', placeholder: 'https://www.threads.net/@yourhandle' },
-  { key: 'pinterest', label: 'Pinterest', placeholder: 'https://www.pinterest.com/yourhandle' },
-  { key: 'whatsapp', label: 'WhatsApp Business', placeholder: 'https://wa.me/1234567890' },
+  { key: 'whatsapp', label: 'WhatsApp Business / Channel', placeholder: 'https://wa.me/1234567890' },
   { key: 'telegram', label: 'Telegram', placeholder: 'https://t.me/yourchannel' },
   { key: 'wechat', label: 'WeChat', placeholder: 'WeChat ID or official link' },
-  { key: 'line', label: 'LINE', placeholder: 'https://line.me/R/ti/p/@yourid' },
-  { key: 'vk', label: 'VK', placeholder: 'https://vk.com/yourpage' },
-  { key: 'snapchat', label: 'Snapchat', placeholder: 'https://www.snapchat.com/add/yourhandle' },
+  { key: 'pinterest', label: 'Pinterest', placeholder: 'https://www.pinterest.com/yourhandle' },
+  { key: 'threads', label: 'Threads', placeholder: 'https://www.threads.net/@yourhandle' },
+  { key: 'bluesky', label: 'Bluesky', placeholder: 'https://bsky.app/profile/yourhandle.bsky.social' },
+  { key: 'google_business', label: 'Google Business Profile', placeholder: 'https://maps.google.com/?cid=...' },
 ];
 
 export function emptySocialLinks(): SocialLinksData {
@@ -109,23 +109,32 @@ export function normalizeSocialUrl(raw: string, allowHandle = false): string {
   return '';
 }
 
+function readLinkString(rawEntry: unknown): string {
+  if (typeof rawEntry === 'string') return rawEntry;
+  if (rawEntry && typeof rawEntry === 'object') {
+    const o = rawEntry as Record<string, unknown>;
+    return String(o.url || o.value || '');
+  }
+  return '';
+}
+
 export function normalizeSocialLinksData(input: unknown): SocialLinksData {
   const out = emptySocialLinks();
   if (!input || typeof input !== 'object') return out;
   const obj = input as Record<string, any>;
   const linksRaw = obj.links && typeof obj.links === 'object' ? obj.links : {};
   for (const preset of SOCIAL_PLATFORM_PRESETS) {
-    const rawVal = linksRaw[preset.key] ?? obj[preset.key];
-    if (typeof rawVal === 'string' && rawVal.trim()) {
-      const allowHandle = preset.key === 'wechat' || preset.key === 'line' || preset.key === 'whatsapp';
-      const cleaned = normalizeSocialUrl(rawVal, allowHandle);
+    const rawStr = readLinkString(linksRaw[preset.key] ?? obj[preset.key]);
+    if (rawStr.trim()) {
+      const allowHandle = preset.key === 'wechat' || preset.key === 'telegram' || preset.key === 'whatsapp';
+      const cleaned = normalizeSocialUrl(rawStr, allowHandle);
       if (cleaned) out.links[preset.key] = cleaned;
     }
   }
   if (Array.isArray(obj.custom)) {
     for (const item of obj.custom.slice(0, 20)) {
       if (!item || typeof item !== 'object') continue;
-      const label = String((item as any).label || 'Official Link').trim().slice(0, 60);
+      const label = String((item as any).label || (item as any).platform || 'Official Link').trim().slice(0, 60);
       const url = normalizeSocialUrl(String((item as any).url || ''), false);
       if (url && /^https?:\/\//i.test(url)) {
         out.custom.push({ label, url, source: String((item as any).source || 'manual') });
@@ -134,7 +143,7 @@ export function normalizeSocialLinksData(input: unknown): SocialLinksData {
   }
   if (Array.isArray(obj.featured_posts)) {
     for (const post of obj.featured_posts.slice(0, 12)) {
-      const url = normalizeSocialUrl(String(post || ''), false);
+      const url = normalizeSocialUrl(typeof post === 'string' ? post : String((post as any)?.url || ''), false);
       if (url && /^https?:\/\//i.test(url)) {
         out.featured_posts.push(url);
       }
@@ -151,13 +160,16 @@ export function extractSameAsUrls(website?: string | null, socialLinks?: SocialL
     if (!cleaned || !/^https:\/\//i.test(cleaned)) return;
     try {
       const host = new URL(cleaned).hostname.toLowerCase();
-      if (host.includes('tradeheaven.net')) return;
+      if (host.includes('tradeheaven.net') || host === 'wa.me' || host === 'api.whatsapp.com') return;
       if (!urls.includes(cleaned)) urls.push(cleaned);
     } catch {}
   };
   add(website);
   if (socialLinks) {
-    Object.values(socialLinks.links || {}).forEach((u) => add(u));
+    Object.values(socialLinks.links || {}).forEach((u) => add(readLinkString(u)));
+    for (const preset of SOCIAL_PLATFORM_PRESETS) {
+      add(readLinkString((socialLinks as any)[preset.key]));
+    }
     (socialLinks.custom || []).forEach((c) => add(c.url));
   }
   return urls;
@@ -304,10 +316,11 @@ export function buildDistributionCaptions(params: {
   const whatsappText = `${params.companyName} — Verified Supplier Profile on Trade Heaven:\n${storefrontUrl}\nVerification record: ${verifyUrl}`;
 
   const shortsScript = [
+    `Storefront: ${storefrontUrl} | Verify: ${verifyUrl}`,
     `[0–3s HOOK] Looking for verified ${cat} suppliers in ${country}?`,
     `[3–10s SPOTLIGHT] Meet ${params.companyName} on Trade Heaven — explore their export profile, catalog, and direct RFQ options.`,
-    `[10–16s TRUST] Check their live KYB & trade verification record at tradeheaven.net/verify/${params.companySlug}.`,
-    `[16–20s CTA] Tap the link in bio or visit tradeheaven.net/company/${params.companySlug}.`,
+    `[10–16s TRUST] Check their live KYB & trade verification record at ${verifyUrl}.`,
+    `[16–20s CTA] Tap the link in bio or visit ${storefrontUrl}.`,
     `Channels: YouTube Shorts @tradeheaven-ce1eo | Instagram Reels @tradeheavenb2b`,
   ].join('\n');
 

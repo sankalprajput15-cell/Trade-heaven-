@@ -119,6 +119,22 @@ export const VerifyCompanyPage: React.FC<VerifyCompanyPageProps> = ({
                       <td className="px-4 py-3 text-slate-900">{company.businessType}</td>
                     </tr>
                   )}
+                  {(company?.memberSince || company?.createdAt || company?.created_at) && (
+                    <tr>
+                      <th className="bg-slate-50 px-4 py-3 font-semibold text-slate-700">Member Since</th>
+                      <td className="px-4 py-3 text-slate-900">
+                        {String(company.memberSince || company.createdAt || company.created_at).slice(0, 10)}
+                      </td>
+                    </tr>
+                  )}
+                  {Number(company?.tradeAssuranceLimitUsd || company?.assuranceLimit || 0) > 0 && (
+                    <tr>
+                      <th className="bg-slate-50 px-4 py-3 font-semibold text-slate-700">Assurance Limit (USD)</th>
+                      <td className="px-4 py-3 text-slate-900 font-semibold">
+                        ${Number(company.tradeAssuranceLimitUsd || company.assuranceLimit).toLocaleString()}
+                      </td>
+                    </tr>
+                  )}
                   <tr>
                     <th className="bg-slate-50 px-4 py-3 font-semibold text-slate-700">Public Record URL</th>
                     <td className="px-4 py-3 font-mono text-xs text-slate-700">

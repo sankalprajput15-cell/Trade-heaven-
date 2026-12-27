@@ -98,10 +98,12 @@ if (!function_exists('th_social_normalize_links')) {
 
         // Keep existing structured values first
         if (is_array($existing)) {
+            $existingInner = is_array($existing['links'] ?? null) ? $existing['links'] : $existing;
             foreach ($presets as $key => $meta) {
-                if (!empty($existing[$key])) {
-                    $out[$key] = is_array($existing[$key]) ? $existing[$key] : [
-                        'url' => (string)$existing[$key],
+                $val = $existing[$key] ?? ($existingInner[$key] ?? null);
+                if (!empty($val)) {
+                    $out[$key] = is_array($val) ? $val : [
+                        'url' => (string)$val,
                         'source' => 'manual',
                     ];
                 }
@@ -125,10 +127,12 @@ if (!function_exists('th_social_normalize_links')) {
             ]);
         }
 
+        $inputInner = is_array($input['links'] ?? null) ? $input['links'] : [];
         $allowedSources = ['manual', 'auto_website', 'auto_search_approved'];
         foreach ($presets as $key => $meta) {
-            if (!array_key_exists($key, $input)) continue;
-            $rawEntry = $input[$key];
+            $hasKey = array_key_exists($key, $input) || array_key_exists($key, $inputInner);
+            if (!$hasKey) continue;
+            $rawEntry = array_key_exists($key, $input) ? $input[$key] : $inputInner[$key];
             if (is_array($rawEntry)) {
                 $rawVal = (string)($rawEntry['url'] ?? ($rawEntry['value'] ?? ''));
                 $src = (string)($rawEntry['source'] ?? $defaultSource);
@@ -158,7 +162,7 @@ if (!function_exists('th_social_normalize_links')) {
             $seenCustom = [];
             foreach ($input['custom'] as $row) {
                 if (!is_array($row)) continue;
-                $plat = trim(strip_tags((string)($row['platform'] ?? ($row['name'] ?? ''))));
+                $plat = trim(strip_tags((string)($row['platform'] ?? ($row['label'] ?? ($row['name'] ?? '')))));
                 $rawUrl = (string)($row['url'] ?? ($row['value'] ?? ''));
                 $val = th_social_normalize_url($rawUrl, true);
                 if ($plat === '' || $val === '') continue;
@@ -212,7 +216,7 @@ if (!function_exists('th_social_extract_same_as')) {
             if ($u === '' || !th_social_is_public_https_url($u)) return;
             // Exclude whatsapp phone links and tradeheaven internal links from sameAs
             $host = strtolower((string)(parse_url($u, PHP_URL_HOST) ?: ''));
-            if ($host === 'tradeheaven.net' || $host === 'www.tradeheaven.net') return;
+            if ($host === 'tradeheaven.net' || $host === 'www.tradeheaven.net' || $host === 'wa.me' || $host === 'api.whatsapp.com') return;
             $key = strtolower(rtrim($u, '/'));
             if (isset($seen[$key])) return;
             $seen[$key] = true;
@@ -220,10 +224,11 @@ if (!function_exists('th_social_extract_same_as')) {
         };
 
         if ($fallbackWebsite !== '') $push($fallbackWebsite);
+        $innerLinks = is_array($socialLinks['links'] ?? null) ? $socialLinks['links'] : [];
         $presets = th_social_presets();
         foreach (array_keys($presets) as $k) {
-            if (!isset($socialLinks[$k])) continue;
-            $entry = $socialLinks[$k];
+            $entry = $socialLinks[$k] ?? ($innerLinks[$k] ?? null);
+            if (empty($entry)) continue;
             $u = is_array($entry) ? (string)($entry['url'] ?? '') : (string)$entry;
             $push($u);
         }
@@ -559,27 +564,82 @@ if (!function_exists('th_social_fetch_website')) {
     function th_social_fetch_website(string $websiteOrDomain): array {
         $seed = th_social_normalize_url($websiteOrDomain, false);
         if ($seed === '') return ['ok' => false, 'reason' => 'no_seed_url'];
-        $res = th_social_safe_fetch($seed);
-        if (!$res['ok']) return ['ok' => false, 'reason' => $res['error']];
-        $meta = th_social_parse_html_metadata($res['body'], $res['finalUrl']);
+        $urlCheck = th_social_validate_remote_url($seed);
+        if (!$urlCheck['ok']) return ['ok' => false, 'reason' => $urlCheck['reason']];
 
-        // Optionally fetch up to 1 same-origin about or contact page if few social links found
-        if (count($meta['socialFound']) < 2 && $meta['subPageUrl'] !== '') {
-            $sub = th_social_safe_fetch($meta['subPageUrl']);
-            if ($sub['ok']) {
-                $subMeta = th_social_parse_html_metadata($sub['body'], $sub['finalUrl']);
-                foreach ($subMeta['socialFound'] as $k => $v) {
-                    if (empty($meta['socialFound'][$k])) $meta['socialFound'][$k] = $v;
+        $res = th_social_safe_fetch($seed);
+        $meta = [
+            'title' => '',
+            'description' => '',
+            'ogTitle' => '',
+            'ogDescription' => '',
+            'ogImage' => '',
+            'logo' => '',
+            'socialFound' => [],
+            'customFound' => [],
+            'featuredPosts' => [],
+            'subPageUrl' => '',
+        ];
+        $sourceUrl = $seed;
+
+        if ($res['ok']) {
+            $sourceUrl = $res['finalUrl'];
+            $meta = th_social_parse_html_metadata($res['body'], $sourceUrl);
+            // Optionally fetch up to 1 same-origin about or contact page if few social links found
+            if (count($meta['socialFound']) < 2 && $meta['subPageUrl'] !== '') {
+                $sub = th_social_safe_fetch($meta['subPageUrl']);
+                if ($sub['ok']) {
+                    $subMeta = th_social_parse_html_metadata($sub['body'], $sub['finalUrl']);
+                    foreach ($subMeta['socialFound'] as $k => $v) {
+                        if (empty($meta['socialFound'][$k])) $meta['socialFound'][$k] = $v;
+                    }
+                    foreach ($subMeta['customFound'] as $cf) {
+                        $meta['customFound'][] = $cf;
+                    }
                 }
-                foreach ($subMeta['customFound'] as $cf) {
-                    $meta['customFound'][] = $cf;
+            }
+        }
+
+        // Optional Jina Reader fallback when homepage HTML failed OR appears JS-rendered / sparse
+        $isSparse = !$res['ok'] || (count($meta['socialFound']) === 0 && strlen($meta['ogDescription'] ?: $meta['description']) < 40);
+        if ($isSparse) {
+            $jinaUrl = 'https://r.jina.ai/' . $seed;
+            $jinaRes = th_social_safe_fetch($jinaUrl, ['Accept: application/json']);
+            if ($jinaRes['ok']) {
+                $jinaJson = json_decode($jinaRes['body'], true);
+                $jData = is_array($jinaJson['data'] ?? null) ? $jinaJson['data'] : (is_array($jinaJson) ? $jinaJson : []);
+                if (!empty($jData['title']) && $meta['title'] === '') {
+                    $meta['title'] = trim(strip_tags((string)$jData['title']));
                 }
+                if (!empty($jData['description']) && $meta['description'] === '') {
+                    $meta['description'] = trim(strip_tags((string)$jData['description']));
+                } elseif (!empty($jData['content']) && $meta['description'] === '') {
+                    $plain = trim((string)preg_replace('/\s+/', ' ', strip_tags((string)$jData['content'])));
+                    if ($plain !== '') $meta['description'] = substr($plain, 0, 320);
+                }
+                $scanContent = (string)($jData['content'] ?? $jinaRes['body']);
+                if (preg_match_all('#https://[^\s"\'<>)\]]+#i', $scanContent, $uMatches)) {
+                    foreach (array_slice($uMatches[0], 0, 60) as $candRaw) {
+                        $normCand = th_social_normalize_url(rtrim($candRaw, '.,;:)'), false);
+                        if ($normCand === '') continue;
+                        $plat = th_social_detect_platform_from_url($normCand);
+                        if ($plat === 'custom_crunchbase') {
+                            $meta['customFound'][] = ['platform' => 'Crunchbase', 'url' => $normCand];
+                        } elseif ($plat === 'custom_trustpilot') {
+                            $meta['customFound'][] = ['platform' => 'Trustpilot', 'url' => $normCand];
+                        } elseif ($plat !== null && empty($meta['socialFound'][$plat])) {
+                            $meta['socialFound'][$plat] = $normCand;
+                        }
+                    }
+                }
+            } elseif (!$res['ok']) {
+                return ['ok' => false, 'reason' => $res['error']];
             }
         }
 
         return [
             'ok' => true,
-            'sourceUrl' => $res['finalUrl'],
+            'sourceUrl' => $sourceUrl,
             'title' => substr($meta['ogTitle'] ?: $meta['title'], 0, 180),
             'description' => substr(trim(strip_tags($meta['ogDescription'] ?: $meta['description'])), 0, 360),
             'ogImage' => $meta['ogImage'],

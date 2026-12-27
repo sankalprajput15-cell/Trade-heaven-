@@ -104,9 +104,12 @@ export const VendorProfilePage: React.FC<Props> = ({
   isModalView = false,
   onCloseModal
 }) => {
-  // Tab navigation state initialized from URL if present
+  // Tab navigation state initialized from URL pathname or ?tab=
   const getInitialTab = (): 'OVERVIEW' | 'CATALOG' | 'COMPLIANCE' | 'FACTORY_QC' => {
     if (typeof window !== 'undefined') {
+      if (/^\/company\/[^/]+\/products\/?$/i.test(window.location.pathname)) {
+        return 'CATALOG';
+      }
       const tabParam = new URLSearchParams(window.location.search).get('tab');
       if (tabParam && ['OVERVIEW', 'CATALOG', 'COMPLIANCE', 'FACTORY_QC'].includes(tabParam.toUpperCase())) {
         return tabParam.toUpperCase() as any;
@@ -142,14 +145,14 @@ export const VendorProfilePage: React.FC<Props> = ({
             slug: catalogCompany?.slug || known?.slug || initialCompany?.slug,
             companyName: catalogCompany?.companyName || known?.companyName || initialCompany?.companyName || companyId
           });
-          url.pathname = companySlugPath;
+          url.pathname = activeTab === 'CATALOG' ? `${companySlugPath}/products` : companySlugPath;
         }
         url.searchParams.delete('supplier');
         url.searchParams.delete('supplierId');
         url.searchParams.delete('company');
         url.searchParams.delete('vendor');
       }
-      if (activeTab === 'OVERVIEW') {
+      if (activeTab === 'OVERVIEW' || activeTab === 'CATALOG') {
         url.searchParams.delete('tab');
       } else {
         url.searchParams.set('tab', activeTab);

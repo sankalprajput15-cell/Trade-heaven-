@@ -4,7 +4,7 @@
  * Runs natively on BigRock Apache + PHP 8+ + MySQL (zero Node.js required in production).
  *
  * - Single shared BreadcrumbList script (id="th-jsonld-breadcrumb") on every route.
- * - Standalone high-intent /commodities/* hubs + /en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar.
+ * - Standalone high-intent /commodities/[slug] hubs + /en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar.
  * - Dynamic /hub/{slug} promoted demand hubs (auto-switches to noindex, follow if < 2 matches).
  * - Strict noindex, follow on all raw internal search URLs (?q=, ?search=, /search*).
  * - AI-citation ready: 60-90 word Direct Buyer Summary, structured spec tables, FOB vs CIF comparison, FAQPage JSON-LD.
@@ -303,6 +303,9 @@ if (preg_match('#^/product-category/(.+)$#i', $path, $m)) {
 }
 if (preg_match('#^/products/([a-z0-9-]+)$#i', $path, $m)) {
     th_redirect_301('/product/' . strtolower($m[1]));
+}
+if ($lowerPath === '/products') {
+    th_redirect_301('/shop');
 }
 
 $qView = strtoupper(trim((string)($_GET['view'] ?? '')));
@@ -887,10 +890,12 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
         $socialBarHtml = '';
         $socialAnchors = [];
         $slMap = is_array($sup['socialLinks'] ?? null) ? $sup['socialLinks'] : [];
+        $slInner = is_array($slMap['links'] ?? null) ? $slMap['links'] : [];
         $presets = function_exists('th_social_presets') ? th_social_presets() : [];
         foreach ($presets as $pk => $pm) {
-            if (empty($slMap[$pk])) continue;
-            $u = is_array($slMap[$pk]) ? (string)($slMap[$pk]['url'] ?? '') : (string)$slMap[$pk];
+            $entry = $slMap[$pk] ?? ($slInner[$pk] ?? null);
+            if (empty($entry)) continue;
+            $u = is_array($entry) ? (string)($entry['url'] ?? '') : (string)$entry;
             if ($u === '') continue;
             if (preg_match('#^https://#i', $u)) {
                 $socialAnchors[] = '<a href="' . th_html_esc($u) . '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;text-decoration:none;color:#0f172a;font-size:13px">' . th_html_esc($pm['label']) . '</a>';
@@ -900,12 +905,13 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
         }
         if (!empty($slMap['custom']) && is_array($slMap['custom'])) {
             foreach ($slMap['custom'] as $cr) {
-                if (!is_array($cr) || empty($cr['platform']) || empty($cr['url'])) continue;
+                $platLabel = trim((string)($cr['platform'] ?? ($cr['label'] ?? '')));
+                if (!is_array($cr) || $platLabel === '' || empty($cr['url'])) continue;
                 $cu = (string)$cr['url'];
                 if (preg_match('#^https://#i', $cu)) {
-                    $socialAnchors[] = '<a href="' . th_html_esc($cu) . '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;text-decoration:none;color:#0f172a;font-size:13px">' . th_html_esc((string)$cr['platform']) . '</a>';
+                    $socialAnchors[] = '<a href="' . th_html_esc($cu) . '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;text-decoration:none;color:#0f172a;font-size:13px">' . th_html_esc($platLabel) . '</a>';
                 } else {
-                    $socialAnchors[] = '<span style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">' . th_html_esc($cr['platform'] . ': ' . $cu) . '</span>';
+                    $socialAnchors[] = '<span style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">' . th_html_esc($platLabel . ': ' . $cu) . '</span>';
                 }
             }
         }

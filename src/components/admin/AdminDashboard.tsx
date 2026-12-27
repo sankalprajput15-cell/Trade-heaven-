@@ -53,6 +53,7 @@ const SiteSpeedOptimizerPanel = React.lazy(() => import('./SiteSpeedOptimizerPan
 const BlogLaunchRecordsAdminModule = React.lazy(() => import('./BlogLaunchRecordsAdminModule').then(m => ({ default: m.BlogLaunchRecordsAdminModule })));
 const AdminCategoryTagExplorer = React.lazy(() => import('./AdminCategoryTagExplorer').then(m => ({ default: m.AdminCategoryTagExplorer })));
 const BuyerRadarModule = React.lazy(() => import('./BuyerRadarModule').then(m => ({ default: m.BuyerRadarModule })));
+const SmartImporterAdminModule = React.lazy(() => import('./SmartImporterAdminModule').then(m => ({ default: m.SmartImporterAdminModule })));
 import { 
   Layout, 
   Database, 
@@ -94,7 +95,8 @@ import {
   BookOpen,
   Tag,
   Layers,
-  Radar
+  Radar,
+  Sparkles
 } from 'lucide-react';
 
 export type AdminDashboardTabId = 
@@ -132,7 +134,8 @@ export type AdminDashboardTabId =
   | 'BLOG_LAUNCH_RECORDS'
   | 'DEPLOYMENT_HEALTH'
   | 'BUYER_RADAR'
-  | 'SOCIAL_AUTO_FETCH';
+  | 'SOCIAL_AUTO_FETCH'
+  | 'SMART_IMPORTER';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -179,7 +182,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'PRODUCT_IMAGE_SYSTEM', 'CMS', 'DATABASE', 'DIAGNOSTICS',
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
-          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'BUYER_RADAR'
+          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'BUYER_RADAR',
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER'
         ];
 
         // Direct match
@@ -253,6 +257,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (normalized === 'BLOG' || normalized === 'BLOG_RECORDS' || normalized === 'BLOG_LAUNCHES' || normalized === 'AUTO_BLOGGER') {
           return 'BLOG_LAUNCH_RECORDS';
         }
+        if (normalized === 'IMPORTER' || normalized === 'SMART_IMPORT' || normalized === 'EXCEL_IMPORT' || normalized === 'PDF_IMPORT' || normalized === 'AI_IMPORT') {
+          return 'SMART_IMPORTER';
+        }
       }
     }
     return initialTab;
@@ -323,7 +330,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'PRODUCT_IMAGE_SYSTEM', 'CMS', 'DATABASE', 'DIAGNOSTICS',
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
-          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH'
+          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'BUYER_RADAR',
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER'
         ];
 
         if (validTabs.includes(normalized)) {
@@ -400,6 +408,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         if (normalized === 'BLOG' || normalized === 'BLOG_RECORDS' || normalized === 'BLOG_LAUNCHES' || normalized === 'AUTO_BLOGGER') {
           setActiveTab('BLOG_LAUNCH_RECORDS');
+          return;
+        }
+        if (normalized === 'IMPORTER' || normalized === 'SMART_IMPORT' || normalized === 'EXCEL_IMPORT' || normalized === 'PDF_IMPORT' || normalized === 'AI_IMPORT') {
+          setActiveTab('SMART_IMPORTER');
           return;
         }
       }
@@ -787,6 +799,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'PRODUCT_IMAGE_SYSTEM', label: '📸 Product Image System (All)', icon: ImageIcon },
     { id: 'CMS', label: '🌟 Site Content CMS', icon: Layout },
     { id: 'DATABASE', label: '🗄️ Core Database', icon: Database },
+    { id: 'SMART_IMPORTER', label: '✨ Smart Importer & Verifier', icon: Sparkles },
     { id: 'BULK_CSV_IMPORT', label: '📥 Bulk CSV Product Import', icon: FileSpreadsheet },
     { id: 'BATCH_IMAGE_IMPORT', label: '🖼️ Batch Image URL Import', icon: ImageIcon },
     { id: 'MULTI_FILE_UPLOAD', label: '📂 Multi-File Image Uploader', icon: Upload },
@@ -1668,6 +1681,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'SOCIAL_AUTO_FETCH' && (
           <div className="space-y-4">
             <SocialAutoFetchAdminModule authToken={effectiveAdminUser?.token || ''} />
+          </div>
+        )}
+
+        {activeTab === 'SMART_IMPORTER' && (
+          <div className="space-y-4" data-testid="admin-smart-importer-section">
+            <SmartImporterAdminModule
+              authToken={effectiveAdminUser?.token || ''}
+              onPublishedSuccess={(count) =>
+                triggerToast('success', `Published ${count} verified record(s) to Trade Heaven!`)
+              }
+            />
           </div>
         )}
 

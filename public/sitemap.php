@@ -640,7 +640,11 @@ if (!function_exists('th_seo_load_dataset')) {
                 $slug = $slug . '-' . $suffix;
             }
 
-            $logo = trim((string)($raw['logo'] ?? ''));
+            $logoRaw = trim((string)($raw['logo'] ?? ''));
+            if (strpos($logoRaw, 'photo-1534528741775-53994a69daeb') !== false) {
+                $logoRaw = '';
+            }
+            $logo = $logoRaw;
             $desc = th_seo_clean_doubled_company(th_seo_strip_street_address(th_seo_redact_pii((string)($raw['description'] ?? ''))));
             $city = $locSan['city'];
             $rawCat = trim((string)($raw['category'] ?? 'B2B Wholesale')) ?: 'B2B Wholesale';
@@ -665,6 +669,7 @@ if (!function_exists('th_seo_load_dataset')) {
             if (preg_match('/^(?:missouri|abuja)/i', $loadPortClean) && stripos($loadPortClean, 'port') !== false) {
                 $loadPortClean = '';
             }
+            // Note: source_notes and personal contact info (email/phone/whatsapp) are intentionally excluded from public SSR entities.
             $entry = [
                 'id' => $id !== '' ? $id : ('sup-' . $slug),
                 'slug' => $slug,
@@ -677,8 +682,8 @@ if (!function_exists('th_seo_load_dataset')) {
                 'description' => $desc,
                 'publicDescription' => $desc,
                 'hasAutoDescription' => false,
-                'logo' => th_seo_is_valid_image($logo) ? th_seo_abs_image($logo) : '',
-                'website' => trim((string)($raw['website'] ?? ($rawSocial['website']['url'] ?? (is_string($rawSocial['website'] ?? null) ? $rawSocial['website'] : '')))),
+                'logo' => ($logo !== '' && th_seo_is_valid_image($logo)) ? th_seo_abs_image($logo) : '',
+                'website' => trim((string)($raw['website'] ?? ($rawSocial['website']['url'] ?? ($rawSocial['links']['website'] ?? (is_string($rawSocial['website'] ?? null) ? $rawSocial['website'] : ''))))),
                 'socialLinks' => $rawSocial,
                 'socialMeta' => $rawMeta,
                 'socialFeedCache' => $rawFeed,
@@ -690,6 +695,7 @@ if (!function_exists('th_seo_load_dataset')) {
                 'assuranceLimit' => trim((string)($raw['tradeAssuranceLimitUsd'] ?? ($raw['assurance_limit'] ?? ''))),
                 'memberSince' => th_seo_iso_date($raw['createdAt'] ?? ($raw['created_at'] ?? ($raw['updatedAt'] ?? null)), $today),
                 'verified' => !empty($raw['verified']),
+                'contactVisibility' => strtolower(trim((string)($raw['contactVisibility'] ?? ($raw['contact_visibility'] ?? 'admin_only')))),
                 'lastmod' => th_seo_iso_date($raw['updatedAt'] ?? null, $today),
                 'linkedProducts' => [],
                 'indexable' => true,
@@ -1497,7 +1503,7 @@ if (!function_exists('th_seo_commodity_hubs')) {
                 'slug' => 'en590-diesel-10ppm',
                 'path' => '/commodities/en590-diesel-10ppm',
                 'shortLabel' => 'EN590 10ppm Diesel',
-                'title' => 'EN590 10ppm Diesel (ULSD) Suppliers — FOB & CIF Specs | Trade Heaven',
+                'title' => 'EN590 10ppm Diesel Suppliers & Specs | Trade Heaven',
                 'h1' => 'EN590 10ppm Diesel (ULSD) — Verified Wholesale Suppliers & Specs',
                 'metaDescription' => 'Source EN590 10ppm ultra-low sulfur diesel (HS 2710.19) with verified FOB/CIF specs, EN ISO 20884 sulfur limits, SGS inspection protocols, and live buyer RFQs on Trade Heaven.',
                 'directSummary' => 'EN590 10ppm Diesel (Ultra-Low Sulfur Diesel, HS Code 2710.19) is the European automotive gasoil benchmark capped at 10 mg/kg sulfur. Institutional buyers procure EN590 on Trade Heaven under FOB (Rotterdam, Houston, Fujairah) or CIF/CFR major discharge port terms using independent SGS or Intertek quality and quantity inspection and bankable documentary instruments.',
@@ -1529,7 +1535,7 @@ if (!function_exists('th_seo_commodity_hubs')) {
                 'slug' => 'jet-fuel-a1',
                 'path' => '/commodities/jet-fuel-a1',
                 'shortLabel' => 'Jet Fuel A1',
-                'title' => 'Jet Fuel A1 (Aviation Kerosene) Suppliers & Exporters | Trade Heaven',
+                'title' => 'Jet Fuel A1 Bulk Suppliers & Specs | Trade Heaven',
                 'h1' => 'Jet Fuel A1 (Aviation Kerosene) — Global Wholesale Suppliers & Specs',
                 'metaDescription' => 'Compare Jet Fuel A1 aviation turbine fuel (HS 2710.19, DEF STAN 91-091 / ASTM D1655) wholesale suppliers, FOB/CIF export specs, SGS protocols, and open buyer RFQs on Trade Heaven.',
                 'directSummary' => 'Jet Fuel A1 (Aviation Turbine Kerosene, HS Code 2710.19) is the international standard turbine fuel meeting DEF STAN 91-091 and ASTM D1655 specifications, featuring a maximum freezing point of -47°C and minimum flash point of 38°C. Commercial buyers source Jet Fuel A1 on Trade Heaven via verified FOB tank-to-vessel or CIF airport-port supply contracts backed by independent SGS/Intertek inspection.',
@@ -1561,7 +1567,7 @@ if (!function_exists('th_seo_commodity_hubs')) {
                 'slug' => 'icumsa-45-sugar',
                 'path' => '/commodities/icumsa-45-sugar',
                 'shortLabel' => 'ICUMSA 45 Sugar',
-                'title' => 'ICUMSA 45 Refined White Sugar Bulk Suppliers & Exporters | Trade Heaven',
+                'title' => 'ICUMSA 45 Sugar Bulk Suppliers | Trade Heaven',
                 'h1' => 'ICUMSA 45 Refined White Sugar — Bulk Suppliers, Specs & RFQs',
                 'metaDescription' => 'Source ICUMSA 45 refined white cane sugar (HS 1701.99, min 99.80% polarization) in 50kg PP bags or bulk vessel loads under FOB/CIF terms with SGS inspection on Trade Heaven.',
                 'directSummary' => 'ICUMSA 45 Refined White Cane Sugar (HS Code 1701.99) is food-grade sparkling white crystal sugar defined by at least 99.80% polarization, max 45 RBU color rating, and max 0.04% moisture and ash. Wholesale importers source containerized 50 kg PP bags or bulk breakbulk vessels on Trade Heaven under FOB or CIF terms with SGS or Bureau Veritas pre-shipment inspection.',

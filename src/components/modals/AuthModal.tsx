@@ -5,6 +5,7 @@ import { apiClient } from '../../services/apiClient';
 import { securityService } from '../../services/securityService';
 import { useAuth } from '../../context/AuthContext';
 import { SocialLinksManager } from '../vendor/SocialLinksManager';
+import { SupplierBadgeShareKit } from '../vendor/SupplierBadgeShareKit';
 import { emptySocialLinks, SocialLinksData } from '../../utils/socialLinks';
 import { 
   X, 
@@ -106,6 +107,17 @@ export const AuthModal: React.FC<Props> = ({
   const [showOptionalSocial, setShowOptionalSocial] = useState(false);
   const [regWebsite, setRegWebsite] = useState('');
   const [regSocialLinks, setRegSocialLinks] = useState<SocialLinksData>(() => emptySocialLinks());
+  const [registeredCompanyResult, setRegisteredCompanyResult] = useState<{
+    companyName: string;
+    slug?: string;
+    country?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setRegisteredCompanyResult(null);
+    }
+  }, [isOpen]);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -460,13 +472,14 @@ export const AuthModal: React.FC<Props> = ({
 
       if (res.success && res.user) {
         onLogin(res.user);
+        setRegOtpCode('');
+        setRegOtpSent(false);
         setSuccess('6-digit Email OTP verified! Business account registered successfully.');
-        setTimeout(() => {
-          setSuccess(null);
-          setRegOtpCode('');
-          setRegOtpSent(false);
-          onClose();
-        }, 850);
+        setRegisteredCompanyResult({
+          companyName: res.user.companyName || regCompany.trim(),
+          slug: (res.user as any).slug,
+          country: res.user.country || regCountry.trim()
+        });
       } else {
         setError(res.error || res.message || 'Registration failed. Please check your information and 6-digit OTP code.');
       }
@@ -504,8 +517,36 @@ export const AuthModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* ACTIVE SESSION VIEW (When Logged In) */}
-        {currentUser ? (
+        {/* ACTIVE SESSION OR POST-REGISTRATION SHARE KIT */}
+        {registeredCompanyResult ? (
+          <div className="p-4 sm:p-6 space-y-4 flex-1 overflow-y-auto">
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5 text-emerald-950">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div>
+                <div className="text-sm font-bold">Account Ready &amp; Verified</div>
+                <p className="text-xs text-emerald-900 mt-0.5">
+                  Your storefront for <strong>{registeredCompanyResult.companyName}</strong> is active. Share your official Trust Badge or short-video script below.
+                </p>
+              </div>
+            </div>
+            <SupplierBadgeShareKit
+              companyName={registeredCompanyResult.companyName}
+              companySlug={registeredCompanyResult.slug}
+              country={registeredCompanyResult.country}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setRegisteredCompanyResult(null);
+                setSuccess(null);
+                onClose();
+              }}
+              className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer transition-colors"
+            >
+              Continue to Marketplace
+            </button>
+          </div>
+        ) : currentUser ? (
           <div className="p-4 sm:p-6 space-y-5 flex-1 overflow-y-auto">
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-200 border border-slate-300 shrink-0">

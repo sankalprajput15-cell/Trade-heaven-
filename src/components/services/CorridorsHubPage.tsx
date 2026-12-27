@@ -24,9 +24,9 @@ export const CORRIDORS_FAQS: Array<{ question: string; answer: string }> = [
       'Experienced container importers with direct freight forwarder contracts usually choose FOB so they control ocean carrier rates and destination demurrage free-time. First-time or single-container trial shipments often opt for CIF (with Institute Cargo Clauses A all-risk insurance specified) or DDP when the exporter has an established US/EU customs broker.',
   },
   {
-    question: 'How does Trade Heaven compare to Alibaba, ThomasNet, or Kompass for US sourcing?',
+    question: 'How does Trade Heaven compare to generic bulk directories or retail portals?',
     answer:
-      'Alibaba focuses heavily on self-service retail/small-parcel e-commerce, ThomasNet concentrates on domestic North American industrial listings, and Kompass serves as a static company directory. Trade Heaven combines KYB-verified cross-border manufacturers, active RFQs filtered for current demand (<60 days), pre-shipment SGS/Intertek inspection workflows, and direct bank-to-bank settlement coordination (SWIFT MT103 / DLC / SBLC / CAD).',
+      'Many general e-commerce directories focus on small-parcel retail checkouts or unvetted static company lists. Trade Heaven combines KYB-verified cross-border manufacturers, active RFQs filtered for current demand (<60 days), pre-shipment SGS/Intertek inspection workflows, and direct bank-to-bank settlement coordination (SWIFT MT103 / DLC / SBLC / CAD).',
   },
   {
     question: 'Does Trade Heaven hold funds in escrow or charge flat-percentage custody fees?',
@@ -51,7 +51,7 @@ export const CORRIDORS_FAQ_JSONLD: Record<string, any> = {
       url: 'https://tradeheaven.net/corridors',
       name: 'US, Canada & Europe Trade Corridors, Incoterms & ISF 10+2 Guides | Trade Heaven',
       description:
-        'Cross-border B2B trade corridors guide covering FOB vs CIF vs DDP Incoterms, US CBP ISF 10+2 rules, platform comparison vs Alibaba/ThomasNet/Kompass, and bank-to-bank settlement.',
+        'Cross-border B2B trade corridors guide covering FOB vs CIF vs DDP Incoterms, US CBP ISF 10+2 rules, institutional sourcing architecture comparison, and bank-to-bank settlement.',
       isPartOf: { '@id': 'https://tradeheaven.net/#website' },
       publisher: { '@id': 'https://tradeheaven.net/#organization' },
     },
@@ -98,30 +98,30 @@ const PLATFORM_COMPARISON = [
   {
     dimension: 'Primary Scope',
     tradeHeaven: 'Cross-border B2B wholesale & commodity corridors (US, CA, EU, MENA, APAC)',
-    alibaba: 'High-volume global e-commerce & small-to-bulk trader directory',
-    thomasNet: 'Primarily North American domestic industrial manufacturing',
-    kompass: 'Static international B2B business directory',
+    openMarket: 'High-volume consumer e-commerce & small-parcel trader listings',
+    domesticReg: 'Primarily single-country domestic industrial listings',
+    staticDir: 'Static international business contact directories',
   },
   {
     dimension: 'Supplier & Listing Hygiene',
     tradeHeaven: '4-stage KYB check + 60-day active RFQ & catalog freshness enforcement',
-    alibaba: 'Mixed manufacturer & trading company tiers; self-managed listings',
-    thomasNet: 'US/Canada company registration validation',
-    kompass: 'Directory profile lookup with limited transaction workflow',
+    openMarket: 'Mixed trader/broker tiers; self-managed listings',
+    domesticReg: 'Domestic registration validation only',
+    staticDir: 'Directory profile lookup with limited transaction workflow',
   },
   {
     dimension: 'Inspection & Settlement Model',
     tradeHeaven: 'Direct Bank-to-Bank (SWIFT MT103 / DLC / SBLC / CAD) + SGS/Intertek inspection support',
-    alibaba: 'Online Trade Assurance marketplace checkout for eligible SKUs',
-    thomasNet: 'Direct offline buyer-supplier contracting',
-    kompass: 'Lead contact lookup only',
+    openMarket: 'Platform wallet checkout focused on smaller parcel orders',
+    domesticReg: 'Direct offline contracting',
+    staticDir: 'Lead contact lookup only',
   },
   {
     dimension: 'US / EU Trade Readiness',
     tradeHeaven: 'Built-in Incoterms calculator, US wholesale category playbooks, FDA/CARM/CBAM/ISF guides',
-    alibaba: 'General logistics add-ons for parcel/LCL',
-    thomasNet: 'Domestic US focus; minimal import customs guidance',
-    kompass: 'No import compliance tooling',
+    openMarket: 'General parcel/LCL shipping add-ons',
+    domesticReg: 'Domestic focus; minimal import customs guidance',
+    staticDir: 'No import compliance tooling',
   },
 ];
 
@@ -250,14 +250,14 @@ export const CorridorsHubPage: React.FC<CorridorsHubPageProps> = ({
           </div>
         </section>
 
-        {/* 3. Objective B2B Platform Comparison */}
+        {/* 3. Objective Sourcing Architecture Comparison */}
         <section className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs space-y-5">
           <div className="space-y-2">
             <h2 className="text-xl sm:text-2xl font-extrabold text-[#0F294D] tracking-tight">
-              B2B Wholesale Sourcing Platforms: Trade Heaven vs. Alibaba, ThomasNet &amp; Kompass
+              B2B Sourcing Models: Trade Heaven vs. Generic Wholesale &amp; Static Directories
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Factual overview of architectural focus across major B2B sourcing platforms for US and
+              Factual overview of architectural focus across B2B sourcing models for US and
               international procurement officers.
             </p>
           </div>
@@ -268,9 +268,9 @@ export const CorridorsHubPage: React.FC<CorridorsHubPageProps> = ({
                 <tr className="bg-[#0F294D] text-white">
                   <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Dimension</th>
                   <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Trade Heaven</th>
-                  <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Alibaba</th>
-                  <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">ThomasNet</th>
-                  <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Kompass</th>
+                  <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Open Retail Marketplaces</th>
+                  <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Domestic Registries</th>
+                  <th scope="col" className="py-3.5 px-4 text-xs font-bold uppercase">Static Directories</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 bg-white">
@@ -282,9 +282,9 @@ export const CorridorsHubPage: React.FC<CorridorsHubPageProps> = ({
                     <td className="py-4 px-4 text-xs sm:text-sm text-[#0F294D] font-semibold align-top">
                       {row.tradeHeaven}
                     </td>
-                    <td className="py-4 px-4 text-xs sm:text-sm text-slate-600 align-top">{row.alibaba}</td>
-                    <td className="py-4 px-4 text-xs sm:text-sm text-slate-600 align-top">{row.thomasNet}</td>
-                    <td className="py-4 px-4 text-xs sm:text-sm text-slate-600 align-top">{row.kompass}</td>
+                    <td className="py-4 px-4 text-xs sm:text-sm text-slate-600 align-top">{row.openMarket}</td>
+                    <td className="py-4 px-4 text-xs sm:text-sm text-slate-600 align-top">{row.domesticReg}</td>
+                    <td className="py-4 px-4 text-xs sm:text-sm text-slate-600 align-top">{row.staticDir}</td>
                   </tr>
                 ))}
               </tbody>

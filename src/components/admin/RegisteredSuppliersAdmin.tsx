@@ -20,7 +20,8 @@ import {
   AlertCircle,
   LogIn,
   UserCheck,
-  Send
+  Send,
+  Award
 } from 'lucide-react';
 import { CompanyEmailHistorySection } from './CompanyEmailHistorySection';
 import { UserDeletionLogModule } from './UserDeletionLogModule';
@@ -28,6 +29,9 @@ import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { api, getPermanentlyDeletedUsers } from '../../services/apiService';
 import { useAuth } from '../../context/AuthContext';
 import type { AuthUser } from '../../types';
+import { GoogleVerifyButtonsBar } from '../../utils/googleVerify';
+import { SupplierBadgeShareKit } from '../vendor/SupplierBadgeShareKit';
+import { generateCompanySlug } from '../../utils/companySeo';
 
 export interface RegisteredSupplier {
   id: string | number;
@@ -86,10 +90,18 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string | number>>(new Set());
   const [isBulkProcessing, setIsBulkProcessing] = useState(false);
   const [expandedEmailHistoryId, setExpandedEmailHistoryId] = useState<string | number | null>('user-supplier-mark-johnson');
+  const [expandedVerifyId, setExpandedVerifyId] = useState<string | number | null>(null);
+  const [expandedBadgeId, setExpandedBadgeId] = useState<string | number | null>(null);
   const [supplierToDeletePermanently, setSupplierToDeletePermanently] = useState<RegisteredSupplier | null>(null);
   const [deletionReason, setDeletionReason] = useState('Administrative supplier compliance & directory cleanup');
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [isEmailingCounterOffer, setIsEmailingCounterOffer] = useState(false);
+
+  const adminToken =
+    currentUser?.token ||
+    (typeof window !== 'undefined'
+      ? localStorage.getItem('th_auth_token') || localStorage.getItem('authToken') || ''
+      : '');
 
   const handleEmailListedClientsCounterOffer = async (targetOnlySelected: boolean) => {
     setIsEmailingCounterOffer(true);
@@ -424,7 +436,9 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
 
     try {
       const [res, adminUsersRes] = await Promise.all([
-        fetch('/api.php?action=get_users'),
+        fetch('/api.php?action=get_users', {
+          headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {},
+        }),
         fetch('/api/admin/users').catch(() => null)
       ]);
       if (!res.ok) {
@@ -703,14 +717,18 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
       });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json.status === 'success') {
+        const finalVerified = Boolean(json.is_verified);
         setSuppliers((prev) =>
           prev.map((s) => {
             if (s.id === sup.id) {
-              return { ...s, is_verified: json.is_verified, isVerified: Boolean(json.is_verified) };
+              return { ...s, is_verified: json.is_verified, isVerified: finalVerified };
             }
             return s;
           })
         );
+        if (finalVerified) {
+          setExpandedBadgeId(sup.id);
+        }
       } else {
         setSuppliers((prev) =>
           prev.map((s) => {
@@ -720,6 +738,9 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
             return s;
           })
         );
+        if (newVerifiedState === 1) {
+          setExpandedBadgeId(sup.id);
+        }
       }
     } catch {
       setSuppliers((prev) =>
@@ -730,6 +751,41 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
           return s;
         })
       );
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleApplyVerifiedWebsite = async (sup: RegisteredSupplier, websiteUrl: string) => {
+    const companyName = sup.company_name || sup.companyName || sup.name || 'Supplier';
+    const slug = (sup as any).slug || generateCompanySlug(companyName, String(sup.id));
+    setActionLoadingId(sup.id);
+    try {
+      const res = await fetch('/api.php?action=social_enrich_single', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
+        },
+        body: JSON.stringify({
+          id: sup.id,
+          slug,
+          companyName,
+          email: sup.email,
+          website: websiteUrl,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        setSuppliers((prev) =>
+          prev.map((s) => (s.id === sup.id ? { ...s, website: websiteUrl } : s))
+        );
+        setStatusBanner(`✓ Saved verified website (${websiteUrl}) and triggered social enrichment for ${companyName}.`);
+      } else {
+        setStatusBanner(json.message || `Could not enrich website for ${companyName}.`);
+      }
+    } catch {
+      setStatusBanner(`Network error enriching website for ${companyName}.`);
     } finally {
       setActionLoadingId(null);
     }
@@ -1002,6 +1058,9 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
                   const registeredDate = sup.created_at || 'Recently';
                   const isSelected = selectedIds.has(sup.id);
                   const isHistoryExpanded = expandedEmailHistoryId === sup.id;
+                  const isVerifyExpanded = expandedVerifyId === sup.id;
+                  const isBadgeExpanded = expandedBadgeId === sup.id;
+                  const resolvedSlug = String((sup as any).slug || generateCompanySlug(companyName, String(sup.id)));
 
                   return (
                     <React.Fragment key={sup.id || index}>
@@ -1134,6 +1193,36 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
                             <button
                               type="button"
                               onClick={() =>
+                                setExpandedVerifyId(isVerifyExpanded ? null : sup.id)
+                              }
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                isVerifyExpanded
+                                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+                                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                              }`}
+                              title="Open 1-Click Google Verification & Website Enricher"
+                            >
+                              <Search className="w-3.5 h-3.5" />
+                              <span>Verify</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedBadgeId(isBadgeExpanded ? null : sup.id)
+                              }
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer border ${
+                                isBadgeExpanded
+                                  ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                                  : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                              }`}
+                              title="Show Supplier Verification Badge & Social Share Kit"
+                            >
+                              <Award className="w-3.5 h-3.5" />
+                              <span>Share Kit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
                                 setExpandedEmailHistoryId(isHistoryExpanded ? null : sup.id)
                               }
                               className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all cursor-pointer border ${
@@ -1162,6 +1251,36 @@ export const RegisteredSuppliersAdmin: React.FC = () => {
                           </div>
                         </td>
                       </tr>
+
+                      {/* Expandable 1-Click Google Verify Bar */}
+                      {isVerifyExpanded && (
+                        <tr>
+                          <td colSpan={7} className="p-4 bg-slate-50 border-b border-slate-200">
+                            <GoogleVerifyButtonsBar
+                              companyName={companyName}
+                              country={sup.country}
+                              email={sup.email}
+                              website={(sup as any).website}
+                              onApplyWebsite={(url) => void handleApplyVerifiedWebsite(sup, url)}
+                            />
+                          </td>
+                        </tr>
+                      )}
+
+                      {/* Expandable Verified Supplier Share Kit */}
+                      {isBadgeExpanded && (
+                        <tr>
+                          <td colSpan={7} className="p-4 bg-emerald-50/40 border-b border-slate-200">
+                            <SupplierBadgeShareKit
+                              companySlug={resolvedSlug}
+                              companyName={companyName}
+                              country={sup.country}
+                              website={(sup as any).website}
+                              compact
+                            />
+                          </td>
+                        </tr>
+                      )}
 
                       {/* Expandable Email History Section for this Company Profile */}
                       {isHistoryExpanded && (

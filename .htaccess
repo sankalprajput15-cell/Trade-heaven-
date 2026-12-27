@@ -45,7 +45,7 @@ DirectoryIndex index.php index.html
   RewriteRule ^$ /seo-router.php [QSA,L]
 
   # 6. Serve API gateways, verification tokens, robots.txt, and real static assets directly
-  RewriteRule ^social-enrich\.php$ - [F,L]
+  RewriteRule ^(?:social-enrich|import-engine)\.php$ - [F,L]
   RewriteRule ^(?:api\.php|seo-router\.php|sitemap\.php|indexnow-ping\.php|serve-upload-alias\.php|og-card\.php|feed-suppliers\.php)$ - [L]
   RewriteRule ^7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a\.txt$ - [L]
   RewriteRule ^robots\.txt$ - [L]

@@ -30,6 +30,8 @@ import {
   getPublicStorefrontUrl
 } from '../../utils/storefrontUtils';
 import { SupplierBadgeShareKit } from './SupplierBadgeShareKit';
+import { SocialLinksManager } from './SocialLinksManager';
+import { emptySocialLinks, normalizeSocialLinksData, SocialLinksData } from '../../utils/socialLinks';
 import { formatUniqueLocation } from '../../utils/seoHelpers';
 import {
   Store,
@@ -410,6 +412,12 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
   );
   const [brandLogoUrl, setBrandLogoUrl] = useState(vendorProfile.logoUrl || '');
   const [brandBannerUrl, setBrandBannerUrl] = useState(vendorProfile.bannerUrl || '');
+  const [brandWebsite, setBrandWebsite] = useState((vendorProfile as any).website || '');
+  const [brandSocialLinks, setBrandSocialLinks] = useState<SocialLinksData>(() =>
+    normalizeSocialLinksData((vendorProfile as any).socialLinks)
+  );
+  const [isRefreshingSocial, setIsRefreshingSocial] = useState(false);
+  const [socialStatusMsg, setSocialStatusMsg] = useState('');
   const [isSavingBranding, setIsSavingBranding] = useState(false);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
@@ -428,7 +436,54 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
     setBrandIncoterms((vendorProfile.supportedIncotermsList as Incoterm[]) || ['FOB', 'CIF']);
     setBrandLogoUrl(vendorProfile.logoUrl || '');
     setBrandBannerUrl(vendorProfile.bannerUrl || '');
+    setBrandWebsite((vendorProfile as any).website || (currentUser as any)?.website || '');
+    setBrandSocialLinks(
+      normalizeSocialLinksData((vendorProfile as any).socialLinks || (currentUser as any)?.socialLinks)
+    );
   }, [vendorProfile, currentUser]);
+
+  const handleRefreshMySocialLinks = async () => {
+    setIsRefreshingSocial(true);
+    setSocialStatusMsg('');
+    try {
+      const token =
+        currentUser?.token ||
+        (typeof window !== 'undefined'
+          ? localStorage.getItem('th_auth_token') || localStorage.getItem('authToken') || ''
+          : '');
+      const slug = (vendorProfile as any).slug || storefrontId;
+      const res = await fetch('/api.php?action=social_enrich_single', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          id: currentUser?.id || storefrontId,
+          slug,
+          companyName: brandCompanyName || vendorProfile.companyName,
+          email: brandEmail || currentUser?.email || '',
+          website: brandWebsite.trim(),
+          socialLinks: brandSocialLinks,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.success) {
+        const returnedLinks = json.result?.socialLinks || json.result?.social_links;
+        if (returnedLinks) {
+          setBrandSocialLinks(normalizeSocialLinksData(returnedLinks));
+        }
+        setSocialStatusMsg('Public website and verified social links refreshed.');
+        showToast('Public social links refreshed.');
+      } else {
+        setSocialStatusMsg(json.message || 'Could not auto-fetch social links from website.');
+      }
+    } catch {
+      setSocialStatusMsg('Network error refreshing social links.');
+    } finally {
+      setIsRefreshingSocial(false);
+    }
+  };
 
   const handleUploadBrandingImage = async (file: File, target: 'LOGO' | 'BANNER') => {
     const check = validateMediaFile(file, target);
@@ -483,8 +538,10 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
         acceptedPaymentTerms: termsArray.length > 0 ? termsArray : vendorProfile.acceptedPaymentTerms,
         supportedIncotermsList: brandIncoterms.length > 0 ? brandIncoterms : ['FOB', 'CIF'],
         logoUrl: brandLogoUrl || vendorProfile.logoUrl,
-        bannerUrl: brandBannerUrl || vendorProfile.bannerUrl
-      };
+        bannerUrl: brandBannerUrl || vendorProfile.bannerUrl,
+        website: brandWebsite.trim() || undefined,
+        socialLinks: brandSocialLinks || emptySocialLinks(),
+      } as DetailedVendorProfile;
 
       saveCustomVendorProfile(updated);
       setVendorProfile(updated);
@@ -495,8 +552,10 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
           email: currentUser.email,
           company_name: updated.companyName,
           country: updated.country,
-          phone: updated.contactPhone
-        }).catch(() => {});
+          phone: updated.contactPhone,
+          website: brandWebsite.trim(),
+          social_links: brandSocialLinks,
+        } as any).catch(() => {});
       }
 
       showToast('Storefront branding, trade terms & company info saved live.');
@@ -1151,6 +1210,18 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
                   );
                 })}
               </div>
+            </div>
+
+            <div className="md:col-span-2 pt-4 border-t border-slate-100">
+              <SocialLinksManager
+                website={brandWebsite}
+                onWebsiteChange={setBrandWebsite}
+                value={brandSocialLinks}
+                onChange={setBrandSocialLinks}
+                onRefreshAutoFetch={handleRefreshMySocialLinks}
+                refreshing={isRefreshingSocial}
+                statusMessage={socialStatusMsg}
+              />
             </div>
           </div>
 
