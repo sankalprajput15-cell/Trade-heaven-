@@ -12,6 +12,62 @@
 
 error_reporting(0);
 ini_set('display_errors', '0');
+if (!defined('TH_API_BOOTSTRAPPED')) {
+    define('TH_API_BOOTSTRAPPED', true);
+}
+
+function th_api_extract_bearer_token(): string {
+    $h = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+    if ($h === '' && function_exists('getallheaders')) {
+        foreach ((array)getallheaders() as $hk => $hv) {
+            if (strtolower((string)$hk) === 'authorization') {
+                $h = (string)$hv;
+                break;
+            }
+        }
+    }
+    if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $h, $bm)) {
+        return trim($bm[1]);
+    }
+    return '';
+}
+
+function th_api_caller_is_admin(): bool {
+    static $cached = null;
+    if ($cached !== null) return $cached;
+    $token = th_api_extract_bearer_token();
+    if ($token !== '' && function_exists('verifySignedAuthToken')) {
+        $claims = verifySignedAuthToken($token);
+        if (is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN') {
+            $cached = true;
+            return true;
+        }
+    }
+    $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: ''));
+    $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+    if ($envKey !== '' && $providedKey !== '' && hash_equals($envKey, $providedKey)) {
+        $cached = true;
+        return true;
+    }
+    $cached = false;
+    return false;
+}
+
+function th_api_require_admin_jwt(): array {
+    $token = th_api_extract_bearer_token();
+    $claims = ($token !== '' && function_exists('verifySignedAuthToken')) ? verifySignedAuthToken($token) : null;
+    if (is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN') {
+        return $claims;
+    }
+    $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: ''));
+    $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+    if ($envKey !== '' && $providedKey !== '' && hash_equals($envKey, $providedKey)) {
+        return ['role' => 'ADMIN', 'email' => 'api-key@tradeheaven.net'];
+    }
+    http_response_code(401);
+    echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized: valid Admin Bearer JWT required.']);
+    exit();
+}
 
 // Direct CORS & JSON response headers
 header("Access-Control-Allow-Origin: *");
@@ -3124,6 +3180,18 @@ switch ($action) {
                 'source' => 'seed'
             ];
         }
+        $callerIsAdm = th_api_caller_is_admin();
+        $users_list = array_values(array_map(function ($u) use ($callerIsAdm) {
+            if (!is_array($u)) return $u;
+            unset($u['source_notes']);
+            $vis = strtolower((string)($u['contact_visibility'] ?? ''));
+            if (!$callerIsAdm && $vis === 'admin_only') {
+                $u['email'] = '';
+                $u['phone'] = '';
+                $u['whatsapp'] = '';
+            }
+            return $u;
+        }, $users_list));
         echo json_encode([
             "status" => "success",
             "success" => true,
@@ -3621,6 +3689,24 @@ switch ($action) {
         if ($rfq_limit > 0 && count($rows) > $rfq_limit) {
             $rows = array_slice($rows, 0, $rfq_limit);
         }
+
+        $callerIsAdmRfq = th_api_caller_is_admin();
+        $rows = array_values(array_map(function ($row) use ($callerIsAdmRfq) {
+            if (!is_array($row)) return $row;
+            unset($row['source_notes']);
+            $vis = strtolower((string)($row['contact_visibility'] ?? ''));
+            if (!$callerIsAdmRfq && $vis === 'admin_only') {
+                $row['buyer_email'] = '';
+                $row['buyerEmail'] = '';
+                $row['buyer_phone'] = '';
+                $row['buyerPhone'] = '';
+                $row['buyer_address'] = '';
+                $row['buyerAddress'] = '';
+                $row['buyer_name'] = 'Verified Buyer';
+                $row['buyerName'] = 'Verified Buyer';
+            }
+            return $row;
+        }, $rows));
 
         echo json_encode(["status" => "success", "success" => true, "data" => $rows, "rfqs" => $rows], JSON_UNESCAPED_SLASHES);
         break;
@@ -4501,6 +4587,21 @@ switch ($action) {
             usort($rows, function ($a, $b) {
                 return intval($b['updatedAt'] ?? $b['createdAt'] ?? 0) <=> intval($a['updatedAt'] ?? $a['createdAt'] ?? 0);
             });
+
+            $callerIsAdmLst = th_api_caller_is_admin();
+            $rows = array_values(array_map(function ($row) use ($callerIsAdmLst) {
+                if (!is_array($row)) return $row;
+                unset($row['source_notes']);
+                $vis = strtolower((string)($row['contact_visibility'] ?? ''));
+                if (!$callerIsAdmLst && $vis === 'admin_only') {
+                    $row['supplier_email'] = '';
+                    $row['supplierEmail'] = '';
+                    $row['supplier_phone'] = '';
+                    $row['owner_email'] = '';
+                    $row['ownerEmail'] = '';
+                }
+                return $row;
+            }, $rows));
 
             header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
             header("Pragma: no-cache");
@@ -5938,7 +6039,7 @@ switch ($action) {
                     'email' => (string)$email,
                     'website' => $reg_website,
                     'social_links' => $reg_social_norm,
-                ], ['allow_brave' => false, 'force_refresh' => false]);
+                ], ['force_refresh' => false]);
             } catch (Throwable $enrEx) {}
         }
         if ($role === 'supplier' && !empty($reg_slug) && is_file(__DIR__ . '/indexnow-ping.php')) {
@@ -6244,7 +6345,7 @@ switch ($action) {
                     'email' => (string)$email,
                     'website' => $has_website ? $upd_website : '',
                     'social_links' => $upd_social_norm !== null ? $upd_social_norm : [],
-                ], ['allow_brave' => false, 'force_refresh' => true]);
+                ], ['force_refresh' => true]);
             } catch (Throwable $enrEx) {}
         }
 
@@ -15054,11 +15155,7 @@ HTML;
 
     case 'social_enrich_cron':
         $providedCron = trim((string)($_GET['token'] ?? $input['token'] ?? $_SERVER['HTTP_X_CRON_TOKEN'] ?? ''));
-        $expectedCron = '';
-        foreach (['SOCIAL_CRON_SECRET', 'ADMIN_SECRET_KEY', 'PHP_API_KEY'] as $envName) {
-            $val = trim((string)getenv($envName));
-            if ($val !== '') { $expectedCron = $val; break; }
-        }
+        $expectedCron = trim((string)(getenv('ADMIN_SECRET_KEY') ?: ($_ENV['ADMIN_SECRET_KEY'] ?? $_SERVER['ADMIN_SECRET_KEY'] ?? '')));
         if ($expectedCron === '' || $providedCron === '' || !hash_equals($expectedCron, $providedCron)) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized cron token.']);
@@ -15075,7 +15172,7 @@ HTML;
             $stBatch = $pdo->query("SELECT * FROM users WHERE LOWER(role) = 'supplier' AND (social_fetched_at IS NULL OR social_fetched_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)) ORDER BY COALESCE(social_fetched_at, '1970-01-01') ASC LIMIT 5");
             $rows = $stBatch ? ($stBatch->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
             foreach ($rows as $row) {
-                $processed[] = th_social_enrich_supplier($pdo, $row, ['allow_brave' => true, 'force_refresh' => true]);
+                $processed[] = th_social_enrich_supplier($pdo, $row, ['force_refresh' => true]);
             }
         }
         echo json_encode(['status' => 'success', 'success' => true, 'count' => count($processed), 'results' => $processed], JSON_UNESCAPED_SLASHES);
@@ -15115,18 +15212,27 @@ HTML;
             $stOne = $pdo->prepare("SELECT * FROM users WHERE LOWER(TRIM(slug)) = ? OR id = ? LIMIT 1");
             $stOne->execute([$targetSlug, $targetId]);
             $targetRow = $stOne->fetch(PDO::FETCH_ASSOC) ?: null;
+            if (is_array($targetRow) && !empty($input['website'])) {
+                $normSite = th_social_normalize_url((string)$input['website'], false);
+                if ($normSite !== '' && th_social_is_public_https_url($normSite)) {
+                    $stUpdSite = $pdo->prepare("UPDATE users SET website = ? WHERE id = ?");
+                    $stUpdSite->execute([$normSite, $targetRow['id']]);
+                    $targetRow['website'] = $normSite;
+                }
+            }
         }
         if (!$targetRow) {
+            $normFallbackSite = !empty($input['website']) ? th_social_normalize_url((string)$input['website'], false) : '';
             $targetRow = [
                 'id' => $targetId,
                 'slug' => $targetSlug,
                 'company_name' => (string)($input['companyName'] ?? $thClaims['companyName'] ?? ''),
                 'email' => (string)($input['email'] ?? $thClaims['email'] ?? ''),
-                'website' => (string)($input['website'] ?? ''),
+                'website' => $normFallbackSite,
                 'social_links' => $input['socialLinks'] ?? $input['social_links'] ?? []
             ];
         }
-        $res = th_social_enrich_supplier($db_connected ? $pdo : null, $targetRow, ['allow_brave' => $isAdm, 'force_refresh' => true]);
+        $res = th_social_enrich_supplier($db_connected ? $pdo : null, $targetRow, ['force_refresh' => true]);
         echo json_encode(['status' => 'success', 'success' => true, 'result' => $res], JSON_UNESCAPED_SLASHES);
         exit;
 
@@ -15166,7 +15272,7 @@ HTML;
                 $stB->execute();
                 $rows = $stB->fetchAll(PDO::FETCH_ASSOC) ?: [];
                 foreach ($rows as $r) {
-                    $results[] = th_social_enrich_supplier($pdo, $r, ['allow_brave' => true, 'force_refresh' => true]);
+                    $results[] = th_social_enrich_supplier($pdo, $r, ['force_refresh' => true]);
                 }
             }
             echo json_encode(['status' => 'success', 'success' => true, 'count' => count($results), 'results' => $results], JSON_UNESCAPED_SLASHES);
@@ -15232,13 +15338,23 @@ HTML;
             $slData = json_decode((string)($rowD['social_links'] ?? ''), true);
             $slNorm = th_social_normalize_links(is_array($slData) ? $slData : []);
             if ($decAction === 'approve') {
-                $cleanUrl = th_social_normalize_url($decUrl, $decPlatform, false);
+                $presets = th_social_presets();
+                $allowHandle = isset($presets[$decPlatform]) && empty($presets[$decPlatform]['urlOnly']);
+                $cleanUrl = th_social_normalize_url($decUrl, $allowHandle);
                 if ($cleanUrl !== '' && th_social_is_public_https_url($cleanUrl)) {
-                    $presets = th_social_presets();
-                    if (isset($presets[$decPlatform]) && empty($slNorm['links'][$decPlatform])) {
-                        $slNorm['links'][$decPlatform] = $cleanUrl;
+                    if (isset($presets[$decPlatform]) && empty($slNorm[$decPlatform]['url'])) {
+                        $slNorm[$decPlatform] = [
+                            'url' => $cleanUrl,
+                            'source' => 'auto_search_approved',
+                            'updatedAt' => gmdate('c'),
+                        ];
                     } else {
-                        $slNorm['custom'][] = ['label' => ucfirst($decPlatform), 'url' => $cleanUrl, 'source' => 'auto_search_approved'];
+                        $slNorm['custom'][] = [
+                            'platform' => ucfirst($decPlatform),
+                            'url' => $cleanUrl,
+                            'source' => 'auto_search_approved',
+                            'updatedAt' => gmdate('c'),
+                        ];
                     }
                     if (is_file(__DIR__ . '/indexnow-ping.php')) {
                         require_once __DIR__ . '/indexnow-ping.php';
@@ -15257,6 +15373,121 @@ HTML;
             exit;
         }
         echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Database unavailable.']);
+        exit;
+
+    // -------------------------------------------------------------
+    // Smart Importer & Direct Google Verification (Strict Admin JWT)
+    // Uses ONLY server GEMINI_API_KEY + hardcoded gemini-3.5-flash-lite
+    // -------------------------------------------------------------
+    case 'import_usage_summary':
+    case 'import_set_daily_cap':
+    case 'import_batch_list':
+    case 'import_batch_create':
+    case 'import_batch_rows':
+    case 'import_fetch_url':
+    case 'import_enrich_websites':
+    case 'import_extract_ai':
+    case 'import_google_verify':
+    case 'import_free_verify':
+    case 'import_upload_image':
+    case 'import_publish_batch':
+        $admClaims = th_api_require_admin_jwt();
+        if (!is_file(__DIR__ . '/import-engine.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'import-engine.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/import-engine.php';
+        th_import_ensure_schema($db_connected ? $pdo : null);
+
+        if ($action === 'import_usage_summary') {
+            echo json_encode(['status' => 'success', 'success' => true, 'usage' => th_import_usage_summary($db_connected ? $pdo : null)], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'import_set_daily_cap') {
+            $newCap = intval($input['dailyCap'] ?? $input['cap'] ?? 100);
+            $usage = th_import_set_daily_cap($db_connected ? $pdo : null, $newCap);
+            echo json_encode(['status' => 'success', 'success' => true, 'usage' => $usage], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'import_batch_list') {
+            $batches = [];
+            if ($db_connected && $pdo) {
+                try {
+                    $stB = $pdo->query("SELECT id, admin_id, source_type, source_label, total_rows, approved_rows, skipped_rows, google_checks_run, created_at FROM import_batches ORDER BY id DESC LIMIT 40");
+                    $batches = $stB ? ($stB->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+                } catch (Throwable $e) {}
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'batches' => $batches, 'usage' => th_import_usage_summary($db_connected ? $pdo : null)], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'import_batch_create') {
+            $sourceType = substr(trim((string)($input['sourceType'] ?? 'file')), 0, 60);
+            $sourceLabel = substr(trim((string)($input['sourceLabel'] ?? $input['sourceName'] ?? 'Manual Import')), 0, 250);
+            $totalRows = max(0, intval($input['totalRows'] ?? $input['rowCount'] ?? 0));
+            $batchId = 0;
+            if ($db_connected && $pdo) {
+                try {
+                    $stInsB = $pdo->prepare("INSERT INTO import_batches (admin_id, source_type, source_label, total_rows, approved_rows, skipped_rows, google_checks_run) VALUES (?, ?, ?, ?, 0, 0, 0)");
+                    $stInsB->execute([(string)($admClaims['email'] ?? 'admin'), $sourceType, $sourceLabel, $totalRows]);
+                    $batchId = (int)$pdo->lastInsertId();
+                } catch (Throwable $e) {}
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'batchId' => $batchId], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'import_batch_rows') {
+            $batchId = intval($_GET['batchId'] ?? $input['batchId'] ?? 0);
+            $rowsOut = [];
+            if ($batchId > 0 && $db_connected && $pdo) {
+                try {
+                    $stRows = $pdo->prepare("SELECT id, batch_id, entity_type, payload_json, raw_excerpt, contact_visibility, verification_status, duplicate_of_type, duplicate_of_id, warnings_json, compliance_flag, google_check_status, google_checked_at, image_candidates_json, selected_image_url, status, created_at, published_entity_id FROM import_staging_rows WHERE batch_id = ? ORDER BY id ASC LIMIT 500");
+                    $stRows->execute([$batchId]);
+                    $rowsOut = $stRows->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                } catch (Throwable $e) {}
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'batchId' => $batchId, 'rows' => $rowsOut], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'import_fetch_url') {
+            $targetUrl = trim((string)($input['url'] ?? $_GET['url'] ?? ''));
+            $res = th_import_fetch_url($db_connected ? $pdo : null, $targetUrl);
+            if (empty($res['success'])) http_response_code(400);
+            echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'import_enrich_websites') {
+            $urls = is_array($input['urls'] ?? null) ? $input['urls'] : [];
+            $res = th_import_enrich_websites($db_connected ? $pdo : null, $urls);
+            echo json_encode(array_merge(['status' => 'success'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'import_extract_ai') {
+            $res = th_import_extract_ai($db_connected ? $pdo : null, $input);
+            if (empty($res['success'])) http_response_code(400);
+            echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'import_google_verify' || $action === 'import_free_verify') {
+            $rowPayload = is_array($input['row'] ?? null) ? $input['row'] : $input;
+            $res = th_import_google_verify($db_connected ? $pdo : null, $rowPayload, [
+                'overrideCap' => !empty($input['overrideCap']),
+                'batchId' => intval($input['batchId'] ?? 0),
+            ]);
+            if (empty($res['success'])) http_response_code(intval($res['httpStatus'] ?? 400));
+            echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'import_upload_image') {
+            $res = th_import_upload_image($db_connected ? $pdo : null, $input);
+            if (empty($res['success'])) http_response_code(intval($res['status'] ?? 400));
+            echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        // import_publish_batch
+        $res = th_import_publish_batch($db_connected ? $pdo : null, $input, (string)($admClaims['email'] ?? 'admin'));
+        if (empty($res['success'])) http_response_code(400);
+        echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
 
     // -------------------------------------------------------------

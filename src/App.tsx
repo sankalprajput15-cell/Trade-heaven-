@@ -3939,7 +3939,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         )}
 
         {/* Lightweight, Schema-Compliant Breadcrumb Navigation (rendered on all views except homepage & not found) */}
-        {activeView !== 'HOMEPAGE' && activeView !== 'NOT_FOUND' && (
+        {activeView !== 'HOMEPAGE' && (activeView as string) !== 'NOT_FOUND' && (
           <BreadcrumbNavigation
             activeView={activeView}
             onNavigate={handleNavigate}
@@ -4018,7 +4018,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           ) : (
           <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
             {(() => {
-              switch (activeView) {
+              switch (activeView as string) {
               case 'ABOUT_US':
                 return <AboutUs onNavigate={handleNavigate} />;
               case 'TRUST_SAFETY':
@@ -5221,7 +5221,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               originCountry: 'Global',
               leadTimeDays: 7,
               createdAt: new Date().toISOString()
-            } as Product}
+            } as unknown as Product}
             currentImageUrl={activeAdminImageInspector.currentUrl}
             targetType={activeAdminImageInspector.type || 'PRODUCT'}
             fieldPath={activeAdminImageInspector.fieldPath}

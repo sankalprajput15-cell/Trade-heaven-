@@ -833,7 +833,7 @@ class SeoEcosystemEngine {
       return { created: copied > 0, dirName: copied > 0 ? path.basename(targetDir) : null, count: Math.min(allSnaps.length, MAX_AUTO_BACKUPS) };
     } catch (err) {
       console.warn('[SEO Ecosystem] Auto-backup warning:', err instanceof Error ? err.message : err);
-      return { created: false, dirName: null, count: this.listBackupCount() };
+      return { created: false, dirName: null, count: this.listBackupCount().count };
     }
   }
 

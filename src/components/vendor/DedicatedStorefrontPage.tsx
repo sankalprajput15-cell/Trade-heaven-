@@ -104,8 +104,8 @@ export const DedicatedStorefrontPage: React.FC<Props> = ({
       <div className="relative bg-gradient-to-r from-slate-900 via-emerald-950/40 to-slate-900 border-b border-slate-800 py-12 px-4">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-8">
           <div className="w-28 h-28 rounded-2xl bg-slate-800 border-2 border-emerald-500/50 overflow-hidden shadow-2xl shrink-0 flex items-center justify-center">
-            {vendor.logo ? (
-              <SafeImage src={vendor.logo} alt={vendor.companyName} className="w-full h-full object-cover" />
+            {vendor.logoUrl ? (
+              <SafeImage src={vendor.logoUrl} alt={vendor.companyName} className="w-full h-full object-cover" />
             ) : (
               <Building2 className="w-12 h-12 text-emerald-400" />
             )}
@@ -126,7 +126,7 @@ export const DedicatedStorefrontPage: React.FC<Props> = ({
                 </span>
               )}
             </div>
-            <p className="text-slate-300 text-sm max-w-2xl mb-4">{vendor.headline || vendor.description || 'Verified international wholesale exporter and direct manufacturer.'}</p>
+            <p className="text-slate-300 text-sm max-w-2xl mb-4">{vendor.tagline || vendor.description || 'Verified international wholesale exporter and direct manufacturer.'}</p>
             <div className="flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs text-slate-400">
               <span className="inline-flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-emerald-400" /> {vendor.country || 'Global'}</span>
               <span className="inline-flex items-center gap-1"><Calendar className="w-3.5 h-3.5 text-emerald-400" /> Est. {vendor.establishedYear || '2016'}</span>
@@ -243,15 +243,17 @@ export const DedicatedStorefrontPage: React.FC<Props> = ({
                         <h3 className="text-sm font-bold text-white line-clamp-2 mb-2 group-hover:text-emerald-400 transition">{prod.title}</h3>
                         <div className="flex items-center gap-1.5 text-xs text-amber-400 mb-3">
                           <Star className="w-3.5 h-3.5 fill-current" />
-                          <span className="font-bold">{rating.rating.toFixed(1)}</span>
-                          <span className="text-slate-500">({rating.reviewCount})</span>
+                          <span className="font-bold">{rating.toFixed(1)}</span>
+                          {typeof prod.reviewCount === 'number' && prod.reviewCount > 0 && (
+                            <span className="text-slate-500">({prod.reviewCount})</span>
+                          )}
                         </div>
                       </div>
                       <div className="flex items-center justify-between pt-3 border-t border-slate-800">
                         <div>
                           <div className="text-[10px] text-slate-400 uppercase">FOB Price</div>
                           <div className="text-sm font-black text-emerald-400">
-                            {formatLocalAmount(prod.price || 100, selectedCurrency, CURRENCY_RATES)}
+                            {formatLocalAmount(prod.fobPriceUsd || (prod as any).pricePerUnit || 100, selectedCurrency)}
                           </div>
                         </div>
                         <button className="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 group-hover:bg-emerald-600 group-hover:text-white text-xs font-bold transition">

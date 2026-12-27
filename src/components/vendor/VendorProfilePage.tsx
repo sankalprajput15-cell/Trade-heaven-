@@ -332,7 +332,7 @@ export const VendorProfilePage: React.FC<Props> = ({
       logoUrl: c.logoUrl || baseProfile.logoUrl,
       bannerUrl: c.bannerUrl || baseProfile.bannerUrl,
       tier: c.tier || baseProfile.tier,
-      isVerified: c.isVerified !== undefined ? c.isVerified : baseProfile.isVerified
+      isVerifiedKYC: c.isVerifiedKYC !== undefined ? c.isVerifiedKYC : baseProfile.isVerifiedKYC
     });
 
     const syncProfile = () => {

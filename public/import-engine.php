@@ -345,11 +345,17 @@ if (!function_exists('th_import_gemini_interact')) {
             ];
         }
 
+        $allowedThinkingLevels = ['minimal', 'low', 'medium', 'high'];
+        $thinkingLevel = strtolower(trim((string)($options['thinking_level'] ?? 'minimal')));
+        if (!in_array($thinkingLevel, $allowedThinkingLevels, true)) {
+            $thinkingLevel = 'minimal';
+        }
+
         $payload = [
             'model' => TH_IMPORT_GEMINI_MODEL,
             'input' => $input,
             'generation_config' => [
-                'thinking_level' => 'minimal',
+                'thinking_level' => $thinkingLevel,
             ],
         ];
 
@@ -822,6 +828,7 @@ if (!function_exists('th_import_extract_ai')) {
             [['role' => 'user', 'content' => $inputContent]],
             [
                 'system_instruction' => $systemInstruction,
+                'thinking_level' => 'minimal',
                 'response_format' => [
                     'type' => 'text',
                     'mime_type' => 'application/json',
@@ -953,6 +960,7 @@ if (!function_exists('th_import_google_verify')) {
             [['role' => 'user', 'content' => [['type' => 'text', 'text' => 'Verify this B2B entity using Google Search: ' . $queryContext]]]],
             [
                 'system_instruction' => $systemInstruction,
+                'thinking_level' => 'medium',
                 'tools' => [['type' => 'google_search']],
                 'response_format' => [
                     'type' => 'text',
