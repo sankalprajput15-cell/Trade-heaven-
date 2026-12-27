@@ -29,6 +29,8 @@ import {
   doesProductBelongToStorefront,
   getPublicStorefrontUrl
 } from '../../utils/storefrontUtils';
+import { SupplierBadgeShareKit } from './SupplierBadgeShareKit';
+import { formatUniqueLocation } from '../../utils/seoHelpers';
 import {
   Store,
   PlusCircle,
@@ -198,7 +200,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
   const [newMoq, setNewMoq] = useState('100');
   const [newMoqUnit, setNewMoqUnit] = useState('Metric Tons');
   const [newPort, setNewPort] = useState(
-    vendorProfile.portsOfDispatch?.[0] || `${vendorProfile.city}, ${vendorProfile.country}`
+    vendorProfile.portsOfDispatch?.[0] || formatUniqueLocation(vendorProfile.city, vendorProfile.country)
   );
   const [newLeadTime, setNewLeadTime] = useState('14');
   const [newDescription, setNewDescription] = useState('');
@@ -251,7 +253,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
         subCategory: newCategory,
         description:
           newDescription.trim() ||
-          `Direct wholesale supply from ${vendorProfile.companyName} (${vendorProfile.city}, ${vendorProfile.country}).`,
+          `Direct wholesale supply from ${vendorProfile.companyName} (${formatUniqueLocation(vendorProfile.city, vendorProfile.country)}).`,
         images: finalImages,
         moq: moqNum,
         moqUnit: newMoqUnit.trim() || 'Units',
@@ -669,7 +671,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
                 My Storefront Workspace
               </span>
               <span aria-hidden="true">·</span>
-              <span>{vendorProfile.city}, {vendorProfile.country}</span>
+              <span>{formatUniqueLocation(vendorProfile.city, vendorProfile.country)}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums text-slate-600">{storefrontProducts.length} Live Listings</span>
             </div>
@@ -728,6 +730,13 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
         </div>
       </div>
 
+      {/* Policy-Safe "Verified on Trade Heaven" Share Kit */}
+      <SupplierBadgeShareKit
+        companySlug={(vendorProfile as any).slug || storefrontId}
+        companyName={vendorProfile.companyName}
+        compact={true}
+      />
+
       {/* Storefront Sub-Navigation */}
       <div className="bg-white border border-slate-200 rounded-xl p-1.5 overflow-x-auto no-scrollbar">
         <div className="flex items-center justify-between gap-2 min-w-max">
@@ -766,7 +775,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
                     type: 'STOREFRONT',
                     id: storefrontId,
                     title: vendorProfile.companyName,
-                    subtitle: `${vendorProfile.city}, ${vendorProfile.country}`
+                    subtitle: formatUniqueLocation(vendorProfile.city, vendorProfile.country)
                   }
                 })
               );

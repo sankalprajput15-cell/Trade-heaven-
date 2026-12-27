@@ -68,6 +68,9 @@ import {
 } from './ProductSearchClarifier';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { PaginationControls } from '../common/PaginationControls';
+import { CommodityHubOverviewPanel } from './CommodityHubOverviewPanel';
+import { ZeroResultRfqBox } from './ZeroResultRfqBox';
+import { findCommodityHubByPath, isCombinedEn590HubPath } from '../../utils/seoHelpers';
 
 interface Props {
   products: Product[];
@@ -844,6 +847,26 @@ export const ProductCatalog: React.FC<Props> = ({
   // Endless paginated subset (10 distinct suppliers per page — never repeat prior items)
   const effectivePageSize = 10;
   const totalPages = Math.max(currentPage + 1, Math.ceil(filtered.length / effectivePageSize));
+  const lastLoggedDemandRef = useRef<string>('');
+  useEffect(() => {
+    const cleanQ = sanitizeSearchKeyword(searchTerm).trim();
+    if (cleanQ.length < 2 || cleanQ.length > 80) return;
+    const dedupeKey = `${cleanQ.toLowerCase()}::${filtered.length}`;
+    if (lastLoggedDemandRef.current === dedupeKey) return;
+    const timer = window.setTimeout(() => {
+      lastLoggedDemandRef.current = dedupeKey;
+      fetch('/api.php?action=log_search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          query: cleanQ,
+          scope: 'products',
+          resultCount: filtered.length,
+        }),
+      }).catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, filtered.length]);
   const safeCurrentPage = Math.max(1, !isUserPaidMember ? Math.min(currentPage, 5) : currentPage);
   const paginatedProducts = React.useMemo(() => {
     if (filtered.length === 0) return [];
@@ -1085,6 +1108,9 @@ export const ProductCatalog: React.FC<Props> = ({
     <div id="product-catalog-section" className="scroll-mt-28 space-y-4 sm:space-y-6 bg-white p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-3xl border border-slate-200 shadow-sm min-w-0 max-w-full overflow-hidden">
       {(() => {
         const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+        const matchedHub = findCommodityHubByPath(pathname);
+        const isCombined = isCombinedEn590HubPath(pathname);
+        const dynHubMatch = pathname.match(/^\/hub\/([^/]+)\/?$/i);
         const supMatch = pathname.match(/^\/suppliers\/([^/]+)\/([^/]+)\/?$/i);
         const catMatch = pathname.match(/^\/category\/([^/]+)\/?$/i);
         const prodMatch = pathname.match(/^\/product\/([^/]+)\/?$/i);
@@ -1092,9 +1118,15 @@ export const ProductCatalog: React.FC<Props> = ({
           decodeURIComponent(s)
             .split('-')
             .filter(Boolean)
-            .map((w) => (['usa', 'uae', 'uk', 'b2b', 'rfq'].includes(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+            .map((w) => (['usa', 'uae', 'uk', 'b2b', 'rfq', 'en590', 'icumsa'].includes(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
             .join(' ');
-        const headingText = supMatch
+        const headingText = matchedHub
+          ? matchedHub.h1
+          : isCombined
+          ? 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar — Wholesale Suppliers'
+          : dynHubMatch
+          ? `${formatSeg(dynHubMatch[1])} — Verified Wholesale Suppliers & Active RFQs`
+          : supMatch
           ? `Verified ${formatSeg(supMatch[1])} Suppliers in ${formatSeg(supMatch[2])}`
           : catMatch
           ? `${formatSeg(catMatch[1])} Suppliers & Wholesale Products`
@@ -1103,7 +1135,12 @@ export const ProductCatalog: React.FC<Props> = ({
           : activeCategory && activeCategory !== 'ALL'
           ? `Wholesale ${activeCategory} Marketplace`
           : 'Global Wholesale Products Directory';
-        return <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900">{headingText}</h1>;
+        return (
+          <>
+            <h1 className="text-base sm:text-xl font-bold tracking-tight text-slate-900">{headingText}</h1>
+            <CommodityHubOverviewPanel hub={matchedHub} isCombinedHub={isCombined} />
+          </>
+        );
       })()}
       {/* Offline/Cached Connection Banner */}
       {(isOffline || isUsingCache) && (
@@ -1396,6 +1433,11 @@ export const ProductCatalog: React.FC<Props> = ({
                   Clear All Filters
                 </button>
               </div>
+              {searchTerm.trim().length >= 2 && (
+                <div className="w-full">
+                  <ZeroResultRfqBox query={searchTerm} defaultCategory={activeCategory} />
+                </div>
+              )}
             </div>
             
             {/* Only show Recommended Suppliers when there is NO active search query */}
@@ -1417,6 +1459,9 @@ export const ProductCatalog: React.FC<Props> = ({
             </>
           ) : (
             <div className="space-y-4">
+              {searchTerm.trim().length >= 2 && filtered.length < 2 && (
+                <ZeroResultRfqBox query={searchTerm} defaultCategory={activeCategory} />
+              )}
               {!(
                 hideDefaultProductGrid &&
                 !searchTerm.trim() &&

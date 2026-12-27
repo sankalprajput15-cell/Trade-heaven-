@@ -14304,6 +14304,439 @@ HTML;
         exit;
 
     // -------------------------------------------------------------
+    // Search Demand Tracker & Admin Demand Radar (Strict JWT Guard)
+    // -------------------------------------------------------------
+    case 'log_search':
+    case 'demand_radar':
+    case 'promote_hub':
+    case 'toggle_auto_promote_hubs':
+        $thDemandDir = __DIR__ . '/data';
+        if (!is_dir($thDemandDir)) {
+            @mkdir($thDemandDir, 0755, true);
+        }
+        $thDemandLogFile = $thDemandDir . '/search-demand-store.json';
+        $thPromotedFile = $thDemandDir . '/promoted-hubs.json';
+        $thSettingsFile = $thDemandDir . '/demand-radar-settings.json';
+        $thRateFile = $thDemandDir . '/search-rate-limits.json';
+
+        $thLoadJsonArr = function($path) {
+            if (!is_file($path)) return [];
+            $d = json_decode((string)@file_get_contents($path), true);
+            return is_array($d) ? $d : [];
+        };
+        $thSaveJsonArr = function($path, $data) {
+            @file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        };
+        $thEnsureDemandTables = function($pdoHandle) {
+            if (!$pdoHandle) return false;
+            try {
+                $pdoHandle->exec("CREATE TABLE IF NOT EXISTS `search_logs` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `normalized_query` VARCHAR(100) NOT NULL UNIQUE,
+                    `display_query` VARCHAR(120) NOT NULL,
+                    `search_scope` VARCHAR(32) NOT NULL DEFAULT 'products',
+                    `search_count` INT NOT NULL DEFAULT 1,
+                    `zero_result_count` INT NOT NULL DEFAULT 0,
+                    `last_result_count` INT NOT NULL DEFAULT 0,
+                    `promoted_slug` VARCHAR(120) DEFAULT '',
+                    `first_searched_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `last_searched_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                $pdoHandle->exec("CREATE TABLE IF NOT EXISTS `promoted_hubs` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `slug` VARCHAR(120) NOT NULL UNIQUE,
+                    `title` VARCHAR(180) NOT NULL,
+                    `h1` VARCHAR(200) NOT NULL,
+                    `topic_keyword` VARCHAR(120) NOT NULL,
+                    `category` VARCHAR(120) DEFAULT '',
+                    `status` VARCHAR(20) NOT NULL DEFAULT 'active',
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                return true;
+            } catch (Throwable $e) {
+                return false;
+            }
+        };
+        $thRequireStrictAdminJwt = function() {
+            $authHeader = '';
+            if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
+                $authHeader = (string)$_SERVER['HTTP_AUTHORIZATION'];
+            } elseif (!empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+                $authHeader = (string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+            } elseif (function_exists('getallheaders')) {
+                $hdrs = getallheaders();
+                if (is_array($hdrs)) {
+                    foreach ($hdrs as $k => $v) {
+                        if (strtolower((string)$k) === 'authorization') {
+                            $authHeader = (string)$v;
+                            break;
+                        }
+                    }
+                }
+            }
+            $bearer = '';
+            if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $authHeader, $m)) {
+                $bearer = trim($m[1]);
+            }
+            if ($bearer !== '') {
+                $claims = verifySignedAuthToken($bearer);
+                if (is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN') {
+                    return $claims;
+                }
+            }
+            $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: ''));
+            $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+            if ($envKey !== '' && $providedKey !== '' && hash_equals($envKey, $providedKey)) {
+                return ['role' => 'ADMIN', 'email' => 'service-key'];
+            }
+            http_response_code(401);
+            echo json_encode([
+                'status' => 'error',
+                'success' => false,
+                'message' => 'Unauthorized: valid Admin Bearer JWT required.'
+            ]);
+            exit;
+        };
+        $thLoadSeoLibDataset = function() {
+            if (!defined('TH_SEO_LIB_ONLY')) {
+                define('TH_SEO_LIB_ONLY', true);
+            }
+            $sitemapLib = __DIR__ . '/sitemap.php';
+            if (is_file($sitemapLib)) {
+                require_once $sitemapLib;
+                if (function_exists('th_seo_load_dataset')) {
+                    return th_seo_load_dataset();
+                }
+            }
+            return ['products' => [], 'rfqs' => [], 'suppliers' => [], 'supBySlug' => [], 'today' => gmdate('Y-m-d')];
+        };
+
+        $thRequestBody = json_decode((string)file_get_contents('php://input'), true);
+        if (!is_array($thRequestBody)) $thRequestBody = [];
+
+        if ($action === 'log_search') {
+            $ua = strtolower((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            if ($ua === '' || preg_match('/bot|crawler|spider|slurp|bingpreview|lighthouse|headless|curl|wget|python|go-http|bytespider|gptbot|claudebot|ahrefs|semrush|mj12bot|dotbot|facebookexternalhit|whatsapp/', $ua)) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'bot']);
+                exit;
+            }
+            $rawQ = trim((string)($thRequestBody['query'] ?? $_POST['query'] ?? $_GET['query'] ?? ''));
+            $rawQ = preg_replace('/\s+/', ' ', $rawQ);
+            $qLen = function_exists('mb_strlen') ? mb_strlen($rawQ) : strlen($rawQ);
+            if ($qLen < 2 || $qLen > 80) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'length']);
+                exit;
+            }
+            if (preg_match('#https?://|www\.|[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}|<[^>]*>|(\bunion\s+select\b|\bdrop\s+table\b|\bdelete\s+from\b|--|/\*|;\s*select)#i', $rawQ)) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'unsafe']);
+                exit;
+            }
+            // Per-IP burst rate limit (max 20 search logs per 60 seconds)
+            $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . gmdate('Y-m-d'));
+            $nowTs = time();
+            $limits = $thLoadJsonArr($thRateFile);
+            foreach ($limits as $hk => $hits) {
+                if (!is_array($hits)) { unset($limits[$hk]); continue; }
+                $recent = array_values(array_filter($hits, function($t) use ($nowTs) { return ($nowTs - (int)$t) < 60; }));
+                if (empty($recent)) unset($limits[$hk]);
+                else $limits[$hk] = $recent;
+            }
+            $ipHits = $limits[$ipHash] ?? [];
+            if (count($ipHits) >= 20) {
+                http_response_code(429);
+                echo json_encode(['status' => 'ignored', 'success' => false, 'reason' => 'rate_limit']);
+                exit;
+            }
+            $ipHits[] = $nowTs;
+            $limits[$ipHash] = $ipHits;
+            $thSaveJsonArr($thRateFile, $limits);
+
+            $normalized = strtolower(trim(preg_replace('/[^a-zA-Z0-9\s\-&]+/', ' ', $rawQ)));
+            $normalized = trim(preg_replace('/\s+/', ' ', $normalized));
+            if (strlen($normalized) < 2) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'empty']);
+                exit;
+            }
+            $scope = strtolower(trim((string)($thRequestBody['scope'] ?? $_POST['scope'] ?? 'products')));
+            if (!in_array($scope, ['products', 'rfqs', 'suppliers', 'all'], true)) $scope = 'products';
+            $resultCount = max(0, (int)($thRequestBody['resultCount'] ?? $_POST['resultCount'] ?? 0));
+            $isZero = $resultCount === 0 ? 1 : 0;
+            $nowIso = gmdate('Y-m-d H:i:s');
+            $newSearchCount = 1;
+
+            $tablesReady = $db_connected ? $thEnsureDemandTables($pdo) : false;
+            if ($tablesReady && $pdo) {
+                try {
+                    $st = $pdo->prepare("INSERT INTO `search_logs`
+                        (`normalized_query`, `display_query`, `search_scope`, `search_count`, `zero_result_count`, `last_result_count`, `first_searched_at`, `last_searched_at`)
+                        VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE
+                            `search_count` = `search_count` + 1,
+                            `zero_result_count` = `zero_result_count` + VALUES(`zero_result_count`),
+                            `last_result_count` = VALUES(`last_result_count`),
+                            `display_query` = VALUES(`display_query`),
+                            `last_searched_at` = VALUES(`last_searched_at`)");
+                    $st->execute([$normalized, $rawQ, $scope, $isZero, $resultCount, $nowIso, $nowIso]);
+                    $cntSt = $pdo->prepare("SELECT `search_count` FROM `search_logs` WHERE `normalized_query` = ? LIMIT 1");
+                    $cntSt->execute([$normalized]);
+                    $cntRow = $cntSt->fetch();
+                    if ($cntRow) $newSearchCount = (int)$cntRow['search_count'];
+                } catch (Throwable $e) {
+                    $tablesReady = false;
+                }
+            }
+            if (!$tablesReady) {
+                $store = $thLoadJsonArr($thDemandLogFile);
+                $found = false;
+                foreach ($store as &$row) {
+                    if (($row['normalized_query'] ?? '') === $normalized) {
+                        $row['search_count'] = (int)($row['search_count'] ?? 0) + 1;
+                        $row['zero_result_count'] = (int)($row['zero_result_count'] ?? 0) + $isZero;
+                        $row['last_result_count'] = $resultCount;
+                        $row['display_query'] = $rawQ;
+                        $row['last_searched_at'] = $nowIso;
+                        $newSearchCount = $row['search_count'];
+                        $found = true;
+                        break;
+                    }
+                }
+                unset($row);
+                if (!$found) {
+                    $store[] = [
+                        'normalized_query' => $normalized,
+                        'display_query' => $rawQ,
+                        'search_scope' => $scope,
+                        'search_count' => 1,
+                        'zero_result_count' => $isZero,
+                        'last_result_count' => $resultCount,
+                        'promoted_slug' => '',
+                        'first_searched_at' => $nowIso,
+                        'last_searched_at' => $nowIso,
+                    ];
+                }
+                $thSaveJsonArr($thDemandLogFile, array_slice($store, -500));
+            }
+
+            // Optional safe auto-promote (strictly >= 5 searches AND >= 3 real matching approved listings)
+            $settings = $thLoadJsonArr($thSettingsFile);
+            $autoEnabled = !empty($settings['autoPromoteEnabled']);
+            if ($autoEnabled && $newSearchCount >= 5) {
+                $ds = $thLoadSeoLibDataset();
+                if (function_exists('th_seo_match_topic_entities') && function_exists('th_seo_slugify')) {
+                    $matches = th_seo_match_topic_entities($ds, $normalized);
+                    if ((int)($matches['totalMatches'] ?? 0) >= 3) {
+                        $hubSlug = th_seo_slugify($normalized, '');
+                        if ($hubSlug !== '' && preg_match('/^[a-z0-9-]+$/', $hubSlug)) {
+                            $hubTitle = ucwords($normalized) . ' Wholesale Suppliers & Specs | Trade Heaven';
+                            $hubH1 = ucwords($normalized) . ' — Verified Wholesale Suppliers & Active RFQs';
+                            if ($db_connected && $pdo) {
+                                try {
+                                    $up = $pdo->prepare("INSERT INTO `promoted_hubs` (`slug`, `title`, `h1`, `topic_keyword`, `category`, `status`) VALUES (?, ?, ?, ?, '', 'active') ON DUPLICATE KEY UPDATE `status` = 'active', `updated_at` = CURRENT_TIMESTAMP");
+                                    $up->execute([$hubSlug, $hubTitle, $hubH1, $normalized]);
+                                    $lnk = $pdo->prepare("UPDATE `search_logs` SET `promoted_slug` = ? WHERE `normalized_query` = ?");
+                                    $lnk->execute([$hubSlug, $normalized]);
+                                } catch (Throwable $e) {}
+                            }
+                            $pList = $thLoadJsonArr($thPromotedFile);
+                            $pExists = false;
+                            foreach ($pList as &$pr) {
+                                if (($pr['slug'] ?? '') === $hubSlug) { $pr['status'] = 'active'; $pr['updated_at'] = $nowIso; $pExists = true; break; }
+                            }
+                            unset($pr);
+                            if (!$pExists) {
+                                $pList[] = ['slug' => $hubSlug, 'title' => $hubTitle, 'h1' => $hubH1, 'topic_keyword' => $normalized, 'category' => '', 'status' => 'active', 'created_at' => $nowIso, 'updated_at' => $nowIso];
+                            }
+                            $thSaveJsonArr($thPromotedFile, $pList);
+                            if (is_file(__DIR__ . '/indexnow-ping.php')) {
+                                require_once __DIR__ . '/indexnow-ping.php';
+                                if (function_exists('th_indexnow_ping')) {
+                                    @th_indexnow_ping(['https://tradeheaven.net/hub/' . $hubSlug]);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            echo json_encode(['status' => 'success', 'success' => true, 'logged' => true]);
+            exit;
+        }
+
+        // All remaining Demand Radar actions strictly require verified Admin Bearer JWT (HTTP 401 otherwise)
+        $thRequireStrictAdminJwt();
+        if ($db_connected && $pdo) {
+            $thEnsureDemandTables($pdo);
+        }
+
+        if ($action === 'toggle_auto_promote_hubs') {
+            $enabled = !empty($thRequestBody['enabled']);
+            $thSaveJsonArr($thSettingsFile, ['autoPromoteEnabled' => $enabled, 'updatedAt' => gmdate('c')]);
+            echo json_encode(['status' => 'success', 'success' => true, 'autoPromoteEnabled' => $enabled]);
+            exit;
+        }
+
+        if ($action === 'promote_hub') {
+            $rawKeyword = trim((string)($thRequestBody['topicKeyword'] ?? $thRequestBody['keyword'] ?? ''));
+            $rawSlug = trim((string)($thRequestBody['slug'] ?? ''));
+            $ds = $thLoadSeoLibDataset();
+            if ($rawSlug === '' && function_exists('th_seo_slugify')) {
+                $rawSlug = th_seo_slugify($rawKeyword, '');
+            } else {
+                $rawSlug = strtolower(preg_replace('/[^a-z0-9-]+/', '-', $rawSlug));
+                $rawSlug = trim((string)$rawSlug, '-');
+            }
+            if ($rawKeyword === '' || $rawSlug === '' || !preg_match('/^[a-z0-9-]+$/', $rawSlug)) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Valid topic keyword and slug are required.']);
+                exit;
+            }
+            $matches = function_exists('th_seo_match_topic_entities')
+                ? th_seo_match_topic_entities($ds, $rawKeyword)
+                : ['totalMatches' => 0];
+            $matchCount = (int)($matches['totalMatches'] ?? 0);
+            $hubStatus = $matchCount >= 2 ? 'active' : 'noindex';
+            $title = trim((string)($thRequestBody['title'] ?? '')) ?: (ucwords($rawKeyword) . ' Wholesale Suppliers & Specs | Trade Heaven');
+            $h1 = trim((string)($thRequestBody['h1'] ?? '')) ?: (ucwords($rawKeyword) . ' — Verified Wholesale Suppliers & Active RFQs');
+            $category = trim((string)($thRequestBody['category'] ?? ''));
+            $nowIso = gmdate('Y-m-d H:i:s');
+
+            if ($db_connected && $pdo) {
+                try {
+                    $up = $pdo->prepare("INSERT INTO `promoted_hubs` (`slug`, `title`, `h1`, `topic_keyword`, `category`, `status`)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE `title` = VALUES(`title`), `h1` = VALUES(`h1`), `topic_keyword` = VALUES(`topic_keyword`), `category` = VALUES(`category`), `status` = VALUES(`status`), `updated_at` = CURRENT_TIMESTAMP");
+                    $up->execute([$rawSlug, $title, $h1, $rawKeyword, $category, $hubStatus]);
+                    $norm = strtolower(trim(preg_replace('/\s+/', ' ', $rawKeyword)));
+                    $lnk = $pdo->prepare("UPDATE `search_logs` SET `promoted_slug` = ? WHERE `normalized_query` = ?");
+                    $lnk->execute([$rawSlug, $norm]);
+                } catch (Throwable $e) {}
+            }
+            $pList = $thLoadJsonArr($thPromotedFile);
+            $found = false;
+            foreach ($pList as &$pr) {
+                if (($pr['slug'] ?? '') === $rawSlug) {
+                    $pr['title'] = $title;
+                    $pr['h1'] = $h1;
+                    $pr['topic_keyword'] = $rawKeyword;
+                    $pr['category'] = $category;
+                    $pr['status'] = $hubStatus;
+                    $pr['updated_at'] = $nowIso;
+                    $found = true;
+                    break;
+                }
+            }
+            unset($pr);
+            if (!$found) {
+                $pList[] = [
+                    'slug' => $rawSlug,
+                    'title' => $title,
+                    'h1' => $h1,
+                    'topic_keyword' => $rawKeyword,
+                    'category' => $category,
+                    'status' => $hubStatus,
+                    'created_at' => $nowIso,
+                    'updated_at' => $nowIso,
+                ];
+            }
+            $thSaveJsonArr($thPromotedFile, $pList);
+
+            $sList = $thLoadJsonArr($thDemandLogFile);
+            $normKey = strtolower(trim(preg_replace('/\s+/', ' ', $rawKeyword)));
+            $sDirty = false;
+            foreach ($sList as &$sr) {
+                if (($sr['normalized_query'] ?? '') === $normKey) {
+                    $sr['promoted_slug'] = $rawSlug;
+                    $sDirty = true;
+                }
+            }
+            unset($sr);
+            if ($sDirty) $thSaveJsonArr($thDemandLogFile, $sList);
+
+            if ($hubStatus === 'active' && is_file(__DIR__ . '/indexnow-ping.php')) {
+                require_once __DIR__ . '/indexnow-ping.php';
+                if (function_exists('th_indexnow_ping')) {
+                    @th_indexnow_ping(['https://tradeheaven.net/hub/' . $rawSlug]);
+                }
+            }
+
+            echo json_encode([
+                'status' => 'success',
+                'success' => true,
+                'hub' => [
+                    'slug' => $rawSlug,
+                    'canonicalPath' => '/hub/' . $rawSlug,
+                    'title' => $title,
+                    'h1' => $h1,
+                    'topicKeyword' => $rawKeyword,
+                    'status' => $hubStatus,
+                    'matchingCount' => $matchCount,
+                ]
+            ], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+
+        // Default within block: demand_radar GET
+        $ds = $thLoadSeoLibDataset();
+        $logs = [];
+        if ($db_connected && $pdo) {
+            try {
+                $st = $pdo->query("SELECT normalized_query, display_query, search_scope, search_count, zero_result_count, last_result_count, promoted_slug, first_searched_at, last_searched_at FROM `search_logs` ORDER BY search_count DESC, last_searched_at DESC LIMIT 100");
+                if ($st) $logs = $st->fetchAll();
+            } catch (Throwable $e) {}
+        }
+        if (empty($logs)) {
+            $logs = $thLoadJsonArr($thDemandLogFile);
+            usort($logs, function($a, $b) { return (int)($b['search_count'] ?? 0) <=> (int)($a['search_count'] ?? 0); });
+            $logs = array_slice($logs, 0, 100);
+        }
+
+        $topSearched = [];
+        $zeroResultGaps = [];
+        $readyToPromote = [];
+        foreach ($logs as $row) {
+            $kw = trim((string)($row['normalized_query'] ?? ''));
+            if ($kw === '') continue;
+            $matches = function_exists('th_seo_match_topic_entities')
+                ? th_seo_match_topic_entities($ds, $kw)
+                : ['totalMatches' => 0];
+            $matchCount = (int)($matches['totalMatches'] ?? 0);
+            $item = [
+                'normalizedQuery' => $kw,
+                'displayQuery' => (string)($row['display_query'] ?? $kw),
+                'searchScope' => (string)($row['search_scope'] ?? 'products'),
+                'searchCount' => (int)($row['search_count'] ?? 0),
+                'zeroResultCount' => (int)($row['zero_result_count'] ?? 0),
+                'lastResultCount' => (int)($row['last_result_count'] ?? 0),
+                'promotedSlug' => (string)($row['promoted_slug'] ?? ''),
+                'matchingCount' => $matchCount,
+                'lastSearchedAt' => (string)($row['last_searched_at'] ?? ''),
+            ];
+            $topSearched[] = $item;
+            if ($item['zeroResultCount'] > 0 || $item['lastResultCount'] < 2) {
+                $zeroResultGaps[] = $item;
+            }
+            if ($item['promotedSlug'] === '' && $matchCount >= 2) {
+                $readyToPromote[] = $item;
+            }
+        }
+        usort($zeroResultGaps, function($a, $b) { return $b['zeroResultCount'] <=> $a['zeroResultCount']; });
+
+        $promotedHubs = function_exists('th_seo_load_promoted_hubs') ? th_seo_load_promoted_hubs($ds) : [];
+        $settings = $thLoadJsonArr($thSettingsFile);
+
+        echo json_encode([
+            'status' => 'success',
+            'success' => true,
+            'autoPromoteEnabled' => !empty($settings['autoPromoteEnabled']),
+            'topSearched' => array_slice($topSearched, 0, 25),
+            'zeroResultGaps' => array_slice($zeroResultGaps, 0, 25),
+            'readyToPromote' => array_slice($readyToPromote, 0, 25),
+            'promotedHubs' => $promotedHubs,
+        ], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    // -------------------------------------------------------------
     // Default fallback
     // -------------------------------------------------------------
     default:

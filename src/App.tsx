@@ -38,6 +38,12 @@ import { resolveUserStorefrontId } from './utils/storefrontUtils';
 import { toCanonicalTradeHeavenAssetUrl } from './utils/tradeHeavenUrl';
 import { buildCompanySeoMetadata, getCompanyPath } from './utils/companySeo';
 import {
+  COMBINED_EN590_HUB_PATH,
+  findCommodityHubByPath,
+  formatUniqueLocation,
+  isCombinedEn590HubPath,
+} from './utils/seoHelpers';
+import {
   startWholeSiteBackgroundPreload,
   startAdminBackgroundPreload,
   enqueueBackgroundImagePreload
@@ -565,7 +571,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (lowerPathSeg === 'rfq' || lowerPathSeg === 'rfqs' || lowerPathSeg === 'open-orders' || lowerPathSeg === 'buy-leads' || /^rfq\/[^/]+(?:\/[^/]+)?$/.test(lowerPathSeg)) {
       return 'BUY_LEADS';
     }
-    if (/^product\/[^/]+$/.test(lowerPathSeg) || /^category\/[^/]+$/.test(lowerPathSeg) || /^suppliers\/[^/]+\/[^/]+$/.test(lowerPathSeg) || lowerPathSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar') {
+    if (
+      /^product\/[^/]+$/.test(lowerPathSeg) ||
+      /^category\/[^/]+$/.test(lowerPathSeg) ||
+      /^suppliers\/[^/]+\/[^/]+$/.test(lowerPathSeg) ||
+      /^commodities\/[^/]+$/.test(lowerPathSeg) ||
+      /^hub\/[^/]+$/.test(lowerPathSeg) ||
+      lowerPathSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
+    ) {
       return 'PRODUCT_DIRECTORY';
     }
     if (lowerPathSeg === 'about-us' || lowerPathSeg === 'about' || lowerPathSeg === 'contact') {
@@ -1299,6 +1312,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         const lowerProd = url.pathname.toLowerCase().replace(/\/+$/, '');
         const keepProdPath =
           lowerProd === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
+          /^\/commodities\/[^/]+$/.test(lowerProd) ||
+          /^\/hub\/[^/]+$/.test(lowerProd) ||
           /^\/product\/[^/]+$/.test(lowerProd) ||
           /^\/category\/[^/]+$/.test(lowerProd) ||
           /^\/suppliers\/[^/]+\/[^/]+$/.test(lowerProd);
@@ -1336,6 +1351,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           lowerPath.startsWith('/blog') ||
           lowerPath.startsWith('/p/') ||
           lowerPath.startsWith('/us-wholesale') ||
+          lowerPath.startsWith('/commodities/') ||
+          lowerPath.startsWith('/hub/') ||
           (lowerPath.startsWith('/company/') && !storefrontCompanyId) ||
           ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/about', '/contact', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads', '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'].includes(lowerPath)
         ) {
@@ -1526,7 +1543,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               type: 'SUPPLIER',
               supplierId: supId,
               title: vendorProfile?.companyName,
-              subtitle: vendorProfile ? `${vendorProfile.city}, ${vendorProfile.country}` : undefined,
+              subtitle: vendorProfile ? formatUniqueLocation(vendorProfile.city, vendorProfile.country) : undefined,
               imageUrl: vendorProfile?.logoUrl || vendorProfile?.bannerUrl
             }
           });
@@ -1615,7 +1632,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           supplierId: supId,
           supplierTab: (detail.tab as SupplierTab) || 'OVERVIEW',
           title: detail.title || vendorProfile?.companyName,
-          subtitle: detail.subtitle || (vendorProfile ? `${vendorProfile.city}, ${vendorProfile.country}` : undefined),
+          subtitle: detail.subtitle || (vendorProfile ? formatUniqueLocation(vendorProfile.city, vendorProfile.country) : undefined),
           imageUrl: vendorProfile?.logoUrl || vendorProfile?.bannerUrl
         };
       } else if (detail.type === 'PRODUCT') {
@@ -2633,6 +2650,32 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           canonical = 'https://tradeheaven.net/';
           break;
         case 'PRODUCT_DIRECTORY': {
+          const curPath = typeof window !== 'undefined' ? window.location.pathname : '';
+          const matchedHub = findCommodityHubByPath(curPath);
+          if (matchedHub) {
+            title = matchedHub.title;
+            description = matchedHub.metaDescription;
+            keywords = `${matchedHub.shortLabel}, HS ${matchedHub.hsCode}, ${matchedHub.matchKeywords.join(', ')}, FOB, CIF, Trade Heaven`;
+            canonical = `https://tradeheaven.net${matchedHub.path}`;
+            break;
+          }
+          if (isCombinedEn590HubPath(curPath)) {
+            title = 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Suppliers | Trade Heaven';
+            description = 'Compare verified bulk suppliers, FOB/CIF specs, HS codes, and active RFQs for EN590 10ppm Diesel, Jet Fuel A1, and ICUMSA 45 Refined Sugar on Trade Heaven.';
+            keywords = 'EN590 diesel 10ppm, Jet Fuel A1, ICUMSA 45 sugar, bulk commodities FOB CIF, Trade Heaven';
+            canonical = `https://tradeheaven.net${COMBINED_EN590_HUB_PATH}`;
+            break;
+          }
+          const dynHub = curPath.match(/^\/hub\/([^/]+)\/?$/i);
+          if (dynHub?.[1]) {
+            const slug = decodeURIComponent(dynHub[1]);
+            const label = slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+            title = `${label} Wholesale Suppliers & Specs | Trade Heaven`;
+            description = `Source verified ${label} wholesale suppliers, export specifications, and active buyer RFQs on Trade Heaven.`;
+            keywords = `${label} wholesale, ${label} suppliers, bulk ${label}, Trade Heaven`;
+            canonical = `https://tradeheaven.net/hub/${encodeURIComponent(slug)}`;
+            break;
+          }
           const activeDirCat = catalogCategory && catalogCategory !== 'ALL' ? catalogCategory.trim() : '';
           if (activeDirCat) {
             const catSlug = activeDirCat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

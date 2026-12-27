@@ -21,6 +21,7 @@ import {
 } from '../../services/autoSeoEngine';
 import { B2BBlogPost } from '../../data/b2bBlogDemoData';
 import { useNotifications } from '../../context/NotificationContext';
+import { AdminDemandRadarSection } from './AdminDemandRadarSection';
 
 interface LiveHttpTelemetry {
   status200: number;
@@ -750,6 +751,9 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
           </p>
         )}
       </div>
+
+      {/* Live Search Demand Radar & Hub Promotion */}
+      <AdminDemandRadarSection getAdminBearerToken={getAdminBearerToken} />
 
       {/* Real SMTP Alert Config Panel */}
       {isSettingsOpen && (

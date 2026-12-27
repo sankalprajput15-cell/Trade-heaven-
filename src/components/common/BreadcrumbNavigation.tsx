@@ -1,7 +1,8 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { ChevronRight, Home, ArrowLeft, Tag, Layers, Building2, ShieldCheck } from 'lucide-react';
 import { ActiveView, Product, RfqRequirement } from '../../types';
 import { useSiteContent } from '../../context/SiteContentContext';
+import { syncBreadcrumbJsonLd } from '../../utils/seoHelpers';
 
 export interface BreadcrumbItem {
   name: string;
@@ -558,31 +559,19 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
     siteContent?.customPages
   ]);
 
-  // Generate Schema.org compliant BreadcrumbList JSON-LD object
-  const schemaBreadcrumbList = useMemo(() => {
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      'itemListElement': items.map((item, index) => ({
-        '@type': 'ListItem',
-        'position': index + 1,
-        'name': item.name,
-        'item': item.url
-      }))
-    };
-  }, [items]);
+  // Keep EXACTLY 1 BreadcrumbList JSON-LD script (#th-jsonld-breadcrumb) in <head>
+  useEffect(() => {
+    if (activeView === 'NOT_FOUND') {
+      syncBreadcrumbJsonLd(null);
+      return;
+    }
+    syncBreadcrumbJsonLd(items.map((item) => ({ name: item.name, url: item.url })));
+  }, [items, activeView]);
 
   const lastItemIndex = items.length - 1;
 
   return (
     <div id="tradeheaven-breadcrumb-container" className="w-full mb-4 sm:mb-6">
-      {/* Schema.org BreadcrumbList JSON-LD injection (omitted on 404 pages) */}
-      {activeView !== 'NOT_FOUND' && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schemaBreadcrumbList) }}
-        />
-      )}
 
       <nav
         aria-label="Breadcrumb"
@@ -590,8 +579,6 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
       >
         <ol
           className="flex items-center flex-wrap gap-1.5 sm:gap-2 min-w-0"
-          itemScope
-          itemType="https://schema.org/BreadcrumbList"
         >
           {items.map((item, index) => {
             const isLast = index === lastItemIndex;
@@ -601,9 +588,6 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
               <li
                 key={`${item.name}-${index}`}
                 className="inline-flex items-center min-w-0"
-                itemProp="itemListElement"
-                itemScope
-                itemType="https://schema.org/ListItem"
               >
                 {index > 0 && (
                   <ChevronRight
@@ -624,14 +608,13 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
                       }
                     }}
                     className="inline-flex items-center gap-1.5 text-slate-500 hover:text-blue-600 font-medium transition-colors cursor-pointer group focus:outline-hidden focus:text-blue-600"
-                    itemProp="item"
                   >
                     {item.icon && (
                       <span className="text-slate-400 group-hover:text-blue-600 transition-colors flex-shrink-0">
                         {item.icon}
                       </span>
                     )}
-                    <span itemProp="name" className="truncate max-w-[140px] sm:max-w-[200px]">
+                    <span className="truncate max-w-[140px] sm:max-w-[200px]">
                       {item.name}
                     </span>
                   </button>
@@ -641,20 +624,17 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
                       isLast ? 'text-slate-900 font-bold' : 'text-slate-700'
                     } max-w-[200px] sm:max-w-[320px] md:max-w-[480px]`}
                     aria-current={isLast ? 'page' : undefined}
-                    itemProp="item"
                   >
                     {item.icon && (
                       <span className="text-slate-500 flex-shrink-0">
                         {item.icon}
                       </span>
                     )}
-                    <span itemProp="name" className="truncate">
+                    <span className="truncate">
                       {item.name}
                     </span>
                   </span>
                 )}
-
-                <meta itemProp="position" content={String(index + 1)} />
               </li>
             );
           })}

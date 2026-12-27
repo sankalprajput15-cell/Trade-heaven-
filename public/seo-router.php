@@ -3,12 +3,13 @@
  * Trade Heaven — Native PHP 8+ Dynamic SSR SEO Router
  * Runs natively on BigRock Apache + PHP 8+ + MySQL (zero Node.js required in production).
  *
- * - Reads compiled index.html asset tags (<script>/<link>) so real browsers hydrate seamlessly.
- * - Injects route-specific <title>, <meta name="description">, parameter-free canonical,
- *   OpenGraph/Twitter tags, valid JSON-LD, and rich semantic SSR HTML (>250 words).
- * - Handles legacy query-parameter and redirect-registry 301 redirects in a single hop.
- * - Strict buyer PII redaction and internal admin account exclusion.
- * - Returns TRUE HTTP 404 (noindex, follow) for unknown/non-existent paths.
+ * - Single shared BreadcrumbList script (id="th-jsonld-breadcrumb") on every route.
+ * - Standalone high-intent /commodities/* hubs + /en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar.
+ * - Dynamic /hub/{slug} promoted demand hubs (auto-switches to noindex, follow if < 2 matches).
+ * - Strict noindex, follow on all raw internal search URLs (?q=, ?search=, /search*).
+ * - AI-citation ready: 60-90 word Direct Buyer Summary, structured spec tables, FOB vs CIF comparison, FAQPage JSON-LD.
+ * - Cornerstone internal linking mesh footer strip on every SSR page.
+ * - Deduplicated supplier location labels, strict buyer PII redaction, and TRUE HTTP 404.
  */
 
 if (!defined('TH_SEO_LIB_ONLY')) {
@@ -53,7 +54,65 @@ function th_render_links_list(string $heading, array $items): string {
     return '<section><h2>' . th_html_esc($heading) . '</h2><ul>' . implode("\n", $lis) . '</ul></section>';
 }
 
-function th_render_page(array $opts): void {
+function th_cornerstone_nav_html(array $ds): string {
+    $links = [
+        ['href' => '/commodities/en590-diesel-10ppm', 'label' => 'EN590 10ppm Diesel'],
+        ['href' => '/commodities/jet-fuel-a1', 'label' => 'Jet Fuel A1'],
+        ['href' => '/commodities/icumsa-45-sugar', 'label' => 'ICUMSA 45 Sugar'],
+        ['href' => TH_EN590_HUB_PATH, 'label' => 'EN590, Jet A1 & ICUMSA 45 Hub'],
+        ['href' => '/rfq', 'label' => 'Live Buyer RFQs'],
+        ['href' => '/suppliers', 'label' => 'Verified Suppliers'],
+        ['href' => '/shop', 'label' => 'Wholesale Catalog'],
+    ];
+    foreach (array_slice(array_values($ds['categories']), 0, 5) as $cat) {
+        $links[] = ['href' => $cat['canonicalPath'], 'label' => $cat['name']];
+    }
+    foreach (array_slice(th_seo_load_promoted_hubs($ds), 0, 4) as $ph) {
+        if (!empty($ph['indexable'])) {
+            $links[] = ['href' => $ph['canonicalPath'], 'label' => $ph['topicKeyword']];
+        }
+    }
+    $anchors = array_map(function($l) {
+        return '<a href="' . th_html_esc($l['href']) . '">' . th_html_esc($l['label']) . '</a>';
+    }, $links);
+    return '<footer aria-label="Top Traded Commodities and Sourcing Hubs" style="margin-top:28px;padding-top:16px;border-top:1px solid #cbd5e1;font-size:13px">'
+        . '<strong>Top Traded Commodities &amp; Sourcing Hubs:</strong> '
+        . implode(' · ', $anchors)
+        . '</footer>';
+}
+
+function th_breadcrumbs(array $crumbs): array {
+    $items = [];
+    $pos = 1;
+    foreach ($crumbs as $c) {
+        $items[] = [
+            '@type' => 'ListItem',
+            'position' => $pos++,
+            'name' => (string)$c['name'],
+            'item' => TH_CANONICAL_ORIGIN . $c['path'],
+        ];
+    }
+    return [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => $items,
+    ];
+}
+
+function th_strip_breadcrumb_nodes($jsonLd) {
+    if (!is_array($jsonLd)) return $jsonLd;
+    if (isset($jsonLd['@graph']) && is_array($jsonLd['@graph'])) {
+        $jsonLd['@graph'] = array_values(array_filter($jsonLd['@graph'], function($n) {
+            return is_array($n) && ($n['@type'] ?? '') !== 'BreadcrumbList';
+        }));
+        if (empty($jsonLd['@graph'])) return null;
+        return $jsonLd;
+    }
+    if (($jsonLd['@type'] ?? '') === 'BreadcrumbList') return null;
+    return $jsonLd;
+}
+
+function th_render_page(array $opts, array $ds): void {
     $status = (int)($opts['status'] ?? 200);
     $title = (string)($opts['title'] ?? 'Trade Heaven — Global B2B Wholesale Marketplace');
     $desc = th_trunc((string)($opts['description'] ?? 'Source verified wholesale suppliers, bulk commodities, and active global buyer RFQs on Trade Heaven.'), 160);
@@ -62,13 +121,21 @@ function th_render_page(array $opts): void {
     $ogType = (string)($opts['ogType'] ?? 'website');
     $ogImage = (string)($opts['ogImage'] ?? (TH_CANONICAL_ORIGIN . '/og-image.png'));
     $unavailableAfter = (string)($opts['unavailableAfter'] ?? '');
-    $jsonLd = $opts['jsonLd'] ?? null;
+    $jsonLd = th_strip_breadcrumb_nodes($opts['jsonLd'] ?? null);
+    $breadcrumbs = $opts['breadcrumbs'] ?? null;
     $bodyHtml = (string)($opts['bodyHtml'] ?? '');
+
+    // Force strict noindex, follow on ANY raw internal search query (?q=, ?search=, /search*)
+    $reqPathOnly = strtolower((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
+    $hasSearchParam = isset($_GET['q']) || isset($_GET['search']) || strpos($reqPathOnly, '/search') === 0;
+    if ($hasSearchParam) {
+        $robots = 'noindex, follow';
+    }
 
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('X-Robots-Tag: ' . $robots);
-    if ($status === 404) {
+    if ($status === 404 || $hasSearchParam) {
         header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
     } else {
         header('Cache-Control: public, max-age=300, s-maxage=900');
@@ -79,13 +146,14 @@ function th_render_page(array $opts): void {
         ? (string)@file_get_contents($indexFile)
         : '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div></body></html>';
 
-    // Strip conflicting static SEO tags before injecting authoritative route-specific tags
+    // Strip conflicting static SEO & JSON-LD tags before injecting authoritative route-specific tags
     $html = (string)preg_replace('/<title[^>]*>.*?<\/title>/is', '', $html);
     $html = (string)preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<meta[^>]+name=["\'](?:description|robots|googlebot)["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<meta[^>]+property=["\']og:(?:title|description|url|image|type)["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image)["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-[a-z-]+jsonld["\'][^>]*>.*?<\/script>/is', '', $html);
+    $html = (string)preg_replace('/<script[^>]+id=["\']th-jsonld-breadcrumb["\'][^>]*>.*?<\/script>/is', '', $html);
 
     $headTags = "\n"
         . '  <title>' . th_html_esc($title) . '</title>' . "\n"
@@ -94,7 +162,7 @@ function th_render_page(array $opts): void {
     if ($unavailableAfter !== '') {
         $headTags .= '  <meta name="googlebot" content="unavailable_after: ' . th_html_esc($unavailableAfter) . '" />' . "\n";
     }
-    if ($status !== 404) {
+    if ($status !== 404 && !$hasSearchParam) {
         $headTags .= '  <link rel="canonical" href="' . th_html_esc($canonical) . '" />' . "\n";
     }
     $headTags .= '  <meta property="og:site_name" content="Trade Heaven" />' . "\n"
@@ -108,13 +176,18 @@ function th_render_page(array $opts): void {
         . '  <meta name="twitter:description" content="' . th_html_esc($desc) . '" />' . "\n"
         . '  <meta name="twitter:image" content="' . th_html_esc($ogImage) . '" />' . "\n";
 
+    $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     if ($jsonLd !== null) {
-        $jsonStr = json_encode(
-            $jsonLd,
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-        );
+        $jsonStr = json_encode($jsonLd, $jsonFlags);
         if (is_string($jsonStr) && $jsonStr !== '') {
             $headTags .= '  <script type="application/ld+json" id="th-ssr-jsonld">' . $jsonStr . '</script>' . "\n";
+        }
+    }
+    // Single authoritative BreadcrumbList script shared with React client (id="th-jsonld-breadcrumb")
+    if ($status !== 404 && is_array($breadcrumbs) && !empty($breadcrumbs)) {
+        $bcStr = json_encode(th_breadcrumbs($breadcrumbs), $jsonFlags);
+        if (is_string($bcStr) && $bcStr !== '') {
+            $headTags .= '  <script type="application/ld+json" id="th-jsonld-breadcrumb">' . $bcStr . '</script>' . "\n";
         }
     }
 
@@ -125,11 +198,12 @@ function th_render_page(array $opts): void {
     }
 
     if ($bodyHtml !== '') {
-        $ssrWrap = '<div id="root"><div class="th-ssr-content" style="max-width:1120px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#0f172a">' . $bodyHtml . '</div></div>';
+        $mesh = th_cornerstone_nav_html($ds);
+        $ssrWrap = '<div id="root"><div class="th-ssr-content" style="max-width:1120px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#0f172a">' . $bodyHtml . $mesh . '</div></div>';
         if (preg_match('/<div\s+id=["\']root["\'][^>]*><\/div>/i', $html)) {
             $html = (string)preg_replace('/<div\s+id=["\']root["\'][^>]*><\/div>/i', $ssrWrap, $html, 1);
         } elseif (stripos($html, '</body>') !== false) {
-            $html = (string)preg_replace('/<\/body>/i', '<noscript>' . $bodyHtml . '</noscript></body>', $html, 1);
+            $html = (string)preg_replace('/<\/body>/i', '<noscript>' . $bodyHtml . $mesh . '</noscript></body>', $html, 1);
         }
     }
 
@@ -155,20 +229,6 @@ function th_org_schema(): array {
     ];
 }
 
-function th_breadcrumbs(array $crumbs): array {
-    $items = [];
-    $pos = 1;
-    foreach ($crumbs as $c) {
-        $items[] = [
-            '@type' => 'ListItem',
-            'position' => $pos++,
-            'name' => (string)$c['name'],
-            'item' => TH_CANONICAL_ORIGIN . $c['path'],
-        ];
-    }
-    return ['@type' => 'BreadcrumbList', 'itemListElement' => $items];
-}
-
 // -----------------------------------------------------------------------------
 // Request Parsing & Single-Hop Legacy Redirects
 // -----------------------------------------------------------------------------
@@ -181,12 +241,9 @@ if ($path !== '/') {
 }
 $lowerPath = strtolower($path);
 
-// Check redirect registry (single-hop)
 if (isset($ds['redirects'][$lowerPath])) {
     th_redirect_301($ds['redirects'][$lowerPath]);
 }
-
-// Legacy WordPress / plural path redirects
 if ($lowerPath === '/index.html') {
     th_redirect_301('/');
 }
@@ -197,7 +254,6 @@ if (preg_match('#^/products/([a-z0-9-]+)$#i', $path, $m)) {
     th_redirect_301('/product/' . strtolower($m[1]));
 }
 
-// Legacy query-parameter redirects (when hit on root / or /shop)
 $qView = strtoupper(trim((string)($_GET['view'] ?? '')));
 $qProd = trim((string)($_GET['product'] ?? ($_GET['productId'] ?? '')));
 $qRfq = trim((string)($_GET['rfq'] ?? ($_GET['rfqId'] ?? ($_GET['lead'] ?? ''))));
@@ -208,38 +264,24 @@ $isPaymentAction = (strtolower((string)($_GET['action'] ?? '')) === 'renew-membe
 if (!$isPaymentAction && ($lowerPath === '/' || $lowerPath === '/shop')) {
     if ($qSup !== '') {
         $supKey = strtolower($qSup);
-        if (isset($ds['supById'][$supKey])) {
-            th_redirect_301($ds['suppliers'][$ds['supById'][$supKey]]['canonicalPath']);
-        }
+        if (isset($ds['supById'][$supKey])) th_redirect_301($ds['suppliers'][$ds['supById'][$supKey]]['canonicalPath']);
         $supSlugTry = th_seo_slugify($qSup);
-        if (isset($ds['supBySlug'][$supSlugTry])) {
-            th_redirect_301($ds['suppliers'][$ds['supBySlug'][$supSlugTry]]['canonicalPath']);
-        }
+        if (isset($ds['supBySlug'][$supSlugTry])) th_redirect_301($ds['suppliers'][$ds['supBySlug'][$supSlugTry]]['canonicalPath']);
         th_redirect_301('/suppliers');
     }
     if ($qProd !== '') {
         $pk = strtolower($qProd);
-        if (isset($ds['prodById'][$pk])) {
-            th_redirect_301($ds['products'][$ds['prodById'][$pk]]['canonicalPath']);
-        }
-        if (isset($ds['prodById']['prod-db-' . $pk])) {
-            th_redirect_301($ds['products'][$ds['prodById']['prod-db-' . $pk]]['canonicalPath']);
-        }
+        if (isset($ds['prodById'][$pk])) th_redirect_301($ds['products'][$ds['prodById'][$pk]]['canonicalPath']);
+        if (isset($ds['prodById']['prod-db-' . $pk])) th_redirect_301($ds['products'][$ds['prodById']['prod-db-' . $pk]]['canonicalPath']);
         $ps = th_seo_slugify($qProd);
-        if (isset($ds['prodBySlug'][$ps])) {
-            th_redirect_301($ds['products'][$ds['prodBySlug'][$ps]]['canonicalPath']);
-        }
+        if (isset($ds['prodBySlug'][$ps])) th_redirect_301($ds['products'][$ds['prodBySlug'][$ps]]['canonicalPath']);
         th_redirect_301('/shop');
     }
     if ($qRfq !== '') {
         $rk = strtolower($qRfq);
-        if (isset($ds['rfqById'][$rk])) {
-            th_redirect_301($ds['rfqs'][$ds['rfqById'][$rk]]['canonicalPath']);
-        }
+        if (isset($ds['rfqById'][$rk])) th_redirect_301($ds['rfqs'][$ds['rfqById'][$rk]]['canonicalPath']);
         $rs = th_seo_slugify($qRfq);
-        if (isset($ds['rfqBySlug'][$rs])) {
-            th_redirect_301($ds['rfqs'][$ds['rfqBySlug'][$rs]]['canonicalPath']);
-        }
+        if (isset($ds['rfqBySlug'][$rs])) th_redirect_301($ds['rfqs'][$ds['rfqBySlug'][$rs]]['canonicalPath']);
         th_redirect_301('/rfq');
     }
     if ($qCat !== '') {
@@ -257,9 +299,7 @@ if (!$isPaymentAction && ($lowerPath === '/' || $lowerPath === '/shop')) {
             'CORRIDORS' => '/corridors',
             'SEO_BLOG' => '/blog',
         ];
-        if (isset($viewMap[$qView])) {
-            th_redirect_301($viewMap[$qView]);
-        }
+        if (isset($viewMap[$qView])) th_redirect_301($viewMap[$qView]);
     }
 }
 
@@ -268,8 +308,20 @@ $catLinkItems = array_map(function($c) {
     return ['href' => $c['canonicalPath'], 'label' => $c['name'], 'meta' => $c['productCount'] . ' listings'];
 }, $topCats);
 
+// Raw /search* path: always serve noindex, follow catalog view
+if (strpos($lowerPath, '/search') === 0) {
+    th_render_page([
+        'status' => 200,
+        'title' => 'Search Marketplace | Trade Heaven',
+        'description' => 'Search verified wholesale suppliers, products, and buyer RFQs on Trade Heaven.',
+        'canonical' => TH_CANONICAL_ORIGIN . '/shop',
+        'robots' => 'noindex, follow',
+        'bodyHtml' => '<main><h1>Marketplace Search</h1><p>Use the search bar above to find verified wholesale suppliers, bulk commodities, and active RFQs.</p><p><a href="/shop">Browse Wholesale Catalog</a> | <a href="/rfq">Post a Free RFQ</a></p></main>',
+    ], $ds);
+}
+
 // -----------------------------------------------------------------------------
-// Route 1: Homepage (/) — parameter-free canonical even on ?lang=, ?utm_*, etc.
+// Route 1: Homepage (/)
 // -----------------------------------------------------------------------------
 if ($lowerPath === '/') {
     $featuredProducts = array_slice($ds['products'], 0, 12);
@@ -277,15 +329,15 @@ if ($lowerPath === '/') {
     $featuredRfqs = array_slice(array_values(array_filter($ds['rfqs'], function($r) { return $r['indexable'] && !$r['isExpired']; })), 0, 8);
     $body = '<main>'
         . '<h1>Trade Heaven — Global B2B Wholesale Marketplace &amp; Verified Export Portal</h1>'
-        . '<p>Trade Heaven connects commercial importers, distributors, and verified international suppliers across refined fuels, aviation turbine fuel, ICUMSA 45 sugar, agricultural commodities, industrial metals, machinery, and wholesale goods. Compare export specifications, review supplier catalogs, and submit direct Request for Quotation (RFQ) inquiries across global trade corridors.</p>'
+        . '<p>Trade Heaven connects commercial importers, distributors, and verified international suppliers across EN590 10ppm diesel, Jet Fuel A1, ICUMSA 45 sugar, agricultural commodities, industrial metals, machinery, and wholesale goods. Compare export specifications, review supplier catalogs, and submit direct Request for Quotation (RFQ) inquiries across global trade corridors.</p>'
         . '<nav aria-label="Primary Marketplace Links"><p>'
-        . '<a href="/shop">Wholesale Product Catalog</a> | '
-        . '<a href="/suppliers">Verified Suppliers Directory</a> | '
-        . '<a href="/rfq">Live Buyer RFQs</a> | '
-        . '<a href="' . TH_EN590_HUB_PATH . '">EN590, Jet Fuel A1 &amp; ICUMSA 45 Sugar Hub</a> | '
-        . '<a href="/blog">Trade Compliance Blog</a> | '
-        . '<a href="/about-us">About Trade Heaven</a> | '
-        . '<a href="/contact">Contact</a>'
+        . '<a href="/commodities/en590-diesel-10ppm">EN590 10ppm Diesel</a> | '
+        . '<a href="/commodities/jet-fuel-a1">Jet Fuel A1</a> | '
+        . '<a href="/commodities/icumsa-45-sugar">ICUMSA 45 Sugar</a> | '
+        . '<a href="' . TH_EN590_HUB_PATH . '">Combined Fuels &amp; Sugar Hub</a> | '
+        . '<a href="/shop">Wholesale Catalog</a> | '
+        . '<a href="/suppliers">Verified Suppliers</a> | '
+        . '<a href="/rfq">Live Buyer RFQs</a>'
         . '</p></nav>'
         . th_render_links_list('Major Wholesale Categories', $catLinkItems)
         . th_render_links_list('Verified Export Suppliers', array_map(function($s) {
@@ -322,22 +374,122 @@ if ($lowerPath === '/') {
             ],
         ],
         'bodyHtml' => $body,
-    ]);
+    ], $ds);
 }
 
 // -----------------------------------------------------------------------------
-// Route 2: Dedicated EN590 / Jet Fuel A1 / ICUMSA 45 Sugar Hub (600+ words)
+// Route 2A: Standalone High-Intent Commodity Hubs (/commodities/{slug})
+// -----------------------------------------------------------------------------
+$commodityHubs = th_seo_commodity_hubs();
+if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && isset($commodityHubs[strtolower($m[1])])) {
+    $hub = $commodityHubs[strtolower($m[1])];
+    $matches = th_seo_match_topic_entities($ds, $hub['shortLabel'], $hub['matchRegex']);
+    $hubProds = array_slice($matches['products'], 0, 18);
+    $hubSups = array_slice($matches['suppliers'], 0, 12);
+    $hubRfqs = array_slice($matches['rfqs'], 0, 12);
+
+    $specRows = '';
+    foreach ($hub['specs'] as $row) {
+        $specRows .= '<tr><td><strong>' . th_html_esc($row[0]) . '</strong></td><td>' . th_html_esc($row[1]) . '</td><td>' . th_html_esc($row[2]) . '</td></tr>';
+    }
+    $fobRows = '';
+    foreach ($hub['fobVsCif'] as $row) {
+        $fobRows .= '<tr><td><strong>' . th_html_esc($row[0]) . '</strong></td><td>' . th_html_esc($row[1]) . '</td><td>' . th_html_esc($row[2]) . '</td></tr>';
+    }
+    $faqHtml = '';
+    $faqSchemaItems = [];
+    foreach ($hub['faqs'] as $f) {
+        $faqHtml .= '<h3>' . th_html_esc($f[0]) . '</h3><p>' . th_html_esc($f[1]) . '</p>';
+        $faqSchemaItems[] = [
+            '@type' => 'Question',
+            'name' => $f[0],
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]],
+        ];
+    }
+
+    $siblingLinks = [];
+    foreach ($commodityHubs as $sSlug => $sHub) {
+        if ($sSlug === $hub['slug']) continue;
+        $siblingLinks[] = ['href' => $sHub['path'], 'label' => $sHub['shortLabel'] . ' Hub', 'meta' => 'Standalone specs & RFQs'];
+    }
+    $siblingLinks[] = ['href' => TH_EN590_HUB_PATH, 'label' => 'Combined EN590, Jet Fuel A1 & ICUMSA 45 Hub', 'meta' => 'Multi-commodity sourcing desk'];
+    $siblingLinks[] = ['href' => '/category/' . $hub['categorySlug'], 'label' => 'Full Category Directory', 'meta' => 'Related products & exporters'];
+    $siblingLinks[] = ['href' => '/rfq', 'label' => 'Request Bulk Quote (RFQ)', 'meta' => 'Buyer PII redacted publicly'];
+
+    $listItems = [];
+    $pos = 1;
+    foreach ($hubProds as $hp) {
+        $listItems[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $hp['name'], 'url' => TH_CANONICAL_ORIGIN . $hp['canonicalPath']];
+    }
+
+    $body = '<main>'
+        . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; ' . th_html_esc($hub['shortLabel']) . '</nav>'
+        . '<h1>' . th_html_esc($hub['h1']) . '</h1>'
+        . '<section aria-label="Direct Buyer Summary"><h2>Direct Buyer Summary</h2><p>' . th_html_esc($hub['directSummary']) . '</p>'
+        . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/suppliers">Browse Verified Suppliers</a> | <a href="' . TH_EN590_HUB_PATH . '">View Combined Fuels &amp; Sugar Hub</a></p></section>'
+        . '<section><h2>Standard Export Specification Table</h2>'
+        . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
+        . '<thead><tr><th>Parameter</th><th>Standard Limit / Value</th><th>Test Method / Reference</th></tr></thead>'
+        . '<tbody>' . $specRows . '</tbody></table></section>'
+        . '<section><h2>FOB vs. CIF Buyer Comparison</h2>'
+        . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
+        . '<thead><tr><th>Comparison Aspect</th><th>FOB (Free On Board)</th><th>CIF (Cost, Insurance &amp; Freight)</th></tr></thead>'
+        . '<tbody>' . $fobRows . '</tbody></table></section>'
+        . th_render_links_list('Matching ' . $hub['shortLabel'] . ' Products on Trade Heaven', array_map(function($p) {
+            return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
+        }, $hubProds))
+        . th_render_links_list('Verified Suppliers Listing ' . $hub['shortLabel'], array_map(function($s) {
+            return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
+        }, $hubSups))
+        . th_render_links_list('Active ' . $hub['shortLabel'] . ' Buyer RFQs', array_map(function($r) {
+            return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => trim($r['quantity'] . ' ' . $r['unit']) . ' • ' . $r['countryLabel']];
+        }, $hubRfqs))
+        . '<section><h2>Frequently Asked Questions</h2>' . $faqHtml . '</section>'
+        . th_render_links_list('Related Commodity & Sourcing Hubs', $siblingLinks)
+        . '</main>';
+
+    th_render_page([
+        'status' => 200,
+        'title' => $hub['title'],
+        'description' => $hub['metaDescription'],
+        'canonical' => TH_CANONICAL_ORIGIN . $hub['path'],
+        'breadcrumbs' => [
+            ['name' => 'Home', 'path' => '/'],
+            ['name' => 'Wholesale Catalog', 'path' => '/shop'],
+            ['name' => $hub['shortLabel'], 'path' => $hub['path']],
+        ],
+        'jsonLd' => [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                [
+                    '@type' => 'CollectionPage',
+                    'name' => $hub['h1'],
+                    'url' => TH_CANONICAL_ORIGIN . $hub['path'],
+                    'description' => $hub['metaDescription'],
+                ],
+                [
+                    '@type' => 'ItemList',
+                    'numberOfItems' => count($listItems),
+                    'itemListElement' => $listItems,
+                ],
+                [
+                    '@type' => 'FAQPage',
+                    'mainEntity' => $faqSchemaItems,
+                ],
+            ],
+        ],
+        'bodyHtml' => $body,
+    ], $ds);
+}
+
+// -----------------------------------------------------------------------------
+// Route 2B: Combined EN590 / Jet Fuel A1 / ICUMSA 45 Hub (cross-linked to 3 standalone hubs)
 // -----------------------------------------------------------------------------
 if ($lowerPath === TH_EN590_HUB_PATH) {
     $matchRegex = '/en\s*590|diesel|10\s*ppm|jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?fuel|icumsa|sugar|petroleum|fuel/i';
-    $matchedProds = array_values(array_filter($ds['products'], function($p) use ($matchRegex) {
-        return (bool)preg_match($matchRegex, $p['name'] . ' ' . $p['category'] . ' ' . $p['description']);
-    }));
-    $matchedRfqs = array_values(array_filter($ds['rfqs'], function($r) use ($matchRegex) {
-        return !$r['isExpired'] && (bool)preg_match($matchRegex, $r['title'] . ' ' . $r['category'] . ' ' . $r['description']);
-    }));
-    $hubProds = array_slice($matchedProds, 0, 16);
-    $hubRfqs = array_slice($matchedRfqs, 0, 12);
+    $matches = th_seo_match_topic_entities($ds, 'EN590 Jet Fuel ICUMSA Sugar', $matchRegex);
+    $hubProds = array_slice($matches['products'], 0, 16);
+    $hubRfqs = array_slice($matches['rfqs'], 0, 12);
     $listItems = [];
     $pos = 1;
     foreach ($hubProds as $hp) {
@@ -347,69 +499,114 @@ if ($lowerPath === TH_EN590_HUB_PATH) {
     $body = '<main>'
         . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; EN590 Diesel 10ppm, Jet Fuel A1 &amp; ICUMSA 45 Sugar</nav>'
         . '<h1>EN590 Diesel 10ppm, Jet Fuel A1 &amp; ICUMSA 45 Sugar — Global Wholesale Sourcing Hub</h1>'
-        . '<p>Trade Heaven operates a dedicated commercial procurement desk connecting verified commodity sellers, tank-storage mandate holders, refineries, and agricultural sugar exporters with qualified institutional buyers worldwide. This hub consolidates active wholesale listings, technical benchmark specifications, inspection standards, and open buyer Request for Quotation (RFQ) tenders for ultra-low sulfur EN590 10ppm automotive diesel, Jet Fuel A1 aviation turbine fuel, and Brazilian-origin ICUMSA 45 refined white cane sugar.</p>'
+        . '<section><h2>Direct Buyer Summary</h2><p>Trade Heaven connects verified commodity exporters, tank-storage mandate holders, and sugar mills with commercial importers sourcing EN590 10ppm ultra-low sulfur diesel (HS 2710.19), Jet Fuel A1 aviation turbine fuel (DEF STAN 91-091 / ASTM D1655), and ICUMSA 45 refined white cane sugar (HS 1701.99). Compare dedicated specification hubs below, review active listings, and post a free RFQ under FOB or CIF Incoterms 2020 with independent SGS/Intertek inspection.</p></section>'
+        . th_render_links_list('Dedicated Single-Commodity Sourcing Hubs', [
+            ['href' => '/commodities/en590-diesel-10ppm', 'label' => 'EN590 10ppm Diesel (ULSD) Suppliers & Specs', 'meta' => 'HS 2710.19 · Max 10 ppm Sulfur'],
+            ['href' => '/commodities/jet-fuel-a1', 'label' => 'Jet Fuel A1 (Aviation Kerosene) Suppliers & Specs', 'meta' => 'DEF STAN 91-091 / ASTM D1655'],
+            ['href' => '/commodities/icumsa-45-sugar', 'label' => 'ICUMSA 45 Refined White Sugar Suppliers & Specs', 'meta' => 'HS 1701.99 · Min 99.80% Polarization'],
+        ])
         . '<section><h2>Technical Benchmark Specifications</h2>'
         . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
-        . '<thead><tr><th>Commodity</th><th>Standard / Grade</th><th>Typical Key Parameters</th><th>Common Delivery Terms</th><th>Inspection Protocol</th></tr></thead>'
+        . '<thead><tr><th>Commodity</th><th>HS Code / Standard</th><th>Key Parameters</th><th>Delivery Terms</th></tr></thead>'
         . '<tbody>'
-        . '<tr><td><strong>EN590 Diesel 10ppm</strong></td><td>EN 590 Ultra-Low Sulfur Diesel</td><td>Sulfur max 10 mg/kg, Cetane min 51, Density @15°C 0.820–0.845 kg/L, Flash Point &gt;55°C</td><td>FOB Rotterdam / Houston / Fujairah, CIF ASWP, TTT / TTO</td><td>SGS / Intertek / Saybolt Dip Test</td></tr>'
-        . '<tr><td><strong>Jet Fuel A1</strong></td><td>DEF STAN 91-091 / ASTM D1655</td><td>Flash Point min 38°C, Freeze Point max -47°C, Sulfur max 0.30%, Density 0.775–0.840 kg/L</td><td>FOB Tank-to-Vessel, CIF Major Airports/Ports</td><td>SGS / Intertek Q&amp;Q Certificate</td></tr>'
-        . '<tr><td><strong>ICUMSA 45 Sugar</strong></td><td>Refined White Cane Sugar</td><td>Polarization min 99.80°, Color max 45 RBU, Moisture max 0.04%, Ash max 0.04%, Solubility 100%</td><td>CIF / CFR Containerized or Bulk Vessel (50kg PP bags)</td><td>SGS / Bureau Veritas Weight &amp; Quality</td></tr>'
+        . '<tr><td><strong>EN590 Diesel 10ppm</strong></td><td>HS 2710.19 · EN 590</td><td>Sulfur max 10 ppm, Cetane min 51.0, Density 820–845 kg/m³</td><td>FOB / CIF / CFR / TTT / TTO</td></tr>'
+        . '<tr><td><strong>Jet Fuel A1</strong></td><td>HS 2710.19 · ASTM D1655</td><td>Flash min 38°C, Freeze max -47°C, DEF STAN 91-091</td><td>FOB / CIF / CFR</td></tr>'
+        . '<tr><td><strong>ICUMSA 45 Sugar</strong></td><td>HS 1701.99 · ICUMSA 45</td><td>Polarization min 99.80%, Moisture max 0.04%, Ash max 0.04%</td><td>50 kg PP bags / Bulk FOB &amp; CIF</td></tr>'
         . '</tbody></table></section>'
-        . '<section><h2>How Institutional Procurement Works on Trade Heaven</h2>'
-        . '<p>High-volume petroleum and soft commodity transactions require disciplined verification, transparent documentary procedures, and strict counterparty screening before funds or product move. Every buyer submitting an inquiry through Trade Heaven is guided through clear specification confirmation covering product grade, monthly contract volume versus spot trial liftings, target discharge port, preferred Incoterms (FOB, CIF, CFR, or tank-takeover procedures), and bankable payment instruments such as irrevocable documentary letters of credit (DLC) or SBLC issued by recognized financial institutions.</p>'
-        . '<p>For EN590 10ppm diesel and Jet Fuel A1 cargoes, standard international transaction workflows verify refinery origin documentation, product availability reports, and independent SGS or Intertek quality and quantity certificates prior to final settlement. For ICUMSA 45 refined sugar shipments, standard procedures confirm Brazilian mill or export-house origin, polarization and ICUMSA color lab reports, phytosanitary clearance, bill of lading accuracy, and marine cargo insurance under CIF terms.</p>'
-        . '<p>Using a structured B2B marketplace helps procurement managers compare current market specifications across suppliers in the United States, Europe, the Middle East, Brazil, Asia, and Africa while keeping initial buyer contact details protected until direct commercial engagement begins. Buyers seeking spot trial lots or 12-month revolving supply contracts can browse the active listings below or submit an anonymous RFQ specifying exact volume, destination port, and delivery schedule.</p>'
-        . '<p><a href="/rfq"><strong>Request a Wholesale Quote (Post an RFQ)</strong></a> | <a href="/shop">Browse Full Product Catalog</a> | <a href="/suppliers">View Verified Suppliers</a> | <a href="/trade-assurance">Trade Assurance Overview</a></p>'
-        . '</section>'
+        . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/shop">Browse Full Product Catalog</a> | <a href="/suppliers">View Verified Suppliers</a></p>'
         . th_render_links_list('Matching Commodity Listings on Trade Heaven', array_map(function($p) {
             return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel'] . ' • ' . $p['category']];
         }, $hubProds))
         . th_render_links_list('Active Commodity Buyer RFQs', array_map(function($r) {
             return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => trim($r['quantity'] . ' ' . $r['unit']) . ' • ' . $r['countryLabel']];
         }, $hubRfqs))
-        . '<section><h2>Frequently Asked Questions</h2>'
-        . '<h3>What is the typical minimum order quantity for EN590 10ppm and Jet Fuel A1?</h3>'
-        . '<p>Spot and trial transactions commonly start from 25,000 to 100,000 metric tons for EN590 10ppm diesel and 500,000 to 2,000,000 barrels for Jet Fuel A1, while tank-to-tank liftings vary by terminal allocation.</p>'
-        . '<h3>What packaging options are available for ICUMSA 45 sugar exports?</h3>'
-        . '<p>ICUMSA 45 refined sugar is generally supplied in 50 kg polypropylene bags with polyethylene inner liners for containerized shipments (25–27 MT per 20ft container) or breakbulk vessel loads starting at 12,500 MT.</p>'
-        . '<h3>How do buyers request verified quotes safely?</h3>'
-        . '<p>Submit your specifications on the <a href="/rfq">Trade Heaven RFQ Board</a>. Buyer emails, phone numbers, and personal contact details are redacted on public pages and shared only during authorized negotiation steps.</p>'
-        . '</section>'
         . '</main>';
 
     th_render_page([
         'status' => 200,
         'title' => 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Suppliers | Trade Heaven',
-        'description' => 'Source wholesale EN590 Diesel 10ppm, Jet Fuel A1 aviation turbine fuel, and ICUMSA 45 refined cane sugar with verified specs, SGS inspection procedures, and active RFQs on Trade Heaven.',
+        'description' => 'Source wholesale EN590 Diesel 10ppm, Jet Fuel A1 aviation turbine fuel, and ICUMSA 45 refined cane sugar with dedicated spec hubs, SGS inspection procedures, and active RFQs on Trade Heaven.',
         'canonical' => TH_CANONICAL_ORIGIN . TH_EN590_HUB_PATH,
+        'breadcrumbs' => [
+            ['name' => 'Home', 'path' => '/'],
+            ['name' => 'Wholesale Catalog', 'path' => '/shop'],
+            ['name' => 'EN590, Jet Fuel A1 & ICUMSA 45 Sugar', 'path' => TH_EN590_HUB_PATH],
+        ],
         'jsonLd' => [
             '@context' => 'https://schema.org',
             '@graph' => [
-                [
-                    '@type' => 'CollectionPage',
-                    'name' => 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Hub',
-                    'url' => TH_CANONICAL_ORIGIN . TH_EN590_HUB_PATH,
-                    'description' => 'Wholesale B2B commodity hub for EN590 10ppm diesel, Jet Fuel A1, and ICUMSA 45 sugar.',
-                ],
-                [
-                    '@type' => 'ItemList',
-                    'numberOfItems' => count($listItems),
-                    'itemListElement' => $listItems,
-                ],
-                th_breadcrumbs([
-                    ['name' => 'Home', 'path' => '/'],
-                    ['name' => 'Wholesale Catalog', 'path' => '/shop'],
-                    ['name' => 'EN590, Jet Fuel A1 & ICUMSA 45 Sugar', 'path' => TH_EN590_HUB_PATH],
-                ]),
+                ['@type' => 'CollectionPage', 'name' => 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Hub', 'url' => TH_CANONICAL_ORIGIN . TH_EN590_HUB_PATH],
+                ['@type' => 'ItemList', 'numberOfItems' => count($listItems), 'itemListElement' => $listItems],
             ],
         ],
         'bodyHtml' => $body,
-    ]);
+    ], $ds);
 }
 
 // -----------------------------------------------------------------------------
-// Route 3: Company Profile (/company/{slug})
+// Route 2C: Dynamic Promoted Demand Hubs (/hub/{slug})
+// Auto-switches to noindex, follow if matching listings/RFQs drop below 2!
+// -----------------------------------------------------------------------------
+if (preg_match('#^/hub/([a-z0-9-]+)$#i', $lowerPath, $m)) {
+    $reqHubSlug = strtolower($m[1]);
+    $promotedHubs = th_seo_load_promoted_hubs($ds);
+    $foundHub = null;
+    foreach ($promotedHubs as $ph) {
+        if ($ph['slug'] === $reqHubSlug) {
+            $foundHub = $ph;
+            break;
+        }
+    }
+    if ($foundHub) {
+        $matches = th_seo_match_topic_entities($ds, $foundHub['topicKeyword']);
+        $isIndexable = ($foundHub['status'] === 'active' && $matches['totalMatches'] >= 2);
+        $listItems = [];
+        $pos = 1;
+        foreach (array_slice($matches['products'], 0, 20) as $hp) {
+            $listItems[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $hp['name'], 'url' => TH_CANONICAL_ORIGIN . $hp['canonicalPath']];
+        }
+        $summary = 'Buyers actively source ' . $foundHub['topicKeyword'] . ' on Trade Heaven under transparent FOB and CIF wholesale terms. Review ' . count($matches['products']) . ' matching catalog listings, ' . count($matches['suppliers']) . ' approved suppliers, and ' . count($matches['rfqs']) . ' open buyer inquiries below. Submit a free RFQ to receive direct verified quotes with personal contact details protected publicly.';
+        $body = '<main>'
+            . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; ' . th_html_esc($foundHub['topicKeyword']) . '</nav>'
+            . '<h1>' . th_html_esc($foundHub['h1']) . '</h1>'
+            . '<section><h2>Direct Buyer Summary</h2><p>' . th_html_esc($summary) . '</p>'
+            . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/suppliers">Verified Suppliers</a> | <a href="/shop">Full Catalog</a></p></section>'
+            . th_render_links_list('Matching Wholesale Products', array_map(function($p) {
+                return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
+            }, array_slice($matches['products'], 0, 24)))
+            . th_render_links_list('Approved Suppliers', array_map(function($s) {
+                return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
+            }, array_slice($matches['suppliers'], 0, 12)))
+            . th_render_links_list('Open Buyer RFQs', array_map(function($r) {
+                return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
+            }, array_slice($matches['rfqs'], 0, 12)))
+            . '</main>';
+
+        th_render_page([
+            'status' => 200,
+            'title' => $foundHub['title'],
+            'description' => th_trunc($summary, 160),
+            'canonical' => TH_CANONICAL_ORIGIN . $foundHub['canonicalPath'],
+            'robots' => $isIndexable ? 'index, follow' : 'noindex, follow',
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Wholesale Catalog', 'path' => '/shop'],
+                ['name' => $foundHub['topicKeyword'], 'path' => $foundHub['canonicalPath']],
+            ],
+            'jsonLd' => [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    ['@type' => 'CollectionPage', 'name' => $foundHub['h1'], 'url' => TH_CANONICAL_ORIGIN . $foundHub['canonicalPath']],
+                    ['@type' => 'ItemList', 'numberOfItems' => count($listItems), 'itemListElement' => $listItems],
+                ],
+            ],
+            'bodyHtml' => $body,
+        ], $ds);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Route 3: Company Profile (/company/{slug}) — deduplicated location labels
 // -----------------------------------------------------------------------------
 if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
     $reqSlug = strtolower($m[1]);
@@ -420,6 +617,7 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
         th_redirect_301($ds['suppliers'][$ds['supById'][$reqSlug]]['canonicalPath']);
     }
     if ($sup) {
+        $locLabel = th_seo_dedupe_location($sup['city'] ?? '', $sup['countryLabel'] ?? '');
         $prods = array_slice($sup['linkedProducts'], 0, 20);
         $countryLink = ($sup['countrySlug'] !== '' && $sup['countrySlug'] !== 'global')
             ? '/suppliers/' . th_seo_slugify($sup['category'] ?: 'wholesale') . '/' . $sup['countrySlug']
@@ -427,24 +625,26 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
         $canonical = TH_CANONICAL_ORIGIN . $sup['canonicalPath'];
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/suppliers">Suppliers</a> &raquo; ' . th_html_esc($sup['name']) . '</nav>'
-            . '<h1>' . th_html_esc($sup['name']) . ' — Verified Supplier in ' . th_html_esc($sup['countryLabel']) . '</h1>'
+            . '<h1>' . th_html_esc($sup['name']) . ' — Verified Supplier in ' . th_html_esc($locLabel) . '</h1>'
             . '<p>' . th_html_esc($sup['publicDescription']) . '</p>'
             . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
             . '<tr><th>Company Name</th><td>' . th_html_esc($sup['name']) . '</td></tr>'
-            . '<tr><th>Country / Origin</th><td>' . th_html_esc($sup['countryLabel']) . '</td></tr>'
-            . ($sup['city'] !== '' ? '<tr><th>City / Region</th><td>' . th_html_esc($sup['city']) . '</td></tr>' : '')
+            . '<tr><th>Location</th><td>' . th_html_esc($locLabel) . '</td></tr>'
             . '<tr><th>Primary Category</th><td>' . th_html_esc($sup['category']) . '</td></tr>'
             . '<tr><th>Published Products</th><td>' . count($sup['linkedProducts']) . '</td></tr>'
             . '</table>'
             . th_render_links_list('Catalog Products from ' . $sup['name'], array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['category']];
             }, $prods))
-            . '<section><h2>Explore Related Directories</h2><p>'
-            . '<a href="' . th_html_esc($countryLink) . '">More ' . th_html_esc($sup['category']) . ' suppliers in ' . th_html_esc($sup['countryLabel']) . '</a> | '
-            . '<a href="/category/' . th_html_esc(th_seo_slugify($sup['category'])) . '">' . th_html_esc($sup['category']) . ' Marketplace</a> | '
-            . '<a href="/rfq">Post a Buyer RFQ</a> | '
-            . '<a href="/suppliers">All Verified Suppliers</a>'
-            . '</p></section></main>';
+            . th_render_links_list('Related Suppliers & Hubs', [
+                ['href' => $countryLink, 'label' => 'More ' . $sup['category'] . ' Suppliers in ' . $sup['countryLabel']],
+                ['href' => '/category/' . th_seo_slugify($sup['category']), 'label' => $sup['category'] . ' Wholesale Catalog'],
+                ['href' => '/commodities/en590-diesel-10ppm', 'label' => 'EN590 10ppm Diesel Hub'],
+                ['href' => '/commodities/jet-fuel-a1', 'label' => 'Jet Fuel A1 Hub'],
+                ['href' => '/commodities/icumsa-45-sugar', 'label' => 'ICUMSA 45 Sugar Hub'],
+                ['href' => '/rfq', 'label' => 'Post a Buyer RFQ'],
+            ])
+            . '</main>';
 
         $org = [
             '@type' => 'Organization',
@@ -455,7 +655,7 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'address' => array_filter([
                 '@type' => 'PostalAddress',
                 'addressCountry' => $sup['countryLabel'],
-                'addressLocality' => $sup['city'] !== '' ? $sup['city'] : null,
+                'addressLocality' => ($sup['city'] !== '' && strcasecmp($sup['city'], $sup['countryLabel']) !== 0) ? $sup['city'] : null,
             ]),
         ];
         if ($sup['logo'] !== '') $org['logo'] = $sup['logo'];
@@ -467,19 +667,14 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'canonical' => $canonical,
             'robots' => $sup['indexable'] ? 'index, follow' : 'noindex, follow',
             'ogImage' => $sup['logo'] !== '' ? $sup['logo'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
-            'jsonLd' => [
-                '@context' => 'https://schema.org',
-                '@graph' => [
-                    $org,
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Suppliers', 'path' => '/suppliers'],
-                        ['name' => $sup['name'], 'path' => $sup['canonicalPath']],
-                    ]),
-                ],
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Suppliers', 'path' => '/suppliers'],
+                ['name' => $sup['name'], 'path' => $sup['canonicalPath']],
             ],
+            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [$org]],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 }
 
@@ -489,16 +684,13 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
 if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
     $reqSlug = strtolower($m[1]);
     $prod = null;
-    if (isset($ds['prodBySlug'][$reqSlug])) {
-        $prod = $ds['products'][$ds['prodBySlug'][$reqSlug]];
-    } elseif (isset($ds['prodById'][$reqSlug])) {
-        th_redirect_301($ds['products'][$ds['prodById'][$reqSlug]]['canonicalPath']);
-    }
+    if (isset($ds['prodBySlug'][$reqSlug])) $prod = $ds['products'][$ds['prodBySlug'][$reqSlug]];
+    elseif (isset($ds['prodById'][$reqSlug])) th_redirect_301($ds['products'][$ds['prodById'][$reqSlug]]['canonicalPath']);
     if ($prod) {
         $canonical = TH_CANONICAL_ORIGIN . $prod['canonicalPath'];
         $related = array_slice(array_values(array_filter($ds['products'], function($p) use ($prod) {
             return $p['categorySlug'] === $prod['categorySlug'] && $p['slug'] !== $prod['slug'];
-        })), 0, 10);
+        })), 0, 6);
         $summary = $prod['description'] !== ''
             ? $prod['description']
             : ('Wholesale ' . $prod['name'] . ' sourced from ' . $prod['originLabel'] . ' in the ' . $prod['category'] . ' sector via Trade Heaven. Buyers can review specifications, confirm minimum order quantities, and request direct commercial quotes.');
@@ -517,7 +709,7 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             . ($prod['moq'] !== '' && $prod['moq'] !== '0' ? '<tr><th>MOQ</th><td>' . th_html_esc(trim($prod['moq'] . ' ' . $prod['unit'])) . '</td></tr>' : '')
             . ($prod['price'] !== '' && $prod['price'] !== '0' ? '<tr><th>Indicative Price</th><td>' . th_html_esc($prod['price']) . '</td></tr>' : '')
             . '</table>'
-            . '<p><a href="/rfq"><strong>Request a Wholesale Quote for this Product</strong></a> | <a href="/category/' . th_html_esc($prod['categorySlug']) . '">Browse More ' . th_html_esc($prod['category']) . '</a> | <a href="' . TH_EN590_HUB_PATH . '">EN590, Jet Fuel A1 &amp; ICUMSA 45 Hub</a></p>'
+            . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/category/' . th_html_esc($prod['categorySlug']) . '">More ' . th_html_esc($prod['category']) . '</a></p>'
             . th_render_links_list('Related Wholesale Products in ' . $prod['category'], array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, $related))
@@ -549,25 +741,20 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'canonical' => $canonical,
             'ogType' => 'product',
             'ogImage' => $prod['image'] !== '' ? $prod['image'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
-            'jsonLd' => [
-                '@context' => 'https://schema.org',
-                '@graph' => [
-                    $productSchema,
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Wholesale Catalog', 'path' => '/shop'],
-                        ['name' => $prod['category'], 'path' => '/category/' . $prod['categorySlug']],
-                        ['name' => $prod['name'], 'path' => $prod['canonicalPath']],
-                    ]),
-                ],
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Wholesale Catalog', 'path' => '/shop'],
+                ['name' => $prod['category'], 'path' => '/category/' . $prod['categorySlug']],
+                ['name' => $prod['name'], 'path' => $prod['canonicalPath']],
             ],
+            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [$productSchema]],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 }
 
 // -----------------------------------------------------------------------------
-// Route 5: Category (/category/{slug})
+// Route 5: Category Hub (/category/{slug}) — with AI-Citation Summary & FOB/CIF
 // -----------------------------------------------------------------------------
 if (preg_match('#^/category/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
     $cs = strtolower($m[1]);
@@ -581,39 +768,46 @@ if (preg_match('#^/category/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
         foreach ($catProds as $cp) {
             $items[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $cp['name'], 'url' => TH_CANONICAL_ORIGIN . $cp['canonicalPath']];
         }
+        $catSummary = 'Wholesale ' . $cat['name'] . ' sourcing on Trade Heaven connects commercial importers with approved exporters listing ' . (int)$cat['productCount'] . ' verified products and ' . (int)$cat['rfqCount'] . ' open buyer inquiries. Compare origin specifications, minimum order quantities, and standard FOB or CIF delivery terms, then request direct commercial quotes with buyer contact details protected publicly.';
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; ' . th_html_esc($cat['name']) . '</nav>'
             . '<h1>Wholesale ' . th_html_esc($cat['name']) . ' Suppliers &amp; Products</h1>'
-            . '<p>Browse ' . (int)$cat['productCount'] . ' published wholesale listings and ' . (int)$cat['rfqCount'] . ' open buyer inquiries in the ' . th_html_esc($cat['name']) . ' category on Trade Heaven. Compare product origins, review supplier profiles, and request direct bulk quotations with Trade Assurance support.</p>'
+            . '<section><h2>Direct Buyer Summary</h2><p>' . th_html_esc($catSummary) . '</p>'
+            . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/suppliers">Browse Verified Suppliers</a></p></section>'
+            . '<section><h2>Standard FOB vs. CIF Trade Terms</h2>'
+            . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
+            . '<thead><tr><th>Aspect</th><th>FOB (Free On Board)</th><th>CIF (Cost, Insurance &amp; Freight)</th></tr></thead>'
+            . '<tbody><tr><td>Freight Responsibility</td><td>Buyer books ocean/air freight</td><td>Seller arranges freight &amp; marine insurance</td></tr>'
+            . '<tr><td>Inspection</td><td>SGS / Intertek pre-shipment at load port</td><td>Origin Q&amp;Q plus arrival documentation</td></tr></tbody></table></section>'
             . th_render_links_list('Published ' . $cat['name'] . ' Listings', array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, $catProds))
             . th_render_links_list('Active ' . $cat['name'] . ' Buyer RFQs', array_map(function($r) {
                 return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
             }, $catRfqs))
-            . th_render_links_list('Other Wholesale Categories', $catLinkItems)
+            . th_render_links_list('Sibling Wholesale Categories', array_slice($catLinkItems, 0, 6))
             . '</main>';
 
         th_render_page([
             'status' => 200,
             'title' => th_trunc($cat['name'], 40) . ' — Wholesale Suppliers & Products | Trade Heaven',
-            'description' => 'Source verified ' . $cat['name'] . ' wholesale products, export suppliers, and active B2B buyer RFQs on Trade Heaven.',
+            'description' => th_trunc($catSummary, 160),
             'canonical' => $canonical,
             'ogImage' => $cat['image'] !== '' ? $cat['image'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Wholesale Catalog', 'path' => '/shop'],
+                ['name' => $cat['name'], 'path' => $cat['canonicalPath']],
+            ],
             'jsonLd' => [
                 '@context' => 'https://schema.org',
                 '@graph' => [
                     ['@type' => 'CollectionPage', 'name' => $cat['name'] . ' Wholesale Marketplace', 'url' => $canonical],
                     ['@type' => 'ItemList', 'numberOfItems' => count($items), 'itemListElement' => $items],
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Wholesale Catalog', 'path' => '/shop'],
-                        ['name' => $cat['name'], 'path' => $cat['canonicalPath']],
-                    ]),
                 ],
             ],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 }
 
@@ -637,7 +831,7 @@ if (preg_match('#^/suppliers/([a-z0-9-]+)/([a-z0-9-]+)$#i', $lowerPath, $m)) {
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/suppliers">Suppliers</a> &raquo; ' . th_html_esc($pair['topicLabel']) . ' in ' . th_html_esc($pair['countryLabel']) . '</nav>'
             . '<h1>' . th_html_esc($pair['topicLabel']) . ' Suppliers in ' . th_html_esc($pair['countryLabel']) . '</h1>'
-            . '<p>Connect with ' . count($matchedSups) . ' approved wholesale ' . th_html_esc($pair['topicLabel']) . ' exporters and suppliers operating in ' . th_html_esc($pair['countryLabel']) . ' on Trade Heaven. Review factual supplier profiles, inspect linked wholesale products, and submit commercial RFQ inquiries.</p>'
+            . '<p>Connect with ' . count($matchedSups) . ' approved wholesale ' . th_html_esc($pair['topicLabel']) . ' exporters and suppliers operating in ' . th_html_esc($pair['countryLabel']) . ' on Trade Heaven.</p>'
             . th_render_links_list('Verified Suppliers in ' . $pair['countryLabel'], array_map(function($s) {
                 return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['category']];
             }, $matchedSups))
@@ -649,20 +843,20 @@ if (preg_match('#^/suppliers/([a-z0-9-]+)/([a-z0-9-]+)$#i', $lowerPath, $m)) {
             'title' => th_trunc($pair['topicLabel'] . ' Suppliers in ' . $pair['countryLabel'], 48) . ' | Trade Heaven',
             'description' => 'Browse approved ' . $pair['topicLabel'] . ' exporters and wholesale suppliers in ' . $pair['countryLabel'] . ' on Trade Heaven.',
             'canonical' => $canonical,
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Suppliers', 'path' => '/suppliers'],
+                ['name' => $pair['topicLabel'] . ' in ' . $pair['countryLabel'], 'path' => $pair['canonicalPath']],
+            ],
             'jsonLd' => [
                 '@context' => 'https://schema.org',
                 '@graph' => [
                     ['@type' => 'CollectionPage', 'name' => $pair['topicLabel'] . ' Suppliers in ' . $pair['countryLabel'], 'url' => $canonical],
                     ['@type' => 'ItemList', 'numberOfItems' => count($items), 'itemListElement' => $items],
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Suppliers', 'path' => '/suppliers'],
-                        ['name' => $pair['topicLabel'] . ' in ' . $pair['countryLabel'], 'path' => $pair['canonicalPath']],
-                    ]),
                 ],
             ],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 }
 
@@ -674,11 +868,10 @@ if ($lowerPath === '/rfq' || $lowerPath === '/rfqs' || $lowerPath === '/open-ord
     $body = '<main>'
         . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; Live Buyer RFQs</nav>'
         . '<h1>Live B2B Buyer RFQs &amp; Global Procurement Inquiries</h1>'
-        . '<p>Explore active wholesale buying leads across fuels, refined commodities, agriculture, industrial metals, textiles, and machinery. All public RFQ listings protect buyer privacy by redacting personal emails, phone numbers, and direct messaging handles until verified trade engagement begins.</p>'
+        . '<p>Explore active wholesale buying leads across EN590 diesel, Jet Fuel A1, ICUMSA 45 sugar, agriculture, industrial metals, textiles, and machinery. Buyer personal contact details are redacted on public listings until authorized commercial engagement begins.</p>'
         . th_render_links_list('Open Requests for Quotation', array_map(function($r) {
             return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['category'] . ' • ' . $r['countryLabel']];
         }, $openRfqs))
-        . '<p><a href="' . TH_EN590_HUB_PATH . '">EN590, Jet Fuel A1 &amp; ICUMSA 45 Hub</a> | <a href="/shop">Wholesale Product Catalog</a> | <a href="/suppliers">Verified Suppliers</a></p>'
         . '</main>';
 
     th_render_page([
@@ -686,25 +879,19 @@ if ($lowerPath === '/rfq' || $lowerPath === '/rfqs' || $lowerPath === '/open-ord
         'title' => 'Live B2B Buyer RFQs & Wholesale Sourcing Leads | Trade Heaven',
         'description' => 'Browse verified global buyer RFQs and active wholesale procurement inquiries across commodities, agriculture, fuels, and industrial products on Trade Heaven.',
         'canonical' => TH_CANONICAL_ORIGIN . '/rfq',
-        'jsonLd' => [
-            '@context' => 'https://schema.org',
-            '@graph' => [
-                ['@type' => 'CollectionPage', 'name' => 'Live B2B Buyer RFQs', 'url' => TH_CANONICAL_ORIGIN . '/rfq'],
-                th_breadcrumbs([
-                    ['name' => 'Home', 'path' => '/'],
-                    ['name' => 'Buyer RFQs', 'path' => '/rfq'],
-                ]),
-            ],
+        'breadcrumbs' => [
+            ['name' => 'Home', 'path' => '/'],
+            ['name' => 'Buyer RFQs', 'path' => '/rfq'],
         ],
+        'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [['@type' => 'CollectionPage', 'name' => 'Live B2B Buyer RFQs', 'url' => TH_CANONICAL_ORIGIN . '/rfq']]],
         'bodyHtml' => $body,
-    ]);
+    ], $ds);
 }
 
 if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
     $seg1 = strtolower($m[1]);
     $seg2 = isset($m[2]) ? strtolower($m[2]) : '';
 
-    // Detail RFQ (/rfq/{slug})
     if ($seg2 === '' && isset($ds['rfqBySlug'][$seg1])) {
         $rfq = $ds['rfqs'][$ds['rfqBySlug'][$seg1]];
         $canonical = TH_CANONICAL_ORIGIN . $rfq['canonicalPath'];
@@ -712,6 +899,9 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
             ? $rfq['description']
             : ('Active wholesale buying inquiry for ' . $rfq['title'] . ' (' . $rfq['countryLabel'] . ') in the ' . $rfq['category'] . ' category. Buyer personal contact details are redacted on public listings.');
         $unavailable = (!$rfq['isExpired'] && $rfq['expiresAt'] !== '') ? ($rfq['expiresAt'] . 'T23:59:59Z') : '';
+        $siblingRfqs = array_slice(array_values(array_filter($ds['rfqs'], function($r) use ($rfq) {
+            return !$r['isExpired'] && $r['slug'] !== $rfq['slug'];
+        })), 0, 5);
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/rfq">Buyer RFQs</a> &raquo; ' . th_html_esc($rfq['title']) . '</nav>'
             . '<h1>' . th_html_esc($rfq['title']) . '</h1>'
@@ -726,7 +916,9 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
             . ($rfq['expiresAt'] !== '' ? '<tr><th>Quote Deadline</th><td>' . th_html_esc($rfq['expiresAt']) . '</td></tr>' : '')
             . '</table>'
             . '<p><em>Privacy safeguard: Direct buyer emails, phone numbers, messaging handles, and personal names are redacted from public RFQ pages.</em></p>'
-            . '<p><a href="/rfq"><strong>View All Open RFQs</strong></a> | <a href="/suppliers">Find Verified Suppliers</a> | <a href="/category/' . th_html_esc($rfq['categorySlug']) . '">Browse ' . th_html_esc($rfq['category']) . ' Products</a></p>'
+            . th_render_links_list('Related Open Buyer RFQs', array_map(function($r) {
+                return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
+            }, $siblingRfqs))
             . '</main>';
 
         $demandSchema = [
@@ -747,22 +939,16 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
             'robots' => $rfq['isExpired'] ? 'noindex, follow' : 'index, follow',
             'unavailableAfter' => $unavailable,
             'ogImage' => $rfq['image'] !== '' ? $rfq['image'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
-            'jsonLd' => [
-                '@context' => 'https://schema.org',
-                '@graph' => [
-                    $demandSchema,
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Buyer RFQs', 'path' => '/rfq'],
-                        ['name' => $rfq['title'], 'path' => $rfq['canonicalPath']],
-                    ]),
-                ],
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Buyer RFQs', 'path' => '/rfq'],
+                ['name' => $rfq['title'], 'path' => $rfq['canonicalPath']],
             ],
+            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [$demandSchema]],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 
-    // Category (+ optional country) RFQ listing (/rfq/{category} or /rfq/{category}/{country})
     $filtered = array_values(array_filter($ds['rfqs'], function($r) use ($seg1, $seg2) {
         if ($r['isExpired'] || $r['categorySlug'] !== $seg1) return false;
         if ($seg2 !== '' && $r['countrySlug'] !== $seg2) return false;
@@ -776,31 +962,25 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/rfq">Buyer RFQs</a> &raquo; ' . th_html_esc($heading) . '</nav>'
             . '<h1>' . th_html_esc($heading) . '</h1>'
-            . '<p>Browse ' . count($filtered) . ' active wholesale procurement inquiries matching ' . th_html_esc($heading) . ' on Trade Heaven. All public listings redact buyer personal contact information.</p>'
+            . '<p>Browse ' . count($filtered) . ' active wholesale procurement inquiries matching ' . th_html_esc($heading) . ' on Trade Heaven.</p>'
             . th_render_links_list('Open Buying Leads', array_map(function($r) {
                 return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
             }, array_slice($filtered, 0, 30)))
-            . '<p><a href="/category/' . th_html_esc($seg1) . '">Browse ' . th_html_esc($catLabel) . ' Products</a> | <a href="/rfq">All Buyer RFQs</a></p>'
             . '</main>';
 
         th_render_page([
             'status' => 200,
             'title' => th_trunc($heading, 48) . ' | Trade Heaven',
-            'description' => 'Active wholesale ' . $heading . ' on Trade Heaven with verified commodity requirements.',
+            'description' => 'Active wholesale ' . $heading . ' on Trade Heaven.',
             'canonical' => $canonical,
-            'jsonLd' => [
-                '@context' => 'https://schema.org',
-                '@graph' => [
-                    ['@type' => 'CollectionPage', 'name' => $heading, 'url' => $canonical],
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Buyer RFQs', 'path' => '/rfq'],
-                        ['name' => $heading, 'path' => '/rfq/' . $seg1 . ($seg2 !== '' ? '/' . $seg2 : '')],
-                    ]),
-                ],
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Buyer RFQs', 'path' => '/rfq'],
+                ['name' => $heading, 'path' => '/rfq/' . $seg1 . ($seg2 !== '' ? '/' . $seg2 : '')],
             ],
+            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [['@type' => 'CollectionPage', 'name' => $heading, 'url' => $canonical]]],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 }
 
@@ -808,7 +988,7 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
 // Route 8: Core Directories & Static Hubs
 // -----------------------------------------------------------------------------
 $staticPages = [
-    '/shop' => ['title' => 'Wholesale Product Catalog — Global B2B Marketplace | Trade Heaven', 'h1' => 'Wholesale Product Catalog', 'desc' => 'Explore verified wholesale products across fuels, aviation jet fuel, sugar, agriculture, metals, textiles, and industrial equipment on Trade Heaven.'],
+    '/shop' => ['title' => 'Wholesale Product Catalog — Global B2B Marketplace | Trade Heaven', 'h1' => 'Wholesale Product Catalog', 'desc' => 'Explore verified wholesale products across EN590 diesel, Jet Fuel A1, ICUMSA 45 sugar, agriculture, metals, textiles, and industrial equipment on Trade Heaven.'],
     '/suppliers' => ['title' => 'Verified Global Suppliers & Exporters Directory | Trade Heaven', 'h1' => 'Verified Global Suppliers Directory', 'desc' => 'Connect with approved international suppliers, commodity brokers, and manufacturers listed on Trade Heaven across global export corridors.'],
     '/buyers' => ['title' => 'Global Wholesale Buyers Directory | Trade Heaven', 'h1' => 'Global Wholesale Buyers Directory', 'desc' => 'Connect with active commercial procurement teams sourcing wholesale goods and bulk commodities on Trade Heaven.'],
     '/about-us' => ['title' => 'About Trade Heaven — Global B2B Wholesale Marketplace', 'h1' => 'About Trade Heaven', 'desc' => 'Learn how Trade Heaven connects commercial importers, wholesale distributors, and verified export suppliers across international trade corridors.'],
@@ -846,7 +1026,6 @@ if (isset($staticPages[$lowerPath])) {
         . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; ' . th_html_esc($sp['h1']) . '</nav>'
         . '<h1>' . th_html_esc($sp['h1']) . '</h1>'
         . '<p>' . th_html_esc($sp['desc']) . '</p>'
-        . '<p><a href="' . TH_EN590_HUB_PATH . '">EN590 Diesel 10ppm, Jet Fuel A1 &amp; ICUMSA 45 Sugar Hub</a> | <a href="/shop">Wholesale Catalog</a> | <a href="/suppliers">Verified Suppliers</a> | <a href="/rfq">Live Buyer RFQs</a></p>'
         . $extra
         . '</main>';
 
@@ -855,18 +1034,13 @@ if (isset($staticPages[$lowerPath])) {
         'title' => $sp['title'],
         'description' => $sp['desc'],
         'canonical' => TH_CANONICAL_ORIGIN . $canonPath,
-        'jsonLd' => [
-            '@context' => 'https://schema.org',
-            '@graph' => [
-                th_org_schema(),
-                th_breadcrumbs([
-                    ['name' => 'Home', 'path' => '/'],
-                    ['name' => $sp['h1'], 'path' => $canonPath],
-                ]),
-            ],
+        'breadcrumbs' => [
+            ['name' => 'Home', 'path' => '/'],
+            ['name' => $sp['h1'], 'path' => $canonPath],
         ],
+        'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [th_org_schema()]],
         'bodyHtml' => $body,
-    ]);
+    ], $ds);
 }
 
 // Blog Detail (/blog/{slug})
@@ -883,7 +1057,7 @@ if (preg_match('#^/blog/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             . '<p>' . th_html_esc($excerpt) . '</p>'
             . ($plainContent !== '' ? '<p>' . th_html_esc(th_trunc($plainContent, 1800)) . '</p>' : '')
             . '</article>'
-            . '<p><a href="/blog">Back to All Trade Guides</a> | <a href="/rfq">Post a Buyer RFQ</a> | <a href="' . TH_EN590_HUB_PATH . '">EN590, Jet Fuel A1 &amp; ICUMSA 45 Hub</a></p>'
+            . '<p><a href="/blog">Back to All Trade Guides</a> | <a href="/rfq">Post a Buyer RFQ</a></p>'
             . '</main>';
 
         th_render_page([
@@ -893,34 +1067,32 @@ if (preg_match('#^/blog/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'canonical' => $canonical,
             'ogType' => 'article',
             'ogImage' => $blog['image'] !== '' ? $blog['image'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Trade Blog', 'path' => '/blog'],
+                ['name' => $blog['title'], 'path' => $blog['canonicalPath']],
+            ],
             'jsonLd' => [
                 '@context' => 'https://schema.org',
-                '@graph' => [
-                    [
-                        '@type' => 'Article',
-                        'headline' => $blog['title'],
-                        'description' => th_trunc($excerpt, 240),
-                        'dateModified' => $blog['lastmod'],
-                        'mainEntityOfPage' => $canonical,
-                        'publisher' => ['@type' => 'Organization', 'name' => 'Trade Heaven', 'url' => TH_CANONICAL_ORIGIN . '/'],
-                    ],
-                    th_breadcrumbs([
-                        ['name' => 'Home', 'path' => '/'],
-                        ['name' => 'Trade Blog', 'path' => '/blog'],
-                        ['name' => $blog['title'], 'path' => $blog['canonicalPath']],
-                    ]),
-                ],
+                '@graph' => [[
+                    '@type' => 'Article',
+                    'headline' => $blog['title'],
+                    'description' => th_trunc($excerpt, 240),
+                    'dateModified' => $blog['lastmod'],
+                    'mainEntityOfPage' => $canonical,
+                    'publisher' => ['@type' => 'Organization', 'name' => 'Trade Heaven', 'url' => TH_CANONICAL_ORIGIN . '/'],
+                ]],
             ],
             'bodyHtml' => $body,
-        ]);
+        ], $ds);
     }
 }
 
-// Custom SPA / US Wholesale sub-routes (check known valid slugs only; unknown falls through to TRUE 404)
 $validUsWholesale = [
     'bulk-commodity-importers', 'wholesale-agri-food', 'industrial-metals-steel',
     'energy-refined-fuels', 'textiles-apparel-bulk', 'machinery-equipment',
     'chemicals-polymers', 'electronics-components',
+    'leather-goods-belts', 'basmati-rice-spices', 'industrial-machinery-parts', 'home-textiles-apparel',
 ];
 if (preg_match('#^/us-wholesale/([a-z0-9-]+)$#i', $lowerPath, $m) && in_array(strtolower($m[1]), $validUsWholesale, true)) {
     $wsSlug = strtolower($m[1]);
@@ -930,17 +1102,22 @@ if (preg_match('#^/us-wholesale/([a-z0-9-]+)$#i', $lowerPath, $m) && in_array(st
         'title' => 'US Wholesale ' . $wsLabel . ' | Trade Heaven',
         'description' => 'Source verified United States wholesale ' . $wsLabel . ' suppliers and active buyer inquiries on Trade Heaven.',
         'canonical' => TH_CANONICAL_ORIGIN . '/us-wholesale/' . $wsSlug,
+        'breadcrumbs' => [
+            ['name' => 'Home', 'path' => '/'],
+            ['name' => 'US Wholesale', 'path' => '/us-wholesale'],
+            ['name' => $wsLabel, 'path' => '/us-wholesale/' . $wsSlug],
+        ],
         'bodyHtml' => '<main><h1>US Wholesale ' . th_html_esc($wsLabel) . '</h1><p>Explore verified US wholesale exporters and active buyer RFQs in ' . th_html_esc($wsLabel) . ' on Trade Heaven.</p>' . th_render_links_list('Categories', $catLinkItems) . '</main>',
-    ]);
+    ], $ds);
 }
 
 // -----------------------------------------------------------------------------
-// Route 9: TRUE HTTP 404 for unknown/non-existent paths (NEVER redirect to /index.html)
+// Route 9: TRUE HTTP 404 for unknown/non-existent paths
 // -----------------------------------------------------------------------------
 $notFoundBody = '<main>'
     . '<h1>Page Not Found (404)</h1>'
     . '<p>The requested Trade Heaven page, product listing, or supplier directory entry could not be found or has been moved.</p>'
-    . '<p><a href="/">Return to Trade Heaven Home</a> | <a href="/shop">Browse Wholesale Catalog</a> | <a href="/suppliers">Verified Suppliers</a> | <a href="/rfq">Live Buyer RFQs</a> | <a href="' . TH_EN590_HUB_PATH . '">EN590, Jet Fuel A1 &amp; ICUMSA 45 Hub</a></p>'
+    . '<p><a href="/">Return to Trade Heaven Home</a> | <a href="/shop">Browse Wholesale Catalog</a> | <a href="/suppliers">Verified Suppliers</a> | <a href="/rfq">Live Buyer RFQs</a></p>'
     . th_render_links_list('Browse Wholesale Trade Categories', $catLinkItems)
     . '</main>';
 
@@ -951,4 +1128,4 @@ th_render_page([
     'canonical' => TH_CANONICAL_ORIGIN . '/',
     'robots' => 'noindex, follow',
     'bodyHtml' => $notFoundBody,
-]);
+], $ds);

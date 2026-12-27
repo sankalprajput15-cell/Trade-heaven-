@@ -437,19 +437,31 @@ export const TradeHeavenFooter: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Popular Wholesale Categories & Sourcing Hubs (crawlable internal links) */}
+        {/* Top Traded Commodities & Sourcing Hubs (cornerstone internal linking mesh) */}
         <nav
-          aria-label="Popular Wholesale Categories and B2B Sourcing Hubs"
+          aria-label="Top Traded Commodities and B2B Sourcing Hubs"
           className="mt-8 pt-6 border-t border-slate-200/80"
         >
           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-            Popular Wholesale Categories &amp; B2B Sourcing Hubs
+            Top Traded Commodities &amp; Sourcing Hubs
           </div>
-          <div className="flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] text-slate-600">
+          <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-slate-600">
             {[
-              { label: 'All Wholesale Products', href: '/shop' },
-              { label: 'Active Buy Leads & RFQs', href: '/rfqs' },
+              { label: 'EN590 10ppm Diesel Suppliers', href: '/commodities/en590-diesel-10ppm' },
+              { label: 'Jet Fuel A1 Exporters', href: '/commodities/jet-fuel-a1' },
+              { label: 'ICUMSA 45 Sugar Bulk', href: '/commodities/icumsa-45-sugar' },
+              { label: 'EN590, Jet A1 & ICUMSA 45 Hub', href: '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' },
+              { label: 'Active Buy Leads & RFQs', href: '/rfq' },
               { label: 'Verified Suppliers Directory', href: '/suppliers' },
+              { label: 'All Wholesale Products', href: '/shop' },
+              { label: 'Energy & Petroleum', href: '/category/energy-petroleum' },
+              { label: 'Agriculture & Food', href: '/category/agriculture-food' },
+              { label: 'Metals & Metallurgy', href: '/category/metals-metallurgy' },
+              { label: 'Chemicals & Polymers', href: '/category/chemicals-polymers' },
+              { label: 'Solar & Renewable Energy', href: '/category/solar-renewable-energy' },
+              { label: 'Construction & Cement', href: '/category/construction-building-materials' },
+              { label: 'Electronics & Components', href: '/category/electronics-communications' },
+              { label: 'Hotel & Hospitality Supplies', href: '/category/hotel-supplies' },
               { label: 'US Wholesale Leather & Belts', href: '/us-wholesale/leather-goods-belts' },
               { label: 'Basmati Rice & Spices Importers', href: '/us-wholesale/basmati-rice-spices' },
               { label: 'Industrial CNC & Machinery', href: '/us-wholesale/industrial-machinery-parts' },
@@ -457,14 +469,6 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               { label: 'Trade Corridors & Incoterms', href: '/corridors' },
               { label: 'KYB Verification Standards', href: '/verification-standards' },
               { label: 'Trade Assurance Program', href: '/trade-assurance' },
-              { label: 'Metals & Metallurgy', href: '/?view=PRODUCT_DIRECTORY&category=Metals%20%26%20Metallurgy' },
-              { label: 'Agriculture & Food', href: '/?view=PRODUCT_DIRECTORY&category=Agriculture%20%26%20Food' },
-              { label: 'Chemicals & Polymers', href: '/?view=PRODUCT_DIRECTORY&category=Chemicals%20%26%20Polymers' },
-              { label: 'Energy & Petroleum', href: '/?view=PRODUCT_DIRECTORY&category=Energy%20%26%20Minerals' },
-              { label: 'Hotel & Hospitality Supplies', href: '/?view=PRODUCT_DIRECTORY&category=Hotel%20Supplies' },
-              { label: 'Solar & Renewable Energy', href: '/?view=PRODUCT_DIRECTORY&category=Solar%20%26%20Renewable%20Energy' },
-              { label: 'Electronics & Components', href: '/?view=PRODUCT_DIRECTORY&category=Electronics%20%26%20Communications' },
-              { label: 'Construction & Cement', href: '/?view=PRODUCT_DIRECTORY&category=Construction%20%26%20Building%20Materials' },
               { label: 'Trade Intelligence Blog', href: '/blog' }
             ].map((item) => (
               <a

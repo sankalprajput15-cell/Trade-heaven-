@@ -228,52 +228,9 @@ export function buildCompanyJsonLd(
   }
   orgNode.contactPoint = [contactPoint];
 
-  const breadcrumbItems: Array<Record<string, any>> = [
-    {
-      '@type': 'ListItem',
-      position: 1,
-      name: 'Home',
-      item: `${CANONICAL_TRADEHEAVEN_ORIGIN}/`
-    },
-    {
-      '@type': 'ListItem',
-      position: 2,
-      name: 'Suppliers',
-      item: `${CANONICAL_TRADEHEAVEN_ORIGIN}/suppliers`
-    }
-  ];
-
-  const middleLabel =
-    meta.primaryCategory && meta.primaryCategory !== 'B2B Wholesale'
-      ? meta.primaryCategory
-      : country;
-  const middleUrl =
-    meta.primaryCategory && meta.primaryCategory !== 'B2B Wholesale'
-      ? `${CANONICAL_TRADEHEAVEN_ORIGIN}/shop?category=${encodeURIComponent(meta.primaryCategory)}`
-      : `${CANONICAL_TRADEHEAVEN_ORIGIN}/corridors`;
-
-  breadcrumbItems.push({
-    '@type': 'ListItem',
-    position: 3,
-    name: middleLabel,
-    item: middleUrl
-  });
-  breadcrumbItems.push({
-    '@type': 'ListItem',
-    position: 4,
-    name: companyName,
-    item: meta.canonicalUrl
-  });
-
   return {
     '@context': 'https://schema.org',
-    '@graph': [
-      orgNode,
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: breadcrumbItems
-      }
-    ]
+    '@graph': [orgNode]
   };
 }
 

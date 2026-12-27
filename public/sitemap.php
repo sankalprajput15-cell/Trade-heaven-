@@ -1168,6 +1168,257 @@ if (!function_exists('th_render_image_sitemap_xml')) {
     }
 }
 
+if (!function_exists('th_seo_dedupe_location')) {
+    function th_seo_dedupe_location(string $city = '', string $country = ''): string {
+        $clean = function(string $raw): string {
+            $s = th_seo_strip_street_address($raw);
+            return trim((string)preg_replace('/\s+/', ' ', $s));
+        };
+        $parts = array_merge(
+            explode(',', $clean($city)),
+            explode(',', $clean($country))
+        );
+        $unique = [];
+        $seen = [];
+        foreach ($parts as $p) {
+            $t = trim($p);
+            if ($t === '') continue;
+            $k = strtolower($t);
+            if (isset($seen[$k])) continue;
+            $seen[$k] = true;
+            $unique[] = $t;
+        }
+        return !empty($unique) ? implode(', ', $unique) : 'Global';
+    }
+}
+
+if (!function_exists('th_seo_commodity_hubs')) {
+    function th_seo_commodity_hubs(): array {
+        return [
+            'en590-diesel-10ppm' => [
+                'slug' => 'en590-diesel-10ppm',
+                'path' => '/commodities/en590-diesel-10ppm',
+                'shortLabel' => 'EN590 10ppm Diesel',
+                'title' => 'EN590 10ppm Diesel (ULSD) Suppliers — FOB & CIF Specs | Trade Heaven',
+                'h1' => 'EN590 10ppm Diesel (ULSD) — Verified Wholesale Suppliers & Specs',
+                'metaDescription' => 'Source EN590 10ppm ultra-low sulfur diesel (HS 2710.19) with verified FOB/CIF specs, EN ISO 20884 sulfur limits, SGS inspection protocols, and live buyer RFQs on Trade Heaven.',
+                'directSummary' => 'EN590 10ppm Diesel (Ultra-Low Sulfur Diesel, HS Code 2710.19) is the European automotive gasoil benchmark capped at 10 mg/kg sulfur. Institutional buyers procure EN590 on Trade Heaven under FOB (Rotterdam, Houston, Fujairah) or CIF/CFR major discharge port terms using independent SGS or Intertek quality and quantity inspection and bankable documentary instruments.',
+                'matchRegex' => '/en\s*590|10\s*ppm|ulsd|diesel|gasoil/i',
+                'categorySlug' => 'energy-petroleum',
+                'specs' => [
+                    ['HS Code', '2710.19', 'Harmonized System'],
+                    ['Sulfur Content', 'Max 10 ppm (10 mg/kg)', 'EN ISO 20884'],
+                    ['Cetane Number', 'Min 51.0', 'EN ISO 5165'],
+                    ['Density @ 15°C', '820 – 845 kg/m³', 'EN ISO 3675 / 12185'],
+                    ['Kinematic Viscosity @ 40°C', '2.0 – 4.5 mm²/s', 'EN ISO 3104'],
+                    ['Flash Point', 'Min 55°C', 'EN ISO 2719'],
+                    ['Delivery Terms', 'FOB / CIF / CFR / TTT / TTO', 'Incoterms 2020'],
+                ],
+                'fobVsCif' => [
+                    ['Delivery Point', 'Seller loads into buyer tank or vessel at origin port', 'Seller delivers cargo to buyer destination discharge port'],
+                    ['Ocean Freight & Insurance', 'Arranged and paid by buyer', 'Included and insured by seller (ICC Clause A/B)'],
+                    ['Q&Q Inspection', 'SGS / Intertek dip test at load terminal', 'Load port & discharge port verification'],
+                    ['Best For', 'Buyers with leased storage tanks or charter vessels', 'Importers preferring landed cost visibility'],
+                ],
+                'faqs' => [
+                    ['What is the maximum sulfur content of EN590 10ppm diesel?', 'EN590 10ppm ultra-low sulfur diesel has a maximum sulfur limit of 10 mg/kg (10 ppm) verified under EN ISO 20884.'],
+                    ['Which HS code applies to EN590 diesel exports?', 'EN590 automotive diesel fuel is typically classified under HS Code 2710.19 for customs and export documentation.'],
+                    ['How do buyers safely request EN590 quotes on Trade Heaven?', 'Submit your target volume, terminal or discharge port, Incoterms (FOB/CIF), and schedule via the Trade Heaven RFQ form. Buyer contact details remain redacted on public pages.'],
+                ],
+            ],
+            'jet-fuel-a1' => [
+                'slug' => 'jet-fuel-a1',
+                'path' => '/commodities/jet-fuel-a1',
+                'shortLabel' => 'Jet Fuel A1',
+                'title' => 'Jet Fuel A1 (Aviation Kerosene) Suppliers & Exporters | Trade Heaven',
+                'h1' => 'Jet Fuel A1 (Aviation Kerosene) — Global Wholesale Suppliers & Specs',
+                'metaDescription' => 'Compare Jet Fuel A1 aviation turbine fuel (HS 2710.19, DEF STAN 91-091 / ASTM D1655) wholesale suppliers, FOB/CIF export specs, SGS protocols, and open buyer RFQs on Trade Heaven.',
+                'directSummary' => 'Jet Fuel A1 (Aviation Turbine Kerosene, HS Code 2710.19) is the international standard turbine fuel meeting DEF STAN 91-091 and ASTM D1655 specifications, featuring a maximum freezing point of -47°C and minimum flash point of 38°C. Commercial buyers source Jet Fuel A1 on Trade Heaven via verified FOB tank-to-vessel or CIF airport-port supply contracts backed by independent SGS/Intertek inspection.',
+                'matchRegex' => '/jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?fuel|kerosene|astm\s*d1655|jp54/i',
+                'categorySlug' => 'energy-petroleum',
+                'specs' => [
+                    ['HS Code', '2710.19', 'Harmonized System'],
+                    ['Specification Standards', 'DEF STAN 91-091 / ASTM D1655', 'AFQRJOS Checklist'],
+                    ['Freezing Point', 'Max -47°C', 'ASTM D2386 / IP 16'],
+                    ['Flash Point', 'Min 38°C', 'IP 170 / ASTM D56'],
+                    ['Density @ 15°C', '775 – 840 kg/m³', 'ASTM D4052 / D1298'],
+                    ['Sulfur Content (Total)', 'Max 0.30% m/m', 'ASTM D4294 / D1266'],
+                    ['Delivery Terms', 'FOB (TTT/TTV) / CIF / CFR', 'Incoterms 2020'],
+                ],
+                'fobVsCif' => [
+                    ['Delivery Point', 'Delivered into buyer storage tank or vessel at origin hub', 'Transported by seller vessel to destination port'],
+                    ['Freight & Marine Insurance', 'Managed by buyer chartering team', 'Included by seller through arrival port'],
+                    ['Quality Documentation', 'SGS/Intertek Q&Q + Refinery CoA at origin', 'Origin CoA plus discharge verification report'],
+                    ['Best For', 'Trading desks holding Rotterdam/Fujairah/Houston tank leases', 'Regional airlines, distributors, and fuel importers'],
+                ],
+                'faqs' => [
+                    ['Which standards govern Jet Fuel A1 aviation kerosene?', 'International Jet Fuel A1 supplies comply with DEF STAN 91-091 and ASTM D1655 specifications, typically cross-checked against the AFQRJOS Joint Inspection Group checklist.'],
+                    ['What are the key flash and freezing point requirements for Jet A1?', 'Jet Fuel A1 requires a minimum flash point of 38°C for safe handling and a maximum freezing point of -47°C for high-altitude operations.'],
+                    ['Are buyer details publicly exposed when posting a Jet Fuel A1 RFQ?', 'No. Trade Heaven automatically redacts buyer emails, phone numbers, WhatsApp handles, and personal names from public RFQ pages and JSON-LD.'],
+                ],
+            ],
+            'icumsa-45-sugar' => [
+                'slug' => 'icumsa-45-sugar',
+                'path' => '/commodities/icumsa-45-sugar',
+                'shortLabel' => 'ICUMSA 45 Sugar',
+                'title' => 'ICUMSA 45 Refined White Sugar Bulk Suppliers & Exporters | Trade Heaven',
+                'h1' => 'ICUMSA 45 Refined White Sugar — Bulk Suppliers, Specs & RFQs',
+                'metaDescription' => 'Source ICUMSA 45 refined white cane sugar (HS 1701.99, min 99.80% polarization) in 50kg PP bags or bulk vessel loads under FOB/CIF terms with SGS inspection on Trade Heaven.',
+                'directSummary' => 'ICUMSA 45 Refined White Cane Sugar (HS Code 1701.99) is food-grade sparkling white crystal sugar defined by at least 99.80% polarization, max 45 RBU color rating, and max 0.04% moisture and ash. Wholesale importers source containerized 50 kg PP bags or bulk breakbulk vessels on Trade Heaven under FOB or CIF terms with SGS or Bureau Veritas pre-shipment inspection.',
+                'matchRegex' => '/icumsa|refined\s*(?:white\s*)?sugar|white\s*cane\s*sugar|\bsugar\b/i',
+                'categorySlug' => 'agriculture-food',
+                'specs' => [
+                    ['HS Code', '1701.99', 'Harmonized System'],
+                    ['Polarization', 'Min 99.80° (at 20°C)', 'ICUMSA GS 2/3-1'],
+                    ['Color Rating', 'Max 45 RBU', 'ICUMSA Method 4'],
+                    ['Moisture', 'Max 0.04%', 'Loss on Drying'],
+                    ['Ash Content', 'Max 0.04%', 'Conductivity Ash'],
+                    ['Solubility', '100% Dry & Free Flowing', 'Visual / Lab Test'],
+                    ['Packaging & Terms', '50 kg PP Bags (PE Liner) / Bulk · FOB & CIF', 'Incoterms 2020'],
+                ],
+                'fobVsCif' => [
+                    ['Delivery Point', 'Loaded on vessel at origin port (e.g., Santos)', 'Delivered to buyer named destination port'],
+                    ['Ocean Freight & Insurance', 'Arranged by buyer freight forwarder', 'Covered by seller under marine cargo policy'],
+                    ['Food Safety Docs', 'SGS Weight/Quality & Phytosanitary at load port', 'Origin docs plus full clean B/L for customs clearance'],
+                    ['Best For', 'Large importers holding contracted sea freight rates', 'Food manufacturers and distributors wanting single-invoice landed quotes'],
+                ],
+                'faqs' => [
+                    ['What does ICUMSA 45 mean for refined white sugar?', 'ICUMSA 45 indicates highly refined white cane sugar with a color rating of 45 RBU or less, minimum 99.80% polarization, and 100% dry, free-flowing solubility.'],
+                    ['What is the HS code for ICUMSA 45 refined sugar?', 'Refined white cane sugar (ICUMSA 45) is classified under HS Code 1701.99 for international customs tariffs.'],
+                    ['How is ICUMSA 45 sugar typically packaged for export?', 'Common export packaging is 50 kg polypropylene (PP) woven bags with food-grade polyethylene inner liners, shipped in 20ft containers (25–27 MT) or breakbulk vessels (12,500+ MT).'],
+                ],
+            ],
+        ];
+    }
+}
+
+if (!function_exists('th_seo_match_topic_entities')) {
+    function th_seo_match_topic_entities(array $ds, string $topicKeyword, string $customRegex = ''): array {
+        $rx = $customRegex !== ''
+            ? $customRegex
+            : ('/' . preg_quote(trim($topicKeyword), '/') . '/i');
+        $matchedProds = [];
+        $matchedRfqs = [];
+        $matchedSups = [];
+        $supSeen = [];
+        $tokens = array_values(array_filter(preg_split('/\s+/', strtolower(trim($topicKeyword))), function($t) {
+            return strlen($t) >= 2;
+        }));
+        $matchesText = function(string $haystack) use ($rx, $tokens, $customRegex): bool {
+            if ($customRegex !== '') {
+                return (bool)@preg_match($rx, $haystack);
+            }
+            if (@preg_match($rx, $haystack)) return true;
+            if (empty($tokens)) return false;
+            $lh = strtolower($haystack);
+            foreach ($tokens as $tk) {
+                if (strpos($lh, $tk) === false) return false;
+            }
+            return true;
+        };
+
+        foreach ($ds['products'] as $p) {
+            if (!$p['indexable']) continue;
+            $hay = $p['name'] . ' ' . $p['category'] . ' ' . $p['description'];
+            if ($matchesText($hay)) {
+                $matchedProds[] = $p;
+                if (!empty($p['supplierSlug']) && !isset($supSeen[$p['supplierSlug']]) && isset($ds['supBySlug'][$p['supplierSlug']])) {
+                    $sup = $ds['suppliers'][$ds['supBySlug'][$p['supplierSlug']]];
+                    if ($sup['indexable']) {
+                        $supSeen[$p['supplierSlug']] = true;
+                        $matchedSups[] = $sup;
+                    }
+                }
+            }
+        }
+        foreach ($ds['rfqs'] as $r) {
+            if ($r['isExpired']) continue;
+            $hay = $r['title'] . ' ' . $r['category'] . ' ' . $r['description'];
+            if ($matchesText($hay)) {
+                $matchedRfqs[] = $r;
+            }
+        }
+        foreach ($ds['suppliers'] as $s) {
+            if (!$s['indexable'] || isset($supSeen[$s['slug']])) continue;
+            $hay = $s['name'] . ' ' . $s['category'] . ' ' . $s['publicDescription'];
+            if ($matchesText($hay)) {
+                $supSeen[$s['slug']] = true;
+                $matchedSups[] = $s;
+            }
+        }
+        return [
+            'products' => $matchedProds,
+            'rfqs' => $matchedRfqs,
+            'suppliers' => $matchedSups,
+            'totalMatches' => count($matchedProds) + count($matchedRfqs),
+        ];
+    }
+}
+
+if (!function_exists('th_seo_load_promoted_hubs')) {
+    function th_seo_load_promoted_hubs(array $ds): array {
+        $rows = [];
+        $seen = [];
+        $today = $ds['today'] ?? gmdate('Y-m-d');
+        $pdo = th_seo_connect_pdo();
+        if ($pdo) {
+            try {
+                $st = $pdo->query("SELECT slug, title, h1, topic_keyword, category, status, updated_at, created_at FROM `promoted_hubs` ORDER BY updated_at DESC LIMIT 200");
+                if ($st) {
+                    foreach ($st->fetchAll() as $r) {
+                        $slug = th_seo_slugify((string)($r['slug'] ?? ''), '');
+                        if ($slug === '' || isset($seen[$slug])) continue;
+                        $seen[$slug] = true;
+                        $kw = trim((string)($r['topic_keyword'] ?? ''));
+                        $matches = th_seo_match_topic_entities($ds, $kw);
+                        $dbStatus = strtolower(trim((string)($r['status'] ?? 'active')));
+                        $isIndexable = ($dbStatus === 'active' && $matches['totalMatches'] >= 2);
+                        $rows[] = [
+                            'slug' => $slug,
+                            'canonicalPath' => '/hub/' . $slug,
+                            'title' => trim((string)($r['title'] ?? ($kw . ' Wholesale Suppliers | Trade Heaven'))),
+                            'h1' => trim((string)($r['h1'] ?? ($kw . ' — Wholesale Suppliers & Buyer RFQs'))),
+                            'topicKeyword' => $kw,
+                            'category' => trim((string)($r['category'] ?? '')),
+                            'status' => $isIndexable ? 'active' : 'noindex',
+                            'indexable' => $isIndexable,
+                            'matchingCount' => $matches['totalMatches'],
+                            'lastmod' => th_seo_iso_date($r['updated_at'] ?? ($r['created_at'] ?? $today), $today),
+                        ];
+                    }
+                }
+            } catch (Throwable $e) {}
+        }
+        $jsonFile = __DIR__ . '/data/promoted-hubs.json';
+        $arr = th_seo_read_json($jsonFile);
+        if (is_array($arr)) {
+            foreach ($arr as $r) {
+                if (!is_array($r)) continue;
+                $slug = th_seo_slugify((string)($r['slug'] ?? ''), '');
+                if ($slug === '' || isset($seen[$slug])) continue;
+                $seen[$slug] = true;
+                $kw = trim((string)($r['topic_keyword'] ?? ($r['topicKeyword'] ?? '')));
+                $matches = th_seo_match_topic_entities($ds, $kw);
+                $dbStatus = strtolower(trim((string)($r['status'] ?? 'active')));
+                $isIndexable = ($dbStatus === 'active' && $matches['totalMatches'] >= 2);
+                $rows[] = [
+                    'slug' => $slug,
+                    'canonicalPath' => '/hub/' . $slug,
+                    'title' => trim((string)($r['title'] ?? ($kw . ' Wholesale Suppliers | Trade Heaven'))),
+                    'h1' => trim((string)($r['h1'] ?? ($kw . ' — Wholesale Suppliers & Buyer RFQs'))),
+                    'topicKeyword' => $kw,
+                    'category' => trim((string)($r['category'] ?? '')),
+                    'status' => $isIndexable ? 'active' : 'noindex',
+                    'indexable' => $isIndexable,
+                    'matchingCount' => $matches['totalMatches'],
+                    'lastmod' => th_seo_iso_date($r['updated_at'] ?? ($r['updatedAt'] ?? $today), $today),
+                ];
+            }
+        }
+        return $rows;
+    }
+}
+
 if (!defined('TH_SEO_LIB_ONLY')) {
     $requested = strtolower(trim((string)($_GET['file'] ?? '')));
     if ($requested === '') {
@@ -1225,6 +1476,9 @@ if (!defined('TH_SEO_LIB_ONLY')) {
             $core = [
                 ['loc' => TH_CANONICAL_ORIGIN . '/', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '1.0'],
                 ['loc' => TH_CANONICAL_ORIGIN . TH_EN590_HUB_PATH, 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.95'],
+                ['loc' => TH_CANONICAL_ORIGIN . '/commodities/en590-diesel-10ppm', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.95'],
+                ['loc' => TH_CANONICAL_ORIGIN . '/commodities/jet-fuel-a1', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.95'],
+                ['loc' => TH_CANONICAL_ORIGIN . '/commodities/icumsa-45-sugar', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.95'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/shop', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.9'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/suppliers', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.9'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/rfq', 'lastmod' => $today, 'changefreq' => 'hourly', 'priority' => '0.9'],
@@ -1236,6 +1490,15 @@ if (!defined('TH_SEO_LIB_ONLY')) {
                 ['loc' => TH_CANONICAL_ORIGIN . '/us-wholesale', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.8'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/blog', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.85'],
             ];
+            foreach (th_seo_load_promoted_hubs($ds) as $ph) {
+                if (empty($ph['indexable'])) continue;
+                $core[] = [
+                    'loc' => TH_CANONICAL_ORIGIN . $ph['canonicalPath'],
+                    'lastmod' => $ph['lastmod'],
+                    'changefreq' => 'weekly',
+                    'priority' => '0.85',
+                ];
+            }
             foreach ($ds['blogs'] as $b) {
                 $core[] = [
                     'loc' => TH_CANONICAL_ORIGIN . $b['canonicalPath'],

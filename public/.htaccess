@@ -70,9 +70,18 @@ DirectoryIndex index.php index.html
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ - [R=404,L]
 
-  # 7. Internally rewrite ALL application/SEO routes & unknown paths (including /) to /seo-router.php
+  # 7. Internally rewrite ALL application/SEO routes (/commodities/*, /hub/*, /company/*, /product/*, /category/*, /rfq/*) & unknown paths to /seo-router.php
   # Keeps browser address bar intact and returns TRUE HTTP 404 for non-existent paths.
+  RewriteRule ^(?:commodities|hub)/([a-z0-9-]+)/?$ /seo-router.php [QSA,L,NC]
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:q|search)= [NC]
+  RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
+  RewriteCond %{REQUEST_URI} ^/search(?:/|$) [NC]
+  RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
   RewriteRule ^ /seo-router.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Robots-Tag "noindex, follow" env=TH_NOINDEX_SEARCH
 </IfModule>
 
 <IfModule mod_brotli.c>

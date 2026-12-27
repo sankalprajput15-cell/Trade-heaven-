@@ -15,6 +15,12 @@ import { toCanonicalTradeHeavenAssetUrl } from '../../utils/tradeHeavenUrl';
 import { getCatalogCompanies, getCatalogDetailedVendorProfiles } from '../../data/catalogLoader';
 import { buildCompanyJsonLd, buildCompanySeoMetadata } from '../../utils/companySeo';
 import { resolveSupplierId } from '../../utils/customLinkService';
+import {
+  COMBINED_EN590_HUB_PATH,
+  findCommodityHubByPath,
+  isCombinedEn590HubPath,
+  stripBreadcrumbFromJsonLd,
+} from '../../utils/seoHelpers';
 
 interface SEOManagerProps {
   activeView: ActiveView | string;
@@ -410,6 +416,57 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         />
       );
     case 'PRODUCT_DIRECTORY': {
+      // Strictly noindex raw internal search result URLs (?q=*, ?search=*, /search*)
+      if (typeof window !== 'undefined') {
+        const sp = new URLSearchParams(window.location.search);
+        const hasRawSearch =
+          Boolean((sp.get('q') || '').trim()) ||
+          Boolean((sp.get('search') || '').trim()) ||
+          /^\/search(?:\/|$)/i.test(window.location.pathname);
+        if (hasRawSearch) {
+          return (
+            <PageHead
+              title="Search Wholesale Products | Trade Heaven"
+              description="Internal catalog search results on Trade Heaven."
+              canonicalPath="/shop"
+              noindex={true}
+            />
+          );
+        }
+        const hub = findCommodityHubByPath(window.location.pathname);
+        if (hub) {
+          return (
+            <PageHead
+              title={hub.title}
+              description={hub.metaDescription}
+              canonicalPath={hub.path}
+              keywords={`${hub.shortLabel}, HS ${hub.hsCode}, ${hub.matchKeywords.join(', ')}, FOB, CIF, Trade Heaven`}
+            />
+          );
+        }
+        if (isCombinedEn590HubPath(window.location.pathname)) {
+          return (
+            <PageHead
+              title="EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Suppliers | Trade Heaven"
+              description="Compare verified bulk suppliers, FOB/CIF specs, HS codes, and active RFQs for EN590 10ppm Diesel, Jet Fuel A1, and ICUMSA 45 Refined Sugar on Trade Heaven."
+              canonicalPath={COMBINED_EN590_HUB_PATH}
+              keywords="EN590 diesel 10ppm, Jet Fuel A1, ICUMSA 45 sugar, bulk commodities FOB CIF, Trade Heaven"
+            />
+          );
+        }
+        const dynHubMatch = window.location.pathname.match(/^\/hub\/([^/]+)\/?$/i);
+        if (dynHubMatch?.[1]) {
+          const slug = decodeURIComponent(dynHubMatch[1]);
+          const label = slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+          return (
+            <PageHead
+              title={`${label} Wholesale Suppliers & Specs | Trade Heaven`}
+              description={`Source verified ${label} wholesale suppliers, export specifications, and active buyer RFQs on Trade Heaven.`}
+              canonicalPath={`/hub/${encodeURIComponent(slug)}`}
+            />
+          );
+        }
+      }
       let dirCategory = selectedCategory && selectedCategory !== 'ALL' ? selectedCategory.trim() : '';
       if (!dirCategory && typeof window !== 'undefined') {
         try {
@@ -580,21 +637,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         } catch {
           parsedSchema = null;
         }
-        const breadcrumbNode = {
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: 'https://tradeheaven.net/' },
-            { '@type': 'ListItem', position: 2, name: 'Trade Intelligence Blog', item: 'https://tradeheaven.net/blog' },
-            { '@type': 'ListItem', position: 3, name: matchedPost.title, item: url },
-          ],
-        };
-        const mergedJsonLd =
-          parsedSchema && Array.isArray(parsedSchema['@graph'])
-            ? {
-                ...parsedSchema,
-                '@graph': [breadcrumbNode, ...parsedSchema['@graph']],
-              }
-            : breadcrumbNode;
+        const cleanedSchema = parsedSchema ? stripBreadcrumbFromJsonLd(parsedSchema) : undefined;
 
         return (
           <PageHead
@@ -605,7 +648,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
             publishedTime={matchedPost.published_at}
             articleSection={`${matchedPost.target_region} B2B Trade Intelligence`}
             keywords={[matchedPost.primary_keyword, ...(matchedPost.long_tail_keywords || [])].join(', ')}
-            jsonLd={mergedJsonLd}
+            jsonLd={cleanedSchema || undefined}
           />
         );
       }

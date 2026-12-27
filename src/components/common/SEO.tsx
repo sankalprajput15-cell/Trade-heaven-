@@ -177,29 +177,6 @@ export const SEO: React.FC<SEOProps> = ({
               "worstRating": "1"
             }
           } : {})
-        },
-        {
-          "@type": "BreadcrumbList",
-          "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Trade Heaven",
-              "item": "https://tradeheaven.net"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": productData.category || "Wholesale Products",
-              "item": `https://tradeheaven.net/?view=PRODUCT_DIRECTORY`
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": title,
-              "item": normalizedCanonical
-            }
-          ]
         }
       ]
     } : {

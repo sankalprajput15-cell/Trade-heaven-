@@ -183,14 +183,6 @@ export function buildUsWholesaleArticleJsonLd(cat: UsWholesaleCategorySpec): Rec
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Trade Heaven', item: 'https://tradeheaven.net/' },
-          { '@type': 'ListItem', position: 2, name: 'US Wholesale Sourcing', item: 'https://tradeheaven.net/us-wholesale' },
-          { '@type': 'ListItem', position: 3, name: cat.shortTitle, item: url },
-        ],
-      },
-      {
         '@type': 'Article',
         '@id': `${url}#article`,
         headline: cat.title,

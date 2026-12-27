@@ -28,6 +28,8 @@ import {
 } from '../../utils/supplierProductImage';
 import { findRelatedCompaniesByCategory, getCompanyPath } from '../../utils/companySeo';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
+import { SupplierBadgeShareKit } from './SupplierBadgeShareKit';
+import { formatUniqueLocation } from '../../utils/seoHelpers';
 import {
   FULL_CATALOG_LOADED_EVENT,
   getCatalogDetailedVendorProfiles,
@@ -697,7 +699,7 @@ export const VendorProfilePage: React.FC<Props> = ({
                     id: profile.id,
                     tab: activeTab,
                     title: profile.companyName,
-                    subtitle: `${profile.city}, ${profile.country} • ${profile.businessType}`
+                    subtitle: `${formatUniqueLocation(profile.city, profile.country)} • ${profile.businessType}`
                   }
                 })
               );
@@ -1939,12 +1941,18 @@ export const VendorProfilePage: React.FC<Props> = ({
         contactEmail={profile.contactEmail}
         contactPhone={profile.contactPhone}
       />
+      <div className="mt-8">
+        <SupplierBadgeShareKit
+          companySlug={(profile as any).slug || profile.id}
+          companyName={profile.companyName}
+        />
+      </div>
       <SeoCrossLinksSection
         context="company"
         slug={(profile as any).slug || profile.id}
         category={profile.primaryCategory}
         country={profile.country}
-        className="mt-8 rounded-xl border"
+        className="mt-6 rounded-xl border"
       />
     </div>
   );

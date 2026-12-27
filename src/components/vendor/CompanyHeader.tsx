@@ -4,6 +4,7 @@ import { MOCK_PRODUCTS } from '../../data/mockData';
 import { SlidersHorizontal, MapPin, Building2, TrendingUp, ShieldCheck, Share2, Crown } from 'lucide-react';
 import { SafeImage } from '../common/SafeImage';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
+import { formatUniqueLocation } from '../../utils/seoHelpers';
 
 interface Props {
   profile: DetailedVendorProfile;
@@ -68,7 +69,7 @@ export const CompanyHeader: React.FC<Props> = ({
           id: profile.id,
           tab: activeTab,
           title: profile.companyName,
-          subtitle: `${profile.city}, ${profile.country} • ${profile.businessType} • ${profile.responseRate} Response Rate`
+          subtitle: `${formatUniqueLocation(profile.city, profile.country)} • ${profile.businessType} • ${profile.responseRate} Response Rate`
         }
       })
     );
@@ -185,7 +186,7 @@ export const CompanyHeader: React.FC<Props> = ({
               <div className="flex items-center gap-3 text-xs text-slate-200 flex-wrap font-medium">
                 <div className="flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-rose-400" />
-                  <span>{profile.city}, {profile.country}</span>
+                  <span>{formatUniqueLocation(profile.city, profile.country)}</span>
                 </div>
                 <span>•</span>
                 <div className="flex items-center gap-1">
