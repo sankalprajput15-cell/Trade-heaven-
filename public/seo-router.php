@@ -64,10 +64,13 @@ function th_cornerstone_nav_html(array $ds): string {
         ['href' => '/suppliers', 'label' => 'Verified Suppliers'],
         ['href' => '/shop', 'label' => 'Wholesale Catalog'],
     ];
-    foreach (array_slice(array_values($ds['categories']), 0, 5) as $cat) {
+    foreach (array_slice(array_values($ds['categories']), 0, 30) as $cat) {
+        if ((int)($cat['productCount'] ?? 0) + (int)($cat['supplierCount'] ?? 0) + (int)($cat['rfqCount'] ?? 0) < 1) {
+            continue;
+        }
         $links[] = ['href' => $cat['canonicalPath'], 'label' => $cat['name']];
     }
-    foreach (array_slice(th_seo_load_promoted_hubs($ds), 0, 4) as $ph) {
+    foreach (array_slice(th_seo_load_promoted_hubs($ds), 0, 12) as $ph) {
         if (!empty($ph['indexable'])) {
             $links[] = ['href' => $ph['canonicalPath'], 'label' => $ph['topicKeyword']];
         }
@@ -176,6 +179,13 @@ function th_render_page(array $opts, array $ds): void {
         . '  <meta name="twitter:description" content="' . th_html_esc($desc) . '" />' . "\n"
         . '  <meta name="twitter:image" content="' . th_html_esc($ogImage) . '" />' . "\n";
 
+    $routeType = (string)($opts['routeType'] ?? ($status === 404 ? 'not_found' : 'page'));
+    $routeSlug = (string)($opts['slug'] ?? '');
+    $routeH1 = (string)($opts['h1'] ?? '');
+    if ($routeH1 === '' && $bodyHtml !== '' && preg_match('/<h1[^>]*>(.*?)<\/h1>/is', $bodyHtml, $hm)) {
+        $routeH1 = trim(html_entity_decode(strip_tags($hm[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    }
+
     $jsonFlags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
     if ($jsonLd !== null) {
         $jsonStr = json_encode($jsonLd, $jsonFlags);
@@ -190,6 +200,20 @@ function th_render_page(array $opts, array $ds): void {
             $headTags .= '  <script type="application/ld+json" id="th-jsonld-breadcrumb">' . $bcStr . '</script>' . "\n";
         }
     }
+    // SSR hydration route lock so React never flashes a 404 or bounces nested paths/real 404s to /
+    $ssrRoutePayload = [
+        'status' => $status,
+        'routeType' => $routeType,
+        'slug' => $routeSlug,
+        'title' => $title,
+        'h1' => $routeH1,
+        'canonical' => ($status !== 404 && !$hasSearchParam) ? $canonical : '',
+        'robots' => $robots,
+    ];
+    $ssrRouteJson = json_encode($ssrRoutePayload, $jsonFlags);
+    if (is_string($ssrRouteJson) && $ssrRouteJson !== '') {
+        $headTags .= '  <script id="th-ssr-route-data">window.__TH_SSR_ROUTE__ = ' . $ssrRouteJson . ';</script>' . "\n";
+    }
 
     if (stripos($html, '</head>') !== false) {
         $html = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $html, 1);
@@ -199,11 +223,16 @@ function th_render_page(array $opts, array $ds): void {
 
     if ($bodyHtml !== '') {
         $mesh = th_cornerstone_nav_html($ds);
-        $ssrWrap = '<div id="root"><div class="th-ssr-content" style="max-width:1120px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#0f172a">' . $bodyHtml . $mesh . '</div></div>';
-        if (preg_match('/<div\s+id=["\']root["\'][^>]*><\/div>/i', $html)) {
-            $html = (string)preg_replace('/<div\s+id=["\']root["\'][^>]*><\/div>/i', $ssrWrap, $html, 1);
+        $ssrWrap = '<div id="root"><div class="th-ssr-content" style="max-width:1120px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#0f172a">' . $bodyHtml . $mesh . '</div></div>' . "\n";
+        // Replace empty OR pre-rendered homepage <div id="root">...</div> completely up to </body>
+        if (preg_match('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', $html)) {
+            $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap) {
+                return $ssrWrap;
+            }, $html, 1);
         } elseif (stripos($html, '</body>') !== false) {
-            $html = (string)preg_replace('/<\/body>/i', '<noscript>' . $bodyHtml . $mesh . '</noscript></body>', $html, 1);
+            $html = (string)preg_replace_callback('/<\/body>/i', function() use ($ssrWrap) {
+                return $ssrWrap . '</body>';
+            }, $html, 1);
         }
     }
 
@@ -235,11 +264,9 @@ function th_org_schema(): array {
 $ds = th_seo_load_dataset();
 $rawUri = (string)($_SERVER['REQUEST_URI'] ?? '/');
 $rawPath = (string)(parse_url($rawUri, PHP_URL_PATH) ?: '/');
-$path = '/' . ltrim(rawurldecode($rawPath), '/');
-if ($path !== '/') {
-    $path = rtrim($path, '/');
-}
-$lowerPath = strtolower($path);
+$normSeg = strtolower(trim(rawurldecode($rawPath), '/'));
+$path = $normSeg === '' ? '/' : '/' . $normSeg;
+$lowerPath = $path;
 
 if (isset($ds['redirects'][$lowerPath])) {
     th_redirect_301($ds['redirects'][$lowerPath]);
@@ -353,6 +380,8 @@ if ($lowerPath === '/') {
 
     th_render_page([
         'status' => 200,
+        'routeType' => 'home',
+        'slug' => '',
         'title' => 'Trade Heaven — Global B2B Wholesale Marketplace & Verified Suppliers',
         'description' => 'Connect with verified global wholesale suppliers, bulk commodity exporters, and active B2B buyer RFQs on Trade Heaven. Source EN590, Jet Fuel A1, ICUMSA 45 sugar, agri-food, and industrial goods.',
         'canonical' => TH_CANONICAL_ORIGIN . '/',
@@ -450,6 +479,9 @@ if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && isset($commo
 
     th_render_page([
         'status' => 200,
+        'routeType' => 'commodity_hub',
+        'slug' => $hub['slug'],
+        'h1' => $hub['h1'],
         'title' => $hub['title'],
         'description' => $hub['metaDescription'],
         'canonical' => TH_CANONICAL_ORIGIN . $hub['path'],
@@ -480,6 +512,51 @@ if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && isset($commo
         ],
         'bodyHtml' => $body,
     ], $ds);
+}
+
+// Fallback: allow promoted demand hubs to resolve cleanly under /commodities/{slug} too
+if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && !isset($commodityHubs[strtolower($m[1])])) {
+    $reqHubSlug = strtolower($m[1]);
+    foreach (th_seo_load_promoted_hubs($ds) as $ph) {
+        if ($ph['slug'] === $reqHubSlug) {
+            $matches = th_seo_match_topic_entities($ds, $ph['topicKeyword']);
+            $isIndexable = ($ph['status'] === 'active' && $matches['totalMatches'] >= 1);
+            $metrics = th_seo_category_metrics($matches['products'], $matches['suppliers'], $matches['rfqs']);
+            $canonical = TH_CANONICAL_ORIGIN . '/commodities/' . $ph['slug'];
+            $summary = 'Commercial buyers source ' . $ph['topicKeyword'] . ' on Trade Heaven with ' . $metrics['productCount'] . ' listed products, ' . $metrics['supplierCount'] . ' approved suppliers, and ' . $metrics['rfqCount'] . ' open RFQs.';
+            $body = '<main>'
+                . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; ' . th_html_esc($ph['topicKeyword']) . '</nav>'
+                . '<h1>' . th_html_esc($ph['h1']) . '</h1>'
+                . '<section><h2>Direct Buyer Summary</h2><p>' . th_html_esc($summary) . '</p>'
+                . '<p><a href="/?view=POST_BUY_REQUIREMENT&amp;category=' . rawurlencode($ph['topicKeyword']) . '"><strong>Post Free RFQ for ' . th_html_esc($ph['topicKeyword']) . '</strong></a> | <a href="/suppliers">Verified Suppliers</a></p></section>'
+                . th_render_links_list('Matching Wholesale Products', array_map(function($p) {
+                    return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
+                }, array_slice($matches['products'], 0, 24)))
+                . th_render_links_list('Approved Suppliers', array_map(function($s) {
+                    return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
+                }, array_slice($matches['suppliers'], 0, 12)))
+                . th_render_links_list('Open Buyer RFQs', array_map(function($r) {
+                    return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
+                }, array_slice($matches['rfqs'], 0, 12)))
+                . '</main>';
+            th_render_page([
+                'status' => 200,
+                'routeType' => 'promoted_hub',
+                'slug' => $ph['slug'],
+                'h1' => $ph['h1'],
+                'title' => $ph['title'],
+                'description' => th_trunc($summary, 160),
+                'canonical' => $canonical,
+                'robots' => $isIndexable ? 'index, follow' : 'noindex, follow',
+                'breadcrumbs' => [
+                    ['name' => 'Home', 'path' => '/'],
+                    ['name' => 'Wholesale Catalog', 'path' => '/shop'],
+                    ['name' => $ph['topicKeyword'], 'path' => '/commodities/' . $ph['slug']],
+                ],
+                'bodyHtml' => $body,
+            ], $ds);
+        }
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -524,6 +601,9 @@ if ($lowerPath === TH_EN590_HUB_PATH) {
 
     th_render_page([
         'status' => 200,
+        'routeType' => 'commodity_hub',
+        'slug' => 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar',
+        'h1' => 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar — Global Wholesale Sourcing Hub',
         'title' => 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Suppliers | Trade Heaven',
         'description' => 'Source wholesale EN590 Diesel 10ppm, Jet Fuel A1 aviation turbine fuel, and ICUMSA 45 refined cane sugar with dedicated spec hubs, SGS inspection procedures, and active RFQs on Trade Heaven.',
         'canonical' => TH_CANONICAL_ORIGIN . TH_EN590_HUB_PATH,
@@ -584,6 +664,9 @@ if (preg_match('#^/hub/([a-z0-9-]+)$#i', $lowerPath, $m)) {
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'promoted_hub',
+            'slug' => $foundHub['slug'],
+            'h1' => $foundHub['h1'],
             'title' => $foundHub['title'],
             'description' => th_trunc($summary, 160),
             'canonical' => TH_CANONICAL_ORIGIN . $foundHub['canonicalPath'],
@@ -662,6 +745,9 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'company',
+            'slug' => $sup['slug'],
+            'h1' => $sup['name'] . ' — Verified Supplier in ' . $locLabel,
             'title' => th_trunc($sup['name'], 42) . ' — Supplier in ' . $sup['countryLabel'] . ' | Trade Heaven',
             'description' => th_trunc($sup['publicDescription'], 160),
             'canonical' => $canonical,
@@ -691,25 +777,55 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
         $related = array_slice(array_values(array_filter($ds['products'], function($p) use ($prod) {
             return $p['categorySlug'] === $prod['categorySlug'] && $p['slug'] !== $prod['slug'];
         })), 0, 6);
-        $summary = $prod['description'] !== ''
-            ? $prod['description']
-            : ('Wholesale ' . $prod['name'] . ' sourced from ' . $prod['originLabel'] . ' in the ' . $prod['category'] . ' sector via Trade Heaven. Buyers can review specifications, confirm minimum order quantities, and request direct commercial quotes.');
+        $summaryParts = [
+            'Wholesale ' . $prod['name'] . ' is listed under ' . $prod['category'] . ' on Trade Heaven from ' . $prod['originLabel'] . ' by ' . $prod['supplierName'] . '.',
+        ];
+        if (!empty($prod['moq']) && $prod['moq'] !== '0') {
+            $summaryParts[] = 'Listed minimum order quantity is ' . trim($prod['moq'] . ' ' . $prod['unit']) . '.';
+        }
+        if (!empty($prod['incoterms'])) {
+            $summaryParts[] = 'Supported delivery terms: ' . $prod['incoterms'] . '.';
+        }
+        $summaryParts[] = 'Buyers can verify specifications, compare sibling suppliers, and submit a direct RFQ inquiry with personal contact details protected publicly.';
+        $quickOverview = implode(' ', $summaryParts);
+        $summary = $prod['description'] !== '' ? $prod['description'] : $quickOverview;
+
         $supHtml = $prod['supplierSlug'] !== ''
             ? '<a href="/company/' . th_html_esc($prod['supplierSlug']) . '">' . th_html_esc($prod['supplierName']) . '</a>'
             : th_html_esc($prod['supplierName']);
+        $countrySlugProd = th_seo_slugify((string)($prod['originLabel'] ?? ''), '');
+        $corridorHtml = ($countrySlugProd !== '' && $countrySlugProd !== 'global')
+            ? '<a href="/suppliers/' . th_html_esc($prod['categorySlug']) . '/' . th_html_esc($countrySlugProd) . '">' . th_html_esc($prod['category'] . ' Suppliers in ' . $prod['originLabel']) . '</a>'
+            : '<a href="/suppliers">Browse Verified Suppliers</a>';
+
+        $specRowsHtml = '<tr><th>Category</th><td><a href="/category/' . th_html_esc($prod['categorySlug']) . '">' . th_html_esc($prod['category']) . '</a></td></tr>'
+            . '<tr><th>Origin</th><td>' . th_html_esc($prod['originLabel']) . '</td></tr>'
+            . '<tr><th>Supplier</th><td>' . $supHtml . '</td></tr>'
+            . '<tr><th>Supplier Status</th><td>Approved Listing on Trade Heaven</td></tr>';
+        if (!empty($prod['moq']) && $prod['moq'] !== '0') {
+            $specRowsHtml .= '<tr><th>Minimum Order (MOQ)</th><td>' . th_html_esc(trim($prod['moq'] . ' ' . $prod['unit'])) . '</td></tr>';
+        }
+        if (!empty($prod['price']) && $prod['price'] !== '0') {
+            $specRowsHtml .= '<tr><th>Indicative Price</th><td>' . th_html_esc((string)$prod['price']) . '</td></tr>';
+        }
+        if (!empty($prod['incoterms'])) {
+            $specRowsHtml .= '<tr><th>Incoterms</th><td>' . th_html_esc((string)$prod['incoterms']) . '</td></tr>';
+        }
+        if (!empty($prod['packaging'])) {
+            $specRowsHtml .= '<tr><th>Packaging</th><td>' . th_html_esc((string)$prod['packaging']) . '</td></tr>';
+        }
+        if (!empty($prod['leadTimeDays']) && (int)$prod['leadTimeDays'] > 0) {
+            $specRowsHtml .= '<tr><th>Lead Time</th><td>' . (int)$prod['leadTimeDays'] . ' days</td></tr>';
+        }
 
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; <a href="/category/' . th_html_esc($prod['categorySlug']) . '">' . th_html_esc($prod['category']) . '</a> &raquo; ' . th_html_esc($prod['name']) . '</nav>'
             . '<h1>' . th_html_esc($prod['name']) . '</h1>'
-            . '<p>' . th_html_esc($summary) . '</p>'
-            . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
-            . '<tr><th>Category</th><td><a href="/category/' . th_html_esc($prod['categorySlug']) . '">' . th_html_esc($prod['category']) . '</a></td></tr>'
-            . '<tr><th>Origin</th><td>' . th_html_esc($prod['originLabel']) . '</td></tr>'
-            . '<tr><th>Supplier</th><td>' . $supHtml . '</td></tr>'
-            . ($prod['moq'] !== '' && $prod['moq'] !== '0' ? '<tr><th>MOQ</th><td>' . th_html_esc(trim($prod['moq'] . ' ' . $prod['unit'])) . '</td></tr>' : '')
-            . ($prod['price'] !== '' && $prod['price'] !== '0' ? '<tr><th>Indicative Price</th><td>' . th_html_esc($prod['price']) . '</td></tr>' : '')
-            . '</table>'
-            . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/category/' . th_html_esc($prod['categorySlug']) . '">More ' . th_html_esc($prod['category']) . '</a></p>'
+            . '<section aria-label="Quick Spec Overview"><h2>Quick Spec Overview</h2><p>' . th_html_esc($quickOverview) . '</p></section>'
+            . ($prod['description'] !== '' ? '<section><h2>Listing Details</h2><p>' . th_html_esc($prod['description']) . '</p></section>' : '')
+            . '<section><h2>Product Attributes &amp; Export Terms</h2>'
+            . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">' . $specRowsHtml . '</table></section>'
+            . '<p><a href="/?view=POST_BUY_REQUIREMENT&amp;category=' . rawurlencode($prod['category']) . '"><strong>Request Bulk Quote (RFQ) for ' . th_html_esc($prod['category']) . '</strong></a> | ' . $corridorHtml . ' | <a href="/category/' . th_html_esc($prod['categorySlug']) . '">More ' . th_html_esc($prod['category']) . '</a></p>'
             . th_render_links_list('Related Wholesale Products in ' . $prod['category'], array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, $related))
@@ -736,6 +852,9 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'product',
+            'slug' => $prod['slug'],
+            'h1' => $prod['name'],
             'title' => th_trunc($prod['name'], 48) . ' | Trade Heaven',
             'description' => th_trunc($summary, 160),
             'canonical' => $canonical,
@@ -754,45 +873,108 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
 }
 
 // -----------------------------------------------------------------------------
-// Route 5: Category Hub (/category/{slug}) — with AI-Citation Summary & FOB/CIF
+// Route 5: Category Hub (/category/{slug}) — Universal Auto-SEO & AI-Citation Layout
+// Auto-flips to noindex, follow when 0 active products, suppliers, and RFQs exist.
 // -----------------------------------------------------------------------------
 if (preg_match('#^/category/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
     $cs = strtolower($m[1]);
     if (isset($ds['categories'][$cs])) {
         $cat = $ds['categories'][$cs];
-        $catProds = array_slice(array_values(array_filter($ds['products'], function($p) use ($cs) { return $p['categorySlug'] === $cs; })), 0, 30);
-        $catRfqs = array_slice(array_values(array_filter($ds['rfqs'], function($r) use ($cs) { return $r['categorySlug'] === $cs && !$r['isExpired']; })), 0, 12);
+        $allCatProds = array_values(array_filter($ds['products'], function($p) use ($cs) { return $p['categorySlug'] === $cs; }));
+        $allCatSups = array_values(array_filter($ds['suppliers'], function($s) use ($cs) {
+            return !empty($s['indexable']) && th_seo_slugify((string)($s['category'] ?? ''), '') === $cs;
+        }));
+        $allCatRfqs = array_values(array_filter($ds['rfqs'], function($r) use ($cs) { return $r['categorySlug'] === $cs && !$r['isExpired']; }));
+        $metrics = th_seo_category_metrics($allCatProds, $allCatSups, $allCatRfqs);
+        $isIndexable = ($metrics['productCount'] + $metrics['supplierCount'] + $metrics['rfqCount']) >= 1;
+
+        $catProds = array_slice($allCatProds, 0, 30);
+        $catSups = array_slice($allCatSups, 0, 15);
+        $catRfqs = array_slice($allCatRfqs, 0, 12);
         $canonical = TH_CANONICAL_ORIGIN . $cat['canonicalPath'];
         $items = [];
         $pos = 1;
         foreach ($catProds as $cp) {
             $items[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $cp['name'], 'url' => TH_CANONICAL_ORIGIN . $cp['canonicalPath']];
         }
-        $catSummary = 'Wholesale ' . $cat['name'] . ' sourcing on Trade Heaven connects commercial importers with approved exporters listing ' . (int)$cat['productCount'] . ' verified products and ' . (int)$cat['rfqCount'] . ' open buyer inquiries. Compare origin specifications, minimum order quantities, and standard FOB or CIF delivery terms, then request direct commercial quotes with buyer contact details protected publicly.';
+
+        $originText = !empty($metrics['origins']) ? (' Active sourcing origins include ' . implode(', ', $metrics['origins']) . '.') : '';
+        $moqText = $metrics['moqRange'] !== '' ? (' Listed MOQ range: ' . $metrics['moqRange'] . '.') : '';
+        $priceText = $metrics['priceRange'] !== '' ? (' Indicative listed pricing: ' . $metrics['priceRange'] . '.') : '';
+        $catSummary = 'Trade Heaven connects commercial buyers with ' . $metrics['productCount'] . ' listed ' . $cat['name'] . ' products, ' . $metrics['supplierCount'] . ' approved suppliers, and ' . $metrics['rfqCount'] . ' open buyer RFQs.' . $originText . $moqText . $priceText . ' Compare specifications and submit a free RFQ with buyer contact details protected publicly.';
+
+        $tradeTableRows = '<tr><th>Active Products</th><td>' . $metrics['productCount'] . '</td></tr>'
+            . '<tr><th>Approved Suppliers</th><td>' . $metrics['supplierCount'] . '</td></tr>'
+            . '<tr><th>Open Buyer RFQs</th><td>' . $metrics['rfqCount'] . '</td></tr>';
+        if (!empty($metrics['origins'])) {
+            $tradeTableRows .= '<tr><th>Listed Origins</th><td>' . th_html_esc(implode(', ', $metrics['origins'])) . '</td></tr>';
+        }
+        if ($metrics['moqRange'] !== '') {
+            $tradeTableRows .= '<tr><th>Listed MOQ Range</th><td>' . th_html_esc($metrics['moqRange']) . '</td></tr>';
+        }
+        if ($metrics['priceRange'] !== '') {
+            $tradeTableRows .= '<tr><th>Indicative Price Range</th><td>' . th_html_esc($metrics['priceRange']) . '</td></tr>';
+        }
+        if (!empty($metrics['incoterms'])) {
+            $tradeTableRows .= '<tr><th>Listed Incoterms</th><td>' . th_html_esc(implode(', ', $metrics['incoterms'])) . '</td></tr>';
+        }
+
+        $faqItems = [
+            [
+                'How many ' . $cat['name'] . ' products and suppliers are currently listed on Trade Heaven?',
+                'There are currently ' . $metrics['productCount'] . ' listed products, ' . $metrics['supplierCount'] . ' approved suppliers, and ' . $metrics['rfqCount'] . ' open buyer RFQs in ' . $cat['name'] . ' on Trade Heaven.',
+            ],
+            [
+                'What is the difference between FOB and CIF terms when sourcing ' . $cat['name'] . '?',
+                'Under FOB (Free On Board), the buyer arranges ocean or air freight and insurance once cargo crosses the load port vessel rail. Under CIF (Cost, Insurance & Freight), the seller arranges main carriage and marine insurance to the destination port.',
+            ],
+            [
+                'How do I request verified wholesale quotes for ' . $cat['name'] . '?',
+                'Submit a free Request for Quotation (RFQ) specifying quantity, target Incoterms, and destination port. Buyer emails, phone numbers, and personal names stay redacted on public listings.',
+            ],
+        ];
+        $faqHtml = '';
+        $faqSchemaItems = [];
+        foreach ($faqItems as $f) {
+            $faqHtml .= '<details style="margin:8px 0;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px"><summary style="cursor:pointer;font-weight:600">' . th_html_esc($f[0]) . '</summary><p style="margin:8px 0 0">' . th_html_esc($f[1]) . '</p></details>';
+            $faqSchemaItems[] = ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]];
+        }
+
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/shop">Wholesale Catalog</a> &raquo; ' . th_html_esc($cat['name']) . '</nav>'
             . '<h1>Wholesale ' . th_html_esc($cat['name']) . ' Suppliers &amp; Products</h1>'
-            . '<section><h2>Direct Buyer Summary</h2><p>' . th_html_esc($catSummary) . '</p>'
-            . '<p><a href="/rfq"><strong>Request Bulk Quote (RFQ)</strong></a> | <a href="/suppliers">Browse Verified Suppliers</a></p></section>'
-            . '<section><h2>Standard FOB vs. CIF Trade Terms</h2>'
+            . '<section aria-label="Direct Buyer Summary"><h2>Direct Buyer Summary</h2><p>' . th_html_esc($catSummary) . '</p>'
+            . '<p><a href="/?view=POST_BUY_REQUIREMENT&amp;category=' . rawurlencode($cat['name']) . '"><strong>Post Free RFQ for ' . th_html_esc($cat['name']) . '</strong></a> | <a href="/suppliers">Browse Verified Suppliers</a></p></section>'
+            . '<section><h2>Live Trade &amp; Spec Summary</h2>'
+            . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">' . $tradeTableRows . '</table></section>'
+            . '<section><h2>FOB vs. CIF Sourcing Guide</h2>'
             . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
             . '<thead><tr><th>Aspect</th><th>FOB (Free On Board)</th><th>CIF (Cost, Insurance &amp; Freight)</th></tr></thead>'
             . '<tbody><tr><td>Freight Responsibility</td><td>Buyer books ocean/air freight</td><td>Seller arranges freight &amp; marine insurance</td></tr>'
+            . '<tr><td>Risk Transfer</td><td>Loaded on vessel at origin port</td><td>Loaded on vessel; seller insures to destination port</td></tr>'
             . '<tr><td>Inspection</td><td>SGS / Intertek pre-shipment at load port</td><td>Origin Q&amp;Q plus arrival documentation</td></tr></tbody></table></section>'
             . th_render_links_list('Published ' . $cat['name'] . ' Listings', array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, $catProds))
+            . th_render_links_list('Approved ' . $cat['name'] . ' Suppliers', array_map(function($s) {
+                return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
+            }, $catSups))
             . th_render_links_list('Active ' . $cat['name'] . ' Buyer RFQs', array_map(function($r) {
                 return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
             }, $catRfqs))
-            . th_render_links_list('Sibling Wholesale Categories', array_slice($catLinkItems, 0, 6))
+            . '<section><h2>Frequently Asked Questions</h2>' . $faqHtml . '</section>'
+            . th_render_links_list('Sibling Wholesale Categories', array_slice($catLinkItems, 0, 8))
             . '</main>';
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'category',
+            'slug' => $cs,
+            'h1' => 'Wholesale ' . $cat['name'] . ' Suppliers & Products',
             'title' => th_trunc($cat['name'], 40) . ' — Wholesale Suppliers & Products | Trade Heaven',
             'description' => th_trunc($catSummary, 160),
             'canonical' => $canonical,
+            'robots' => $isIndexable ? 'index, follow' : 'noindex, follow',
             'ogImage' => $cat['image'] !== '' ? $cat['image'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
             'breadcrumbs' => [
                 ['name' => 'Home', 'path' => '/'],
@@ -804,6 +986,7 @@ if (preg_match('#^/category/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
                 '@graph' => [
                     ['@type' => 'CollectionPage', 'name' => $cat['name'] . ' Wholesale Marketplace', 'url' => $canonical],
                     ['@type' => 'ItemList', 'numberOfItems' => count($items), 'itemListElement' => $items],
+                    ['@type' => 'FAQPage', 'mainEntity' => $faqSchemaItems],
                 ],
             ],
             'bodyHtml' => $body,
@@ -815,34 +998,83 @@ if (preg_match('#^/category/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
 // Route 6: Suppliers by Topic & Country (/suppliers/{topic}/{country})
 // -----------------------------------------------------------------------------
 if (preg_match('#^/suppliers/([a-z0-9-]+)/([a-z0-9-]+)$#i', $lowerPath, $m)) {
-    $pairKey = strtolower($m[1]) . '/' . strtolower($m[2]);
+    $topicSeg = strtolower($m[1]);
+    $countrySeg = strtolower($m[2]);
+    $pairKey = $topicSeg . '/' . $countrySeg;
     if (isset($ds['supplierCountryPairs'][$pairKey])) {
         $pair = $ds['supplierCountryPairs'][$pairKey];
         $matchedSups = [];
         foreach ($pair['suppliers'] as $sSlug) {
             if (isset($ds['supBySlug'][$sSlug])) $matchedSups[] = $ds['suppliers'][$ds['supBySlug'][$sSlug]];
         }
+        $matchedProds = array_slice(array_values(array_filter($ds['products'], function($p) use ($topicSeg, $countrySeg) {
+            $pCountry = th_seo_slugify((string)($p['originLabel'] ?? ''), '');
+            return $p['categorySlug'] === $topicSeg && $pCountry === $countrySeg;
+        })), 0, 24);
+        $matchedRfqs = array_slice(array_values(array_filter($ds['rfqs'], function($r) use ($topicSeg, $countrySeg) {
+            return !$r['isExpired'] && $r['categorySlug'] === $topicSeg && $r['countrySlug'] === $countrySeg;
+        })), 0, 12);
+        $metrics = th_seo_category_metrics($matchedProds, $matchedSups, $matchedRfqs);
+        $isIndexable = ($metrics['supplierCount'] + $metrics['productCount'] + $metrics['rfqCount']) >= 1;
+
         $canonical = TH_CANONICAL_ORIGIN . $pair['canonicalPath'];
         $items = [];
         $pos = 1;
         foreach ($matchedSups as $ms) {
             $items[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $ms['name'], 'url' => TH_CANONICAL_ORIGIN . $ms['canonicalPath']];
         }
+        $pairSummary = 'Source wholesale ' . $pair['topicLabel'] . ' from ' . $metrics['supplierCount'] . ' approved suppliers in ' . $pair['countryLabel'] . ' with ' . $metrics['productCount'] . ' matching products and ' . $metrics['rfqCount'] . ' open RFQs on Trade Heaven.' . ($metrics['moqRange'] !== '' ? ' Listed MOQ range: ' . $metrics['moqRange'] . '.' : '') . ($metrics['priceRange'] !== '' ? ' Indicative pricing: ' . $metrics['priceRange'] . '.' : '');
+
+        $pairFaq = [
+            [
+                'How many ' . $pair['topicLabel'] . ' suppliers in ' . $pair['countryLabel'] . ' are listed on Trade Heaven?',
+                'Trade Heaven currently lists ' . $metrics['supplierCount'] . ' approved ' . $pair['topicLabel'] . ' suppliers in ' . $pair['countryLabel'] . ' alongside ' . $metrics['productCount'] . ' matching wholesale products.',
+            ],
+            [
+                'Which Incoterms are commonly used for ' . $pair['topicLabel'] . ' exports from ' . $pair['countryLabel'] . '?',
+                !empty($metrics['incoterms']) ? ('Active listings specify ' . implode(', ', $metrics['incoterms']) . '. Always confirm freight and inspection scope in writing.') : 'Commercial exporters typically quote FOB (load port) or CIF (destination port) under Incoterms 2020.',
+            ],
+        ];
+        $pairFaqHtml = '';
+        $pairFaqSchema = [];
+        foreach ($pairFaq as $f) {
+            $pairFaqHtml .= '<details style="margin:8px 0;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px"><summary style="cursor:pointer;font-weight:600">' . th_html_esc($f[0]) . '</summary><p style="margin:8px 0 0">' . th_html_esc($f[1]) . '</p></details>';
+            $pairFaqSchema[] = ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]];
+        }
+
+        $tradeRows = '<tr><th>Approved Suppliers</th><td>' . $metrics['supplierCount'] . '</td></tr>'
+            . '<tr><th>Matching Products</th><td>' . $metrics['productCount'] . '</td></tr>'
+            . '<tr><th>Open Buyer RFQs</th><td>' . $metrics['rfqCount'] . '</td></tr>'
+            . ($metrics['moqRange'] !== '' ? '<tr><th>Listed MOQ Range</th><td>' . th_html_esc($metrics['moqRange']) . '</td></tr>' : '')
+            . ($metrics['priceRange'] !== '' ? '<tr><th>Indicative Price Range</th><td>' . th_html_esc($metrics['priceRange']) . '</td></tr>' : '');
+
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/suppliers">Suppliers</a> &raquo; ' . th_html_esc($pair['topicLabel']) . ' in ' . th_html_esc($pair['countryLabel']) . '</nav>'
             . '<h1>' . th_html_esc($pair['topicLabel']) . ' Suppliers in ' . th_html_esc($pair['countryLabel']) . '</h1>'
-            . '<p>Connect with ' . count($matchedSups) . ' approved wholesale ' . th_html_esc($pair['topicLabel']) . ' exporters and suppliers operating in ' . th_html_esc($pair['countryLabel']) . ' on Trade Heaven.</p>'
+            . '<section aria-label="Direct Buyer Summary"><h2>Direct Buyer Summary</h2><p>' . th_html_esc($pairSummary) . '</p>'
+            . '<p><a href="/?view=POST_BUY_REQUIREMENT&amp;category=' . rawurlencode($pair['topicLabel']) . '"><strong>Post Free RFQ for ' . th_html_esc($pair['topicLabel']) . '</strong></a> | <a href="/suppliers">Browse All Countries</a></p></section>'
+            . '<section><h2>Live Trade &amp; Spec Summary</h2><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">' . $tradeRows . '</table></section>'
             . th_render_links_list('Verified Suppliers in ' . $pair['countryLabel'], array_map(function($s) {
                 return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['category']];
             }, $matchedSups))
-            . '<p><a href="/suppliers">Browse All Countries</a> | <a href="/rfq">Post a Buyer RFQ</a> | <a href="/shop">Wholesale Product Catalog</a></p>'
+            . th_render_links_list('Matching ' . $pair['topicLabel'] . ' Products from ' . $pair['countryLabel'], array_map(function($p) {
+                return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
+            }, $matchedProds))
+            . th_render_links_list('Open ' . $pair['topicLabel'] . ' Buyer RFQs', array_map(function($r) {
+                return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
+            }, $matchedRfqs))
+            . '<section><h2>Frequently Asked Questions</h2>' . $pairFaqHtml . '</section>'
             . '</main>';
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'suppliers_country',
+            'slug' => $pairKey,
+            'h1' => $pair['topicLabel'] . ' Suppliers in ' . $pair['countryLabel'],
             'title' => th_trunc($pair['topicLabel'] . ' Suppliers in ' . $pair['countryLabel'], 48) . ' | Trade Heaven',
-            'description' => 'Browse approved ' . $pair['topicLabel'] . ' exporters and wholesale suppliers in ' . $pair['countryLabel'] . ' on Trade Heaven.',
+            'description' => th_trunc($pairSummary, 160),
             'canonical' => $canonical,
+            'robots' => $isIndexable ? 'index, follow' : 'noindex, follow',
             'breadcrumbs' => [
                 ['name' => 'Home', 'path' => '/'],
                 ['name' => 'Suppliers', 'path' => '/suppliers'],
@@ -853,6 +1085,7 @@ if (preg_match('#^/suppliers/([a-z0-9-]+)/([a-z0-9-]+)$#i', $lowerPath, $m)) {
                 '@graph' => [
                     ['@type' => 'CollectionPage', 'name' => $pair['topicLabel'] . ' Suppliers in ' . $pair['countryLabel'], 'url' => $canonical],
                     ['@type' => 'ItemList', 'numberOfItems' => count($items), 'itemListElement' => $items],
+                    ['@type' => 'FAQPage', 'mainEntity' => $pairFaqSchema],
                 ],
             ],
             'bodyHtml' => $body,
@@ -1123,6 +1356,9 @@ $notFoundBody = '<main>'
 
 th_render_page([
     'status' => 404,
+    'routeType' => 'not_found',
+    'slug' => trim($lowerPath, '/'),
+    'h1' => 'Page Not Found (404)',
     'title' => 'Page Not Found (404) | Trade Heaven',
     'description' => 'The requested page could not be found on Trade Heaven.',
     'canonical' => TH_CANONICAL_ORIGIN . '/',

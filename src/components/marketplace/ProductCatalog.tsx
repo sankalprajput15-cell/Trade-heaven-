@@ -1120,25 +1120,75 @@ export const ProductCatalog: React.FC<Props> = ({
             .filter(Boolean)
             .map((w) => (['usa', 'uae', 'uk', 'b2b', 'rfq', 'en590', 'icumsa'].includes(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
             .join(' ');
-        const headingText = matchedHub
-          ? matchedHub.h1
-          : isCombined
-          ? 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar — Wholesale Suppliers'
-          : dynHubMatch
-          ? `${formatSeg(dynHubMatch[1])} — Verified Wholesale Suppliers & Active RFQs`
+        const ssrRoute = (typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null) as {
+          status?: number;
+          h1?: string;
+        } | null;
+        const topicLabel = dynHubMatch
+          ? formatSeg(dynHubMatch[1])
           : supMatch
-          ? `Verified ${formatSeg(supMatch[1])} Suppliers in ${formatSeg(supMatch[2])}`
+          ? `${formatSeg(supMatch[1])} (${formatSeg(supMatch[2])})`
           : catMatch
-          ? `${formatSeg(catMatch[1])} Suppliers & Wholesale Products`
-          : prodMatch
-          ? formatSeg(prodMatch[1])
+          ? formatSeg(catMatch[1])
           : activeCategory && activeCategory !== 'ALL'
-          ? `Wholesale ${activeCategory} Marketplace`
-          : 'Global Wholesale Products Directory';
+          ? activeCategory
+          : '';
+        const headingText =
+          (ssrRoute && ssrRoute.status === 200 && ssrRoute.h1 && (dynHubMatch || supMatch || catMatch || prodMatch || matchedHub || isCombined)
+            ? ssrRoute.h1
+            : '') ||
+          (matchedHub
+            ? matchedHub.h1
+            : isCombined
+            ? 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar — Wholesale Suppliers'
+            : dynHubMatch
+            ? `${formatSeg(dynHubMatch[1])} — Verified Wholesale Suppliers & Active RFQs`
+            : supMatch
+            ? `Verified ${formatSeg(supMatch[1])} Suppliers in ${formatSeg(supMatch[2])}`
+            : catMatch
+            ? `${formatSeg(catMatch[1])} Suppliers & Wholesale Products`
+            : prodMatch
+            ? formatSeg(prodMatch[1])
+            : activeCategory && activeCategory !== 'ALL'
+            ? `Wholesale ${activeCategory} Marketplace`
+            : 'Global Wholesale Products Directory');
+        const showDynamicHubPanel = !matchedHub && !isCombined && Boolean(dynHubMatch || supMatch || catMatch);
+        const liveOrigins = Array.from(
+          new Set(
+            filtered
+              .map((p) => String(p.supplierCountry || '').trim())
+              .filter((c) => c && c.toLowerCase() !== 'global')
+          )
+        ).slice(0, 6);
         return (
           <>
             <h1 className="text-base sm:text-xl font-bold tracking-tight text-slate-900">{headingText}</h1>
             <CommodityHubOverviewPanel hub={matchedHub} isCombinedHub={isCombined} />
+            {showDynamicHubPanel && topicLabel && (
+              <section
+                aria-label="Direct Buyer Summary"
+                className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 sm:p-5 space-y-3"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div className="space-y-1">
+                    <h2 className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Direct Buyer Summary
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                      Showing <strong className="text-slate-900">{filtered.length}</strong> active wholesale{' '}
+                      <strong className="text-slate-900">{topicLabel}</strong> listing{filtered.length === 1 ? '' : 's'}
+                      {liveOrigins.length > 0 ? ` from ${liveOrigins.join(', ')}` : ''}. Compare FOB (buyer books freight) vs. CIF (seller arranges freight &amp; marine insurance) terms under Incoterms 2020.
+                    </p>
+                  </div>
+                  <a
+                    href={`/?view=POST_BUY_REQUIREMENT&category=${encodeURIComponent(topicLabel)}`}
+                    className="shrink-0 inline-flex items-center justify-center rounded-xl bg-blue-600 hover:bg-blue-700 px-4 py-2.5 text-xs font-bold text-white transition-colors"
+                  >
+                    Post Free RFQ for {topicLabel}
+                  </a>
+                </div>
+              </section>
+            )}
           </>
         );
       })()}

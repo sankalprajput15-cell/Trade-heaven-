@@ -332,23 +332,33 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     (productSlugMatch && !fetchedProduct)
   ) {
     const cleanLower = cleanPathname.toLowerCase();
+    const ssrRoute = (typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null) as {
+      status?: number;
+      title?: string;
+      canonical?: string;
+    } | null;
+    const lockedTitle = ssrRoute && ssrRoute.status === 200 && ssrRoute.title ? ssrRoute.title : null;
+    const lockedCanonicalPath = ssrRoute && ssrRoute.status === 200 && ssrRoute.canonical
+      ? ssrRoute.canonical.replace(/^https?:\/\/[^/]+/i, '') || cleanLower
+      : cleanLower;
     return (
       <PageHead
         title={
-          cleanLower === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
+          lockedTitle ||
+          (cleanLower === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
             ? 'EN590 10ppm Diesel, Jet Fuel A1 & ICUMSA 45 Sugar | Trade Heaven'
             : cleanLower === '/about'
               ? 'About Trade Heaven | Global B2B Wholesale Marketplace'
               : cleanLower === '/contact'
                 ? 'Contact Trade Heaven | Buyer & Supplier Support'
-                : 'Trade Heaven — Verified Global B2B Directory'
+                : 'Trade Heaven — Verified Global B2B Directory')
         }
         description={
           cleanLower === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
             ? 'Dedicated B2B commodity hub for EN590 10ppm diesel, Jet Fuel A1, and ICUMSA 45 sugar wholesale listings and active buyer RFQs on Trade Heaven.'
             : 'Explore verified suppliers, wholesale products, and active buyer RFQs on Trade Heaven.'
         }
-        canonicalPath={cleanLower}
+        canonicalPath={lockedCanonicalPath}
       />
     );
   }
@@ -483,6 +493,19 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
             canonicalUrl={`https://tradeheaven.net/category/${encodeURIComponent(catSlug)}`}
           />
         );
+      }
+      if (typeof window !== 'undefined') {
+        const ssrRoute = (window as any).__TH_SSR_ROUTE__ as { status?: number; title?: string; canonical?: string } | null;
+        if (ssrRoute && ssrRoute.status === 200 && ssrRoute.canonical && /^\/(?:commodities\/|hub\/|category\/|suppliers\/[^/]+\/|product\/)/i.test(window.location.pathname)) {
+          const canonPath = ssrRoute.canonical.replace(/^https?:\/\/[^/]+/i, '') || cleanPathname;
+          return (
+            <PageHead
+              title={ssrRoute.title || 'Trade Heaven — Verified Global B2B Directory'}
+              description="Explore verified wholesale suppliers, export specifications, and active buyer RFQs on Trade Heaven."
+              canonicalPath={canonPath}
+            />
+          );
+        }
       }
       return (
         <SEO

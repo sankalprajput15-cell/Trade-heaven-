@@ -58,6 +58,15 @@ DirectoryIndex index.php index.html
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^assets/uploads/([^/?]+)$ /api.php?action=serve_image&file=$1 [QSA,L,NC]
 
+  # Flag raw internal search URLs (?q=, ?search=, /search*) for strict X-Robots-Tag: noindex, follow
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:q|search)= [NC]
+  RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
+  RewriteCond %{REQUEST_URI} ^/search(?:/|$) [NC]
+  RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
+
+  # Route ALL nested SEO & dynamic hub paths directly to /seo-router.php BEFORE any -f/-d fallback or ErrorDocument 404
+  RewriteRule ^(?:commodities|hub|category|suppliers|product|company|rfq|rfqs|open-orders|buy-leads|us-wholesale|blog)(?:/.*)?$ /seo-router.php [QSA,L,NC]
+
   # Serve existing physical static files (hashed JS/CSS/media/fonts/JSON/favicon) directly
   # Exclude *.html directory/index files so SSR router always owns canonical HTML routes
   RewriteCond %{REQUEST_URI} !\.(?:html?|xml)$ [NC]
@@ -70,13 +79,8 @@ DirectoryIndex index.php index.html
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ - [R=404,L]
 
-  # 7. Internally rewrite ALL application/SEO routes (/commodities/*, /hub/*, /company/*, /product/*, /category/*, /rfq/*) & unknown paths to /seo-router.php
+  # 7. Internally rewrite remaining clean app routes & unknown paths to /seo-router.php
   # Keeps browser address bar intact and returns TRUE HTTP 404 for non-existent paths.
-  RewriteRule ^(?:commodities|hub)/([a-z0-9-]+)/?$ /seo-router.php [QSA,L,NC]
-  RewriteCond %{QUERY_STRING} (?:^|&)(?:q|search)= [NC]
-  RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
-  RewriteCond %{REQUEST_URI} ^/search(?:/|$) [NC]
-  RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
   RewriteRule ^ /seo-router.php [QSA,L]
 </IfModule>
 

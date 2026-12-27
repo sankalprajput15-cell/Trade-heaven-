@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   ShieldCheck, 
   Globe2, 
@@ -49,6 +49,32 @@ export const TradeHeavenFooter: React.FC<Props> = ({
   const { t, tText } = useLanguage();
   const effectiveUser = currentUser || contextUser || null;
   const isAdmin = isStrictVerifiedRootAdmin(effectiveUser);
+  const [liveSeoMesh, setLiveSeoMesh] = useState<{
+    categories: Array<{ name: string; href: string }>;
+    promotedHubs: Array<{ label: string; href: string }>;
+    corridors: Array<{ label: string; href: string }>;
+  }>({ categories: [], promotedHubs: [], corridors: [] });
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetch('/api.php?action=public_seo_mesh')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (cancelled || !data || data.status !== 'success') return;
+          setLiveSeoMesh({
+            categories: Array.isArray(data.categories) ? data.categories : [],
+            promotedHubs: Array.isArray(data.promotedHubs) ? data.promotedHubs : [],
+            corridors: Array.isArray(data.corridors) ? data.corridors.slice(0, 8) : [],
+          });
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, []);
 
   const handleCmsClick = () => {
     if (isAdmin) {
@@ -454,14 +480,9 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               { label: 'Active Buy Leads & RFQs', href: '/rfq' },
               { label: 'Verified Suppliers Directory', href: '/suppliers' },
               { label: 'All Wholesale Products', href: '/shop' },
-              { label: 'Energy & Petroleum', href: '/category/energy-petroleum' },
-              { label: 'Agriculture & Food', href: '/category/agriculture-food' },
-              { label: 'Metals & Metallurgy', href: '/category/metals-metallurgy' },
-              { label: 'Chemicals & Polymers', href: '/category/chemicals-polymers' },
-              { label: 'Solar & Renewable Energy', href: '/category/solar-renewable-energy' },
-              { label: 'Construction & Cement', href: '/category/construction-building-materials' },
-              { label: 'Electronics & Components', href: '/category/electronics-communications' },
-              { label: 'Hotel & Hospitality Supplies', href: '/category/hotel-supplies' },
+              ...liveSeoMesh.categories.map((c) => ({ label: c.name, href: c.href })),
+              ...liveSeoMesh.promotedHubs.map((h) => ({ label: h.label, href: h.href })),
+              ...liveSeoMesh.corridors.map((cr) => ({ label: cr.label, href: cr.href })),
               { label: 'US Wholesale Leather & Belts', href: '/us-wholesale/leather-goods-belts' },
               { label: 'Basmati Rice & Spices Importers', href: '/us-wholesale/basmati-rice-spices' },
               { label: 'Industrial CNC & Machinery', href: '/us-wholesale/industrial-machinery-parts' },
@@ -470,15 +491,17 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               { label: 'KYB Verification Standards', href: '/verification-standards' },
               { label: 'Trade Assurance Program', href: '/trade-assurance' },
               { label: 'Trade Intelligence Blog', href: '/blog' }
-            ].map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="hover:text-blue-700 hover:underline transition-colors"
-              >
-                {item.label}
-              </a>
-            ))}
+            ]
+              .filter((item, idx, arr) => arr.findIndex((x) => x.href === item.href) === idx)
+              .map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="hover:text-blue-700 hover:underline transition-colors"
+                >
+                  {item.label}
+                </a>
+              ))}
           </div>
         </nav>
 

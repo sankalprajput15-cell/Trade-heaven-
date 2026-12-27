@@ -3896,11 +3896,11 @@ switch ($action) {
 
         if (is_file(__DIR__ . '/indexnow-ping.php')) {
             require_once __DIR__ . '/indexnow-ping.php';
-            $rfqPingSlug = th_seo_slugify_basic((string)($inserted_row['slug'] ?? $title), (string)($inserted_row['id'] ?? 'rfq'));
-            @th_indexnow_ping([
-                '/rfq/' . $rfqPingSlug,
-                '/rfq',
-                '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
+            @th_indexnow_cascade_rfq([
+                'id' => (string)($inserted_row['id'] ?? ''),
+                'slug' => (string)($inserted_row['slug'] ?? $title),
+                'title' => (string)$title,
+                'category' => (string)($category ?? ''),
             ]);
         }
 
@@ -4796,11 +4796,14 @@ switch ($action) {
 
             if (is_file(__DIR__ . '/indexnow-ping.php')) {
                 require_once __DIR__ . '/indexnow-ping.php';
-                $prodPingSlug = th_seo_slugify_basic((string)($canonicalRecord['slug'] ?? $title), $canonical_id);
-                $catPingSlug = th_seo_slugify_basic((string)($category ?? ''), '');
-                $pingUrls = ['/product/' . $prodPingSlug, '/shop'];
-                if ($catPingSlug !== '') $pingUrls[] = '/category/' . $catPingSlug;
-                @th_indexnow_ping($pingUrls);
+                @th_indexnow_cascade_product([
+                    'id' => (string)$canonical_id,
+                    'slug' => (string)($canonicalRecord['slug'] ?? $title),
+                    'title' => (string)$title,
+                    'category' => (string)($category ?? ''),
+                    'country' => (string)($supplier_country ?? ''),
+                    'supplier_name' => (string)($supplier_name ?? ''),
+                ]);
             }
 
             echo json_encode([
@@ -5874,9 +5877,11 @@ switch ($action) {
         ];
         if ($role === 'supplier' && !empty($reg_slug) && is_file(__DIR__ . '/indexnow-ping.php')) {
             require_once __DIR__ . '/indexnow-ping.php';
-            @th_indexnow_ping([
-                '/company/' . $reg_slug,
-                '/suppliers'
+            @th_indexnow_cascade_supplier([
+                'slug' => (string)$reg_slug,
+                'company' => (string)$company,
+                'country' => (string)$country,
+                'category' => (string)($input['category'] ?? ''),
             ]);
         }
 
@@ -6119,9 +6124,11 @@ switch ($action) {
 
         if ($computed_slug !== '' && is_file(__DIR__ . '/indexnow-ping.php')) {
             require_once __DIR__ . '/indexnow-ping.php';
-            @th_indexnow_ping([
-                '/company/' . $computed_slug,
-                '/suppliers'
+            @th_indexnow_cascade_supplier([
+                'slug' => (string)$computed_slug,
+                'company' => (string)$company,
+                'country' => (string)$country,
+                'category' => (string)($input['category'] ?? ''),
             ]);
         }
 
@@ -14733,6 +14740,66 @@ HTML;
             'zeroResultGaps' => array_slice($zeroResultGaps, 0, 25),
             'readyToPromote' => array_slice($readyToPromote, 0, 25),
             'promotedHubs' => $promotedHubs,
+        ], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    // -------------------------------------------------------------
+    // Public Zero-PII SEO Internal Link Mesh (categories, hubs, corridors)
+    // -------------------------------------------------------------
+    case 'public_seo_mesh':
+        header('Cache-Control: public, max-age=60');
+        if (!defined('TH_SEO_LIB_ONLY')) define('TH_SEO_LIB_ONLY', true);
+        $meshCategories = [];
+        $meshCommodityHubs = [];
+        $meshPromotedHubs = [];
+        $meshCorridors = [];
+        $meshIndexNow = [];
+        if (is_file(__DIR__ . '/sitemap.php')) {
+            require_once __DIR__ . '/sitemap.php';
+            $meshDs = th_seo_load_dataset();
+            foreach (array_slice(array_values($meshDs['categories']), 0, 50) as $mc) {
+                $total = (int)($mc['productCount'] ?? 0) + (int)($mc['supplierCount'] ?? 0) + (int)($mc['rfqCount'] ?? 0);
+                if ($total < 1) continue;
+                $meshCategories[] = [
+                    'name' => (string)$mc['name'],
+                    'slug' => (string)$mc['slug'],
+                    'href' => (string)$mc['canonicalPath'],
+                    'count' => $total,
+                ];
+            }
+            foreach (th_seo_commodity_hubs() as $ch) {
+                $meshCommodityHubs[] = [
+                    'label' => (string)$ch['shortLabel'],
+                    'href' => (string)$ch['path'],
+                ];
+            }
+            foreach (array_slice(th_seo_load_promoted_hubs($meshDs), 0, 20) as $ph) {
+                if (empty($ph['indexable'])) continue;
+                $meshPromotedHubs[] = [
+                    'label' => (string)$ph['topicKeyword'],
+                    'href' => (string)$ph['canonicalPath'],
+                ];
+            }
+            foreach (array_slice(array_values($meshDs['supplierCountryPairs']), 0, 20) as $cp) {
+                $meshCorridors[] = [
+                    'label' => (string)$cp['topicLabel'] . ' in ' . (string)$cp['countryLabel'],
+                    'href' => (string)$cp['canonicalPath'],
+                ];
+            }
+        }
+        if (is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            if (function_exists('th_indexnow_last_status')) {
+                $meshIndexNow = th_indexnow_last_status();
+            }
+        }
+        echo json_encode([
+            'status' => 'success',
+            'categories' => $meshCategories,
+            'commodityHubs' => $meshCommodityHubs,
+            'promotedHubs' => $meshPromotedHubs,
+            'corridors' => $meshCorridors,
+            'indexNow' => $meshIndexNow,
         ], JSON_UNESCAPED_SLASHES);
         exit;
 

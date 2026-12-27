@@ -542,6 +542,21 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
   };
 
   const getInitialView = (): ActiveView => {
+    const ssrRoute = (typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null) as {
+      status?: number;
+      routeType?: string;
+    } | null;
+    if (ssrRoute && ssrRoute.status === 404) {
+      return 'NOT_FOUND';
+    }
+    if (ssrRoute && ssrRoute.status === 200 && ssrRoute.routeType) {
+      const rt = ssrRoute.routeType;
+      if (rt === 'commodity_hub' || rt === 'promoted_hub' || rt === 'category' || rt === 'suppliers_country' || rt === 'product') {
+        return 'PRODUCT_DIRECTORY';
+      }
+      if (rt === 'company') return 'VENDOR_PROFILE';
+      if (rt === 'rfq') return 'BUY_LEADS';
+    }
     const customPathMatch = initialLoc.pathname.match(/^\/p\/([^/]+)\/?$/i);
     if (customPathMatch && customPathMatch[1]) {
       return 'CUSTOM_PAGE';
@@ -1143,10 +1158,27 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         setActiveView('ABOUT_US');
       } else if (cleanPath === 'shop') {
         setActiveView('PRODUCT_DIRECTORY');
+      } else if (
+        cleanPath === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
+        /^commodities\/[^/]+$/.test(cleanPath) ||
+        /^hub\/[^/]+$/.test(cleanPath) ||
+        /^category\/[^/]+$/.test(cleanPath) ||
+        /^suppliers\/[^/]+\/[^/]+$/.test(cleanPath) ||
+        /^product\/[^/]+$/.test(cleanPath)
+      ) {
+        setActiveView('PRODUCT_DIRECTORY');
       } else if (cleanPath === 'suppliers') {
         setActiveView('SUPPLIERS_DIRECTORY');
-      } else if (cleanPath === 'rfqs' || cleanPath === 'open-orders' || cleanPath === 'buy-leads') {
+      } else if (
+        cleanPath === 'rfq' ||
+        cleanPath === 'rfqs' ||
+        cleanPath === 'open-orders' ||
+        cleanPath === 'buy-leads' ||
+        /^rfq\/[^/]+(?:\/[^/]+)?$/.test(cleanPath)
+      ) {
         setActiveView('BUY_LEADS');
+      } else if (/^company\/[^/]+$/.test(cleanPath)) {
+        setActiveView('VENDOR_PROFILE');
       } else if (params.get('article') || params.get('post')) {
         setActiveView('INSIGHTS');
       } else if (buyerIdParam) {
@@ -1250,7 +1282,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       }
       const url = new URL(window.location.href);
       if (
-        /^\/(?:product\/[^/]+|category\/[^/]+|suppliers\/[^/]+\/[^/]+|rfq(?:\/[^/]+(?:\/[^/]+)?)?)\/?$/i.test(
+        /^\/(?:commodities\/[^/]+|hub\/[^/]+|en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar|product\/[^/]+|category\/[^/]+|suppliers\/[^/]+\/[^/]+|rfq(?:\/[^/]+(?:\/[^/]+)?)?)\/?$/i.test(
           url.pathname
         ) &&
         (activeView === 'PRODUCT_DIRECTORY' || activeView === 'BUY_LEADS')
@@ -1558,7 +1590,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               type: 'BUYER',
               buyerId: buyerProfile.id,
               title: buyerProfile.companyName,
-              subtitle: `${buyerProfile.city}, ${buyerProfile.country} • ${buyerProfile.businessType}`,
+              subtitle: `${formatUniqueLocation(buyerProfile.city, buyerProfile.country)} • ${buyerProfile.businessType}`,
               imageUrl: buyerProfile.logoUrl || buyerProfile.bannerUrl
             }
           });
@@ -1665,7 +1697,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           buyerId: bId,
           buyerTab: (detail.buyerTab as BuyerModalTab) || 'OVERVIEW',
           title: detail.title || bProf?.companyName,
-          subtitle: detail.subtitle || (bProf ? `${bProf.city}, ${bProf.country} • ${bProf.businessType}` : undefined),
+          subtitle: detail.subtitle || (bProf ? `${formatUniqueLocation(bProf.city, bProf.country)} • ${bProf.businessType}` : undefined),
           imageUrl: bProf?.logoUrl || bProf?.bannerUrl
         };
       } else if (detail.type === 'ARTICLE') {
@@ -2677,12 +2709,25 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
             break;
           }
           const activeDirCat = catalogCategory && catalogCategory !== 'ALL' ? catalogCategory.trim() : '';
+          const ssrMeta = (typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null) as {
+            status?: number;
+            title?: string;
+            canonical?: string;
+          } | null;
           if (activeDirCat) {
             const catSlug = activeDirCat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
             title = `Wholesale ${activeDirCat} Suppliers | Trade Heaven`;
             description = `Source bulk ${activeDirCat} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`;
             keywords = `${activeDirCat} wholesale, bulk ${activeDirCat} suppliers, ${activeDirCat} manufacturers, B2B ${activeDirCat} exporters, Trade Heaven, tradeheaven.net`;
             canonical = `https://tradeheaven.net/category/${encodeURIComponent(catSlug)}`;
+          } else if (
+            ssrMeta &&
+            ssrMeta.status === 200 &&
+            ssrMeta.canonical &&
+            /^\/(?:commodities\/|hub\/|category\/|suppliers\/[^/]+\/|product\/)/i.test(curPath)
+          ) {
+            if (ssrMeta.title) title = ssrMeta.title;
+            canonical = ssrMeta.canonical;
           } else {
             title = 'Global Wholesale Products Directory | Trade Heaven';
             description = 'Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';

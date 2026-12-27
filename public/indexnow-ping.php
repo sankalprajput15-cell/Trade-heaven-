@@ -165,3 +165,89 @@ if (!function_exists('th_seo_slugify_basic')) {
         return substr($s, 0, 96);
     }
 }
+
+if (!function_exists('th_indexnow_cascade_product')) {
+    /**
+     * Single non-blocking cascade batch ping when a Product is created, approved, or updated.
+     * Covers /product/[slug], /category/[cat], /suppliers/[cat]/[country], /company/[supplier], and /shop.
+     */
+    function th_indexnow_cascade_product(array $prod): bool {
+        $urls = ['/shop'];
+        $prodSlug = th_seo_slugify_basic((string)($prod['slug'] ?? ($prod['title'] ?? '')), (string)($prod['id'] ?? 'product'));
+        if ($prodSlug !== '') $urls[] = '/product/' . $prodSlug;
+        $catSlug = th_seo_slugify_basic((string)($prod['category'] ?? ''), '');
+        if ($catSlug !== '') $urls[] = '/category/' . $catSlug;
+        $countryRaw = trim((string)($prod['country'] ?? ($prod['supplier_country'] ?? '')));
+        $countrySlug = ($countryRaw !== '' && strcasecmp($countryRaw, 'global') !== 0)
+            ? th_seo_slugify_basic(preg_replace('/\s*\([^)]*\)\s*/', ' ', $countryRaw), '')
+            : '';
+        if ($catSlug !== '' && $countrySlug !== '') {
+            $urls[] = '/suppliers/' . $catSlug . '/' . $countrySlug;
+        }
+        $supSlug = th_seo_slugify_basic((string)($prod['supplierSlug'] ?? ($prod['supplier_name'] ?? '')), '');
+        if ($supSlug !== '') $urls[] = '/company/' . $supSlug;
+        return th_indexnow_ping($urls);
+    }
+}
+
+if (!function_exists('th_indexnow_cascade_supplier')) {
+    /**
+     * Single non-blocking cascade batch ping when a Supplier is created, approved, or updated.
+     * Covers /company/[slug], /suppliers, primary /category/*, and /suppliers/*/*.
+     */
+    function th_indexnow_cascade_supplier(array $sup): bool {
+        $urls = ['/suppliers'];
+        $supSlug = th_seo_slugify_basic((string)($sup['slug'] ?? ($sup['company'] ?? '')), '');
+        if ($supSlug !== '') $urls[] = '/company/' . $supSlug;
+        $catSlug = th_seo_slugify_basic((string)($sup['category'] ?? ''), '');
+        if ($catSlug !== '') $urls[] = '/category/' . $catSlug;
+        $countryRaw = trim((string)($sup['country'] ?? ''));
+        $countrySlug = ($countryRaw !== '' && strcasecmp($countryRaw, 'global') !== 0)
+            ? th_seo_slugify_basic(preg_replace('/\s*\([^)]*\)\s*/', ' ', $countryRaw), '')
+            : '';
+        if ($catSlug !== '' && $countrySlug !== '') {
+            $urls[] = '/suppliers/' . $catSlug . '/' . $countrySlug;
+        } elseif ($countrySlug !== '') {
+            $urls[] = '/suppliers/wholesale/' . $countrySlug;
+        }
+        return th_indexnow_ping($urls);
+    }
+}
+
+if (!function_exists('th_indexnow_cascade_rfq')) {
+    /**
+     * Single non-blocking cascade batch ping when an RFQ is created or updated.
+     * Covers /rfq/[slug], /rfq, and matching /category/[cat] (+ /rfq/[cat]).
+     */
+    function th_indexnow_cascade_rfq(array $rfq): bool {
+        $urls = ['/rfq'];
+        $rfqSlug = th_seo_slugify_basic((string)($rfq['slug'] ?? ($rfq['title'] ?? '')), (string)($rfq['id'] ?? 'rfq'));
+        if ($rfqSlug !== '') $urls[] = '/rfq/' . $rfqSlug;
+        $catSlug = th_seo_slugify_basic((string)($rfq['category'] ?? ''), '');
+        if ($catSlug !== '') {
+            $urls[] = '/category/' . $catSlug;
+            $urls[] = '/rfq/' . $catSlug;
+        }
+        return th_indexnow_ping($urls);
+    }
+}
+
+if (!function_exists('th_indexnow_last_status')) {
+    function th_indexnow_last_status(): array {
+        $logFile = __DIR__ . '/data/indexnow-log.json';
+        if (is_file($logFile)) {
+            $decoded = json_decode((string)@file_get_contents($logFile), true);
+            if (is_array($decoded) && isset($decoded[0]) && is_array($decoded[0])) {
+                return [
+                    'key' => th_get_indexnow_key(),
+                    'lastPingAt' => (string)($decoded[0]['timestamp'] ?? ''),
+                    'lastStatus' => (int)($decoded[0]['status'] ?? 0),
+                    'lastCount' => (int)($decoded[0]['count'] ?? 0),
+                    'lastUrls' => is_array($decoded[0]['urls'] ?? null) ? $decoded[0]['urls'] : [],
+                ];
+            }
+        }
+        return ['key' => th_get_indexnow_key(), 'lastPingAt' => '', 'lastStatus' => 0, 'lastCount' => 0, 'lastUrls' => []];
+    }
+}
+

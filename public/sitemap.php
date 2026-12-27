@@ -677,6 +677,9 @@ if (!function_exists('th_seo_load_dataset')) {
                 'supplierId' => $supId,
                 'supplierName' => $supName !== '' ? $supName : 'Trade Heaven Verified Supplier',
                 'supplierSlug' => $supSlug,
+                'incoterms' => is_array($raw['supportedIncoterms'] ?? null) ? implode(', ', array_filter(array_map('strval', $raw['supportedIncoterms']))) : trim((string)($raw['incoterms'] ?? '')),
+                'packaging' => trim((string)($raw['packaging'] ?? '')),
+                'leadTimeDays' => trim((string)($raw['leadTimeDays'] ?? ($raw['lead_time_days'] ?? ''))),
                 'lastmod' => th_seo_iso_date($raw['updatedAt'] ?? ($raw['createdAt'] ?? null), $today),
                 'indexable' => (strlen($name) >= 3 && $catSlug !== ''),
             ];
@@ -712,6 +715,9 @@ if (!function_exists('th_seo_load_dataset')) {
                             'images' => $imgs,
                             'supplierName' => (string)($r['supplier_name'] ?? ''),
                             'originCountry' => (string)($r['supplier_country'] ?? ''),
+                            'incoterms' => (string)($r['incoterms'] ?? ''),
+                            'packaging' => (string)($r['packaging'] ?? ''),
+                            'leadTimeDays' => (string)($r['lead_time_days'] ?? ''),
                             'status' => (string)($r['status'] ?? 'ACTIVE'),
                             'updatedAt' => $r['created_at'] ?? $today,
                         ]);
@@ -962,6 +968,7 @@ if (!function_exists('th_seo_load_dataset')) {
         $categories = [];
         $catCounts = [];
         foreach ($products as $p) {
+            if (!$p['indexable']) continue;
             $cs = $p['categorySlug'];
             if (!isset($categories[$cs])) {
                 $categories[$cs] = [
@@ -970,6 +977,7 @@ if (!function_exists('th_seo_load_dataset')) {
                     'canonicalPath' => '/category/' . $cs,
                     'lastmod' => $p['lastmod'],
                     'productCount' => 0,
+                    'supplierCount' => 0,
                     'rfqCount' => 0,
                     'image' => $p['image'],
                 ];
@@ -977,6 +985,27 @@ if (!function_exists('th_seo_load_dataset')) {
             $categories[$cs]['productCount']++;
             if ($categories[$cs]['image'] === '' && $p['image'] !== '') $categories[$cs]['image'] = $p['image'];
             $catCounts[$cs] = ($catCounts[$cs] ?? 0) + 1;
+        }
+        foreach ($suppliers as $sup) {
+            if (!$sup['indexable']) continue;
+            $catName = trim((string)($sup['category'] ?? ''));
+            if ($catName === '' || strcasecmp($catName, 'B2B Wholesale') === 0) continue;
+            $cs = th_seo_slugify($catName, '');
+            if ($cs === '') continue;
+            if (!isset($categories[$cs])) {
+                $categories[$cs] = [
+                    'slug' => $cs,
+                    'name' => $catName,
+                    'canonicalPath' => '/category/' . $cs,
+                    'lastmod' => $sup['lastmod'],
+                    'productCount' => 0,
+                    'supplierCount' => 0,
+                    'rfqCount' => 0,
+                    'image' => $sup['logo'] ?? '',
+                ];
+            }
+            $categories[$cs]['supplierCount']++;
+            if ($categories[$cs]['image'] === '' && !empty($sup['logo'])) $categories[$cs]['image'] = $sup['logo'];
         }
         foreach ($rfqs as $r) {
             if ($r['isExpired']) continue;
@@ -988,12 +1017,22 @@ if (!function_exists('th_seo_load_dataset')) {
                     'canonicalPath' => '/category/' . $cs,
                     'lastmod' => $r['lastmod'],
                     'productCount' => 0,
+                    'supplierCount' => 0,
                     'rfqCount' => 0,
                     'image' => $r['image'],
                 ];
             }
             $categories[$cs]['rfqCount']++;
         }
+        // Strictly drop any empty category hub (auto noindex + excluded from sitemap)
+        $categories = array_filter($categories, function($c) {
+            return (($c['productCount'] ?? 0) + ($c['supplierCount'] ?? 0) + ($c['rfqCount'] ?? 0)) >= 1;
+        });
+        uasort($categories, function($a, $b) {
+            $ta = ($a['productCount'] ?? 0) + ($a['supplierCount'] ?? 0) + ($a['rfqCount'] ?? 0);
+            $tb = ($b['productCount'] ?? 0) + ($b['supplierCount'] ?? 0) + ($b['rfqCount'] ?? 0);
+            return $tb <=> $ta;
+        });
 
         // Build /suppliers/{topic}/{country} corridors from real approved suppliers & products
         $supplierCountryPairs = [];
@@ -1416,6 +1455,65 @@ if (!function_exists('th_seo_load_promoted_hubs')) {
             }
         }
         return $rows;
+    }
+}
+
+if (!function_exists('th_seo_category_metrics')) {
+    /**
+     * Computes real, strictly non-fabricated trade metrics for any category or country hub.
+     */
+    function th_seo_category_metrics(array $prods, array $sups, array $rfqs): array {
+        $origins = [];
+        $moqs = [];
+        $prices = [];
+        $incoterms = [];
+        foreach ($prods as $p) {
+            $ol = trim((string)($p['originLabel'] ?? ''));
+            if ($ol !== '' && strcasecmp($ol, 'Global') !== 0) $origins[$ol] = true;
+            if (is_numeric($p['moq'] ?? null) && (float)$p['moq'] > 0) {
+                $moqs[] = ['val' => (float)$p['moq'], 'unit' => trim((string)($p['unit'] ?? ''))];
+            }
+            if (is_numeric($p['price'] ?? null) && (float)$p['price'] > 0) {
+                $prices[] = (float)$p['price'];
+            }
+            if (!empty($p['incoterms'])) {
+                foreach (explode(',', (string)$p['incoterms']) as $inc) {
+                    $ti = strtoupper(trim($inc));
+                    if ($ti !== '') $incoterms[$ti] = true;
+                }
+            }
+        }
+        foreach ($sups as $s) {
+            $cl = trim((string)($s['countryLabel'] ?? ''));
+            if ($cl !== '' && strcasecmp($cl, 'Global') !== 0) $origins[$cl] = true;
+        }
+        $moqRange = '';
+        if (!empty($moqs)) {
+            usort($moqs, function($a, $b) { return $a['val'] <=> $b['val']; });
+            $minM = $moqs[0];
+            $maxM = $moqs[count($moqs) - 1];
+            if ($minM['val'] == $maxM['val']) {
+                $moqRange = rtrim(rtrim(number_format($minM['val'], 2, '.', ','), '0'), '.') . ($minM['unit'] !== '' ? ' ' . $minM['unit'] : '');
+            } else {
+                $moqRange = rtrim(rtrim(number_format($minM['val'], 2, '.', ','), '0'), '.') . ' – ' . rtrim(rtrim(number_format($maxM['val'], 2, '.', ','), '0'), '.') . ($minM['unit'] !== '' ? ' ' . $minM['unit'] : '');
+            }
+        }
+        $priceRange = '';
+        if (!empty($prices)) {
+            sort($prices);
+            $priceRange = count($prices) === 1 || $prices[0] == $prices[count($prices) - 1]
+                ? ('$' . number_format($prices[0], 2) . ' USD')
+                : ('$' . number_format($prices[0], 2) . ' – $' . number_format($prices[count($prices) - 1], 2) . ' USD');
+        }
+        return [
+            'productCount' => count($prods),
+            'supplierCount' => count($sups),
+            'rfqCount' => count($rfqs),
+            'origins' => array_slice(array_keys($origins), 0, 8),
+            'moqRange' => $moqRange,
+            'priceRange' => $priceRange,
+            'incoterms' => array_slice(array_keys($incoterms), 0, 6),
+        ];
     }
 }
 
