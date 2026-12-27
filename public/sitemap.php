@@ -128,6 +128,7 @@ if (!function_exists('th_seo_normalize_country')) {
         ];
         // Strip parenthetical street addresses (e.g., "United States (1521 north 9th street...)") and comma suffixes
         $clean = preg_replace('/\s*\([^)]*\)\s*/', ' ', $country);
+        $clean = preg_replace('/\bUnited\s+States\s*-\s*Singapore\b/i', 'United States', (string)$clean);
         $clean = preg_replace('/\s*,.*$/', '', (string)$clean);
         $clean = trim((string)preg_replace('/\s{2,}/', ' ', (string)$clean));
         $lower = strtolower($clean);
@@ -145,6 +146,118 @@ if (!function_exists('th_seo_normalize_country')) {
             return ['label' => $clean, 'slug' => th_seo_slugify($clean, 'global')];
         }
         return ['label' => 'Global', 'slug' => 'global'];
+    }
+}
+
+if (!function_exists('th_seo_clean_doubled_company')) {
+    function th_seo_clean_doubled_company(string $raw): string {
+        $out = trim($raw);
+        if ($out === '') return '';
+        for ($i = 0; $i < 2; $i++) {
+            $out = (string)preg_replace('/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/i', '$1', $out);
+            $out = (string)preg_replace('/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding|Limited)\s+\1\b/i', '$1', $out);
+        }
+        return trim((string)preg_replace('/\s{2,}/', ' ', $out));
+    }
+}
+
+if (!function_exists('th_seo_sanitize_company_location')) {
+    function th_seo_sanitize_company_location(string $name = '', string $city = '', string $country = ''): array {
+        static $cityCountryMap = [
+            'houston' => ['country' => 'United States', 'rx' => '/^(united\s*states|usa?|u\.s\.a?\.)$/i'],
+            'new york' => ['country' => 'United States', 'rx' => '/^(united\s*states|usa?|u\.s\.a?\.)$/i'],
+            'los angeles' => ['country' => 'United States', 'rx' => '/^(united\s*states|usa?|u\.s\.a?\.)$/i'],
+            'singapore' => ['country' => 'Singapore', 'rx' => '/^singapore$/i'],
+            'yokohama' => ['country' => 'Japan', 'rx' => '/^japan$/i'],
+            'tokyo' => ['country' => 'Japan', 'rx' => '/^japan$/i'],
+            'osaka' => ['country' => 'Japan', 'rx' => '/^japan$/i'],
+            'jubail' => ['country' => 'Saudi Arabia', 'rx' => '/^(saudi\s*arabia|ksa)$/i'],
+            'yanbu' => ['country' => 'Saudi Arabia', 'rx' => '/^(saudi\s*arabia|ksa)$/i'],
+            'dammam' => ['country' => 'Saudi Arabia', 'rx' => '/^(saudi\s*arabia|ksa)$/i'],
+            'newcastle' => ['country' => 'Australia', 'rx' => '/^australia$/i'],
+            'rotterdam' => ['country' => 'Netherlands', 'rx' => '/^(netherlands|holland)$/i'],
+            'fujairah' => ['country' => 'UAE', 'rx' => '/^(uae|united\s*arab\s*emirates)$/i'],
+            'dubai' => ['country' => 'UAE', 'rx' => '/^(uae|united\s*arab\s*emirates)$/i'],
+            'jebel ali' => ['country' => 'UAE', 'rx' => '/^(uae|united\s*arab\s*emirates)$/i'],
+            'zurich' => ['country' => 'Switzerland', 'rx' => '/^switzerland$/i'],
+            'geneva' => ['country' => 'Switzerland', 'rx' => '/^switzerland$/i'],
+            'hamburg' => ['country' => 'Germany', 'rx' => '/^germany$/i'],
+            'busan' => ['country' => 'South Korea', 'rx' => '/^(south\s*korea|korea)$/i'],
+            'yeosu' => ['country' => 'South Korea', 'rx' => '/^(south\s*korea|korea)$/i'],
+            'seoul' => ['country' => 'South Korea', 'rx' => '/^(south\s*korea|korea)$/i'],
+            'qingdao' => ['country' => 'China', 'rx' => '/^china$/i'],
+            'richards bay' => ['country' => 'South Africa', 'rx' => '/^south\s*africa$/i'],
+            'vostochny' => ['country' => 'Russia', 'rx' => '/^(russia|russian\s*federation)$/i'],
+            'kozmino' => ['country' => 'Russia', 'rx' => '/^(russia|russian\s*federation)$/i'],
+            'puerto bolivar' => ['country' => 'Colombia', 'rx' => '/^colombia$/i'],
+            'kalimantan' => ['country' => 'Indonesia', 'rx' => '/^indonesia$/i'],
+            'jakarta' => ['country' => 'Indonesia', 'rx' => '/^indonesia$/i'],
+            'oslo' => ['country' => 'Norway', 'rx' => '/^norway$/i'],
+            'valencia' => ['country' => 'Spain', 'rx' => '/^spain$/i'],
+            'genoa' => ['country' => 'Italy', 'rx' => '/^italy$/i'],
+            'marseille' => ['country' => 'France', 'rx' => '/^france$/i'],
+            'istanbul' => ['country' => 'Turkey', 'rx' => '/^(turkey|turkiye)$/i'],
+            'valparaiso' => ['country' => 'Chile', 'rx' => '/^chile$/i'],
+            'guayaquil' => ['country' => 'Ecuador', 'rx' => '/^ecuador$/i'],
+            'accra' => ['country' => 'Ghana', 'rx' => '/^ghana$/i'],
+            'lima' => ['country' => 'Peru', 'rx' => '/^peru$/i'],
+            'entebbe' => ['country' => 'Uganda', 'rx' => '/^uganda$/i'],
+            'abidjan' => ['country' => 'Ivory Coast', 'rx' => '/^(ivory\s*coast|cote\s*d.?ivoire)$/i'],
+            'dar es salaam' => ['country' => 'Tanzania', 'rx' => '/^tanzania$/i'],
+            'lagos' => ['country' => 'Nigeria', 'rx' => '/^nigeria$/i'],
+            'ho chi minh' => ['country' => 'Vietnam', 'rx' => '/^vietnam$/i'],
+            'kochi' => ['country' => 'India', 'rx' => '/^india$/i'],
+            'mombasa' => ['country' => 'Kenya', 'rx' => '/^kenya$/i'],
+            'toamasina' => ['country' => 'Madagascar', 'rx' => '/^madagascar$/i'],
+            'port moresby' => ['country' => 'Papua New Guinea', 'rx' => '/^papua\s*new\s*guinea$/i'],
+            'vancouver' => ['country' => 'Canada', 'rx' => '/^canada$/i'],
+            'london gateway' => ['country' => 'United Kingdom', 'rx' => '/^(uk|united\s*kingdom|great\s*britain)$/i'],
+            'london' => ['country' => 'United Kingdom', 'rx' => '/^(uk|united\s*kingdom|great\s*britain)$/i'],
+            'warwickshire' => ['country' => 'United Kingdom', 'rx' => '/^(uk|united\s*kingdom|great\s*britain)$/i'],
+            'mangistau' => ['country' => 'Kazakhstan', 'rx' => '/^kazakhstan$/i'],
+            'kulsary' => ['country' => 'Kazakhstan', 'rx' => '/^kazakhstan$/i'],
+            'almaty' => ['country' => 'Kazakhstan', 'rx' => '/^kazakhstan$/i'],
+        ];
+        $cName = th_seo_clean_doubled_company($name);
+        $cCity = trim((string)preg_replace('/\s{2,}/', ' ', $city));
+        $cCountry = trim((string)preg_replace('/\s{2,}/', ' ', preg_replace('/United\s+States\s*-\s*Singapore/i', 'United States', $country)));
+        $cityLower = strtolower($cCity);
+        if ($cityLower !== '') {
+            foreach ($cityCountryMap as $ck => $rule) {
+                if ($cityLower === $ck || strpos($cityLower, $ck . ',') === 0 || strpos($cityLower, $ck . ' ') === 0 || strpos($cityLower, ' ' . $ck) !== false) {
+                    if ($cCountry === '' || !preg_match($rule['rx'], $cCountry)) {
+                        $cCountry = $rule['country'];
+                        if ($ck === 'singapore') $cCity = 'Singapore';
+                    }
+                    break;
+                }
+            }
+        }
+        return ['name' => $cName, 'city' => $cCity, 'country' => $cCountry];
+    }
+}
+
+if (!function_exists('th_seo_normalize_industry_sector')) {
+    function th_seo_normalize_industry_sector(string $cat): string {
+        $s = trim($cat);
+        if ($s === '') return 'General Wholesale';
+        $l = strtolower($s);
+        if (strpos($l, 'solar') !== false || strpos($l, 'renewable') !== false) return 'Solar & Renewable Energy';
+        if (strpos($l, 'machinery') !== false || strpos($l, 'excavation') !== false || strpos($l, 'elevator') !== false || strpos($l, 'escalator') !== false || strpos($l, 'power plant') !== false || strpos($l, 'welding') !== false || strpos($l, 'refrigeration') !== false || strpos($l, 'heating, air') !== false || strpos($l, 'pollution control') !== false || strpos($l, 'marine equipment') !== false) return 'Machinery & Industrial Equipment';
+        if (strpos($l, 'automotive') !== false || strpos($l, 'vehicle') !== false || strpos($l, 'tire') !== false || strpos($l, 'rail, auto') !== false) return 'Vehicles & Automotive';
+        if (strpos($l, 'transportation & logistics') !== false || strpos($l, 'business & consulting') !== false || strpos($l, 'services -') !== false || strpos($l, 'computer software') !== false || strpos($l, 'information database') !== false) return 'Business Services & Logistics';
+        if (strpos($l, 'fuel') !== false || strpos($l, 'petroleum') !== false || strpos($l, 'energy') === 0) return 'Energy & Petroleum';
+        if (strpos($l, 'metal') !== false || strpos($l, 'metallurgy') !== false || strpos($l, 'mining') !== false || strpos($l, 'mineral') !== false || strpos($l, 'scrap') !== false || strpos($l, 'recycled') !== false || strpos($l, 'non metallic') !== false) return 'Metals, Minerals & Metallurgy';
+        if (strpos($l, 'chemical') !== false || strpos($l, 'polymer') !== false || strpos($l, 'plastic') !== false || strpos($l, 'rubber') !== false || strpos($l, 'incense raw') !== false) return 'Chemicals, Plastics & Polymers';
+        if (strpos($l, 'electronic') !== false || strpos($l, 'electrical') !== false || strpos($l, 'semiconductor') !== false || strpos($l, 'lighting') !== false || strpos($l, 'photographic') !== false) return 'Electronics & Electrical';
+        if (strpos($l, 'medical') !== false || strpos($l, 'health') !== false || strpos($l, 'cosmetics') !== false || strpos($l, 'toiletries') !== false || strpos($l, 'hygiene') !== false) return 'Medical, Health & Beauty';
+        if (strpos($l, 'leather') !== false || strpos($l, 'apparel') !== false || strpos($l, 'textile') !== false || strpos($l, 'garment') !== false || strpos($l, 'footwear') !== false || strpos($l, 'jute') !== false) return 'Apparel, Textiles & Leather';
+        if (strpos($l, 'agriculture') !== false || strpos($l, 'agro') !== false || strpos($l, 'food') !== false || strpos($l, 'beverage') !== false || strpos($l, 'fish') !== false || strpos($l, 'livestock') !== false || strpos($l, 'farm') !== false || strpos($l, 'horticulture') !== false || strpos($l, 'pet care') !== false || $l === 'bamboo & agricultural') return 'Agriculture & Food';
+        if (strpos($l, 'construction') !== false || strpos($l, 'building') !== false || strpos($l, 'builder') !== false || strpos($l, 'cement') !== false || strpos($l, 'glass & ceramic') !== false || strpos($l, 'raw wood') !== false || strpos($l, 'wood & bamboo') !== false || strpos($l, 'bamboo & wood') !== false || strpos($l, 'carpets, mats') !== false) return 'Construction & Building Materials';
+        if (strpos($l, 'packaging') !== false || strpos($l, 'paper') !== false || strpos($l, 'office') !== false || strpos($l, 'printing') !== false || strpos($l, 'books') !== false) return 'Packaging, Paper & Office';
+        if (strpos($l, 'tools') !== false || strpos($l, 'hardware') !== false || strpos($l, 'industrial') !== false || strpos($l, 'commercial') !== false || strpos($l, 'safety & security') !== false || strpos($l, 'lab equipment') !== false) return 'Industrial Supplies & Hardware';
+        if (strpos($l, 'hotel') !== false || strpos($l, 'hospitality') !== false || strpos($l, 'home') !== false || strpos($l, 'furniture') !== false || strpos($l, 'garden') !== false || strpos($l, 'appliance') !== false || strpos($l, 'gifts') !== false || strpos($l, 'handicrafts') !== false || strpos($l, 'arts & antiques') !== false || strpos($l, 'gems') !== false || strpos($l, 'fitness') !== false || strpos($l, 'household') !== false || strpos($l, 'pets & pet') !== false || strpos($l, 'bar accessories') !== false) return 'Home, Hospitality & Consumer Goods';
+        return $s;
     }
 }
 
@@ -435,7 +548,7 @@ if (!function_exists('th_seo_load_dataset')) {
         $supById = [];
         $supByNameKey = [];
 
-        $addSupplier = function(array $raw) use (&$suppliers, &$supBySlug, &$supById, &$supByNameKey, $excludedIds, $regSupSlugs, $today) {
+        $addSupplier = function(array $raw) use (&$suppliers, &$supBySlug, &$supById, &$supByNameKey, &$redirects, $excludedIds, $regSupSlugs, $today) {
             $id = trim((string)($raw['id'] ?? ''));
             $role = strtoupper(trim((string)($raw['role'] ?? 'SUPPLIER')));
             if ($role === 'ADMIN' || $role === 'SUPER_ADMIN' || $role === 'ROOT_ADMIN' || $role === 'BUYER') return;
@@ -443,11 +556,14 @@ if (!function_exists('th_seo_load_dataset')) {
             $status = strtoupper(trim((string)($raw['status'] ?? 'ACTIVE')));
             if ($status === 'SUSPENDED' || $status === 'DELETED' || $status === 'BANNED') return;
 
-            $name = th_seo_strip_street_address(trim((string)($raw['name'] ?? '')));
+            $rawName = th_seo_strip_street_address(trim((string)($raw['name'] ?? '')));
+            $rawCity = th_seo_strip_street_address(trim((string)($raw['city'] ?? '')));
+            $locSan = th_seo_sanitize_company_location($rawName, $rawCity, (string)($raw['country'] ?? ''));
+            $name = $locSan['name'];
             if ($name === '' || strlen($name) < 2) return;
             if (preg_match('/^(?:trade\s*heaven\s*admin|root\s*admin|sankalp)/i', $name)) return;
 
-            $countryInfo = th_seo_normalize_country((string)($raw['country'] ?? ''), (string)($raw['countryCode'] ?? ''));
+            $countryInfo = th_seo_normalize_country($locSan['country'], (string)($raw['countryCode'] ?? ''));
             $desiredSlug = '';
             if ($id !== '' && !empty($regSupSlugs[$id])) $desiredSlug = (string)$regSupSlugs[$id];
             elseif (!empty($raw['slug'])) $desiredSlug = (string)$raw['slug'];
@@ -465,9 +581,17 @@ if (!function_exists('th_seo_load_dataset')) {
             }
 
             $logo = trim((string)($raw['logo'] ?? ''));
-            $desc = th_seo_strip_street_address(th_seo_redact_pii((string)($raw['description'] ?? '')));
-            $city = th_seo_strip_street_address(trim((string)($raw['city'] ?? '')));
-            $cat = trim((string)($raw['category'] ?? 'B2B Wholesale')) ?: 'B2B Wholesale';
+            $desc = th_seo_clean_doubled_company(th_seo_strip_street_address(th_seo_redact_pii((string)($raw['description'] ?? ''))));
+            $city = $locSan['city'];
+            $rawCat = trim((string)($raw['category'] ?? 'B2B Wholesale')) ?: 'B2B Wholesale';
+            $cat = (strcasecmp($rawCat, 'B2B Wholesale') === 0) ? 'B2B Wholesale' : th_seo_normalize_industry_sector($rawCat);
+            if ($cat !== 'B2B Wholesale') {
+                $oldCatSlug = th_seo_slugify($rawCat, '');
+                $newCatSlug = th_seo_slugify($cat, '');
+                if ($oldCatSlug !== '' && $newCatSlug !== '' && $oldCatSlug !== $newCatSlug && !isset($redirects['/category/' . $oldCatSlug])) {
+                    $redirects['/category/' . $oldCatSlug] = '/category/' . $newCatSlug;
+                }
+            }
             $entry = [
                 'id' => $id !== '' ? $id : ('sup-' . $slug),
                 'slug' => $slug,
@@ -602,7 +726,7 @@ if (!function_exists('th_seo_load_dataset')) {
         $prodBySlug = [];
         $prodById = [];
 
-        $addProduct = function(array $raw) use (&$products, &$prodBySlug, &$prodById, $deletedProdIds, $imgOverrides, $regProdSlugs, $supById, $supByNameKey, &$suppliers, $today) {
+        $addProduct = function(array $raw) use (&$products, &$prodBySlug, &$prodById, &$redirects, $deletedProdIds, $imgOverrides, $regProdSlugs, $supById, $supByNameKey, &$suppliers, $today) {
             $id = trim((string)($raw['id'] ?? ''));
             if ($id !== '' && isset($deletedProdIds[strtolower($id)])) return;
             $status = strtoupper(trim((string)($raw['status'] ?? 'ACTIVE')));
@@ -625,9 +749,19 @@ if (!function_exists('th_seo_load_dataset')) {
                 $slug = $slug . '-' . $suffix;
             }
 
-            $category = trim((string)($raw['category'] ?? 'Global Wholesale')) ?: 'Global Wholesale';
+            $rawCategory = trim((string)($raw['category'] ?? 'Global Wholesale')) ?: 'Global Wholesale';
+            $category = th_seo_normalize_industry_sector($rawCategory);
             $catSlug = th_seo_slugify($category, 'global-wholesale');
-            $origin = th_seo_normalize_country((string)($raw['originCountry'] ?? ($raw['supplierCountry'] ?? '')));
+            $oldCatSlug = th_seo_slugify($rawCategory, '');
+            if ($oldCatSlug !== '' && $catSlug !== '' && $oldCatSlug !== $catSlug && !isset($redirects['/category/' . $oldCatSlug])) {
+                $redirects['/category/' . $oldCatSlug] = '/category/' . $catSlug;
+            }
+
+            $supId = trim((string)($raw['supplierId'] ?? ''));
+            $supName = th_seo_clean_doubled_company(th_seo_strip_street_address(trim((string)($raw['supplierName'] ?? ''))));
+            $originRaw = (string)($raw['originCountry'] ?? ($raw['supplierCountry'] ?? ''));
+            $originSan = th_seo_sanitize_company_location($supName, '', $originRaw);
+            $origin = th_seo_normalize_country($originSan['country']);
 
             $imgRaw = '';
             if ($id !== '' && !empty($imgOverrides[$id])) {
@@ -639,8 +773,6 @@ if (!function_exists('th_seo_load_dataset')) {
             }
             $image = th_seo_is_valid_image($imgRaw) ? th_seo_abs_image($imgRaw) : '';
 
-            $supId = trim((string)($raw['supplierId'] ?? ''));
-            $supName = th_seo_strip_street_address(trim((string)($raw['supplierName'] ?? '')));
             $supSlug = '';
             $matchedSupIdx = null;
             if ($supId !== '' && isset($supById[strtolower($supId)])) {
@@ -651,12 +783,12 @@ if (!function_exists('th_seo_load_dataset')) {
             if ($matchedSupIdx !== null) {
                 $supSlug = $suppliers[$matchedSupIdx]['slug'];
                 $supName = $suppliers[$matchedSupIdx]['name'];
-                if ($origin['slug'] === 'global' && $suppliers[$matchedSupIdx]['countrySlug'] !== 'global') {
+                if ($suppliers[$matchedSupIdx]['countrySlug'] !== 'global') {
                     $origin = ['label' => $suppliers[$matchedSupIdx]['countryLabel'], 'slug' => $suppliers[$matchedSupIdx]['countrySlug']];
                 }
             }
 
-            $desc = th_seo_strip_street_address(th_seo_redact_pii((string)($raw['description'] ?? '')));
+            $desc = th_seo_clean_doubled_company(th_seo_strip_street_address(th_seo_redact_pii((string)($raw['description'] ?? ''))));
             $price = trim((string)($raw['price'] ?? ''));
             $moq = trim((string)($raw['moq'] ?? ''));
             $unit = trim((string)($raw['unit'] ?? ''));
@@ -833,7 +965,7 @@ if (!function_exists('th_seo_load_dataset')) {
         $rfqById = [];
         $nowTs = time();
 
-        $addRfq = function(array $raw) use (&$rfqs, &$rfqBySlug, &$rfqById, $deletedRfqIds, $imgOverrides, $regRfqSlugs, $today, $nowTs) {
+        $addRfq = function(array $raw) use (&$rfqs, &$rfqBySlug, &$rfqById, &$redirects, $deletedRfqIds, $imgOverrides, $regRfqSlugs, $today, $nowTs) {
             $id = trim((string)($raw['id'] ?? ''));
             if ($id !== '' && isset($deletedRfqIds[strtolower($id)])) return;
             $title = trim((string)($raw['title'] ?? ($raw['productName'] ?? '')));
@@ -852,8 +984,13 @@ if (!function_exists('th_seo_load_dataset')) {
 
             $cleanTitle = th_seo_redact_pii($title, $buyerNames);
             $cleanDesc = th_seo_strip_street_address(th_seo_redact_pii((string)($raw['description'] ?? ($raw['specifications'] ?? '')), $buyerNames));
-            $category = trim((string)($raw['category'] ?? 'Global Commodities')) ?: 'Global Commodities';
+            $rawCategory = trim((string)($raw['category'] ?? 'Global Commodities')) ?: 'Global Commodities';
+            $category = th_seo_normalize_industry_sector($rawCategory);
             $catSlug = th_seo_slugify($category, 'global-commodities');
+            $oldCatSlug = th_seo_slugify($rawCategory, '');
+            if ($oldCatSlug !== '' && $catSlug !== '' && $oldCatSlug !== $catSlug && !isset($redirects['/category/' . $oldCatSlug])) {
+                $redirects['/category/' . $oldCatSlug] = '/category/' . $catSlug;
+            }
             $countryInfo = th_seo_normalize_country((string)($raw['country'] ?? ($raw['buyer_country'] ?? ($raw['buyerCountry'] ?? ''))));
 
             $desiredSlug = '';
@@ -1242,7 +1379,8 @@ if (!function_exists('th_seo_commodity_hubs')) {
                 'h1' => 'EN590 10ppm Diesel (ULSD) — Verified Wholesale Suppliers & Specs',
                 'metaDescription' => 'Source EN590 10ppm ultra-low sulfur diesel (HS 2710.19) with verified FOB/CIF specs, EN ISO 20884 sulfur limits, SGS inspection protocols, and live buyer RFQs on Trade Heaven.',
                 'directSummary' => 'EN590 10ppm Diesel (Ultra-Low Sulfur Diesel, HS Code 2710.19) is the European automotive gasoil benchmark capped at 10 mg/kg sulfur. Institutional buyers procure EN590 on Trade Heaven under FOB (Rotterdam, Houston, Fujairah) or CIF/CFR major discharge port terms using independent SGS or Intertek quality and quantity inspection and bankable documentary instruments.',
-                'matchRegex' => '/en\s*590|10\s*ppm|ulsd|diesel|gasoil/i',
+                'matchRegex' => '/\b(?:en\s*590|10\s*ppm|ulsd|gasoil|diesel\s*(?:fuel|oil|d2|en\s*590|10\s*ppm)|automotive\s*diesel)\b/i',
+                'excludeRegex' => '/\b(?:generator|genset|water\s*pump|submersible|excavator|bulldozer|forklift|tractor|spares?|filter|conveyor\s*belt|leather|sunflower\s*oil|copper\s*powder)\b/i',
                 'categorySlug' => 'energy-petroleum',
                 'specs' => [
                     ['HS Code', '2710.19', 'Harmonized System'],
@@ -1273,7 +1411,8 @@ if (!function_exists('th_seo_commodity_hubs')) {
                 'h1' => 'Jet Fuel A1 (Aviation Kerosene) — Global Wholesale Suppliers & Specs',
                 'metaDescription' => 'Compare Jet Fuel A1 aviation turbine fuel (HS 2710.19, DEF STAN 91-091 / ASTM D1655) wholesale suppliers, FOB/CIF export specs, SGS protocols, and open buyer RFQs on Trade Heaven.',
                 'directSummary' => 'Jet Fuel A1 (Aviation Turbine Kerosene, HS Code 2710.19) is the international standard turbine fuel meeting DEF STAN 91-091 and ASTM D1655 specifications, featuring a maximum freezing point of -47°C and minimum flash point of 38°C. Commercial buyers source Jet Fuel A1 on Trade Heaven via verified FOB tank-to-vessel or CIF airport-port supply contracts backed by independent SGS/Intertek inspection.',
-                'matchRegex' => '/jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?fuel|kerosene|astm\s*d1655|jp54/i',
+                'matchRegex' => '/\b(?:jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?(?:fuel|kerosene)|astm\s*d1655|jp54)\b/i',
+                'excludeRegex' => '/\b(?:generator|genset|water\s*pump|excavator|aircraft\s*engine|spares?|conveyor\s*belt|leather|sunflower\s*oil|copper\s*powder)\b/i',
                 'categorySlug' => 'energy-petroleum',
                 'specs' => [
                     ['HS Code', '2710.19', 'Harmonized System'],
@@ -1304,7 +1443,8 @@ if (!function_exists('th_seo_commodity_hubs')) {
                 'h1' => 'ICUMSA 45 Refined White Sugar — Bulk Suppliers, Specs & RFQs',
                 'metaDescription' => 'Source ICUMSA 45 refined white cane sugar (HS 1701.99, min 99.80% polarization) in 50kg PP bags or bulk vessel loads under FOB/CIF terms with SGS inspection on Trade Heaven.',
                 'directSummary' => 'ICUMSA 45 Refined White Cane Sugar (HS Code 1701.99) is food-grade sparkling white crystal sugar defined by at least 99.80% polarization, max 45 RBU color rating, and max 0.04% moisture and ash. Wholesale importers source containerized 50 kg PP bags or bulk breakbulk vessels on Trade Heaven under FOB or CIF terms with SGS or Bureau Veritas pre-shipment inspection.',
-                'matchRegex' => '/icumsa|refined\s*(?:white\s*)?sugar|white\s*cane\s*sugar|\bsugar\b/i',
+                'matchRegex' => '/\b(?:icumsa\s*45|refined\s*(?:white\s*)?sugar|white\s*cane\s*sugar|\bsugar\b(?!-?free|\s*snap\s*peas?))\b/i',
+                'excludeRegex' => '/\b(?:sugar-?free|sugar\s*snap\s*peas?|rice\s*cake|spread|jam|leather|copper|conveyor|machin(?:e|ery)|generator)\b/i',
                 'categorySlug' => 'agriculture-food',
                 'specs' => [
                     ['HS Code', '1701.99', 'Harmonized System'],
@@ -1332,10 +1472,10 @@ if (!function_exists('th_seo_commodity_hubs')) {
 }
 
 if (!function_exists('th_seo_match_topic_entities')) {
-    function th_seo_match_topic_entities(array $ds, string $topicKeyword, string $customRegex = ''): array {
+    function th_seo_match_topic_entities(array $ds, string $topicKeyword, string $customRegex = '', string $excludeRegex = ''): array {
         $rx = $customRegex !== ''
             ? $customRegex
-            : ('/' . preg_quote(trim($topicKeyword), '/') . '/i');
+            : ('/\b' . preg_quote(trim($topicKeyword), '/') . '/i');
         $matchedProds = [];
         $matchedRfqs = [];
         $matchedSups = [];
@@ -1343,7 +1483,10 @@ if (!function_exists('th_seo_match_topic_entities')) {
         $tokens = array_values(array_filter(preg_split('/\s+/', strtolower(trim($topicKeyword))), function($t) {
             return strlen($t) >= 2;
         }));
-        $matchesText = function(string $haystack) use ($rx, $tokens, $customRegex): bool {
+        $matchesText = function(string $haystack) use ($rx, $tokens, $customRegex, $excludeRegex): bool {
+            if ($excludeRegex !== '' && @preg_match($excludeRegex, $haystack)) {
+                return false;
+            }
             if ($customRegex !== '') {
                 return (bool)@preg_match($rx, $haystack);
             }

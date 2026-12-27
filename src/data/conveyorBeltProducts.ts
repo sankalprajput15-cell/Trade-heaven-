@@ -1039,7 +1039,7 @@ export const GLOBAL_CONVEYOR_BELT_PRODUCTS: Product[] = [
     id: 'prod-th-cb-25',
     supplierId: 'comp-th-cb-25',
     supplierName: 'Group Limited',
-    supplierCountry: 'United States',
+    supplierCountry: 'United Kingdom',
     supplierTier: 'PLATINUM',
     supplierTrustScore: 95,
     supplierIsVerified: true,

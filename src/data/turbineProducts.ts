@@ -158,7 +158,7 @@ export const GLOBAL_TURBINE_PRODUCTS: Product[] = [
     id: 'prod-th-turb-05',
     supplierId: 'comp-th-turb-05',
     supplierName: 'Flstronic',
-    supplierCountry: 'Korea',
+    supplierCountry: 'South Korea',
     supplierTier: 'GOLD',
     supplierTrustScore: 96,
     supplierIsVerified: true,

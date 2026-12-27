@@ -446,12 +446,12 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
         ibanOrAccount: OFFICIAL_SWIFT_BANK_DETAILS.iban,
         bicOrIfsc: OFFICIAL_SWIFT_BANK_DETAILS.bicSwift,
         remark: OFFICIAL_SWIFT_BANK_DETAILS.mandatoryRemark,
-        notes: `Funds transfer screenshot (${transferProofFile}) uploaded on portal. Confirmation mail sent to ${targetMail} & billing@tradeheaven.org.`,
+        notes: `Funds transfer screenshot (${transferProofFile}) uploaded on portal. Confirmation mail sent to ${targetMail} & billing@tradeheaven.net.`,
         proofDocumentName: transferProofFile
       });
       setIsSubmittingProof(false);
       setProofSubmittedBanner(
-        `Transfer screenshot "${transferProofFile}" uploaded for ${formatLocalAmount(parsedInr, selectedWallet)} (Ref: ${refId}). Submission confirmation has been sent by mail to ${targetMail} and Trade Heaven Treasury (billing@tradeheaven.org).`
+        `Transfer screenshot "${transferProofFile}" uploaded for ${formatLocalAmount(parsedInr, selectedWallet)} (Ref: ${refId}). Submission confirmation has been sent by mail to ${targetMail} and Trade Heaven Treasury (billing@tradeheaven.net).`
       );
       setTransferProofFile(null);
       setTransferUtrInput('');

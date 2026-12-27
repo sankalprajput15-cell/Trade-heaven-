@@ -1401,7 +1401,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
         body: JSON.stringify({
           trackingId,
           eventType,
-          url: targetUrl || 'https://tradeheaven.org/?action=renew_subscription&company=IMPORTATION+FADE-TECH+(OTEC+LTD)&coupon=DIWALI10&amount=590',
+          url: targetUrl || 'https://tradeheaven.net/?action=renew_subscription&company=IMPORTATION+FADE-TECH+(OTEC+LTD)&coupon=DIWALI10&amount=590',
           label: eventType === 'CLICK' ? 'Complete Full Plan Now ($590 Balance — Diwali Offer)' : undefined
         })
       });

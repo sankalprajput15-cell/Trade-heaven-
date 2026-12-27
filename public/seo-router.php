@@ -54,6 +54,21 @@ function th_render_links_list(string $heading, array $items): string {
     return '<section><h2>' . th_html_esc($heading) . '</h2><ul>' . implode("\n", $lis) . '</ul></section>';
 }
 
+function th_render_sparse_rfq_cta(string $topicLabel, int $matchCount, string $categoryParam = ''): string {
+    if ($matchCount >= 3) return '';
+    $cleanTopic = trim($topicLabel) !== '' ? trim($topicLabel) : 'Wholesale Commodities';
+    $rfqQueryCat = $categoryParam !== '' ? $categoryParam : $cleanTopic;
+    $rfqHref = '/?view=POST_BUY_REQUIREMENT&category=' . rawurlencode($rfqQueryCat) . '&q=' . rawurlencode($cleanTopic);
+    $statusText = $matchCount === 0
+        ? ('No exact live catalog listings currently match ' . $cleanTopic . '.')
+        : ('Showing all ' . $matchCount . ' exact matching ' . $cleanTopic . ' listing' . ($matchCount === 1 ? '' : 's') . '.');
+    return '<section aria-label="Post a Free Bulk RFQ" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">'
+        . '<h2>Post a Free Bulk RFQ for ' . th_html_esc($cleanTopic) . '</h2>'
+        . '<p>' . th_html_esc($statusText) . ' Submit a direct buying request to receive verified FOB or CIF quotes for ' . th_html_esc($cleanTopic) . '—only exact category matches are shown above with zero unrelated filler listings.</p>'
+        . '<p><a href="' . th_html_esc($rfqHref) . '"><strong>Post a Free Bulk RFQ for ' . th_html_esc($cleanTopic) . '</strong></a> | <a href="/shop">Browse All Wholesale Products</a></p>'
+        . '</section>';
+}
+
 function th_cornerstone_nav_html(array $ds): string {
     $links = [
         ['href' => '/commodities/en590-diesel-10ppm', 'label' => 'EN590 10ppm Diesel'],
@@ -412,7 +427,7 @@ if ($lowerPath === '/') {
 $commodityHubs = th_seo_commodity_hubs();
 if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && isset($commodityHubs[strtolower($m[1])])) {
     $hub = $commodityHubs[strtolower($m[1])];
-    $matches = th_seo_match_topic_entities($ds, $hub['shortLabel'], $hub['matchRegex']);
+    $matches = th_seo_match_topic_entities($ds, $hub['shortLabel'], $hub['matchRegex'], (string)($hub['excludeRegex'] ?? ''));
     $hubProds = array_slice($matches['products'], 0, 18);
     $hubSups = array_slice($matches['suppliers'], 0, 12);
     $hubRfqs = array_slice($matches['rfqs'], 0, 12);
@@ -467,6 +482,7 @@ if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && isset($commo
         . th_render_links_list('Matching ' . $hub['shortLabel'] . ' Products on Trade Heaven', array_map(function($p) {
             return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
         }, $hubProds))
+        . th_render_sparse_rfq_cta($hub['shortLabel'], count($hubProds), $hub['shortLabel'])
         . th_render_links_list('Verified Suppliers Listing ' . $hub['shortLabel'], array_map(function($s) {
             return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
         }, $hubSups))
@@ -532,6 +548,7 @@ if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && !isset($comm
                 . th_render_links_list('Matching Wholesale Products', array_map(function($p) {
                     return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
                 }, array_slice($matches['products'], 0, 24)))
+                . th_render_sparse_rfq_cta($ph['topicKeyword'], count($matches['products']), $ph['topicKeyword'])
                 . th_render_links_list('Approved Suppliers', array_map(function($s) {
                     return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
                 }, array_slice($matches['suppliers'], 0, 12)))
@@ -563,8 +580,9 @@ if (preg_match('#^/commodities/([a-z0-9-]+)$#i', $lowerPath, $m) && !isset($comm
 // Route 2B: Combined EN590 / Jet Fuel A1 / ICUMSA 45 Hub (cross-linked to 3 standalone hubs)
 // -----------------------------------------------------------------------------
 if ($lowerPath === TH_EN590_HUB_PATH) {
-    $matchRegex = '/en\s*590|diesel|10\s*ppm|jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?fuel|icumsa|sugar|petroleum|fuel/i';
-    $matches = th_seo_match_topic_entities($ds, 'EN590 Jet Fuel ICUMSA Sugar', $matchRegex);
+    $matchRegex = '/\b(?:en\s*590|10\s*ppm|ulsd|gasoil|diesel\s*(?:fuel|oil|d2|en\s*590|10\s*ppm)|jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?(?:fuel|kerosene)|jp54|icumsa\s*45|refined\s*(?:white\s*)?sugar|white\s*cane\s*sugar)\b/i';
+    $excludeRegex = '/\b(?:generator|genset|water\s*pump|excavator|aircraft\s*engine|spares?|conveyor\s*belt|leather|sunflower\s*oil|copper\s*powder|sugar-?free|sugar\s*snap\s*peas?)\b/i';
+    $matches = th_seo_match_topic_entities($ds, 'EN590 Jet Fuel ICUMSA Sugar', $matchRegex, $excludeRegex);
     $hubProds = array_slice($matches['products'], 0, 16);
     $hubRfqs = array_slice($matches['rfqs'], 0, 12);
     $listItems = [];
@@ -594,6 +612,7 @@ if ($lowerPath === TH_EN590_HUB_PATH) {
         . th_render_links_list('Matching Commodity Listings on Trade Heaven', array_map(function($p) {
             return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel'] . ' • ' . $p['category']];
         }, $hubProds))
+        . th_render_sparse_rfq_cta('EN590 Diesel, Jet Fuel A1 & ICUMSA 45 Sugar', count($hubProds), 'EN590 Diesel 10ppm')
         . th_render_links_list('Active Commodity Buyer RFQs', array_map(function($r) {
             return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => trim($r['quantity'] . ' ' . $r['unit']) . ' • ' . $r['countryLabel']];
         }, $hubRfqs))
@@ -654,6 +673,7 @@ if (preg_match('#^/hub/([a-z0-9-]+)$#i', $lowerPath, $m)) {
             . th_render_links_list('Matching Wholesale Products', array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, array_slice($matches['products'], 0, 24)))
+            . th_render_sparse_rfq_cta($foundHub['topicKeyword'], count($matches['products']), $foundHub['topicKeyword'])
             . th_render_links_list('Approved Suppliers', array_map(function($s) {
                 return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
             }, array_slice($matches['suppliers'], 0, 12)))
@@ -956,6 +976,7 @@ if (preg_match('#^/category/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             . th_render_links_list('Published ' . $cat['name'] . ' Listings', array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, $catProds))
+            . th_render_sparse_rfq_cta($cat['name'], count($catProds), $cat['name'])
             . th_render_links_list('Approved ' . $cat['name'] . ' Suppliers', array_map(function($s) {
                 return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
             }, $catSups))
@@ -1060,6 +1081,7 @@ if (preg_match('#^/suppliers/([a-z0-9-]+)/([a-z0-9-]+)$#i', $lowerPath, $m)) {
             . th_render_links_list('Matching ' . $pair['topicLabel'] . ' Products from ' . $pair['countryLabel'], array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['originLabel']];
             }, $matchedProds))
+            . th_render_sparse_rfq_cta($pair['topicLabel'] . ' in ' . $pair['countryLabel'], count($matchedProds), $pair['topicLabel'])
             . th_render_links_list('Open ' . $pair['topicLabel'] . ' Buyer RFQs', array_map(function($r) {
                 return ['href' => $r['canonicalPath'], 'label' => $r['title'], 'meta' => $r['countryLabel']];
             }, $matchedRfqs))

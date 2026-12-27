@@ -161,7 +161,7 @@ export const GLOBAL_TURBINE_COMPANIES: CompanyProfile[] = [
     ownerUid: 'user-supp-turb-05',
     companyName: 'Flstronic',
     legalRegistrationNumber: 'REG-KR-SEOUL-2006-FLS',
-    country: 'Korea',
+    country: 'South Korea',
     city: 'Seoul',
     address: 'Guro Digital Valley Industrial Zone, Seoul, Republic of Korea',
     establishedYear: 2006,

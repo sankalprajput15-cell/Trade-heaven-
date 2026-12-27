@@ -1,25 +1,28 @@
 {
-  "brand": {
-    "siteName": "Trade Heaven",
-    "siteTagline": "Global B2B Marketplace & Verified Exporters Network",
-    "logoBadge": "VERIFIED TRADE",
-    "topBarAnnouncement": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
-    "supportEmail": "support@tradeheaven.net",
-    "supportPhone": "+1 (800) 555-TRADE / +91 85329 34479",
-    "whatsappNumber": "+91 85329 34479",
-    "whatsappUrl": "https://wa.me/918532934479?text=Hello%20Trade%20Heaven,%20I%20am%20inquiring%20about%20verified%20suppliers,%20RFQs,%20and%20B2B%20trade.",
-    "officeAddress": "Trade Heaven Global HQ, 140 Fenchurch St, London EC3M 6BL, UK & Operations Hub in Mumbai, India",
-    "escrowBadgeNotice": "100% trade protection & Trade Assurance Protected",
-    "countriesNotice": "180+ Countries Sourcing",
+  "headerAndFooter": {
+    "headerEscrowNotice": "100% trade protection & Trade Assurance Protected",
+    "headerCountriesNotice": "180+ Countries Sourcing",
+    "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
+    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection.",
+    "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
+    "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
+    "footerSupportEmail": "support@tradeheaven.net",
+    "footerSupportPhone": "+91 93685 02627 / help@tradeheaven.net",
+    "footerHeadquarters": "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
+  },
+  "branding": {
     "logoUrl": "/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"
   },
   "homepage": {
+    "heroBgImage": "/assets/uploads/category-machinery-industrial.jpg",
+    "onboardingBannerImage": "/assets/uploads/category-medical-diagnostics.jpg",
+    "bannerImageCol1": "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
+    "bannerImageCol2": "/assets/uploads/trade-heaven-verified-suppliers-header-banner-173c-1795615114431.webp",
     "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     "heroHeadline": "Close Trade Deals With",
     "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
     "heroSubheadline": "Connect your factory directly with 125,000+ verified international importers, secure instant escrow protection, and scale your export revenue with zero friction.",
     "heroTrustEyebrow": "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
-    "heroBgImage": "/assets/uploads/category-machinery-industrial.jpg",
     "searchPlaceholder": "Search 500,000+ products, factory OEM services, CAS numbers, or HS codes...",
     "tradeSpecialist": {
       "name": "Elena Rostova",
@@ -28,10 +31,8 @@
       "avatar": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80",
       "badge": "Verified Trade Specialist"
     },
-    "bannerImageCol1": "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
     "bannerTitleCol1": "Verified Container Sourcing",
     "bannerDescCol1": "Direct FOB / CIF container shipments with factory audit guarantee.",
-    "bannerImageCol2": "/assets/uploads/trade-heaven-verified-suppliers-header-banner-173c-1795615114431.webp",
     "bannerTitleCol2": "2026 Global Sourcing & Manufacturing Expo",
     "bannerSubtitleCol2": "Connect directly with 10,000+ verified Asian & European production plants.",
     "bannerBadgeCol2": "FEATURED GLOBAL TRADE EVENT",
@@ -206,8 +207,39 @@
         "category": "Agro Commodities"
       }
     ],
-    "onboardingBannerImage": "/assets/uploads/category-medical-diagnostics.jpg",
     "heroSlides": []
+  },
+  "productsDirectory": {
+    "bannerImage": "/assets/uploads/category-building-construction.jpg"
+  },
+  "buyLeads": {
+    "bannerImage": "/assets/uploads/category-agriculture-agro.jpg"
+  },
+  "suppliersDirectory": {
+    "bannerImage": "/assets/uploads/category-electronics-semiconductors.jpg"
+  },
+  "postBuyingRequest": {
+    "bannerImage": "/assets/uploads/category-renewable-solar.jpg"
+  },
+  "membership": {
+    "bannerImage": "/assets/uploads/category-textiles-garments.jpg"
+  },
+  "escrow": {
+    "bannerImage": "/assets/uploads/category-automotive-ev.jpg"
+  },
+  "brand": {
+    "siteName": "Trade Heaven",
+    "siteTagline": "Global B2B Marketplace & Verified Exporters Network",
+    "logoBadge": "VERIFIED TRADE",
+    "topBarAnnouncement": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
+    "supportEmail": "support@tradeheaven.net",
+    "supportPhone": "+1 (800) 555-TRADE / +91 85329 34479",
+    "whatsappNumber": "+91 85329 34479",
+    "whatsappUrl": "https://wa.me/918532934479?text=Hello%20Trade%20Heaven,%20I%20am%20inquiring%20about%20verified%20suppliers,%20RFQs,%20and%20B2B%20trade.",
+    "officeAddress": "Trade Heaven Global HQ, 140 Fenchurch St, London EC3M 6BL, UK & Operations Hub in Mumbai, India",
+    "escrowBadgeNotice": "100% trade protection & Trade Assurance Protected",
+    "countriesNotice": "180+ Countries Sourcing",
+    "logoUrl": "/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"
   },
   "productsPage": {
     "title": "Global Wholesale Product Catalog",
@@ -321,17 +353,6 @@
     "incotermsDesc": "Instant liability, insurance, and freight cost mapping between EXW, FOB, CFR, CIF, and DDP.",
     "cbmDesc": "Accurately calculate how many pallets and master cartons fit inside standard 20GP, 40GP, and 40HQ maritime containers.",
     "piGeneratorDesc": "Generate export-ready proforma invoices compliant with international trade law."
-  },
-  "headerAndFooter": {
-    "headerEscrowNotice": "100% trade protection & Trade Assurance Protected",
-    "headerCountriesNotice": "180+ Countries Sourcing",
-    "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
-    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
-    "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
-    "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
-    "footerSupportEmail": "support@tradeheaven.net",
-    "footerSupportPhone": "+91 93685 02627 / help@tradeheaven.net",
-    "footerHeadquarters": "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
   },
   "homepageDisplayConfig": {
     "featuredProductsMode": "PINNED_FIRST",
@@ -513,29 +534,8 @@
     }
   },
   "siteContentUpdatedAt": 1798106607868,
-  "escrow": {
-    "bannerImage": "/assets/uploads/category-automotive-ev.jpg"
-  },
-  "productsDirectory": {
-    "bannerImage": "/assets/uploads/category-building-construction.jpg"
-  },
-  "buyLeads": {
-    "bannerImage": "/assets/uploads/category-agriculture-agro.jpg"
-  },
-  "suppliersDirectory": {
-    "bannerImage": "/assets/uploads/category-electronics-semiconductors.jpg"
-  },
-  "postBuyingRequest": {
-    "bannerImage": "/assets/uploads/category-renewable-solar.jpg"
-  },
   "postSellOffer": {
     "bannerImage": "/assets/uploads/trade-heaven-post-sell-offer-banner-1798098392847.jpg"
-  },
-  "membership": {
-    "bannerImage": "/assets/uploads/category-textiles-garments.jpg"
-  },
-  "branding": {
-    "logoUrl": "https://tradeheaven.net/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"
   },
   "customPages": []
 }

@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Send } from 'lucide-react';
 
 interface ZeroResultRfqBoxProps {
   query: string;
   defaultCategory?: string;
+  headingLabel?: string;
+  showBrowseAllLink?: boolean;
 }
 
 export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
   query,
   defaultCategory = 'General Wholesale',
+  headingLabel,
+  showBrowseAllLink = false,
 }) => {
   const trimmed = query.trim();
   const [title, setTitle] = useState(trimmed ? `Bulk Sourcing: ${trimmed}` : '');
@@ -21,6 +25,12 @@ export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedRfqUrl, setSubmittedRfqUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (trimmed) {
+      setTitle((prev) => (!prev || prev.startsWith('Bulk Sourcing:') ? `Bulk Sourcing: ${trimmed}` : prev));
+    }
+  }, [trimmed]);
 
   if (trimmed.length < 2) return null;
 
@@ -72,12 +82,22 @@ export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
             <p className="text-xs text-emerald-800">
               Your sourcing request is now live for verified suppliers. Your email and contact details remain hidden on public pages.
             </p>
-            <a
-              href={submittedRfqUrl}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 underline hover:text-emerald-700"
-            >
-              View Live RFQ Listing
-            </a>
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <a
+                href={submittedRfqUrl}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-900 underline hover:text-emerald-700"
+              >
+                View Live RFQ Listing
+              </a>
+              {showBrowseAllLink && (
+                <a
+                  href="/shop"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 underline hover:text-blue-900"
+                >
+                  Browse All Wholesale Products
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -87,7 +107,7 @@ export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
   return (
     <div className="mt-5 rounded-2xl border border-blue-200 bg-blue-50/60 p-5 text-left max-w-2xl mx-auto">
       <h3 className="text-sm sm:text-base font-bold text-slate-900">
-        Need Verified Suppliers for &ldquo;{trimmed}&rdquo;? Post a Free RFQ
+        {headingLabel || `Need Verified Suppliers for "${trimmed}"? Post a Free RFQ`}
       </h3>
       <p className="text-xs text-slate-600 mt-1">
         Receive direct quotes from KYB-screened exporters. Buyer emails and phone numbers are never shown publicly.
@@ -153,7 +173,17 @@ export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
         {errorMsg && (
           <div className="sm:col-span-2 text-xs text-red-700 font-medium">{errorMsg}</div>
         )}
-        <div className="sm:col-span-2 flex justify-end pt-1">
+        <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+          {showBrowseAllLink ? (
+            <a
+              href="/shop"
+              className="text-xs font-bold text-blue-700 hover:text-blue-900 underline"
+            >
+              Browse All Wholesale Products
+            </a>
+          ) : (
+            <span />
+          )}
           <button
             type="submit"
             disabled={submitting}

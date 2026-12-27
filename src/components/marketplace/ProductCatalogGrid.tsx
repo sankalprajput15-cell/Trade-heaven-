@@ -1,7 +1,7 @@
 import React from 'react';
 import { Product, Currency, CompanyProfile } from '../../types';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
-import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
+import { resolveRealisticB2bMoq, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
 import { getCompanyPath } from '../../utils/companySeo';
 import {
   Building2,
@@ -94,10 +94,14 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       ? `${formatPrice(Number(validTiers[validTiers.length - 1].priceUsd))} - ${formatPrice(Number(validTiers[0].priceUsd))} / ${productUnitSingular}`
       : `${formatPrice(safeFob)} / ${productUnitSingular}`;
 
-  const companyName =
+  const rawCompanyName =
     supplier?.companyName || product.supplierName || 'Verified Global Supplier';
-  const country = supplier?.country || product.supplierCountry || 'Global';
-  const city = supplier?.city || '';
+  const rawCountry = supplier?.country || product.supplierCountry || 'Global';
+  const rawCity = supplier?.city || '';
+  const sanitizedLoc = sanitizeCompanyAndLocation(rawCompanyName, rawCity, rawCountry);
+  const companyName = sanitizedLoc.companyName;
+  const country = sanitizedLoc.country;
+  const city = rawCity ? sanitizedLoc.city : '';
   const locationLabel = city && !city.toLowerCase().includes(country.toLowerCase())
     ? `${city}, ${country}`
     : country;

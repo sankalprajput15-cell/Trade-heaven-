@@ -514,7 +514,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
             <span className="hidden sm:inline text-slate-300">•</span>
             <span className="text-emerald-700 font-semibold flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" />
-              256-Bit SSL Encrypted • Secure Gateway Processing
+              256-Bit SSL Encrypted • Secure Gateway Processing{' '}
             </span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-600">

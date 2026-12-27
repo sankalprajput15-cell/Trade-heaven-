@@ -1000,11 +1000,22 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       ? product.supplierTrustScore
       : 89 + (hashSeed(`${seed}-trust`) % 10);
 
+  const locCleaned = sanitizeCompanyAndLocation(
+    product.supplierName || '',
+    '',
+    product.supplierCountry || ''
+  );
+  const sanitizedDescription = (cleanDescription || '')
+    .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
+    .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1');
+
   const result = {
     ...product,
     ...(cleanTitle ? { title: cleanTitle } : {}),
-    ...(cleanDescription ? { description: cleanDescription } : {}),
+    ...(sanitizedDescription ? { description: sanitizedDescription } : {}),
     ...(cleanSpecs !== undefined ? { specifications: cleanSpecs } : {}),
+    ...(product.supplierName ? { supplierName: locCleaned.companyName } : {}),
+    ...(product.supplierCountry ? { supplierCountry: locCleaned.country } : {}),
     moq: spec.moq,
     unit: spec.unit,
     moqUnit: spec.unit,
@@ -1083,6 +1094,10 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
       ? rfq.viewsCount
       : (hashSeed(`${seed}-v`) % 420) + 95;
 
+  const rawBuyerCountry = String(rfq.buyerCountry || rfq.destinationCountry || 'United Arab Emirates')
+    .replace(/United States\s*-\s*Singapore/gi, 'United States')
+    .trim() || 'United Arab Emirates';
+
   const result = {
     ...rfq,
     title: cleanTitle,
@@ -1096,12 +1111,251 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     estimatedOrderValueUsd,
     quotesCount,
     viewsCount,
-    buyerCountry: String(rfq.buyerCountry || rfq.destinationCountry || 'United Arab Emirates').trim() || 'United Arab Emirates',
-    destinationPort: String(rfq.destinationPort || `Port of ${rfq.buyerCountry || 'Rotterdam'}`).trim(),
+    buyerCountry: rawBuyerCountry,
+    destinationPort: String(rfq.destinationPort || `Port of ${rawBuyerCountry || 'Rotterdam'}`).trim(),
     preferredIncoterm: (rfq.preferredIncoterm || 'CIF') as any,
     status: rfq.status || 'OPEN'
   };
   sanitizedRfqCache.set(rfq, result);
   sanitizedRfqCache.set(result, result);
   return result;
+}
+
+const CITY_CANONICAL_COUNTRY_MAP: Record<string, { country: string; accepted?: RegExp }> = {
+  houston: { country: 'United States', accepted: /^(united\s*states|usa?|u\.s\.a?\.)$/i },
+  'new york': { country: 'United States', accepted: /^(united\s*states|usa?|u\.s\.a?\.)$/i },
+  'los angeles': { country: 'United States', accepted: /^(united\s*states|usa?|u\.s\.a?\.)$/i },
+  singapore: { country: 'Singapore', accepted: /^singapore$/i },
+  yokohama: { country: 'Japan', accepted: /^japan$/i },
+  tokyo: { country: 'Japan', accepted: /^japan$/i },
+  osaka: { country: 'Japan', accepted: /^japan$/i },
+  jubail: { country: 'Saudi Arabia', accepted: /^(saudi\s*arabia|ksa)$/i },
+  yanbu: { country: 'Saudi Arabia', accepted: /^(saudi\s*arabia|ksa)$/i },
+  dammam: { country: 'Saudi Arabia', accepted: /^(saudi\s*arabia|ksa)$/i },
+  newcastle: { country: 'Australia', accepted: /^(australia|uk|united\s*kingdom)$/i },
+  rotterdam: { country: 'Netherlands', accepted: /^(netherlands|holland)$/i },
+  fujairah: { country: 'UAE', accepted: /^(uae|united\s*arab\s*emirates)$/i },
+  dubai: { country: 'UAE', accepted: /^(uae|united\s*arab\s*emirates)$/i },
+  'jebel ali': { country: 'UAE', accepted: /^(uae|united\s*arab\s*emirates)$/i },
+  zurich: { country: 'Switzerland', accepted: /^switzerland$/i },
+  geneva: { country: 'Switzerland', accepted: /^switzerland$/i },
+  hamburg: { country: 'Germany', accepted: /^germany$/i },
+  busan: { country: 'South Korea', accepted: /^(south\s*korea|korea)$/i },
+  yeosu: { country: 'South Korea', accepted: /^(south\s*korea|korea)$/i },
+  seoul: { country: 'South Korea', accepted: /^(south\s*korea|korea)$/i },
+  qingdao: { country: 'China', accepted: /^china$/i },
+  'richards bay': { country: 'South Africa', accepted: /^south\s*africa$/i },
+  vostochny: { country: 'Russia', accepted: /^(russia|russian\s*federation)$/i },
+  kozmino: { country: 'Russia', accepted: /^(russia|russian\s*federation)$/i },
+  'puerto bolivar': { country: 'Colombia', accepted: /^colombia$/i },
+  kalimantan: { country: 'Indonesia', accepted: /^indonesia$/i },
+  jakarta: { country: 'Indonesia', accepted: /^indonesia$/i },
+  oslo: { country: 'Norway', accepted: /^norway$/i },
+  valencia: { country: 'Spain', accepted: /^spain$/i },
+  genoa: { country: 'Italy', accepted: /^italy$/i },
+  marseille: { country: 'France', accepted: /^france$/i },
+  istanbul: { country: 'Turkey', accepted: /^(turkey|turkiye)$/i },
+  valparaiso: { country: 'Chile', accepted: /^chile$/i },
+  guayaquil: { country: 'Ecuador', accepted: /^ecuador$/i },
+  accra: { country: 'Ghana', accepted: /^ghana$/i },
+  lima: { country: 'Peru', accepted: /^peru$/i },
+  entebbe: { country: 'Uganda', accepted: /^uganda$/i },
+  abidjan: { country: 'Ivory Coast', accepted: /^(ivory\s*coast|cote\s*d.?ivoire)$/i },
+  'dar es salaam': { country: 'Tanzania', accepted: /^tanzania$/i },
+  lagos: { country: 'Nigeria', accepted: /^nigeria$/i },
+  'ho chi minh': { country: 'Vietnam', accepted: /^vietnam$/i },
+  kochi: { country: 'India', accepted: /^india$/i },
+  mombasa: { country: 'Kenya', accepted: /^kenya$/i },
+  toamasina: { country: 'Madagascar', accepted: /^madagascar$/i },
+  'port moresby': { country: 'Papua New Guinea', accepted: /^papua\s*new\s*guinea$/i },
+  vancouver: { country: 'Canada', accepted: /^canada$/i },
+  london: { country: 'United Kingdom', accepted: /^(uk|united\s*kingdom|great\s*britain)$/i },
+  'london gateway': { country: 'United Kingdom', accepted: /^(uk|united\s*kingdom|great\s*britain)$/i },
+  warwickshire: { country: 'United Kingdom', accepted: /^(uk|united\s*kingdom|great\s*britain)$/i },
+  mangistau: { country: 'Kazakhstan', accepted: /^kazakhstan$/i },
+  kulsary: { country: 'Kazakhstan', accepted: /^kazakhstan$/i },
+  almaty: { country: 'Kazakhstan', accepted: /^kazakhstan$/i }
+};
+
+export function cleanDoubledCompanyName(name?: string | null): string {
+  let out = String(name || 'Verified Global Supplier').trim();
+  for (let i = 0; i < 2; i++) {
+    out = out
+      .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
+      .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding|Limited|S\.A\.C\.|S\.A\.L\.)\s+\1\b/ig, '$1');
+  }
+  return out.replace(/\s{2,}/g, ' ').trim() || 'Verified Global Supplier';
+}
+
+export function sanitizeCompanyAndLocation(companyName?: string, city?: string, country?: string): { companyName: string; city: string; country: string } {
+  const cName = cleanDoubledCompanyName(companyName);
+  let cCity = String(city || '').replace(/\s{2,}/g, ' ').trim();
+  let cCountry = String(country || 'Global')
+    .replace(/United States\s*-\s*Singapore/gi, 'United States')
+    .replace(/\s{2,}/g, ' ')
+    .trim() || 'Global';
+
+  const cityLower = cCity.toLowerCase();
+  for (const [cityKey, rule] of Object.entries(CITY_CANONICAL_COUNTRY_MAP)) {
+    if (
+      cityLower === cityKey ||
+      cityLower.startsWith(`${cityKey},`) ||
+      cityLower.startsWith(`${cityKey} `) ||
+      cityLower.includes(` ${cityKey}`)
+    ) {
+      if (!rule.accepted || !rule.accepted.test(cCountry)) {
+        cCountry = rule.country;
+        if (cityKey === 'singapore') cCity = 'Singapore';
+      }
+      break;
+    }
+  }
+
+  return { companyName: cName, city: cCity || 'Trade Hub', country: cCountry };
+}
+
+export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T): T {
+  if (!company || typeof company !== 'object') return company;
+  const fixed = sanitizeCompanyAndLocation(
+    company.companyName || company.name || '',
+    company.city || '',
+    company.country || ''
+  );
+  const rawDesc = String(company.description || '');
+  const cleanDesc = rawDesc
+    ? rawDesc
+        .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
+        .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1')
+    : rawDesc;
+  const rawEmail = String(company.contactEmail || '');
+  const cleanEmail = rawEmail && /\s/.test(rawEmail)
+    ? rawEmail.replace(/\s+/g, '').toLowerCase()
+    : rawEmail;
+  return {
+    ...company,
+    companyName: fixed.companyName,
+    city: company.city ? fixed.city : company.city,
+    country: fixed.country,
+    ...(rawDesc ? { description: cleanDesc } : {}),
+    ...(rawEmail ? { contactEmail: cleanEmail } : {})
+  };
+}
+
+export function normalizeIndustrySector(cat?: string | null): string {
+  const s = String(cat || '').trim();
+  if (!s) return 'General Wholesale';
+  const l = s.toLowerCase();
+  if (l === 'all') return 'ALL';
+  if (l.includes('solar') || l.includes('renewable')) return 'Solar & Renewable Energy';
+  if (
+    l.includes('machinery') ||
+    l.includes('excavation') ||
+    l.includes('elevator') ||
+    l.includes('escalator') ||
+    l.includes('power plant') ||
+    l.includes('welding') ||
+    l.includes('refrigeration') ||
+    l.includes('heating, air') ||
+    l.includes('pollution control') ||
+    l.includes('marine equipment')
+  ) {
+    return 'Machinery & Industrial Equipment';
+  }
+  if (l.includes('automotive') || l.includes('vehicle') || l.includes('tire') || l.includes('rail, auto')) {
+    return 'Vehicles & Automotive';
+  }
+  if (
+    l.includes('transportation & logistics') ||
+    l.includes('business & consulting') ||
+    l.includes('services -') ||
+    l.includes('computer software') ||
+    l.includes('information database')
+  ) {
+    return 'Business Services & Logistics';
+  }
+  if (l.includes('fuel') || l.includes('petroleum') || l.startsWith('energy')) {
+    return 'Energy & Petroleum';
+  }
+  if (
+    l.includes('metal') ||
+    l.includes('metallurgy') ||
+    l.includes('mining') ||
+    l.includes('mineral') ||
+    l.includes('scrap') ||
+    l.includes('recycled') ||
+    l.includes('non metallic')
+  ) {
+    return 'Metals, Minerals & Metallurgy';
+  }
+  if (l.includes('chemical') || l.includes('polymer') || l.includes('plastic') || l.includes('rubber') || l.includes('incense raw')) {
+    return 'Chemicals, Plastics & Polymers';
+  }
+  if (l.includes('electronic') || l.includes('electrical') || l.includes('semiconductor') || l.includes('lighting') || l.includes('photographic')) {
+    return 'Electronics & Electrical';
+  }
+  if (l.includes('medical') || l.includes('health') || l.includes('cosmetics') || l.includes('toiletries') || l.includes('hygiene')) {
+    return 'Medical, Health & Beauty';
+  }
+  if (l.includes('leather') || l.includes('apparel') || l.includes('textile') || l.includes('garment') || l.includes('footwear') || l.includes('jute')) {
+    return 'Apparel, Textiles & Leather';
+  }
+  if (
+    l.includes('agriculture') ||
+    l.includes('agro') ||
+    l.includes('food') ||
+    l.includes('beverage') ||
+    l.includes('fish') ||
+    l.includes('livestock') ||
+    l.includes('farm') ||
+    l.includes('horticulture') ||
+    l.includes('pet care') ||
+    l === 'bamboo & agricultural'
+  ) {
+    return 'Agriculture & Food';
+  }
+  if (
+    l.includes('construction') ||
+    l.includes('building') ||
+    l.includes('builder') ||
+    l.includes('cement') ||
+    l.includes('glass & ceramic') ||
+    l.includes('raw wood') ||
+    l.includes('wood & bamboo') ||
+    l.includes('bamboo & wood') ||
+    l.includes('carpets, mats')
+  ) {
+    return 'Construction & Building Materials';
+  }
+  if (l.includes('packaging') || l.includes('paper') || l.includes('office') || l.includes('printing') || l.includes('books')) {
+    return 'Packaging, Paper & Office';
+  }
+  if (
+    l.includes('tools') ||
+    l.includes('hardware') ||
+    l.includes('industrial') ||
+    l.includes('commercial') ||
+    l.includes('safety & security') ||
+    l.includes('lab equipment')
+  ) {
+    return 'Industrial Supplies & Hardware';
+  }
+  if (
+    l.includes('hotel') ||
+    l.includes('hospitality') ||
+    l.includes('home') ||
+    l.includes('furniture') ||
+    l.includes('garden') ||
+    l.includes('appliance') ||
+    l.includes('gifts') ||
+    l.includes('handicrafts') ||
+    l.includes('arts & antiques') ||
+    l.includes('gems') ||
+    l.includes('fitness') ||
+    l.includes('household') ||
+    l.includes('pets & pet') ||
+    l.includes('bar accessories')
+  ) {
+    return 'Home, Hospitality & Consumer Goods';
+  }
+  return s;
 }

@@ -8,7 +8,7 @@ import type {
   DetailedVendorProfile
 } from '../types';
 import type { B2BTradeMetric } from './b2bTradeMetrics';
-import { sanitizeProductForB2B, sanitizeRfqForB2B } from '../utils/b2bTradeSanitizer';
+import { sanitizeProductForB2B, sanitizeRfqForB2B, sanitizeCompanyForB2B } from '../utils/b2bTradeSanitizer';
 
 import {
   HOMEPAGE_SEED_PRODUCTS,
@@ -43,9 +43,9 @@ interface FullCatalogStore {
 
 const store: FullCatalogStore = {
   loaded: false,
-  products: HOMEPAGE_SEED_PRODUCTS,
-  rfqs: HOMEPAGE_SEED_RFQS,
-  companies: HOMEPAGE_SEED_COMPANIES,
+  products: HOMEPAGE_SEED_PRODUCTS.map(p => sanitizeProductForB2B(p)),
+  rfqs: HOMEPAGE_SEED_RFQS.map(r => sanitizeRfqForB2B(r)),
+  companies: HOMEPAGE_SEED_COMPANIES.map(c => sanitizeCompanyForB2B(c)),
   buyers: HOMEPAGE_SEED_BUYERS,
   quotes: HOMEPAGE_SEED_QUOTES,
   bankAccounts: HOMEPAGE_SEED_BANK_ACCOUNTS,
@@ -103,8 +103,8 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
     return store.getDetailedVendorProfileFn(companyId, fallbackCompany);
   }
   const existing = store.detailedVendorProfiles[companyId];
-  if (existing) return existing;
-  const fallback = fallbackCompany || store.companies.find(c => c.id === companyId) || {};
+  if (existing) return sanitizeCompanyForB2B(existing);
+  const fallback = sanitizeCompanyForB2B(fallbackCompany || store.companies.find(c => c.id === companyId) || {});
   return {
     id: companyId,
     companyName: fallback.companyName || 'Verified Global Supplier',
@@ -161,11 +161,12 @@ export function getCatalogNormalizedDb() {
 
 export function upsertCatalogCompany(comp: CompanyProfile): void {
   if (!comp?.id) return;
-  const idx = store.companies.findIndex(c => c.id === comp.id);
+  const cleanComp = sanitizeCompanyForB2B(comp);
+  const idx = store.companies.findIndex(c => c.id === cleanComp.id);
   if (idx >= 0) {
-    store.companies[idx] = { ...store.companies[idx], ...comp };
+    store.companies[idx] = { ...store.companies[idx], ...cleanComp };
   } else {
-    store.companies.unshift(comp);
+    store.companies.unshift(cleanComp);
   }
 }
 
@@ -195,7 +196,7 @@ export async function loadFullCatalogData(): Promise<FullCatalogStore> {
       );
       store.products = mockMod.MOCK_PRODUCTS.map(p => sanitizeProductForB2B(p));
       store.rfqs = mockMod.MOCK_RFQS.map(r => sanitizeRfqForB2B(r));
-      store.companies = [...extraCompanies, ...mockMod.MOCK_COMPANIES];
+      store.companies = [...extraCompanies, ...mockMod.MOCK_COMPANIES].map(c => sanitizeCompanyForB2B(c));
       store.buyers = mockMod.MOCK_BUYER_PROFILES;
       store.quotes = mockMod.MOCK_QUOTES;
       store.bankAccounts = mockMod.MOCK_BANK_ACCOUNTS;

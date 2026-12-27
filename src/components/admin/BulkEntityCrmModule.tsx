@@ -1938,7 +1938,7 @@ export const BulkEntityCrmModule: React.FC = () => {
           id: `paste-${Date.now()}-${idx}`,
           companyName: parts[0]?.trim() || 'Imported Co',
           contactPerson: parts[1]?.trim() || 'Contact',
-          email: parts[2]?.trim() || 'import@tradeheaven.org',
+          email: parts[2]?.trim() || 'import@tradeheaven.net',
           phone: parts[3]?.trim() || '+1-800-555-0199',
           country: parts[4]?.trim() || 'Global',
           targetProduct: parts[5]?.trim() || 'General Cargo',

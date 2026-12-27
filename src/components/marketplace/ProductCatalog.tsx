@@ -9,7 +9,12 @@ import { useSiteContent } from '../../context/SiteContentContext';
 import { DEFAULT_SITE_SECTION_LAYOUTS } from '../../data/defaultSiteContent';
 import { mergeHomepageDisplayConfig } from '../../utils/gridLayoutUtils';
 import { isPaidMemberUser } from '../../services/freeLeadService';
-import { resolveRealisticB2bMoq, sanitizeProductForB2B } from '../../utils/b2bTradeSanitizer';
+import {
+  resolveRealisticB2bMoq,
+  sanitizeProductForB2B,
+  sanitizeCompanyAndLocation,
+  normalizeIndustrySector
+} from '../../utils/b2bTradeSanitizer';
 import { doesProductBelongToStorefront, resolveUserStorefrontId } from '../../utils/storefrontUtils';
 import { filterFreshListings, isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyPath } from '../../utils/companySeo';
@@ -440,9 +445,158 @@ export const ProductCatalog: React.FC<Props> = ({
     }
   };
 
-  // Available unique categories extracted from products
+  // Route-level strict relevance scope for /commodities/*, /hub/*, /category/*, /suppliers/*/*, and combined hub
+  const currentPathname = typeof window !== 'undefined' ? window.location.pathname : '';
+  const routeHubScope = React.useMemo(() => {
+    const cleanPath = (currentPathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
+    const toSlug = (raw: string) =>
+      String(raw || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '');
+    const normalizeCountrySlug = (raw: string) => {
+      const s = toSlug(raw);
+      if (['us', 'usa', 'united-states-of-america'].includes(s)) return 'united-states';
+      if (['uk', 'gb', 'great-britain', 'england'].includes(s)) return 'united-kingdom';
+      if (['uae', 'ae', 'dubai'].includes(s)) return 'united-arab-emirates';
+      if (['korea'].includes(s)) return 'south-korea';
+      return s;
+    };
+    const formatSeg = (s: string) =>
+      decodeURIComponent(s)
+        .split('-')
+        .filter(Boolean)
+        .map((w) => (['usa', 'uae', 'uk', 'b2b', 'rfq', 'en590', 'icumsa'].includes(w.toLowerCase()) ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1)))
+        .join(' ');
+
+    const standaloneHub = findCommodityHubByPath(cleanPath);
+    if (standaloneHub) {
+      const strictRegex =
+        standaloneHub.slug === 'en590-diesel-10ppm'
+          ? /\b(?:en\s*590|10\s*ppm|ulsd|diesel\s*fuel|gasoil|automotive\s*diesel)\b/i
+          : standaloneHub.slug === 'jet-fuel-a1'
+          ? /\b(?:jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?(?:fuel|kerosene)|astm\s*d1655|def\s*stan\s*91-091|jp54|ts-?1)\b/i
+          : /\b(?:icumsa|white\s*(?:cane\s*)?sugar|refined\s*(?:white\s*)?sugar|ic45)\b/i;
+      const excludeRegex =
+        standaloneHub.slug === 'en590-diesel-10ppm'
+          ? /\b(?:generator|genset|excavator|forklift|tractor|crane|welder|compressor|pump|spares?)\b/i
+          : standaloneHub.slug === 'icumsa-45-sugar'
+          ? /\b(?:sugar[\s-]*free|sugar\s*snap\s*peas?)\b/i
+          : null;
+      return {
+        isStrictRoute: true,
+        kind: 'commodity' as const,
+        topicLabel: standaloneHub.shortLabel,
+        topicQuery: standaloneHub.shortLabel,
+        defaultCategory: standaloneHub.categoryHint,
+        matchesProduct: (p: Product) => {
+          const titleAndSub = `${p.title || ''} ${p.subCategory || ''}`;
+          const fullText = `${titleAndSub} ${p.description || ''}`;
+          if (excludeRegex && excludeRegex.test(p.title || '')) return false;
+          return strictRegex.test(titleAndSub) || (standaloneHub.slug !== 'en590-diesel-10ppm' && strictRegex.test(fullText));
+        }
+      };
+    }
+
+    if (isCombinedEn590HubPath(cleanPath)) {
+      const en590Rx = /\b(?:en\s*590|10\s*ppm|ulsd|diesel\s*fuel|gasoil)\b/i;
+      const jetRx = /\b(?:jet\s*(?:fuel\s*)?a-?1|aviation\s*(?:turbine\s*)?(?:fuel|kerosene)|astm\s*d1655|jp54|ts-?1)\b/i;
+      const sugarRx = /\b(?:icumsa|white\s*(?:cane\s*)?sugar|refined\s*(?:white\s*)?sugar|ic45)\b/i;
+      return {
+        isStrictRoute: true,
+        kind: 'commodity' as const,
+        topicLabel: 'EN590 Diesel, Jet Fuel A1 & ICUMSA 45 Sugar',
+        topicQuery: 'EN590 Diesel',
+        defaultCategory: 'Energy & Petroleum',
+        matchesProduct: (p: Product) => {
+          const titleAndSub = `${p.title || ''} ${p.subCategory || ''}`;
+          if (/\b(?:generator|genset|excavator|forklift|tractor|crane|welder|compressor|pump)\b/i.test(p.title || '')) {
+            return false;
+          }
+          return en590Rx.test(titleAndSub) || jetRx.test(titleAndSub) || sugarRx.test(titleAndSub);
+        }
+      };
+    }
+
+    const dynMatch = cleanPath.match(/^\/(?:commodities|hub)\/([^/]+)$/i);
+    if (dynMatch) {
+      const slug = dynMatch[1].toLowerCase();
+      const label = formatSeg(slug);
+      const tokens = slug.split('-').filter((t) => t.length >= 2);
+      return {
+        isStrictRoute: true,
+        kind: 'hub' as const,
+        topicLabel: label,
+        topicQuery: label,
+        defaultCategory: 'General Wholesale',
+        matchesProduct: (p: Product) => {
+          const hay = `${p.title || ''} ${p.subCategory || ''} ${p.category || ''} ${p.description || ''}`.toLowerCase();
+          return tokens.length > 0 && tokens.every((tk) => hay.includes(tk));
+        }
+      };
+    }
+
+    const catMatch = cleanPath.match(/^\/category\/([^/]+)$/i);
+    if (catMatch) {
+      const catSlug = catMatch[1].toLowerCase();
+      const label = formatSeg(catSlug);
+      return {
+        isStrictRoute: true,
+        kind: 'category' as const,
+        topicLabel: label,
+        topicQuery: label,
+        defaultCategory: label,
+        matchesProduct: (p: Product) => {
+          const rawCatSlug = toSlug(p.category || '');
+          const normCatSlug = toSlug(normalizeIndustrySector(p.category));
+          return (rawCatSlug !== '' && rawCatSlug === catSlug) || (normCatSlug !== '' && normCatSlug === catSlug);
+        }
+      };
+    }
+
+    const supMatch = cleanPath.match(/^\/suppliers\/([^/]+)\/([^/]+)$/i);
+    if (supMatch) {
+      const topicSlug = supMatch[1].toLowerCase();
+      const countrySlug = normalizeCountrySlug(supMatch[2]);
+      const topicLabel = formatSeg(topicSlug);
+      const countryLabel = formatSeg(supMatch[2]);
+      return {
+        isStrictRoute: true,
+        kind: 'suppliers_country' as const,
+        topicLabel: topicSlug === 'wholesale' ? `${countryLabel} Wholesale` : `${topicLabel} in ${countryLabel}`,
+        topicQuery: topicSlug === 'wholesale' ? countryLabel : topicLabel,
+        defaultCategory: topicLabel,
+        matchesProduct: (p: Product) => {
+          const pCountrySlug = normalizeCountrySlug(p.supplierCountry || '');
+          if (!pCountrySlug || pCountrySlug !== countrySlug) return false;
+          if (topicSlug === 'wholesale') return true;
+          const rawCatSlug = toSlug(p.category || '');
+          const normCatSlug = toSlug(normalizeIndustrySector(p.category));
+          return (
+            rawCatSlug === topicSlug ||
+            normCatSlug === topicSlug ||
+            matchesProductKeywordClient(p, topicLabel)
+          );
+        }
+      };
+    }
+
+    return {
+      isStrictRoute: false,
+      kind: 'catalog' as const,
+      topicLabel: '',
+      topicQuery: '',
+      defaultCategory: 'General Wholesale',
+      matchesProduct: () => true
+    };
+  }, [currentPathname]);
+
+  // Consolidated unique industry sectors extracted from products
   const availableCategories = React.useMemo(
-    () => Array.from(new Set(products.map(p => p.category).filter(Boolean))),
+    () =>
+      Array.from(
+        new Set(products.map(p => normalizeIndustrySector(p.category)).filter(c => c && c !== 'ALL'))
+      ).sort((a, b) => a.localeCompare(b)),
     [products]
   );
 
@@ -507,12 +661,13 @@ export const ProductCatalog: React.FC<Props> = ({
       term === 'b2b portal' ||
       term === 'wholesale';
     const lowerActiveCategory = activeCategory.toLowerCase();
+    const normalizedActiveSector = activeCategory === 'ALL' ? 'ALL' : normalizeIndustrySector(activeCategory);
     const checkAllTiers = activeSupplierTiers.length === 0 || activeSupplierTiers.includes('ALL');
     const checkAllCountries = activeCountries.length === 0 || activeCountries.includes('ALL');
     const lowerCountries = checkAllCountries ? [] : activeCountries.map(c => c.toLowerCase());
 
     const instantBundle =
-      term.length >= 2 && !isGenericPortalTerm
+      term.length >= 2 && !isGenericPortalTerm && !routeHubScope.isStrictRoute
         ? getOrCreateInstantSearchBundle(deferredSearchTerm, clarificationOptions)
         : null;
     const instantBundleIds = new Set((instantBundle?.products || []).map(p => p.id));
@@ -521,8 +676,9 @@ export const ProductCatalog: React.FC<Props> = ({
     const seenCompanyTitle = new Set<string>();
     const combinedPool: Product[] = [];
 
-    const sourceList =
-      instantBundle && instantBundle.products.length > 0
+    const sourceList = routeHubScope.isStrictRoute
+      ? [...getSavedLiveProducts(), ...cachedProducts]
+      : instantBundle && instantBundle.products.length > 0
         ? [...instantBundle.products, ...cachedProducts]
         : [...getSavedLiveProducts(), ...cachedProducts];
 
@@ -538,6 +694,10 @@ export const ProductCatalog: React.FC<Props> = ({
     }
 
     const matchesFilters = (p: Product, ignoreCountryOrTerm = false): boolean => {
+      if (routeHubScope.isStrictRoute && !routeHubScope.matchesProduct(p)) {
+        return false;
+      }
+
       const fromExactInstant = instantBundleIds.has(p.id);
       let matchesSearch = true;
       if (term !== '' && !isGenericPortalTerm && !fromExactInstant) {
@@ -546,12 +706,15 @@ export const ProductCatalog: React.FC<Props> = ({
       if (!matchesSearch) return false;
 
       if (!fromExactInstant) {
-        const pCatLower = (p.category || '').toLowerCase();
+        const pCatRaw = String(p.category || '').trim();
+        const pCatLower = pCatRaw.toLowerCase();
+        const pSector = normalizeIndustrySector(pCatRaw);
         const matchesCat =
           activeCategory === 'ALL' ||
-          p.category === activeCategory ||
-          pCatLower.includes(lowerActiveCategory) ||
-          lowerActiveCategory.includes(pCatLower);
+          pCatRaw === activeCategory ||
+          pSector === activeCategory ||
+          (normalizedActiveSector !== 'ALL' && pSector === normalizedActiveSector) ||
+          (pCatLower !== '' && (pCatLower.includes(lowerActiveCategory) || lowerActiveCategory.includes(pCatLower)));
         if (!matchesCat) return false;
       }
 
@@ -599,6 +762,7 @@ export const ProductCatalog: React.FC<Props> = ({
     let matched = combinedPool.filter(p => matchesFilters(p, false));
 
     if (
+      !routeHubScope.isStrictRoute &&
       ownershipFilter === 'ALL' &&
       matched.length === 0 &&
       instantBundle &&
@@ -606,6 +770,7 @@ export const ProductCatalog: React.FC<Props> = ({
     ) {
       matched = instantBundle.products;
     } else if (
+      !routeHubScope.isStrictRoute &&
       ownershipFilter === 'ALL' &&
       matched.length === 0 &&
       deferredSearchTerm.trim().length >= 2 &&
@@ -652,7 +817,8 @@ export const ProductCatalog: React.FC<Props> = ({
     ownershipFilter,
     user,
     liveCatalogVersion,
-    imageOrderVersion
+    imageOrderVersion,
+    routeHubScope
   ]);
 
   const [catalogRfqsPool, setCatalogRfqsPool] = useState<RfqRequirement[]>(() =>
@@ -803,11 +969,13 @@ export const ProductCatalog: React.FC<Props> = ({
         const baseQuery =
           clean.length >= 2
             ? clean
-            : activeCategory !== 'ALL'
-              ? activeCategory
-              : defaultProductSeeds[(p - 1) % defaultProductSeeds.length];
+            : routeHubScope.isStrictRoute && routeHubScope.topicQuery
+              ? routeHubScope.topicQuery
+              : activeCategory !== 'ALL'
+                ? activeCategory
+                : defaultProductSeeds[(p - 1) % defaultProductSeeds.length];
         const targetPage =
-          clean.length >= 2 || activeCategory !== 'ALL'
+          clean.length >= 2 || activeCategory !== 'ALL' || routeHubScope.isStrictRoute
             ? p
             : Math.max(1, Math.floor((p - 1) / defaultProductSeeds.length) + 1);
 
@@ -837,7 +1005,7 @@ export const ProductCatalog: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [currentPage, deferredSearchTerm, activeCategory, activeClarification, clarificationOptions]);
+  }, [currentPage, deferredSearchTerm, activeCategory, activeClarification, clarificationOptions, routeHubScope]);
 
   const productItemsPerPageOptions = React.useMemo(() => {
     const base = [10, 20, 25, 50, 75, 100];
@@ -1467,31 +1635,49 @@ export const ProductCatalog: React.FC<Props> = ({
                   : "We couldn't find any suppliers matching your current filters in this category."}
               </p>
               <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center w-full max-w-md">
-                <button 
-                  onClick={() => {
-                    setActiveClarification(null);
-                    setDraftSearchTerm('');
-                    setSearchTerm('');
-                    setActiveSupplierTiers([]);
-                    setActiveCountries([]);
-                    setSelectedIncoterm('ALL');
-                    setOwnershipFilter('ALL');
-                    setMaxMoq(50000);
-                  }}
-                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition-colors w-full cursor-pointer"
-                >
-                  Clear All Filters
-                </button>
+                {routeHubScope.isStrictRoute ? (
+                  <a
+                    href="/shop"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold text-sm transition-colors w-full text-center"
+                  >
+                    Browse All Wholesale Products
+                  </a>
+                ) : (
+                  <button 
+                    onClick={() => {
+                      setActiveClarification(null);
+                      setDraftSearchTerm('');
+                      setSearchTerm('');
+                      setActiveSupplierTiers([]);
+                      setActiveCountries([]);
+                      setSelectedIncoterm('ALL');
+                      setOwnershipFilter('ALL');
+                      setMaxMoq(50000);
+                    }}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold text-sm transition-colors w-full cursor-pointer"
+                  >
+                    Clear All Filters
+                  </button>
+                )}
               </div>
-              {searchTerm.trim().length >= 2 && (
+              {routeHubScope.isStrictRoute ? (
+                <div className="w-full">
+                  <ZeroResultRfqBox
+                    query={routeHubScope.topicLabel}
+                    defaultCategory={routeHubScope.defaultCategory}
+                    headingLabel={`Post a Free Bulk RFQ for ${routeHubScope.topicLabel}`}
+                    showBrowseAllLink={true}
+                  />
+                </div>
+              ) : searchTerm.trim().length >= 2 && (
                 <div className="w-full">
                   <ZeroResultRfqBox query={searchTerm} defaultCategory={activeCategory} />
                 </div>
               )}
             </div>
             
-            {/* Only show Recommended Suppliers when there is NO active search query */}
-            {!searchTerm.trim() && (
+            {/* Only show Recommended Suppliers on general unfiltered catalog view — NEVER on commodity/hub/category routes */}
+            {!searchTerm.trim() && !routeHubScope.isStrictRoute && activeCategory === 'ALL' && (
               <div className="mt-8">
                 <h3 className="text-lg font-bold text-slate-900 mb-4 px-2">Recommended Verified Suppliers</h3>
                 <ProductCatalogGrid
@@ -1509,10 +1695,13 @@ export const ProductCatalog: React.FC<Props> = ({
             </>
           ) : (
             <div className="space-y-4">
-              {searchTerm.trim().length >= 2 && filtered.length < 2 && (
-                <ZeroResultRfqBox query={searchTerm} defaultCategory={activeCategory} />
+              {!(routeHubScope.isStrictRoute && filtered.length < 3) &&
+                searchTerm.trim().length >= 2 &&
+                filtered.length < 2 && (
+                  <ZeroResultRfqBox query={searchTerm} defaultCategory={activeCategory} />
               )}
               {!(
+                !routeHubScope.isStrictRoute &&
                 hideDefaultProductGrid &&
                 !searchTerm.trim() &&
                 activeCategory === 'ALL' &&
@@ -1550,9 +1739,15 @@ export const ProductCatalog: React.FC<Props> = ({
                       product.priceRangeUsd && !/\$0\b/.test(product.priceRangeUsd)
                         ? product.priceRangeUsd
                         : `${formatPrice(safeFob)} / ${itemUnitSingular}`;
-                    const companyName = supplier?.companyName || product.supplierName || 'Verified Global Supplier';
-                    const country = supplier?.country || product.supplierCountry || 'Global';
-                    const city = supplier?.city ? `${supplier.city}, ${country}` : country;
+                    const rawCompanyName = supplier?.companyName || product.supplierName || 'Verified Global Supplier';
+                    const rawCountry = supplier?.country || product.supplierCountry || 'Global';
+                    const rawCity = supplier?.city || '';
+                    const sanitizedLoc = sanitizeCompanyAndLocation(rawCompanyName, rawCity, rawCountry);
+                    const companyName = sanitizedLoc.companyName;
+                    const country = sanitizedLoc.country;
+                    const city = rawCity && !sanitizedLoc.city.toLowerCase().includes(country.toLowerCase())
+                      ? `${sanitizedLoc.city}, ${country}`
+                      : country;
                     const businessType = supplier?.businessType || 'Manufacturer & Exporter';
                     const keySpecs = Array.isArray(product.specifications)
                       ? product.specifications
@@ -1707,29 +1902,40 @@ export const ProductCatalog: React.FC<Props> = ({
                 </div>
               )}
 
-              {/* Bottom Pagination Bar */}
-              <PaginationControls
-                currentPage={safeCurrentPage}
-                totalPages={totalPages}
-                totalItems={filtered.length}
-                itemsPerPage={effectivePageSize}
-                onPageChange={page => {
-                  setShowFreePageLimitGate(false);
-                  setCurrentPage(page);
-                }}
-                onItemsPerPageChange={setItemsPerPage}
-                itemsPerPageOptions={productItemsPerPageOptions}
-                itemLabel="products"
-                scrollTargetId="product-catalog-section"
-                endlessNextOnly={true}
-                maxFreePages={!isUserPaidMember ? 5 : undefined}
-                isLoadingNextPage={isLiveDiscovering && currentPage > 1}
-                onMaxFreePagesExceeded={() => {
-                  setShowFreePageLimitGate(true);
-                  triggerRegistrationModal();
-                }}
-              />
-              {activeCategory && activeCategory !== 'ALL' && (() => {
+                  {routeHubScope.isStrictRoute && filtered.length < 3 ? (
+                    <div className="pt-2 space-y-3">
+                      <ZeroResultRfqBox
+                        query={routeHubScope.topicLabel}
+                        defaultCategory={routeHubScope.defaultCategory}
+                        headingLabel={`Post a Free Bulk RFQ for ${routeHubScope.topicLabel}`}
+                        showBrowseAllLink={true}
+                      />
+                    </div>
+                  ) : (
+                    /* Bottom Pagination Bar */
+                    <PaginationControls
+                      currentPage={safeCurrentPage}
+                      totalPages={totalPages}
+                      totalItems={filtered.length}
+                      itemsPerPage={effectivePageSize}
+                      onPageChange={page => {
+                        setShowFreePageLimitGate(false);
+                        setCurrentPage(page);
+                      }}
+                      onItemsPerPageChange={setItemsPerPage}
+                      itemsPerPageOptions={productItemsPerPageOptions}
+                      itemLabel="products"
+                      scrollTargetId="product-catalog-section"
+                      endlessNextOnly={true}
+                      maxFreePages={!isUserPaidMember ? 5 : undefined}
+                      isLoadingNextPage={isLiveDiscovering && currentPage > 1}
+                      onMaxFreePagesExceeded={() => {
+                        setShowFreePageLimitGate(true);
+                        triggerRegistrationModal();
+                      }}
+                    />
+                  )}
+                  {activeCategory && activeCategory !== 'ALL' && (() => {
                 const seen = new Set<string>();
                 const catSuppliers: Array<{ id: string; name: string; country?: string; path: string }> = [];
                 for (const item of filtered) {
