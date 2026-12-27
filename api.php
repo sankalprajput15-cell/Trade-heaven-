@@ -6039,7 +6039,7 @@ switch ($action) {
                     'email' => (string)$email,
                     'website' => $reg_website,
                     'social_links' => $reg_social_norm,
-                ], ['allow_brave' => false, 'force_refresh' => false]);
+                ], ['force_refresh' => false]);
             } catch (Throwable $enrEx) {}
         }
         if ($role === 'supplier' && !empty($reg_slug) && is_file(__DIR__ . '/indexnow-ping.php')) {
@@ -6345,7 +6345,7 @@ switch ($action) {
                     'email' => (string)$email,
                     'website' => $has_website ? $upd_website : '',
                     'social_links' => $upd_social_norm !== null ? $upd_social_norm : [],
-                ], ['allow_brave' => false, 'force_refresh' => true]);
+                ], ['force_refresh' => true]);
             } catch (Throwable $enrEx) {}
         }
 
@@ -15155,11 +15155,7 @@ HTML;
 
     case 'social_enrich_cron':
         $providedCron = trim((string)($_GET['token'] ?? $input['token'] ?? $_SERVER['HTTP_X_CRON_TOKEN'] ?? ''));
-        $expectedCron = '';
-        foreach (['SOCIAL_CRON_SECRET', 'ADMIN_SECRET_KEY', 'PHP_API_KEY'] as $envName) {
-            $val = trim((string)getenv($envName));
-            if ($val !== '') { $expectedCron = $val; break; }
-        }
+        $expectedCron = trim((string)(getenv('ADMIN_SECRET_KEY') ?: ($_ENV['ADMIN_SECRET_KEY'] ?? $_SERVER['ADMIN_SECRET_KEY'] ?? '')));
         if ($expectedCron === '' || $providedCron === '' || !hash_equals($expectedCron, $providedCron)) {
             http_response_code(401);
             echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized cron token.']);
@@ -15176,7 +15172,7 @@ HTML;
             $stBatch = $pdo->query("SELECT * FROM users WHERE LOWER(role) = 'supplier' AND (social_fetched_at IS NULL OR social_fetched_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)) ORDER BY COALESCE(social_fetched_at, '1970-01-01') ASC LIMIT 5");
             $rows = $stBatch ? ($stBatch->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
             foreach ($rows as $row) {
-                $processed[] = th_social_enrich_supplier($pdo, $row, ['allow_brave' => true, 'force_refresh' => true]);
+                $processed[] = th_social_enrich_supplier($pdo, $row, ['force_refresh' => true]);
             }
         }
         echo json_encode(['status' => 'success', 'success' => true, 'count' => count($processed), 'results' => $processed], JSON_UNESCAPED_SLASHES);
@@ -15236,7 +15232,7 @@ HTML;
                 'social_links' => $input['socialLinks'] ?? $input['social_links'] ?? []
             ];
         }
-        $res = th_social_enrich_supplier($db_connected ? $pdo : null, $targetRow, ['allow_brave' => $isAdm, 'force_refresh' => true]);
+        $res = th_social_enrich_supplier($db_connected ? $pdo : null, $targetRow, ['force_refresh' => true]);
         echo json_encode(['status' => 'success', 'success' => true, 'result' => $res], JSON_UNESCAPED_SLASHES);
         exit;
 
@@ -15276,7 +15272,7 @@ HTML;
                 $stB->execute();
                 $rows = $stB->fetchAll(PDO::FETCH_ASSOC) ?: [];
                 foreach ($rows as $r) {
-                    $results[] = th_social_enrich_supplier($pdo, $r, ['allow_brave' => true, 'force_refresh' => true]);
+                    $results[] = th_social_enrich_supplier($pdo, $r, ['force_refresh' => true]);
                 }
             }
             echo json_encode(['status' => 'success', 'success' => true, 'count' => count($results), 'results' => $results], JSON_UNESCAPED_SLASHES);
@@ -15380,15 +15376,18 @@ HTML;
         exit;
 
     // -------------------------------------------------------------
-    // Smart Importer & Multi-Provider Business Verification (Strict Admin JWT)
+    // Smart Importer & Direct Google Verification (Strict Admin JWT)
+    // Uses ONLY server GEMINI_API_KEY + hardcoded gemini-3.5-flash-lite
     // -------------------------------------------------------------
     case 'import_usage_summary':
+    case 'import_set_daily_cap':
     case 'import_batch_list':
     case 'import_batch_create':
     case 'import_batch_rows':
     case 'import_fetch_url':
     case 'import_enrich_websites':
     case 'import_extract_ai':
+    case 'import_google_verify':
     case 'import_free_verify':
     case 'import_upload_image':
     case 'import_publish_batch':
@@ -15405,11 +15404,17 @@ HTML;
             echo json_encode(['status' => 'success', 'success' => true, 'usage' => th_import_usage_summary($db_connected ? $pdo : null)], JSON_UNESCAPED_SLASHES);
             exit;
         }
+        if ($action === 'import_set_daily_cap') {
+            $newCap = intval($input['dailyCap'] ?? $input['cap'] ?? 100);
+            $usage = th_import_set_daily_cap($db_connected ? $pdo : null, $newCap);
+            echo json_encode(['status' => 'success', 'success' => true, 'usage' => $usage], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
         if ($action === 'import_batch_list') {
             $batches = [];
             if ($db_connected && $pdo) {
                 try {
-                    $stB = $pdo->query("SELECT batch_uid, source_name, source_type, entity_type, status, row_count, valid_count, published_count, created_by, created_at, published_at FROM import_batches ORDER BY id DESC LIMIT 40");
+                    $stB = $pdo->query("SELECT id, admin_id, source_type, source_label, total_rows, approved_rows, skipped_rows, google_checks_run, created_at FROM import_batches ORDER BY id DESC LIMIT 40");
                     $batches = $stB ? ($stB->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
                 } catch (Throwable $e) {}
             }
@@ -15417,32 +15422,31 @@ HTML;
             exit;
         }
         if ($action === 'import_batch_create') {
-            $batchUid = 'imp-' . gmdate('YmdHis') . '-' . bin2hex(random_bytes(3));
-            $sourceName = substr(trim((string)($input['sourceName'] ?? 'Manual Import')), 0, 250);
             $sourceType = substr(trim((string)($input['sourceType'] ?? 'file')), 0, 60);
-            $entityType = strtolower(trim((string)($input['entityType'] ?? 'supplier')));
-            $rowCount = intval($input['rowCount'] ?? 0);
-            $validCount = intval($input['validCount'] ?? 0);
+            $sourceLabel = substr(trim((string)($input['sourceLabel'] ?? $input['sourceName'] ?? 'Manual Import')), 0, 250);
+            $totalRows = max(0, intval($input['totalRows'] ?? $input['rowCount'] ?? 0));
+            $batchId = 0;
             if ($db_connected && $pdo) {
                 try {
-                    $stInsB = $pdo->prepare("INSERT INTO import_batches (batch_uid, source_name, source_type, entity_type, status, row_count, valid_count, created_by) VALUES (?, ?, ?, ?, 'staging', ?, ?, ?)");
-                    $stInsB->execute([$batchUid, $sourceName, $sourceType, $entityType, $rowCount, $validCount, (string)($admClaims['email'] ?? 'admin')]);
+                    $stInsB = $pdo->prepare("INSERT INTO import_batches (admin_id, source_type, source_label, total_rows, approved_rows, skipped_rows, google_checks_run) VALUES (?, ?, ?, ?, 0, 0, 0)");
+                    $stInsB->execute([(string)($admClaims['email'] ?? 'admin'), $sourceType, $sourceLabel, $totalRows]);
+                    $batchId = (int)$pdo->lastInsertId();
                 } catch (Throwable $e) {}
             }
-            echo json_encode(['status' => 'success', 'success' => true, 'batchUid' => $batchUid], JSON_UNESCAPED_SLASHES);
+            echo json_encode(['status' => 'success', 'success' => true, 'batchId' => $batchId], JSON_UNESCAPED_SLASHES);
             exit;
         }
         if ($action === 'import_batch_rows') {
-            $qBatch = preg_replace('/[^a-zA-Z0-9_-]/', '', (string)($_GET['batchUid'] ?? $input['batchUid'] ?? ''));
+            $batchId = intval($_GET['batchId'] ?? $input['batchId'] ?? 0);
             $rowsOut = [];
-            if ($qBatch !== '' && $db_connected && $pdo) {
+            if ($batchId > 0 && $db_connected && $pdo) {
                 try {
-                    $stRows = $pdo->prepare("SELECT id, row_index, entity_type, normalized_json, verify_json, contact_visibility, status, published_id, published_slug, updated_at FROM import_staging_rows WHERE batch_uid = ? ORDER BY row_index ASC LIMIT 500");
-                    $stRows->execute([$qBatch]);
+                    $stRows = $pdo->prepare("SELECT id, batch_id, entity_type, payload_json, raw_excerpt, contact_visibility, verification_status, duplicate_of_type, duplicate_of_id, warnings_json, compliance_flag, google_check_status, google_checked_at, image_candidates_json, selected_image_url, status, created_at, published_entity_id FROM import_staging_rows WHERE batch_id = ? ORDER BY id ASC LIMIT 500");
+                    $stRows->execute([$batchId]);
                     $rowsOut = $stRows->fetchAll(PDO::FETCH_ASSOC) ?: [];
                 } catch (Throwable $e) {}
             }
-            echo json_encode(['status' => 'success', 'success' => true, 'batchUid' => $qBatch, 'rows' => $rowsOut], JSON_UNESCAPED_SLASHES);
+            echo json_encode(['status' => 'success', 'success' => true, 'batchId' => $batchId, 'rows' => $rowsOut], JSON_UNESCAPED_SLASHES);
             exit;
         }
         if ($action === 'import_fetch_url') {
@@ -15464,13 +15468,13 @@ HTML;
             echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             exit;
         }
-        if ($action === 'import_free_verify') {
+        if ($action === 'import_google_verify' || $action === 'import_free_verify') {
             $rowPayload = is_array($input['row'] ?? null) ? $input['row'] : $input;
-            $res = th_import_free_verify($db_connected ? $pdo : null, $rowPayload, [
-                'deepRetry' => !empty($input['deepRetry']),
-                'allowPaidGrounding' => !empty($input['allowPaidGrounding']),
+            $res = th_import_google_verify($db_connected ? $pdo : null, $rowPayload, [
+                'overrideCap' => !empty($input['overrideCap']),
+                'batchId' => intval($input['batchId'] ?? 0),
             ]);
-            if (empty($res['success'])) http_response_code(400);
+            if (empty($res['success'])) http_response_code(intval($res['httpStatus'] ?? 400));
             echo json_encode(array_merge(['status' => !empty($res['success']) ? 'success' : 'error'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             exit;
         }

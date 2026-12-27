@@ -1,7 +1,6 @@
 <?php
 // Trade Heaven — Automated Social Media Fetch & Reflection Engine (PHP 8.2)
-// Non-blocking, SSRF-safe public metadata, YouTube RSS, Meta tokenless oEmbed,
-// and optional Brave Search API adapter.
+// Non-blocking, SSRF-safe public metadata, YouTube RSS, and Meta tokenless oEmbed.
 // Note: Do not use direct scraping of LinkedIn, Facebook, or Instagram profiles.
 
 if (!defined('TH_SOCIAL_ENRICH_INCLUDED')) {
@@ -771,60 +770,7 @@ if (!function_exists('th_social_fetch_meta_oembed')) {
     }
 }
 
-if (!function_exists('th_social_brave_search')) {
-    function th_social_brave_search(string $companyName, string $country): array {
-        $apiKey = trim((string)(getenv('BRAVE_SEARCH_API_KEY') ?: ($_ENV['BRAVE_SEARCH_API_KEY'] ?? '')));
-        if ($apiKey === '') {
-            return ['ok' => false, 'skipped' => true, 'matches' => []];
-        }
-        $company = trim($companyName);
-        if (strlen($company) < 3) return ['ok' => false, 'skipped' => true, 'matches' => []];
-        $query = '"' . $company . '" ' . ($country !== '' ? '"' . trim($country) . '" ' : '') . '(site:linkedin.com OR site:facebook.com OR site:instagram.com OR site:youtube.com)';
-        $url = 'https://api.search.brave.com/res/v1/web/search?q=' . rawurlencode($query) . '&count=8';
-        $res = th_social_safe_fetch($url, [
-            'Accept: application/json',
-            'X-Subscription-Token: ' . $apiKey,
-        ]);
-        if (!$res['ok']) {
-            return ['ok' => false, 'skipped' => false, 'matches' => [], 'error' => $res['error']];
-        }
-        $data = json_decode($res['body'], true);
-        $results = is_array($data['web']['results'] ?? null) ? $data['web']['results'] : [];
-        $tokens = array_values(array_filter(preg_split('/[^a-z0-9]+/', strtolower($company)), function($t) {
-            return strlen($t) >= 3 && !in_array($t, ['ltd', 'llc', 'inc', 'corp', 'pty', 'the', 'and', 'group', 'trading', 'company'], true);
-        }));
-        $countryLower = strtolower(trim($country));
-        $matches = [];
-        $seenUrls = [];
-        foreach ($results as $item) {
-            if (!is_array($item)) continue;
-            $itemUrl = th_social_normalize_url((string)($item['url'] ?? ''), false);
-            if ($itemUrl === '' || isset($seenUrls[$itemUrl])) continue;
-            $plat = th_social_detect_platform_from_url($itemUrl);
-            if ($plat === null || strpos($plat, 'custom_') === 0) continue;
-            $hay = strtolower(trim(((string)($item['title'] ?? '')) . ' ' . ((string)($item['description'] ?? '')) . ' ' . $itemUrl));
-            $hits = 0;
-            foreach ($tokens as $tk) {
-                if (strpos($hay, $tk) !== false) $hits++;
-            }
-            $score = count($tokens) > 0 ? ($hits / count($tokens)) : 0;
-            if ($countryLower !== '' && strpos($hay, $countryLower) !== false) {
-                $score += 0.2;
-            }
-            if ($score < 0.45) continue;
-            $seenUrls[$itemUrl] = true;
-            $matches[] = [
-                'platform' => $plat,
-                'url' => $itemUrl,
-                'title' => substr(trim(strip_tags((string)($item['title'] ?? ''))), 0, 120),
-                'score' => round(min(1.0, $score), 2),
-                'discoveredAt' => gmdate('c'),
-            ];
-            if (count($matches) >= 5) break;
-        }
-        return ['ok' => true, 'skipped' => false, 'matches' => $matches];
-    }
-}
+// Third-party search adapters removed; discovery uses direct website crawl, YouTube RSS, Meta oEmbed, and direct Google Verify.
 
 if (!function_exists('th_social_seed_domain_from_email')) {
     function th_social_seed_domain_from_email(string $email): string {
@@ -874,8 +820,7 @@ if (!function_exists('th_social_enrich_supplier')) {
         $country = (string)($sup['country'] ?? '');
         $email = (string)($sup['email'] ?? '');
         $website = (string)($sup['website'] ?? '');
-        $allowTierC = !empty($options['allowTierC']);
-        $forceRefresh = !empty($options['force']);
+        $forceRefresh = !empty($options['force']) || !empty($options['force_refresh']);
 
         $existingLinks = $sup['social_links'] ?? ($sup['socialLinks'] ?? []);
         if (is_string($existingLinks)) $existingLinks = json_decode($existingLinks, true) ?: [];
@@ -986,34 +931,7 @@ if (!function_exists('th_social_enrich_supplier')) {
             }
         }
 
-        // Tier C: Optional Brave Search API adapter for suppliers without website / social links
-        $hasAnySocial = false;
-        foreach (array_keys(th_social_presets()) as $pk) {
-            if ($pk !== 'website' && !empty($socialLinks[$pk]['url'])) {
-                $hasAnySocial = true;
-                break;
-            }
-        }
-        if ($allowTierC && (!$hasAnySocial || $forceRefresh)) {
-            $braveRes = th_social_brave_search($name, $country);
-            if ($braveRes['ok'] && !empty($braveRes['matches'])) {
-                $existingUrls = [];
-                foreach ($pending as $p) {
-                    if (!empty($p['url'])) $existingUrls[strtolower($p['url'])] = true;
-                }
-                foreach (th_social_extract_same_as($socialLinks) as $liveUrl) {
-                    $existingUrls[strtolower($liveUrl)] = true;
-                }
-                foreach ($braveRes['matches'] as $bm) {
-                    if (!isset($existingUrls[strtolower($bm['url'])])) {
-                        $pending[] = $bm;
-                    }
-                }
-                if (!empty($pending)) {
-                    $status = ($status === 'no_seed' || $status === 'website_unreachable') ? 'pending_review' : $status;
-                }
-            }
-        }
+        // No third-party search provider invoked; suppliers without a website remain ready for direct Google Verify in Admin.
 
         $nowSql = gmdate('Y-m-d H:i:s');
         $linksJson = json_encode($socialLinks, JSON_UNESCAPED_SLASHES);

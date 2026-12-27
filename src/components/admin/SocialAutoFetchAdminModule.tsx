@@ -211,7 +211,7 @@ export const SocialAutoFetchAdminModule: React.FC<SocialAutoFetchAdminModuleProp
         </h3>
         {pending.length === 0 ? (
           <p className="text-xs text-slate-500">
-            No pending candidate links awaiting review. Configure BRAVE_SEARCH_API_KEY on the server for optional search discovery.
+            No pending candidate links awaiting review. Use 1-Click Manual Google Verification on any supplier row to check public profiles directly.
           </p>
         ) : (
           <div className="space-y-4">
