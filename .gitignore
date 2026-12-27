@@ -13,3 +13,17 @@ app/
 public/assets/uploads/.auto_blog_publish.lock
 public/assets/uploads/.last_auto_blog_publish_ts
 public/assets/uploads/.blog_seed_md5
+# Live runtime stores & automated backup snapshots (never overwrite on deploy)
+public/data/backups/
+public/data/seo-slug-registry.json
+public/data/redirect-registry.json
+public/data/seo-events-log.json
+public/data/serverListingsStore.json
+public/data/deletedProductsBackup.json
+public/data/deletedRfqsBackup.json
+public/data/customProductsBackup.json
+public/assets/uploads/registered-users.json
+public/assets/uploads/rfq-market-store.json
+public/assets/uploads/custom-catalog-store.json
+public/assets/uploads/*.tmp
+public/data/*.tmp

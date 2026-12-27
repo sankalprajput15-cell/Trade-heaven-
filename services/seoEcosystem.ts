@@ -3,8 +3,11 @@ import path from 'node:path';
 import type { Request } from 'express';
 
 export const CANONICAL_ORIGIN = 'https://tradeheaven.net';
+export const DEFAULT_INDEXNOW_KEY = '7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a';
 export const MAX_SITEMAP_URLS = 45000;
 const PUBLIC_DATA_DIR = path.resolve(process.cwd(), 'public', 'data');
+const BACKUP_ROOT_DIR = path.join(PUBLIC_DATA_DIR, 'backups');
+const MAX_AUTO_BACKUPS = 5;
 const SLUG_REGISTRY_FILE = path.join(PUBLIC_DATA_DIR, 'seo-slug-registry.json');
 const REDIRECT_REGISTRY_FILE = path.join(PUBLIC_DATA_DIR, 'redirect-registry.json');
 const SEO_EVENTS_LOG_FILE = path.join(PUBLIC_DATA_DIR, 'seo-events-log.json');
@@ -757,7 +760,66 @@ class SeoEcosystemEngine {
   }
 
   getIndexNowKey(): string {
-    return String(process.env.INDEXNOW_KEY || '').trim();
+    const envKey = String(process.env.INDEXNOW_KEY || '').trim();
+    return /^[a-zA-Z0-9-]{8,128}$/.test(envKey) ? envKey : DEFAULT_INDEXNOW_KEY;
+  }
+
+  private ensureAutoBackupSnapshot(): { created: boolean; dirName: string | null; count: number } {
+    try {
+      const filesToSnapshot = [
+        path.resolve(process.cwd(), 'public', 'assets', 'uploads', 'registered-users.json'),
+        path.resolve(process.cwd(), 'public', 'assets', 'uploads', 'rfq-market-store.json'),
+        path.resolve(process.cwd(), 'public', 'assets', 'uploads', 'custom-catalog-store.json'),
+        path.join(PUBLIC_DATA_DIR, 'serverListingsStore.json'),
+        SLUG_REGISTRY_FILE,
+        REDIRECT_REGISTRY_FILE,
+      ];
+      fs.mkdirSync(BACKUP_ROOT_DIR, { recursive: true });
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const targetDir = path.join(BACKUP_ROOT_DIR, `snap-${stamp}`);
+      let copied = 0;
+      for (const src of filesToSnapshot) {
+        if (!fs.existsSync(src)) continue;
+        if (copied === 0) fs.mkdirSync(targetDir, { recursive: true });
+        const dest = path.join(targetDir, path.basename(src));
+        const content = fs.readFileSync(src, 'utf8');
+        atomicWriteFileLockedSync(dest, content);
+        copied += 1;
+      }
+      // Rotate: keep only latest MAX_AUTO_BACKUPS timestamped directories
+      const allSnaps = fs
+        .readdirSync(BACKUP_ROOT_DIR, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && d.name.startsWith('snap-'))
+        .map((d) => d.name)
+        .sort()
+        .reverse();
+      for (const oldName of allSnaps.slice(MAX_AUTO_BACKUPS)) {
+        const oldFull = path.resolve(BACKUP_ROOT_DIR, oldName);
+        if (oldFull.startsWith(BACKUP_ROOT_DIR + path.sep)) {
+          fs.rmSync(oldFull, { recursive: true, force: true });
+        }
+      }
+      return { created: copied > 0, dirName: copied > 0 ? path.basename(targetDir) : null, count: Math.min(allSnaps.length, MAX_AUTO_BACKUPS) };
+    } catch (err) {
+      console.warn('[SEO Ecosystem] Auto-backup warning:', err instanceof Error ? err.message : err);
+      return { created: false, dirName: null, count: this.listBackupCount() };
+    }
+  }
+
+  private listBackupCount(): { count: number; latestAt: string | null } {
+    try {
+      if (!fs.existsSync(BACKUP_ROOT_DIR)) return { count: 0, latestAt: null };
+      const allSnaps = fs
+        .readdirSync(BACKUP_ROOT_DIR, { withFileTypes: true })
+        .filter((d) => d.isDirectory() && d.name.startsWith('snap-'))
+        .map((d) => d.name)
+        .sort()
+        .reverse();
+      const latest = allSnaps[0] ? allSnaps[0].replace(/^snap-/, '') : null;
+      return { count: allSnaps.length, latestAt: latest };
+    } catch {
+      return { count: 0, latestAt: null };
+    }
   }
 
   normalizeRoutePath(rawPath: string): string {
@@ -1356,26 +1418,35 @@ class SeoEcosystemEngine {
     const urls = Array.from(this.indexNowQueue).slice(0, 10000);
     this.indexNowQueue.clear();
     const key = this.getIndexNowKey();
-    if (!key) {
-      this.lastIndexNowStatus = 'skipped (INDEXNOW_KEY unset)';
-      return;
-    }
-    try {
-      const response = await fetch('https://api.indexnow.org/indexnow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json; charset=utf-8' },
-        body: JSON.stringify({
-          host: 'tradeheaven.net',
-          key,
-          keyLocation: `${CANONICAL_ORIGIN}/${key}.txt`,
-          urlList: urls,
-        }),
-      });
-      this.lastIndexNowPingAt = new Date().toISOString();
-      this.lastIndexNowStatus = `HTTP ${response.status}`;
-    } catch (err) {
-      this.lastIndexNowPingAt = new Date().toISOString();
-      this.lastIndexNowStatus = `error: ${err instanceof Error ? err.message : 'network'}`;
+    const payload = JSON.stringify({
+      host: 'tradeheaven.net',
+      key,
+      keyLocation: `${CANONICAL_ORIGIN}/${key}.txt`,
+      urlList: urls,
+    });
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const response = await fetch('https://api.indexnow.org/indexnow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: payload,
+          signal: AbortSignal.timeout(6000),
+        });
+        this.lastIndexNowPingAt = new Date().toISOString();
+        this.lastIndexNowStatus = `HTTP ${response.status} (${urls.length} URL${urls.length === 1 ? '' : 's'})`;
+        if (response.status >= 200 && response.status < 300) return;
+        if (response.status === 202) return;
+        if (response.status < 500 || attempt === 2) return;
+      } catch (err) {
+        this.lastIndexNowPingAt = new Date().toISOString();
+        const msg = err instanceof Error ? err.message : 'network error';
+        this.lastIndexNowStatus = `error: ${msg}`;
+        if (attempt === 2) {
+          console.warn('[SEO Ecosystem] IndexNow push warning:', msg);
+          return;
+        }
+      }
+      await new Promise((r) => setTimeout(r, 800));
     }
   }
 
@@ -2183,9 +2254,16 @@ class SeoEcosystemEngine {
   // Self-Healing Audit, Full Sync & Admin Health Dashboard
   // ==========================================================================
 
-  runSelfHealingAudit(trigger: 'startup' | 'hourly' | 'manual' = 'manual'): { repairedRedirects: number; snapshotAt: string } {
+  runSelfHealingAudit(trigger: 'startup' | 'hourly' | 'manual' = 'manual'): { repairedRedirects: number; warmedSitemaps: number; backupCreated: boolean; snapshotAt: string } {
     let repairedRedirects = 0;
     const now = new Date().toISOString();
+
+    // Auto-backup live runtime stores on startup & manual sync (keeps latest 5 snapshots)
+    let backupCreated = false;
+    if (trigger === 'startup' || trigger === 'manual') {
+      const bk = this.ensureAutoBackupSnapshot();
+      backupCreated = bk.created;
+    }
 
     // Flatten redirect chains and drop self-loops
     for (const [fromRaw, entry] of Object.entries(this.redirectRegistry)) {
@@ -2208,32 +2286,48 @@ class SeoEcosystemEngine {
 
     this.sitemapCache.clear();
     const snap = this.getSnapshot(true);
+
+    // Warm sitemap index & all child sitemaps so first crawler hit is instant
+    const sitemapPaths = [
+      '/sitemap.xml',
+      '/sitemap-static.xml',
+      '/sitemap-core.xml',
+      '/sitemap-categories.xml',
+      '/sitemap-companies.xml',
+      '/sitemap-products.xml',
+      '/sitemap-suppliers-by-country.xml',
+      '/sitemap-rfqs.xml',
+      '/image-sitemap.xml',
+    ];
+    let warmedSitemaps = 0;
+    for (const smPath of sitemapPaths) {
+      if (this.getSitemapXml(smPath)) warmedSitemaps += 1;
+    }
+
     this.lastSelfHealAt = now;
     if (trigger === 'manual') {
       this.recentEvents.unshift({
         type: 'ENTITY_UPDATED',
         entityType: 'PAGE',
         entityId: 'seo-sync-now',
-        reason: `manual full sync (${snap.products.length} products, ${snap.suppliers.length} suppliers, ${snap.rfqs.length} rfqs)`,
+        reason: `manual full sync (${snap.products.length} products, ${snap.suppliers.length} suppliers, ${snap.rfqs.length} rfqs, ${warmedSitemaps} sitemaps warmed)`,
         timestamp: now,
       });
       this.recentEvents = this.recentEvents.slice(0, 120);
       this.persistRecentEvents();
     }
-    return { repairedRedirects, snapshotAt: snap.builtAt };
+    return { repairedRedirects, warmedSitemaps, backupCreated, snapshotAt: snap.builtAt };
   }
 
-  async runFullSyncNow(): Promise<{ repairedRedirects: number; pingedIndexNow: boolean; health: ReturnType<SeoEcosystemEngine['getAdminHealthReport']> }> {
+  async runFullSyncNow(): Promise<{ repairedRedirects: number; warmedSitemaps: number; backupCreated: boolean; pingedIndexNow: boolean; health: ReturnType<SeoEcosystemEngine['getAdminHealthReport']> }> {
     const audit = this.runSelfHealingAudit('manual');
     this.queueIndexNowUrl(`${CANONICAL_ORIGIN}/sitemap.xml`);
-    let pinged = false;
-    if (this.getIndexNowKey()) {
-      await this.flushIndexNowQueue();
-      pinged = true;
-    }
+    await this.flushIndexNowQueue();
     return {
       repairedRedirects: audit.repairedRedirects,
-      pingedIndexNow: pinged,
+      warmedSitemaps: audit.warmedSitemaps,
+      backupCreated: audit.backupCreated,
+      pingedIndexNow: true,
       health: this.getAdminHealthReport(),
     };
   }
@@ -2245,16 +2339,64 @@ class SeoEcosystemEngine {
     const indexableCategories = snap.categories.filter((c) => c.quality.indexable);
     const indexableRfqs = snap.rfqs.filter((r) => r.quality.indexable);
     const expiredRfqs = snap.rfqs.filter((r) => r.expired);
+    const key = this.getIndexNowKey();
+    const backupInfo = this.listBackupCount();
 
-    const lowQualityNoindexItems: Array<{ entityType: string; id: string; title: string; path: string; reasons: string[] }> = [];
+    const lowQualityNoindexItems: Array<{
+      entityType: string;
+      id: string;
+      title: string;
+      path: string;
+      reasons: string[];
+      description?: string;
+      category?: string;
+      country?: string;
+      status?: string;
+    }> = [];
     for (const s of snap.suppliers) {
-      if (!s.quality.indexable) lowQualityNoindexItems.push({ entityType: 'SUPPLIER', id: s.id, title: s.name, path: s.canonicalPath, reasons: s.quality.reasons });
+      if (!s.quality.indexable) {
+        lowQualityNoindexItems.push({
+          entityType: 'SUPPLIER',
+          id: s.id,
+          title: s.name,
+          path: s.canonicalPath,
+          reasons: s.quality.reasons,
+          description: s.description || '',
+          category: s.category || '',
+          country: s.country || '',
+          status: s.status || 'ACTIVE',
+        });
+      }
     }
     for (const p of snap.products) {
-      if (!p.quality.indexable) lowQualityNoindexItems.push({ entityType: 'PRODUCT', id: p.id, title: p.name, path: p.canonicalPath, reasons: p.quality.reasons });
+      if (!p.quality.indexable) {
+        lowQualityNoindexItems.push({
+          entityType: 'PRODUCT',
+          id: p.id,
+          title: p.name,
+          path: p.canonicalPath,
+          reasons: p.quality.reasons,
+          description: p.description || '',
+          category: p.category || '',
+          country: p.originCountry || '',
+          status: p.status || 'ACTIVE',
+        });
+      }
     }
     for (const r of snap.rfqs) {
-      if (!r.quality.indexable) lowQualityNoindexItems.push({ entityType: 'RFQ', id: r.id, title: r.publicTitle, path: r.canonicalPath, reasons: r.quality.reasons });
+      if (!r.quality.indexable) {
+        lowQualityNoindexItems.push({
+          entityType: 'RFQ',
+          id: r.id,
+          title: r.publicTitle,
+          path: r.canonicalPath,
+          reasons: r.quality.reasons,
+          description: r.publicDescription || '',
+          category: r.category || '',
+          country: r.country || '',
+          status: r.status || 'OPEN',
+        });
+      }
     }
 
     return {
@@ -2271,9 +2413,16 @@ class SeoEcosystemEngine {
       redirectsCount: Object.keys(this.redirectRegistry).length,
       lowQualityNoindexCount: lowQualityNoindexItems.length,
       expiredRfqsCount: expiredRfqs.length,
+      backups: {
+        count: backupInfo.count,
+        latestAt: backupInfo.latestAt,
+        maxRetained: MAX_AUTO_BACKUPS,
+      },
       indexNowQueue: {
         pending: this.indexNowQueue.size,
-        configured: Boolean(this.getIndexNowKey()),
+        configured: true,
+        key,
+        keyLocation: `${CANONICAL_ORIGIN}/${key}.txt`,
         lastPingAt: this.lastIndexNowPingAt,
         lastStatus: this.lastIndexNowStatus,
       },
@@ -2293,7 +2442,7 @@ class SeoEcosystemEngine {
         '/sitemap-rfqs.xml',
         '/image-sitemap.xml',
       ],
-      lowQualityNoindexItems: lowQualityNoindexItems.slice(0, 50),
+      lowQualityNoindexItems: lowQualityNoindexItems.slice(0, 100),
       expiredRfqs: expiredRfqs.slice(0, 50).map((r) => ({ id: r.id, title: r.publicTitle, path: r.canonicalPath, expiresAt: r.expiresAt, status: r.status })),
       recentEvents: this.recentEvents.slice(0, 30),
     };

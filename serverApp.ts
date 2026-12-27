@@ -1315,7 +1315,9 @@ app.use((req, res, next) => {
     req.path === '/api.php' ||
     req.path.endsWith('.php') ||
     /^\/(?:sitemap(?:-[a-z0-9-]+)?|image-sitemap)\.xml$/i.test(req.path) ||
-    req.path === '/robots.txt'
+    req.path === '/robots.txt' ||
+    req.path === '/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt' ||
+    req.path === `/${seoEcosystem.getIndexNowKey()}.txt`
   ) {
     return next();
   }
@@ -1521,7 +1523,7 @@ app.get('/robots.txt', (req, res) => {
 });
 
 // Instant Search Engine Indexing & Google Image Sitemap Sync Engine
-const INDEXNOW_VERIFICATION_KEY = 'tradeheaven2026indexnowkey9a7f3c1e';
+const INDEXNOW_VERIFICATION_KEY = seoEcosystem.getIndexNowKey();
 const CANONICAL_SITE_ORIGIN = 'https://tradeheaven.net';
 
 interface GoogleInstantSyncStatus {
@@ -1548,11 +1550,19 @@ const googleInstantSyncState: GoogleInstantSyncStatus = {
   totalSyncs: 0
 };
 
-app.get(`/${INDEXNOW_VERIFICATION_KEY}.txt`, (_req, res) => {
+app.get('/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt', (_req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   return res.status(200).send(INDEXNOW_VERIFICATION_KEY);
 });
+
+if (INDEXNOW_VERIFICATION_KEY !== '7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a') {
+  app.get(`/${INDEXNOW_VERIFICATION_KEY}.txt`, (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.status(200).send(INDEXNOW_VERIFICATION_KEY);
+  });
+}
 
 app.get('/tradeheaven-indexnow-key.txt', (_req, res) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
@@ -2547,6 +2557,51 @@ app.use((req, res, next) => {
     }
   }
 
+  // Case A2: Legacy query-param product URL (/?product=ID_OR_SLUG, /?productId=ID_OR_SLUG)
+  const legacyProdRef = String(req.query?.product || req.query?.productId || '').trim();
+  if (legacyProdRef && !req.path.toLowerCase().startsWith('/product/')) {
+    const snap = seoEcosystem.getSnapshot();
+    const cleanRef = legacyProdRef.replace(/^prod-db-/i, '');
+    const matchedProd =
+      snap.productBySlug.get(legacyProdRef.toLowerCase()) ||
+      snap.productById.get(legacyProdRef) ||
+      snap.productById.get(cleanRef) ||
+      snap.productById.get(`prod-db-${cleanRef}`);
+    if (matchedProd && matchedProd.slug) {
+      return res.redirect(301, `/product/${matchedProd.slug}`);
+    }
+  }
+
+  // Case A3: Legacy query-param RFQ URL (/?rfq=ID_OR_SLUG, /?rfqId=ID_OR_SLUG, /?lead=ID_OR_SLUG)
+  const legacyRfqRef = String(req.query?.rfq || req.query?.rfqId || req.query?.lead || '').trim();
+  if (legacyRfqRef && !req.path.toLowerCase().startsWith('/rfq/')) {
+    const snap = seoEcosystem.getSnapshot();
+    const cleanRef = legacyRfqRef.replace(/^rfq-/i, '');
+    const matchedRfq =
+      snap.rfqBySlug.get(legacyRfqRef.toLowerCase()) ||
+      snap.rfqById.get(legacyRfqRef) ||
+      snap.rfqById.get(cleanRef) ||
+      snap.rfqById.get(`rfq-${cleanRef}`);
+    if (matchedRfq && matchedRfq.slug) {
+      return res.redirect(301, `/rfq/${matchedRfq.slug}`);
+    }
+  }
+
+  // Case A4: Legacy view query-param URLs on homepage (/?view=PRODUCT_DIRECTORY, /?view=BUY_LEADS)
+  if (req.path === '/' || req.path === '') {
+    const viewParam = String(req.query?.view || '').trim().toUpperCase();
+    if (viewParam === 'PRODUCT_DIRECTORY') {
+      const catParam = String(req.query?.category || '').trim();
+      if (catParam) {
+        return res.redirect(301, `/category/${slugifySeoSegment(catParam)}`);
+      }
+      return res.redirect(301, '/shop');
+    }
+    if (viewParam === 'BUY_LEADS' && !legacyRfqRef) {
+      return res.redirect(301, '/rfq');
+    }
+  }
+
   // Case B: Old ID or non-canonical slug placed under /company/:ref -> 301 to canonical /company/[slug]
   const companyPathMatch = req.path.match(/^\/company\/([^/?#]+)\/?$/i);
   if (companyPathMatch && companyPathMatch[1]) {
@@ -2597,6 +2652,311 @@ app.post('/api/v1/admin/seo-sync-now', requireAdminApiAuth, async (_req, res) =>
     return res.json({ success: true, health: result.health, data: result });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err?.message || 'SEO sync failed' });
+  }
+});
+
+// Admin-only Live SEO Self-Check (tests IndexNow .txt, robots.txt, sitemaps, SSR tags, redirects & PII redaction)
+app.post('/api/v1/admin/seo-self-check', requireAdminApiAuth, async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const localBase = `http://127.0.0.1:${Number(process.env.PORT) || 3000}`;
+  const key = seoEcosystem.getIndexNowKey();
+  const checks: Array<{ name: string; pass: boolean; detail: string }> = [];
+  const piiEmailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+  const piiPhoneRe = /(?:\+?\d[\d\s\-()]{7,}\d)/;
+
+  const safeFetch = async (urlPath: string, opts?: RequestInit) => {
+    return fetch(`${localBase}${urlPath}`, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8000),
+      ...opts,
+    });
+  };
+
+  try {
+    // 1. IndexNow verification file
+    const idxRes = await safeFetch(`/${key}.txt`);
+    const idxBody = await idxRes.text();
+    const idxCt = idxRes.headers.get('content-type') || '';
+    checks.push({
+      name: `IndexNow verification file (/${key}.txt)`,
+      pass: idxRes.status === 200 && idxCt.includes('text/plain') && idxBody === key,
+      detail: `HTTP ${idxRes.status}, ${idxCt.split(';')[0]}, body=${idxBody.length} bytes`,
+    });
+
+    // 2. robots.txt
+    const robRes = await safeFetch('/robots.txt');
+    const robBody = await robRes.text();
+    checks.push({
+      name: 'robots.txt sitemap & canonical allowances',
+      pass:
+        robRes.status === 200 &&
+        robBody.includes(`Sitemap: ${CANONICAL_SITE_ORIGIN}/sitemap.xml`) &&
+        robBody.includes('Allow: /product/') &&
+        robBody.includes('Allow: /rfq'),
+      detail: `HTTP ${robRes.status}, ${robBody.length} bytes`,
+    });
+
+    // 3. Root sitemap.xml + child sitemaps
+    const smRes = await safeFetch('/sitemap.xml');
+    const smBody = await smRes.text();
+    const childLocs = Array.from(smBody.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/gi)).map((m) => m[1].trim());
+    let childrenOk = childLocs.length > 0;
+    const failedChildren: string[] = [];
+    for (const loc of childLocs.slice(0, 12)) {
+      const childPath = loc.replace(CANONICAL_SITE_ORIGIN, '') || '/';
+      const cRes = await safeFetch(childPath);
+      const cBody = await cRes.text();
+      if (cRes.status !== 200 || !cBody.includes('<?xml')) {
+        childrenOk = false;
+        failedChildren.push(`${childPath}(${cRes.status})`);
+      }
+    }
+    checks.push({
+      name: `XML sitemap index & ${childLocs.length} child sitemaps`,
+      pass: smRes.status === 200 && smBody.includes('<sitemapindex') && childrenOk,
+      detail: childrenOk ? `All ${childLocs.length} sitemaps returned HTTP 200 XML` : `Failed: ${failedChildren.join(', ')}`,
+    });
+
+    // 4. Sample SSR routes (h1, JSON-LD, exact canonical, zero PII leaks on RFQ)
+    const snap = seoEcosystem.getSnapshot();
+    const sampleRoutes: Array<{ label: string; route: string; checkPii?: boolean }> = [];
+    const sampleComp = snap.suppliers.find((s) => s.quality.indexable);
+    const sampleProd = snap.products.find((p) => p.quality.indexable);
+    const sampleRfq = snap.rfqs.find((r) => r.quality.indexable);
+    const sampleHub = snap.supplierHubs.find((h) => h.quality.indexable);
+    if (sampleComp) sampleRoutes.push({ label: 'Company SSR', route: sampleComp.canonicalPath });
+    if (sampleProd) sampleRoutes.push({ label: 'Product SSR', route: sampleProd.canonicalPath });
+    if (sampleRfq) sampleRoutes.push({ label: 'RFQ SSR & PII guard', route: sampleRfq.canonicalPath, checkPii: true });
+    if (sampleHub) sampleRoutes.push({ label: 'Supplier Country Hub SSR', route: sampleHub.path });
+
+    for (const sr of sampleRoutes) {
+      const rRes = await safeFetch(sr.route);
+      const html = await rRes.text();
+      const hasH1 = /<h1[\s>]/i.test(html);
+      const hasLd = /<script[^>]+type=["']application\/ld\+json["'][^>]*>/i.test(html);
+      const expectedCanonical = `${CANONICAL_SITE_ORIGIN}${sr.route}`;
+      const hasCanonical = html.includes(`href="${expectedCanonical}"`) || html.includes(`href='${expectedCanonical}'`);
+      let piiOk = true;
+      if (sr.checkPii) {
+        const ssrMatch = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/i);
+        const ldText = ssrMatch ? ssrMatch[1] : '';
+        const visibleDesc = (html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i) || [])[1] || '';
+        const combined = `${ldText}\n${visibleDesc}`
+          .replace(/help@tradeheaven\.net/gi, '')
+          .replace(/\+91-85329-34479/g, '')
+          .replace(/61569916454663/g, '');
+        if (piiEmailRe.test(combined) || piiPhoneRe.test(combined) || /whatsapp|telegram|wechat/i.test(combined)) {
+          piiOk = false;
+        }
+      }
+      checks.push({
+        name: `${sr.label} (${sr.route})`,
+        pass: rRes.status === 200 && hasH1 && hasLd && hasCanonical && piiOk,
+        detail: `HTTP ${rRes.status}, h1=${hasH1}, ld=${hasLd}, canonical=${hasCanonical}${sr.checkPii ? `, zeroPii=${piiOk}` : ''}`,
+      });
+    }
+
+    // 5. Legacy query-param 301 redirect check
+    const redirChecks: Array<{ from: string; expectedPrefix: string }> = [
+      { from: '/?view=PRODUCT_DIRECTORY', expectedPrefix: '/shop' },
+    ];
+    if (sampleProd) redirChecks.push({ from: `/?product=${encodeURIComponent(sampleProd.id)}`, expectedPrefix: '/product/' });
+    if (sampleRfq) redirChecks.push({ from: `/?rfq=${encodeURIComponent(sampleRfq.id)}`, expectedPrefix: '/rfq/' });
+    for (const rc of redirChecks) {
+      const rRes = await safeFetch(rc.from);
+      const loc = rRes.headers.get('location') || '';
+      checks.push({
+        name: `Legacy 301 redirect (${rc.from})`,
+        pass: rRes.status === 301 && loc.startsWith(rc.expectedPrefix),
+        detail: `HTTP ${rRes.status} -> ${loc || 'none'}`,
+      });
+    }
+
+    const passed = checks.filter((c) => c.pass).length;
+    return res.json({
+      success: true,
+      passed,
+      total: checks.length,
+      allPassed: passed === checks.length,
+      checks,
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'SEO self-check failed', checks });
+  }
+});
+
+// Admin-only inline repair endpoint for Needs Attention (noindex) listings
+app.post('/api/v1/admin/seo-repair-listing', requireAdminApiAuth, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const body = req.body || {};
+    const entityType = String(body.entityType || '').trim().toUpperCase();
+    const id = String(body.id || '').trim();
+    if (!id || !['SUPPLIER', 'PRODUCT', 'RFQ'].includes(entityType)) {
+      return res.status(400).json({ success: false, message: 'Valid entityType (SUPPLIER|PRODUCT|RFQ) and id are required.' });
+    }
+    const cleanTitle = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : undefined;
+    const cleanDesc = typeof body.description === 'string' ? body.description.trim().slice(0, 2000) : undefined;
+    const cleanCategory = typeof body.category === 'string' ? body.category.trim().slice(0, 120) : undefined;
+    const cleanCountry = typeof body.country === 'string' ? body.country.trim().slice(0, 100) : undefined;
+    const cleanStatus = typeof body.status === 'string' ? body.status.trim().toUpperCase().slice(0, 40) : undefined;
+    const nowIso = new Date().toISOString();
+
+    let updated = false;
+    let entitySlug = id;
+    let entityPath = '/';
+
+    if (entityType === 'SUPPLIER') {
+      const catalogStore = loadCustomCatalogFromDisk();
+      const cIdx = (catalogStore.companies || []).findIndex((c: any) => String(c.id) === id || String(c.slug) === id);
+      if (cIdx !== -1) {
+        const cur: any = catalogStore.companies[cIdx];
+        const nextName = cleanTitle || cur.companyName || cur.name || '';
+        catalogStore.companies[cIdx] = {
+          ...cur,
+          companyName: nextName,
+          name: nextName,
+          description: cleanDesc !== undefined ? cleanDesc : cur.description,
+          primaryCategory: cleanCategory || cur.primaryCategory,
+          country: cleanCountry || cur.country,
+          status: cleanStatus || cur.status || 'ACTIVE',
+          updatedAt: nowIso,
+        };
+        saveCustomCatalogToDisk(catalogStore);
+        entitySlug = String(cur.slug || slugifySeoSegment(nextName, id));
+        entityPath = `/company/${entitySlug}`;
+        updated = true;
+      }
+      const uIdx = (serverUsersStore || []).findIndex((u: any) => String(u.id) === id);
+      if (uIdx !== -1) {
+        const curU: any = serverUsersStore[uIdx];
+        const nextName = cleanTitle || curU.companyName || curU.name || '';
+        serverUsersStore[uIdx] = {
+          ...curU,
+          companyName: nextName,
+          name: nextName,
+          description: cleanDesc !== undefined ? cleanDesc : curU.description,
+          primaryCategory: cleanCategory || curU.primaryCategory,
+          category: cleanCategory || curU.category,
+          country: cleanCountry || curU.country,
+          status: cleanStatus || curU.status || 'ACTIVE',
+          updatedAt: nowIso,
+        };
+        saveServerUsersToDisk();
+        if (!updated) {
+          entitySlug = String(curU.slug || slugifySeoSegment(nextName, id));
+          entityPath = `/company/${entitySlug}`;
+        }
+        updated = true;
+      }
+    } else if (entityType === 'PRODUCT') {
+      const lIdx = (serverListingsStore || []).findIndex((l: any) => String(l.id) === id);
+      if (lIdx !== -1) {
+        const curL: any = serverListingsStore[lIdx];
+        const nextTitle = cleanTitle || curL.title || curL.name || '';
+        serverListingsStore[lIdx] = {
+          ...curL,
+          title: nextTitle,
+          name: nextTitle,
+          description: cleanDesc !== undefined ? cleanDesc : curL.description,
+          category: cleanCategory || curL.category,
+          supplierCountry: cleanCountry || curL.supplierCountry,
+          originCountry: cleanCountry || curL.originCountry,
+          status: cleanStatus || curL.status || 'ACTIVE',
+          updatedAt: nowIso,
+        };
+        saveServerListingsToDisk();
+        entitySlug = String(curL.slug || slugifySeoSegment(nextTitle, id));
+        entityPath = `/product/${entitySlug}`;
+        updated = true;
+      }
+      const pIdx = (serverProductsStore || []).findIndex((p: any) => String(p.id) === id);
+      if (pIdx !== -1) {
+        const curP: any = serverProductsStore[pIdx];
+        const nextTitle = cleanTitle || curP.title || curP.name || '';
+        serverProductsStore[pIdx] = {
+          ...curP,
+          title: nextTitle,
+          name: nextTitle,
+          description: cleanDesc !== undefined ? cleanDesc : curP.description,
+          category: cleanCategory || curP.category,
+          originCountry: cleanCountry || curP.originCountry,
+          status: cleanStatus || curP.status || 'ACTIVE',
+          updatedAt: nowIso,
+        };
+        saveServerProductsToDisk();
+        if (!updated) {
+          entitySlug = String(curP.slug || slugifySeoSegment(nextTitle, id));
+          entityPath = `/product/${entitySlug}`;
+        }
+        updated = true;
+      }
+      const catalogStore = loadCustomCatalogFromDisk();
+      const cpIdx = (catalogStore.products || []).findIndex((p: any) => String(p.id) === id);
+      if (cpIdx !== -1) {
+        const curCP: any = catalogStore.products[cpIdx];
+        const nextTitle = cleanTitle || curCP.title || curCP.name || '';
+        catalogStore.products[cpIdx] = {
+          ...curCP,
+          title: nextTitle,
+          name: nextTitle,
+          description: cleanDesc !== undefined ? cleanDesc : curCP.description,
+          category: cleanCategory || curCP.category,
+          originCountry: cleanCountry || curCP.originCountry,
+          status: cleanStatus || curCP.status || 'ACTIVE',
+          updatedAt: nowIso,
+        };
+        saveCustomCatalogToDisk(catalogStore);
+        if (!updated) {
+          entitySlug = String(curCP.slug || slugifySeoSegment(nextTitle, id));
+          entityPath = `/product/${entitySlug}`;
+        }
+        updated = true;
+      }
+    } else if (entityType === 'RFQ') {
+      const rIdx = (serverRfqsStore || []).findIndex((r: any) => String(r.id) === id || String(r.slug) === id);
+      if (rIdx !== -1) {
+        const curR: any = serverRfqsStore[rIdx];
+        const nextTitle = cleanTitle || curR.title || curR.productName || '';
+        serverRfqsStore[rIdx] = {
+          ...curR,
+          title: nextTitle,
+          productName: nextTitle,
+          specifications: cleanDesc !== undefined ? cleanDesc : curR.specifications,
+          detailedRequirements: cleanDesc !== undefined ? cleanDesc : curR.detailedRequirements,
+          description: cleanDesc !== undefined ? cleanDesc : curR.description,
+          category: cleanCategory || curR.category,
+          buyerCountry: cleanCountry || curR.buyerCountry,
+          country: cleanCountry || curR.country,
+          status: cleanStatus || curR.status || 'OPEN',
+          updatedAt: nowIso,
+        };
+        saveRfqMarketStoreToDisk();
+        entitySlug = String(curR.slug || slugifySeoSegment(nextTitle, id));
+        entityPath = `/rfq/${entitySlug}`;
+        updated = true;
+      }
+    }
+
+    if (!updated) {
+      return res.status(404).json({ success: false, message: `${entityType} listing '${id}' not found in writable store.` });
+    }
+
+    servedDistHtmlCache = null;
+    seoEcosystem.emitSeoEvent({
+      type: 'ENTITY_UPDATED',
+      entityType: entityType as 'SUPPLIER' | 'PRODUCT' | 'RFQ',
+      entityId: id,
+      newSlug: entitySlug,
+      newPath: entityPath,
+      reason: 'admin_seo_inline_repair',
+    });
+    seoEcosystem.runSelfHealingAudit('manual');
+    const health = seoEcosystem.getAdminHealthReport();
+    return res.json({ success: true, updated: true, path: entityPath, health });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to update listing' });
   }
 });
 

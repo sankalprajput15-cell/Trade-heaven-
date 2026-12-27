@@ -73,6 +73,25 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [autopilotHealth, setAutopilotHealth] = useState<any | null>(null);
   const [isSyncingAutopilot, setIsSyncingAutopilot] = useState(false);
+  const [isRunningSelfCheck, setIsRunningSelfCheck] = useState(false);
+  const [selfCheckResult, setSelfCheckResult] = useState<{
+    passed: number;
+    total: number;
+    allPassed: boolean;
+    checkedAt?: string;
+    checks: Array<{ name: string; pass: boolean; detail: string }>;
+  } | null>(null);
+  const [editingNoindexKey, setEditingNoindexKey] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<{
+    entityType: string;
+    id: string;
+    title: string;
+    description: string;
+    category: string;
+    country: string;
+    status: string;
+  } | null>(null);
+  const [isSavingNoindexFix, setIsSavingNoindexFix] = useState(false);
 
   const getAdminBearerToken = (): string => {
     try {
@@ -195,6 +214,97 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
       setErrorMsg(err?.message || 'SEO Autopilot sync failed.');
     } finally {
       setIsSyncingAutopilot(false);
+    }
+  };
+
+  const handleRunSeoSelfCheck = async () => {
+    const token = getAdminBearerToken();
+    if (!token) {
+      setErrorMsg('Admin sign-in token required to run the Live SEO Self-Check.');
+      return;
+    }
+    setIsRunningSelfCheck(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/v1/admin/seo-self-check', {
+        method: 'POST',
+        headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || `Self-check failed (HTTP ${res.status})`);
+      }
+      setSelfCheckResult({
+        passed: Number(json.passed) || 0,
+        total: Number(json.total) || 0,
+        allPassed: Boolean(json.allPassed),
+        checkedAt: json.checkedAt,
+        checks: Array.isArray(json.checks) ? json.checks : [],
+      });
+      addNotification({
+        title: json.allPassed ? 'Live SEO Self-Check Passed' : 'SEO Self-Check Found Issues',
+        message: `${json.passed}/${json.total} live checks passed (sitemaps, IndexNow, SSR tags, redirects, PII guard).`,
+        type: json.allPassed ? 'SUCCESS' : 'SYSTEM',
+      });
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Live SEO self-check failed.');
+    } finally {
+      setIsRunningSelfCheck(false);
+    }
+  };
+
+  const startEditingNoindexItem = (item: any) => {
+    const key = `${item.entityType}:${item.id}`;
+    setEditingNoindexKey(key);
+    setEditDraft({
+      entityType: String(item.entityType || 'PRODUCT'),
+      id: String(item.id || ''),
+      title: String(item.title || ''),
+      description: String(item.description || ''),
+      category: String(item.category || ''),
+      country: String(item.country || ''),
+      status: String(item.status || (item.entityType === 'RFQ' ? 'OPEN' : 'ACTIVE')),
+    });
+  };
+
+  const handleSaveNoindexRepair = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editDraft) return;
+    const token = getAdminBearerToken();
+    if (!token) {
+      setErrorMsg('Admin sign-in token required to save listing repairs.');
+      return;
+    }
+    setIsSavingNoindexFix(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/v1/admin/seo-repair-listing', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(editDraft),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.message || `Failed to save listing fix (HTTP ${res.status})`);
+      }
+      if (json.health) {
+        setAutopilotHealth(json.health);
+      }
+      setEditingNoindexKey(null);
+      setEditDraft(null);
+      addNotification({
+        title: 'Listing SEO Updated',
+        message: 'Changes saved atomically and queued for dynamic sitemap & IndexNow refresh.',
+        type: 'SUCCESS',
+      });
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to save listing fix.');
+    } finally {
+      setIsSavingNoindexFix(false);
     }
   };
 
@@ -390,53 +500,250 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
       )}
 
       {/* SEO Autopilot Panel */}
-      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+      <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">SEO Autopilot Engine</h3>
-            <p className="text-xs text-slate-600">
-              Event-driven dynamic SSR, paginated XML sitemaps, single-hop 301 redirect registry, quality gate, and IndexNow queue.
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900">SEO Autopilot Engine</h3>
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <CheckCircle2 className="w-3 h-3" />
+                IndexNow Active · {(autopilotHealth?.indexNowQueue?.key || '7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a').slice(0, 8)}…
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 mt-0.5">
+              Zero-config IndexNow key, dynamic SSR, paginated XML sitemaps, single-hop 301 redirects, and automatic startup backups.
             </p>
           </div>
-          <button
-            type="button"
-            disabled={isSyncingAutopilot}
-            onClick={() => void handleAutopilotSyncNow()}
-            className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAutopilot ? 'animate-spin' : ''}`} />
-            <span>{isSyncingAutopilot ? 'Syncing…' : 'Sync SEO Now'}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isRunningSelfCheck}
+              onClick={() => void handleRunSeoSelfCheck()}
+              className="px-3.5 py-2 rounded-md bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              {isRunningSelfCheck ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
+              <span>{isRunningSelfCheck ? 'Checking…' : 'Run Live SEO Self-Check'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={isSyncingAutopilot}
+              onClick={() => void handleAutopilotSyncNow()}
+              className="px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isSyncingAutopilot ? 'animate-spin' : ''}`} />
+              <span>{isSyncingAutopilot ? 'Syncing…' : 'Sync SEO Now'}</span>
+            </button>
+          </div>
         </div>
+
         {autopilotHealth ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
-            <div className="rounded bg-white border border-slate-200 p-2.5">
-              <div className="text-slate-500">Products</div>
-              <div className="text-base font-bold text-slate-900">{autopilotHealth.indexedCounts?.products ?? 0}</div>
-            </div>
-            <div className="rounded bg-white border border-slate-200 p-2.5">
-              <div className="text-slate-500">Suppliers</div>
-              <div className="text-base font-bold text-slate-900">{autopilotHealth.indexedCounts?.suppliers ?? 0}</div>
-            </div>
-            <div className="rounded bg-white border border-slate-200 p-2.5">
-              <div className="text-slate-500">Active RFQs</div>
-              <div className="text-base font-bold text-slate-900">{autopilotHealth.indexedCounts?.rfqs ?? 0}</div>
-            </div>
-            <div className="rounded bg-white border border-slate-200 p-2.5">
-              <div className="text-slate-500">Hubs</div>
-              <div className="text-base font-bold text-slate-900">
-                {(autopilotHealth.indexedCounts?.supplierHubs ?? 0) + (autopilotHealth.indexedCounts?.rfqHubs ?? 0)}
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-xs">
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">Products</div>
+                <div className="text-base font-bold text-slate-900 tabular-nums">{autopilotHealth.indexedCounts?.products ?? 0}</div>
+              </div>
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">Suppliers</div>
+                <div className="text-base font-bold text-slate-900 tabular-nums">{autopilotHealth.indexedCounts?.suppliers ?? 0}</div>
+              </div>
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">Active RFQs</div>
+                <div className="text-base font-bold text-slate-900 tabular-nums">{autopilotHealth.indexedCounts?.rfqs ?? 0}</div>
+              </div>
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">Country Hubs</div>
+                <div className="text-base font-bold text-slate-900 tabular-nums">
+                  {(autopilotHealth.indexedCounts?.supplierHubs ?? 0) + (autopilotHealth.indexedCounts?.rfqHubs ?? 0)}
+                </div>
+              </div>
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">301 Redirects</div>
+                <div className="text-base font-bold text-slate-900 tabular-nums">{autopilotHealth.redirectsCount ?? 0}</div>
+              </div>
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">Backups</div>
+                <div className="text-base font-bold text-slate-900 tabular-nums">
+                  {autopilotHealth.backups?.count ?? 0}/{autopilotHealth.backups?.maxRetained ?? 5}
+                </div>
+              </div>
+              <div className="rounded bg-white border border-slate-200 p-2.5">
+                <div className="text-slate-500">Noindex Gate</div>
+                <div className="text-base font-bold text-amber-700 tabular-nums">{autopilotHealth.lowQualityNoindexCount ?? 0}</div>
               </div>
             </div>
-            <div className="rounded bg-white border border-slate-200 p-2.5">
-              <div className="text-slate-500">301 Redirects</div>
-              <div className="text-base font-bold text-slate-900">{autopilotHealth.redirectsCount ?? 0}</div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-white border border-slate-200 px-3 py-2 text-xs text-slate-600">
+              <div className="font-mono break-all">
+                Key: <span className="text-slate-900 font-semibold">{autopilotHealth.indexNowQueue?.key || '7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a'}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <span>
+                  Last push: <strong className="text-slate-800">{autopilotHealth.indexNowQueue?.lastStatus || 'ready'}</strong>
+                </span>
+                {autopilotHealth.indexNowQueue?.lastPingAt && (
+                  <span className="text-slate-500">
+                    ({new Date(autopilotHealth.indexNowQueue.lastPingAt).toLocaleString()})
+                  </span>
+                )}
+                <a
+                  href={`/${autopilotHealth.indexNowQueue?.key || '7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a'}.txt`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#1D4ED8] hover:underline inline-flex items-center gap-1 font-medium"
+                >
+                  Verify .txt <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
-            <div className="rounded bg-white border border-slate-200 p-2.5">
-              <div className="text-slate-500">Noindex Gate</div>
-              <div className="text-base font-bold text-amber-700">{autopilotHealth.lowQualityNoindexCount ?? 0}</div>
-            </div>
-          </div>
+
+            {/* Live Self-Check Results */}
+            {selfCheckResult && (
+              <div className="rounded border border-slate-200 bg-white overflow-hidden">
+                <div
+                  className={`px-3.5 py-2 border-b border-slate-200 flex items-center justify-between text-xs font-semibold ${
+                    selfCheckResult.allPassed ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'
+                  }`}
+                >
+                  <span>
+                    Live SEO Self-Check: {selfCheckResult.passed}/{selfCheckResult.total} Passed
+                  </span>
+                  {selfCheckResult.checkedAt && (
+                    <span className="font-mono font-normal opacity-80">
+                      {new Date(selfCheckResult.checkedAt).toLocaleTimeString()}
+                    </span>
+                  )}
+                </div>
+                <div className="divide-y divide-slate-100 text-xs">
+                  {selfCheckResult.checks.map((c, idx) => (
+                    <div key={`${c.name}-${idx}`} className="px-3.5 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                      <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                        {c.pass ? (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                        )}
+                        {c.name}
+                      </span>
+                      <span className="font-mono text-[11px] text-slate-500">{c.detail}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Needs Attention (noindex) List with Inline Editor */}
+            {Array.isArray(autopilotHealth.lowQualityNoindexItems) && autopilotHealth.lowQualityNoindexItems.length > 0 && (
+              <div className="rounded border border-amber-200 bg-white overflow-hidden">
+                <div className="px-3.5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+                  <div>
+                    <h4 className="text-xs font-bold text-amber-950">
+                      Needs Attention (noindex) — {autopilotHealth.lowQualityNoindexCount} Listing{autopilotHealth.lowQualityNoindexCount === 1 ? '' : 's'}
+                    </h4>
+                    <p className="text-[11px] text-amber-800">
+                      Fill in real missing details directly here. Saved edits immediately re-evaluate quality gates and update sitemaps.
+                    </p>
+                  </div>
+                </div>
+                <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
+                  {autopilotHealth.lowQualityNoindexItems.map((item: any) => {
+                    const rowKey = `${item.entityType}:${item.id}`;
+                    const isEditing = editingNoindexKey === rowKey && editDraft;
+                    return (
+                      <div key={rowKey} className="p-3 text-xs space-y-2">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-semibold">
+                                {item.entityType}
+                              </span>
+                              <span className="font-semibold text-slate-900">{item.title || item.id}</span>
+                              <span className="font-mono text-[11px] text-slate-400">{item.path}</span>
+                            </div>
+                            <div className="text-[11px] text-amber-800">
+                              Missing/flagged: {Array.isArray(item.reasons) ? item.reasons.join(', ') : 'quality gate'}
+                            </div>
+                          </div>
+                          {!isEditing && (
+                            <button
+                              type="button"
+                              onClick={() => startEditingNoindexItem(item)}
+                              className="px-2.5 py-1 rounded bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-semibold text-[11px] cursor-pointer shrink-0"
+                            >
+                              Edit Details
+                            </button>
+                          )}
+                        </div>
+                        {isEditing && (
+                          <form onSubmit={handleSaveNoindexRepair} className="rounded bg-slate-50 border border-slate-200 p-3 space-y-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-0.5">Title / Name</label>
+                                <input
+                                  type="text"
+                                  value={editDraft.title}
+                                  onChange={(e) => setEditDraft({ ...editDraft, title: e.target.value })}
+                                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
+                                  required
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-0.5">Category</label>
+                                <input
+                                  type="text"
+                                  value={editDraft.category}
+                                  onChange={(e) => setEditDraft({ ...editDraft, category: e.target.value })}
+                                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-medium text-slate-600 mb-0.5">Country</label>
+                                <input
+                                  type="text"
+                                  value={editDraft.country}
+                                  onChange={(e) => setEditDraft({ ...editDraft, country: e.target.value })}
+                                  className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">Real Description / Specifications</label>
+                              <textarea
+                                rows={2}
+                                value={editDraft.description}
+                                onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })}
+                                className="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded"
+                                placeholder="Enter verified product/supplier/RFQ description..."
+                              />
+                            </div>
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingNoindexKey(null);
+                                  setEditDraft(null);
+                                }}
+                                className="px-2.5 py-1 rounded text-[11px] font-semibold bg-white border border-slate-300 text-slate-600 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="submit"
+                                disabled={isSavingNoindexFix}
+                                className="px-3 py-1 rounded text-[11px] font-semibold bg-[#1D4ED8] hover:bg-[#1E40AF] text-white cursor-pointer disabled:opacity-50"
+                              >
+                                {isSavingNoindexFix ? 'Saving…' : 'Save & Re-Index'}
+                              </button>
+                            </div>
+                          </form>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <p className="text-xs text-slate-500">
             Autopilot telemetry loads automatically when signed in as an authorized administrator.
