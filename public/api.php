@@ -3894,6 +3894,16 @@ switch ($action) {
             );
         }
 
+        if (is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            $rfqPingSlug = th_seo_slugify_basic((string)($inserted_row['slug'] ?? $title), (string)($inserted_row['id'] ?? 'rfq'));
+            @th_indexnow_ping([
+                '/rfq/' . $rfqPingSlug,
+                '/rfq',
+                '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'
+            ]);
+        }
+
         echo json_encode([
             "status" => "success",
             "data" => $inserted_row
@@ -4782,6 +4792,15 @@ switch ($action) {
                     "error" => "Unable to persist listing to server storage."
                 ]);
                 break;
+            }
+
+            if (is_file(__DIR__ . '/indexnow-ping.php')) {
+                require_once __DIR__ . '/indexnow-ping.php';
+                $prodPingSlug = th_seo_slugify_basic((string)($canonicalRecord['slug'] ?? $title), $canonical_id);
+                $catPingSlug = th_seo_slugify_basic((string)($category ?? ''), '');
+                $pingUrls = ['/product/' . $prodPingSlug, '/shop'];
+                if ($catPingSlug !== '') $pingUrls[] = '/category/' . $catPingSlug;
+                @th_indexnow_ping($pingUrls);
             }
 
             echo json_encode([
@@ -5853,6 +5872,14 @@ switch ($action) {
             'phone' => $phone,
             'avatarUrl' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'
         ];
+        if ($role === 'supplier' && !empty($reg_slug) && is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            @th_indexnow_ping([
+                '/company/' . $reg_slug,
+                '/suppliers'
+            ]);
+        }
+
         $token = generateSignedAuthToken($newAuthUser);
         $userPayload = buildPhpAuthUserPayload($newAuthUser, $token);
         echo json_encode([
@@ -6089,6 +6116,14 @@ switch ($action) {
                 "Updated At" => date("Y-m-d H:i:s T")
             ]
         );
+
+        if ($computed_slug !== '' && is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            @th_indexnow_ping([
+                '/company/' . $computed_slug,
+                '/suppliers'
+            ]);
+        }
 
         echo json_encode([
             "status" => "success",

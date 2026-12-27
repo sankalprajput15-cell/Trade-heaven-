@@ -29,13 +29,34 @@ jobs:
           npm ci || npm install
           npm run build
 
-      - name: Copy Server Config Files to Dist
+      - name: Setup PHP & Validate Syntax
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: ''
+
+      - name: Lint Native PHP SEO & API Files
         run: |
-          cp public/api.php api.php 2>/dev/null || true
-          cp public/.htaccess .htaccess 2>/dev/null || true
-          cp public/api.php dist/api.php 2>/dev/null || cp api.php dist/ 2>/dev/null || true
-          cp public/.htaccess dist/.htaccess 2>/dev/null || cp .htaccess dist/ 2>/dev/null || true
-          cp public/serve-upload-alias.php dist/serve-upload-alias.php 2>/dev/null || cp serve-upload-alias.php dist/ 2>/dev/null || true
+          php -l public/seo-router.php
+          php -l public/sitemap.php
+          php -l public/indexnow-ping.php
+          php -l public/api.php
+          if [ -f public/serve-upload-alias.php ]; then php -l public/serve-upload-alias.php; fi
+
+      - name: Copy Server Config & Native PHP SEO Files to Dist
+        run: |
+          cp -f public/api.php api.php
+          cp -f public/.htaccess .htaccess
+          cp -f public/api.php dist/api.php
+          cp -f public/.htaccess dist/.htaccess
+          cp -f public/seo-router.php dist/seo-router.php
+          cp -f public/sitemap.php dist/sitemap.php
+          cp -f public/indexnow-ping.php dist/indexnow-ping.php
+          cp -f public/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
+          cp -f public/robots.txt dist/robots.txt
+          cp -f public/serve-upload-alias.php dist/serve-upload-alias.php 2>/dev/null || cp -f serve-upload-alias.php dist/ 2>/dev/null || true
+          rm -f dist/sitemap.xml dist/sitemap-*.xml dist/image-sitemap.xml
+          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
 
       - name: Deploy to BigRock
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

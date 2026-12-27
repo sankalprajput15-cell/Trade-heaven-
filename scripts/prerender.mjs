@@ -476,17 +476,9 @@ async function main() {
       .box{position:relative;width:80px;height:80px;background:#fff;border:2px solid #0f172a;border-radius:16px;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box;animation:thLogoGlow 2s ease-in-out infinite}
       .home-link{color:#0f172a;font-size:14px;font-weight:700;text-decoration:none;padding:10px 18px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
     </style>
-    <script>
-      try {
-        var p = window.location.pathname || '/';
-        if (p !== '/' && p !== '/index.html' && p !== '/404.html') {
-          window.location.replace('/index.html');
-        }
-      } catch (e) {}
-    </script>
   </head>
   <body>
-    <div class="wrap" role="status" aria-label="Loading Trade Heaven">
+    <div class="wrap" role="status" aria-label="Page Not Found">
       <div class="halo-lg"></div>
       <div class="halo-sm"></div>
       <div class="box">
@@ -499,23 +491,16 @@ async function main() {
         </svg>
       </div>
     </div>
-    <a class="home-link" href="/index.html">Open Trade Heaven Home</a>
+    <a class="home-link" href="/">Open Trade Heaven Home</a>
   </body>
 </html>`;
     fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundDoc, 'utf-8');
     console.log(`[prerender] Built /404.html (${notFoundDoc.length} bytes)`);
   }
 
-  // Deduplicated canonical core/blog URLs -> sitemap-core.xml, plus master sitemapindex -> sitemap.xml (preserving sitemap-companies.xml)
-  const sitemapCoreXml = buildSitemapXml(indexableRoutes);
-  const sitemapIndexXml = buildSitemapIndexXml();
-  fs.writeFileSync(path.join(DIST_DIR, 'sitemap-core.xml'), sitemapCoreXml, 'utf-8');
-  fs.writeFileSync(path.join(DIST_DIR, 'sitemap.xml'), sitemapIndexXml, 'utf-8');
-  if (fs.existsSync(PUBLIC_DIR)) {
-    fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap-core.xml'), sitemapCoreXml, 'utf-8');
-    fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), sitemapIndexXml, 'utf-8');
-  }
-  console.log(`[prerender] Wrote sitemap-core.xml (${indexableRoutes.length} URLs) and master sitemapindex sitemap.xml`);
+  // Dynamic sitemaps are now generated natively at request time by /sitemap.php (Apache) and serverApp.ts (Node).
+  // Do NOT emit static sitemap.xml / sitemap-core.xml so stale URLs can never override live MySQL/JSON feeds.
+  console.log('[prerender] Skipped static sitemap.xml generation (served dynamically by sitemap.php)');
 
   process.exit(0);
 }

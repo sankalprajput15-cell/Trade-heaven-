@@ -1290,16 +1290,39 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         url.pathname = '/corridors';
         url.searchParams.delete('view');
       } else if (activeView === 'ABOUT_US') {
-        url.pathname = '/about-us';
+        const lowerAbout = url.pathname.toLowerCase().replace(/\/+$/, '');
+        if (lowerAbout !== '/about' && lowerAbout !== '/contact' && lowerAbout !== '/about-us') {
+          url.pathname = '/about-us';
+        }
         url.searchParams.delete('view');
       } else if (activeView === 'PRODUCT_DIRECTORY') {
-        url.pathname = '/shop';
+        const lowerProd = url.pathname.toLowerCase().replace(/\/+$/, '');
+        const keepProdPath =
+          lowerProd === '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
+          /^\/product\/[^/]+$/.test(lowerProd) ||
+          /^\/category\/[^/]+$/.test(lowerProd) ||
+          /^\/suppliers\/[^/]+\/[^/]+$/.test(lowerProd);
+        if (!keepProdPath) {
+          url.pathname = '/shop';
+        }
         url.searchParams.delete('view');
       } else if (activeView === 'SUPPLIERS_DIRECTORY') {
-        url.pathname = '/suppliers';
+        const lowerSup = url.pathname.toLowerCase().replace(/\/+$/, '');
+        if (!/^\/suppliers\/[^/]+\/[^/]+$/.test(lowerSup)) {
+          url.pathname = '/suppliers';
+        }
         url.searchParams.delete('view');
       } else if (activeView === 'BUY_LEADS') {
-        url.pathname = '/rfqs';
+        const lowerRfq = url.pathname.toLowerCase().replace(/\/+$/, '');
+        const keepRfqPath =
+          lowerRfq === '/rfq' ||
+          lowerRfq === '/rfqs' ||
+          lowerRfq === '/open-orders' ||
+          lowerRfq === '/buy-leads' ||
+          /^\/rfq\/[^/]+(?:\/[^/]+)?$/.test(lowerRfq);
+        if (!keepRfqPath) {
+          url.pathname = '/rfq';
+        }
         url.searchParams.delete('view');
       } else if (activeView === 'VENDOR_PROFILE') {
         url.searchParams.delete('view');

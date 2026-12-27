@@ -1,4 +1,4 @@
-DirectoryIndex index.html index.php
+DirectoryIndex index.php index.html
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -7,71 +7,72 @@ DirectoryIndex index.html index.php
   # Preserve Authorization header for PHP FastCGI/CGI Bearer token verification
   RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
-  # 1. Canonical HTTPS + non-www enforcement for tradeheaven.net
+  # 1. Force https://tradeheaven.net (301 redirect http:// and www.tradeheaven.net)
   RewriteCond %{HTTPS} !=on [OR]
   RewriteCond %{HTTP_HOST} ^www\.tradeheaven\.net$ [NC]
   RewriteRule ^ https://tradeheaven.net%{REQUEST_URI} [R=301,L]
 
-  # 2. Custom HTTP 404 document
-  ErrorDocument 404 /404.html
+  # 2. Single-hop 301 redirect /index.html -> / (match client request only to prevent rewrite loops)
+  RewriteCond %{THE_REQUEST} \s/+index\.html(?:[\s?]|$) [NC]
+  RewriteRule ^index\.html$ https://tradeheaven.net/ [R=301,L]
 
-  # 3. Direct access to backend PHP gateway and API routing (never rewrite /api/* to index.html)
-  RewriteRule ^api\.php$ - [L]
+  # 3. Single-hop 301 strip trailing slashes on clean routes (skip root, API, and static assets)
+  RewriteCond %{REQUEST_URI} !^/$
+  RewriteCond %{REQUEST_URI} !^/api(?:/|$) [NC]
+  RewriteCond %{REQUEST_URI} !^/assets(?:/|$) [NC]
+  RewriteCond %{REQUEST_URI} ^(.+?)/+$
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.+?)/+$ https://tradeheaven.net/$1 [R=301,L]
+
+  # 4. Override stale static sitemaps BEFORE -f file checks -> dynamic PHP sitemap.php
+  RewriteRule ^sitemap-static\.xml$ https://tradeheaven.net/sitemap-core.xml [R=301,L,NC]
+  RewriteRule ^sitemap\.xml$ /sitemap.php?file=sitemap.xml [L,NC]
+  RewriteRule ^(sitemap-[a-z0-9-]+|image-sitemap)\.xml$ /sitemap.php?file=$1.xml [L,NC]
+
+  # 5. Single-hop 301 redirect legacy query-parameter & WordPress URLs
+  RewriteCond %{QUERY_STRING} (?:^|&)view=PRODUCT_DIRECTORY(?:&|$) [NC]
+  RewriteRule ^$ https://tradeheaven.net/shop? [R=301,L]
+  RewriteCond %{QUERY_STRING} (?:^|&)view=BUY_LEADS(?:&|$) [NC]
+  RewriteRule ^$ https://tradeheaven.net/rfq? [R=301,L]
+  RewriteCond %{QUERY_STRING} (?:^|&)view=SUPPLIERS_DIRECTORY(?:&|$) [NC]
+  RewriteRule ^$ https://tradeheaven.net/suppliers? [R=301,L]
+  RewriteRule ^product-category/(.+)$ https://tradeheaven.net/category/$1 [R=301,L,NC]
+
+  # Route legacy entity query URLs (/?product=, /?rfq=, /?supplier=, /?category=) to PHP SSR router for canonical 301
+  RewriteCond %{QUERY_STRING} !(?:^|&)(?:action=renew-membership|pay_zac=1)(?:&|$) [NC]
+  RewriteCond %{QUERY_STRING} (?:^|&)(?:product|productId|rfq|rfqId|lead|supplier|supplierId|company|vendor|category)=[^&]+ [NC]
+  RewriteRule ^$ /seo-router.php [QSA,L]
+
+  # 6. Serve API gateways, verification tokens, robots.txt, and real static assets directly
+  RewriteRule ^(?:api\.php|seo-router\.php|sitemap\.php|indexnow-ping\.php|serve-upload-alias\.php)$ - [L]
+  RewriteRule ^7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a\.txt$ - [L]
+  RewriteRule ^robots\.txt$ - [L]
+
   RewriteCond %{REQUEST_URI} ^/api(?:/.*)?$ [NC]
   RewriteRule ^api(?:/(.*))?$ /api.php?__route=$1 [QSA,L,NC]
   RewriteCond %{REQUEST_URI} ^/api [NC]
   RewriteRule ^ - [R=404,L]
 
-  # 3b. Permanent 301 redirect from legacy ID-based supplier URLs (/?supplier=ID) to /company/[slug]
-  RewriteCond %{QUERY_STRING} !(?:^|&)(?:action=renew-membership|pay_zac=1)(?:&|$) [NC]
-  RewriteCond %{QUERY_STRING} (?:^|&)(?:supplier|supplierId|company|vendor)=([^&]+) [NC]
-  RewriteRule ^$ /api.php?action=redirect_company&ref=%1 [L,NC]
-
-  # 3c. Server-side SEO & JSON-LD injection for query-based Product, RFQ, and Category URLs
-  # Prevents Googlebot from seeing homepage canonical duplicates for all /?product=, /?rfq=, and /?category= URLs
-  RewriteCond %{QUERY_STRING} (?:^|&)(?:product|productId|rfq|rfqId|lead|category)=[^&]+ [NC]
-  RewriteRule ^$ /api.php?action=render_listing_seo [QSA,L,NC]
-
-  # 4. Always serve root homepage (/) directly via index.html
-  RewriteRule ^$ /index.html [L]
-
-  # 4b. Dynamically serve sitemap-companies.xml from MySQL/JSON registry if physical file absent
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteRule ^sitemap-companies\.xml$ /api.php?action=sitemap_companies [L,NC]
-
-  # 5. Serve existing physical files (hashed JS/CSS/media/404.html/index.html) directly
-  RewriteCond %{REQUEST_FILENAME} -f
-  RewriteRule ^ - [L]
-
-  # 6. Route virtual alias image requests in /assets/uploads/* that do not exist as physical files to api.php
+  # Route virtual alias image requests in /assets/uploads/* missing on disk to api.php
   RewriteCond %{REQUEST_URI} ^/assets/uploads/([^/?]+)$ [NC]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^assets/uploads/([^/?]+)$ /api.php?action=serve_image&file=$1 [QSA,L,NC]
 
-  # 7. Do NOT rewrite missing static assets to index.html (must return genuine 404)
-  RewriteCond %{REQUEST_URI} \.(js|mjs|css|png|jpg|jpeg|gif|webp|avif|svg|woff|woff2|ttf|eot|ico|json|mp4)$ [NC,OR]
+  # Serve existing physical static files (hashed JS/CSS/media/fonts/JSON/favicon) directly
+  # Exclude *.html directory/index files so SSR router always owns canonical HTML routes
+  RewriteCond %{REQUEST_URI} !\.(?:html?|xml)$ [NC]
+  RewriteCond %{REQUEST_FILENAME} -f
+  RewriteRule ^ - [L]
+
+  # Return genuine 404 for missing static assets (JS/CSS/images/fonts/JSON/media)
+  RewriteCond %{REQUEST_URI} \.(js|mjs|css|png|jpg|jpeg|gif|webp|avif|svg|woff|woff2|ttf|eot|ico|json|mp4|webm|pdf|zip)$ [NC,OR]
   RewriteCond %{REQUEST_URI} ^/assets/ [NC]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^ - [R=404,L]
 
-  # 8a. Server-side SEO injection for /shop?category=... URLs
-  RewriteCond %{QUERY_STRING} (?:^|&)category=[^&]+ [NC]
-  RewriteRule ^shop/?$ /api.php?action=render_listing_seo&view=PRODUCT_DIRECTORY [QSA,L,NC]
-
-  # 8. Serve pre-rendered directory index.html for static hubs (/shop, /suppliers, /rfqs, /about-us, /trade-assurance, /verification-standards, /us-wholesale/*, /corridors, /blog/*)
-  RewriteCond %{REQUEST_FILENAME} -d
-  RewriteCond %{REQUEST_FILENAME}/index.html -f
-  RewriteRule ^(.+?)/?$ /$1/index.html [L]
-
-  # 9. Clean exact-match Company Profile URLs (/company/[slug]) with server-side SEO & JSON-LD injection
-  RewriteRule ^company/([a-z0-9][a-z0-9-]*)/?$ /api.php?action=render_company_seo&slug=$1 [QSA,L,NC]
-
-  # 9b. Support dynamic SPA directories not statically pre-rendered (/buyers, /open-orders, /buy-leads, /p/:slug)
-  RewriteRule ^(?:buyers|open-orders|buy-leads)/?$ /index.html [L]
-  RewriteRule ^p/[a-z0-9-]+/?$ /index.html [L]
-
-  # 10. Return genuine HTTP 404 (not soft-200) for all unknown non-file paths
-  RewriteRule ^ - [R=404,L]
+  # 7. Internally rewrite ALL application/SEO routes & unknown paths (including /) to /seo-router.php
+  # Keeps browser address bar intact and returns TRUE HTTP 404 for non-existent paths.
+  RewriteRule ^ /seo-router.php [QSA,L]
 </IfModule>
 
 <IfModule mod_brotli.c>
@@ -86,6 +87,8 @@ DirectoryIndex index.html index.php
   ExpiresActive On
   ExpiresDefault "access plus 1 month"
   ExpiresByType text/html "access plus 0 seconds"
+  ExpiresByType application/xml "access plus 15 minutes"
+  ExpiresByType text/xml "access plus 15 minutes"
   ExpiresByType application/javascript "access plus 1 year"
   ExpiresByType text/javascript "access plus 1 year"
   ExpiresByType text/css "access plus 1 year"
