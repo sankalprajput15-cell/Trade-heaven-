@@ -110,6 +110,13 @@ export interface AuthUser {
   joinedDate?: string;
   unlockedContactsCount?: number;
   phone?: string;
+  slug?: string;
+  website?: string;
+  socialLinks?: {
+    links: Record<string, string>;
+    custom: Array<{ label: string; url: string; source?: string }>;
+    featured_posts: string[];
+  };
 }
 
 export interface JWTPayload {
@@ -208,6 +215,14 @@ export interface CompanyProfile {
   isContactMasked?: boolean;
   tradeAssuranceLimitUsd: number;
   completedOrdersCount: number;
+  website?: string;
+  socialLinks?: {
+    links: Record<string, string>;
+    custom: Array<{ label: string; url: string; source?: string }>;
+    featured_posts: string[];
+  };
+  socialMeta?: Record<string, any>;
+  socialFeedCache?: Record<string, any>;
 }
 
 export interface VolumePriceTier {
@@ -567,6 +582,7 @@ export type ActiveView =
   | 'US_WHOLESALE_HUB'
   | 'CORRIDORS'
   | 'DEDICATED_STOREFRONT'
+  | 'VERIFY_COMPANY'
   | 'NOT_FOUND';
 
 export * from './types/planPricingTypes';

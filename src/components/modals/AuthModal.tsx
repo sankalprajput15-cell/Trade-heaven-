@@ -4,6 +4,8 @@ import { SafeImage } from '../common/SafeImage';
 import { apiClient } from '../../services/apiClient';
 import { securityService } from '../../services/securityService';
 import { useAuth } from '../../context/AuthContext';
+import { SocialLinksManager } from '../vendor/SocialLinksManager';
+import { emptySocialLinks, SocialLinksData } from '../../utils/socialLinks';
 import { 
   X, 
   LogIn, 
@@ -101,6 +103,9 @@ export const AuthModal: React.FC<Props> = ({
   const [regOtpCode, setRegOtpCode] = useState('');
   const [regOtpSent, setRegOtpSent] = useState(false);
   const [isSendingRegOtp, setIsSendingRegOtp] = useState(false);
+  const [showOptionalSocial, setShowOptionalSocial] = useState(false);
+  const [regWebsite, setRegWebsite] = useState('');
+  const [regSocialLinks, setRegSocialLinks] = useState<SocialLinksData>(() => emptySocialLinks());
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -448,7 +453,9 @@ export const AuthModal: React.FC<Props> = ({
         company_name: regCompany.trim(),
         country: regCountry.trim(),
         role: regAccountType === 'SUPPLIER' ? 'supplier' : 'buyer',
-        accountType: regAccountType
+        accountType: regAccountType,
+        ...(regWebsite.trim() ? { website: regWebsite.trim() } : {}),
+        socialLinks: regSocialLinks
       });
 
       if (res.success && res.user) {
@@ -1392,6 +1399,32 @@ export const AuthModal: React.FC<Props> = ({
                       <div className="text-[10px] text-slate-500 font-normal">Factory &amp; catalog export</div>
                     </button>
                   </div>
+                </div>
+
+                {/* Optional collapsed accordion: zero-friction registration */}
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowOptionalSocial((v) => !v)}
+                    className="w-full px-3 py-2 text-left text-[11px] font-semibold text-slate-700 hover:bg-slate-100 flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <span>Optional: Web &amp; Social Media Profiles (skip anytime)</span>
+                    <span className="text-blue-700 font-bold">{showOptionalSocial ? 'Hide' : 'Add'}</span>
+                  </button>
+                  {showOptionalSocial && (
+                    <div className="p-3 bg-white border-t border-slate-200 space-y-2">
+                      <p className="text-[10px] text-slate-500">
+                        You can skip this—our system can auto-detect public links later.
+                      </p>
+                      <SocialLinksManager
+                        compact
+                        website={regWebsite}
+                        onWebsiteChange={setRegWebsite}
+                        value={regSocialLinks}
+                        onChange={setRegSocialLinks}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 {/* 6-Digit Email OTP Verification Section with 'Send OTP' Button for Registration */}

@@ -6,6 +6,7 @@ import {
   toCanonicalTradeHeavenUrl,
   toCanonicalTradeHeavenAssetUrl
 } from '../../utils/tradeHeavenUrl';
+import { fitSeoTitle } from '../../utils/socialLinks';
 
 export interface ProductSeoData {
   price?: number | string;
@@ -54,9 +55,7 @@ export const SEO: React.FC<SEOProps> = ({
 
   // Create full title based on whether a specific page title was provided
   const siteName = 'Trade Heaven';
-  const fullTitle = title === siteName || title.includes(siteName) 
-    ? title 
-    : `${title} | ${siteName}`;
+  const fullTitle = fitSeoTitle(title, ` | ${siteName}`, 60);
 
   // Automatically compute rich, accessible alt text for social graph images
   const resolvedImageAlt = ogImageAlt || (
@@ -244,6 +243,8 @@ export const SEO: React.FC<SEOProps> = ({
       <meta property="og:description" content={description} />
       <meta property="og:image" content={normalizedOgImage} />
       <meta property="og:image:secure_url" content={normalizedOgImage} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content={resolvedImageAlt} />
       <meta property="og:site_name" content={siteName} />
       {effectiveCanonical && <meta property="og:url" content={effectiveCanonical} />}

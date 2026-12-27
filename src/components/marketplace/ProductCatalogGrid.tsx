@@ -1,4 +1,5 @@
 import React from 'react';
+import { cleanPortLabel, cleanRegionLabel } from '../../utils/socialLinks';
 import { Product, Currency, CompanyProfile } from '../../types';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { resolveRealisticB2bMoq, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
@@ -99,15 +100,14 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
   const rawCountry = supplier?.country || product.supplierCountry || 'Global';
   const rawCity = supplier?.city || '';
   const sanitizedLoc = sanitizeCompanyAndLocation(rawCompanyName, rawCity, rawCountry);
+  const normLoc = cleanRegionLabel(rawCity ? sanitizedLoc.city : '', sanitizedLoc.country);
   const companyName = sanitizedLoc.companyName;
-  const country = sanitizedLoc.country;
-  const city = rawCity ? sanitizedLoc.city : '';
-  const locationLabel = city && !city.toLowerCase().includes(country.toLowerCase())
-    ? `${city}, ${country}`
-    : country;
+  const country = normLoc.country;
+  const city = normLoc.city;
+  const locationLabel = normLoc.locationLabel;
   const portLabel =
-    product.portOfDispatch ||
-    (city ? `${city} Export Terminal` : `${country} Main Port`);
+    cleanPortLabel(product.portOfDispatch) ||
+    (country && country !== 'Global' ? `${country} Export Port` : 'Global Port');
   const businessType = supplier?.businessType || 'Manufacturer & Exporter';
   const establishedYear = supplier?.establishedYear;
   const completedOrders = supplier?.completedOrdersCount;

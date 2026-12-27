@@ -41,6 +41,9 @@ jobs:
           php -l public/sitemap.php
           php -l public/indexnow-ping.php
           php -l public/api.php
+          php -l public/social-enrich.php
+          php -l public/og-card.php
+          php -l public/feed-suppliers.php
           if [ -f public/serve-upload-alias.php ]; then php -l public/serve-upload-alias.php; fi
 
       - name: Copy Server Config & Native PHP SEO Files to Dist
@@ -52,11 +55,14 @@ jobs:
           cp -f public/seo-router.php dist/seo-router.php
           cp -f public/sitemap.php dist/sitemap.php
           cp -f public/indexnow-ping.php dist/indexnow-ping.php
+          cp -f public/social-enrich.php dist/social-enrich.php
+          cp -f public/og-card.php dist/og-card.php
+          cp -f public/feed-suppliers.php dist/feed-suppliers.php
           cp -f public/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
           cp -f public/robots.txt dist/robots.txt
           cp -f public/serve-upload-alias.php dist/serve-upload-alias.php 2>/dev/null || cp -f serve-upload-alias.php dist/ 2>/dev/null || true
           rm -f dist/sitemap.xml dist/sitemap-*.xml dist/image-sitemap.xml
-          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
+          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/social-enrich.php dist/og-card.php dist/feed-suppliers.php dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
 
       - name: Deploy to BigRock
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

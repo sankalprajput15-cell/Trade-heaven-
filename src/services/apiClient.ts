@@ -907,6 +907,12 @@ export const apiClient = {
     country?: string;
     role?: string;
     accountType?: 'BUYER' | 'SUPPLIER';
+    website?: string;
+    socialLinks?: {
+      links: Record<string, string>;
+      custom: Array<{ label: string; url: string; source?: string }>;
+      featured_posts: string[];
+    };
   }): Promise<{ success: boolean; data?: any; token?: string; user?: AuthUser; error?: string; message?: string }> {
     try {
       const cleanEmail = normalizeClientEmail(payload.email);
@@ -952,7 +958,9 @@ export const apiClient = {
         phoneOrWhatsapp: phone,
         country: (payload.country || 'United States').trim(),
         role: resolvedRole,
-        accountType: resolvedRole === 'supplier' ? 'SUPPLIER' : 'BUYER'
+        accountType: resolvedRole === 'supplier' ? 'SUPPLIER' : 'BUYER',
+        ...(payload.website?.trim() ? { website: payload.website.trim() } : {}),
+        ...(payload.socialLinks ? { socialLinks: payload.socialLinks, social_links: payload.socialLinks } : {})
       };
 
       const { res, json } = await postAuthEndpoint('/api/v1/auth/register', 'register', requestPayload);

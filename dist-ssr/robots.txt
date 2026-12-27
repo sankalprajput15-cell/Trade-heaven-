@@ -1,27 +1,13 @@
 # ==============================================================================
 # Trade Heaven B2B Global Sourcing & Exporter Portal - Robots.txt
-# Documentation: https://developers.google.com/search/docs/crawling-indexing/robots/intro
+# Canonical Origin: https://tradeheaven.net
 # ==============================================================================
 
-# Universal Crawler Instructions
 User-agent: *
 
-# --- DISALLOW: Private Admin, Internal Chat, User Dashboards, Auth & API ---
+# --- DISALLOW: Private Admin, Chat, Dashboards, Auth, API & Junk Params ---
 Disallow: /admin
 Disallow: /admin/*
-Disallow: /?view=ADMIN_*
-Disallow: /?view=ADMIN_DASHBOARD
-Disallow: /?view=ADMIN_USERS
-Disallow: /?view=ADMIN_DISPUTES
-Disallow: /?view=ADMIN_RFQS
-Disallow: /?view=ADMIN_FEEDS
-Disallow: /?view=ADMIN_REVENUE
-Disallow: /?view=ADMIN_SECURITY_LOGS
-Disallow: /?view=NEGOTIATION_ROOM
-Disallow: /?view=TRADE_ROOM
-Disallow: /?view=USER_DASHBOARD
-Disallow: /?view=MY_ACCOUNT
-Disallow: /?view=SETTINGS
 Disallow: /negotiation
 Disallow: /negotiation/*
 Disallow: /negotiation-room
@@ -58,16 +44,43 @@ Disallow: /drafts
 Disallow: /drafts/*
 Disallow: /preview
 Disallow: /preview/*
+Disallow: /*?*sort=
+Disallow: /*?*order=
+Disallow: /*?*filter=
+Disallow: /*?*dir=
 Disallow: /*?*session_id=
 Disallow: /*?*auth_token=
 Disallow: /*?*access_token=
 Disallow: /*?*redirect=
+Disallow: /*?*price_min=
+Disallow: /*?*price_max=
+Disallow: /*?*min_moq=
+Disallow: /*?*max_moq=
+Disallow: /*?*moq=
+Disallow: /*?*utm_
+Disallow: /?view=ADMIN_*
+Disallow: /?view=NEGOTIATION_ROOM
+Disallow: /?view=TRADE_ROOM
+Disallow: /?view=USER_DASHBOARD
+Disallow: /?view=MY_ACCOUNT
+Disallow: /?view=SETTINGS
 
-# --- ALLOW: Public B2B Marketplace Catalogs, Hubs, Suppliers & Guides ---
+# --- ALLOW: Canonical SEO Routes, Directories, Assets & Verification ---
 Allow: /
 Allow: /shop
 Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/
+Allow: /company/*
+Allow: /product/
+Allow: /product/*
+Allow: /category/
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/
+Allow: /rfq/*
 Allow: /rfqs
+Allow: /buyers
 Allow: /about-us
 Allow: /trade-assurance
 Allow: /verification-standards
@@ -76,7 +89,6 @@ Allow: /us-wholesale/*
 Allow: /corridors
 Allow: /blog
 Allow: /blog/*
-Allow: /buyers
 Allow: /assets/*
 Allow: /*.js
 Allow: /*.css
@@ -88,16 +100,33 @@ Allow: /*.webp
 Allow: /*.ico
 Allow: /*.webmanifest
 Allow: /sitemap.xml
+Allow: /sitemap-static.xml
+Allow: /sitemap-core.xml
+Allow: /sitemap-categories.xml
+Allow: /sitemap-companies.xml
+Allow: /sitemap-products.xml
+Allow: /sitemap-suppliers-by-country.xml
+Allow: /sitemap-rfqs.xml
 Allow: /image-sitemap.xml
+Allow: /7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
 Allow: /robots.txt
 
 # ==============================================================================
-# Googlebot Specific Rules
+# Googlebot
 # ==============================================================================
 User-agent: Googlebot
 Allow: /
 Allow: /shop
 Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/
+Allow: /company/*
+Allow: /product/
+Allow: /product/*
+Allow: /category/
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/*
 Allow: /rfqs
 Allow: /about-us
 Allow: /trade-assurance
@@ -107,13 +136,7 @@ Allow: /us-wholesale/*
 Allow: /corridors
 Allow: /blog
 Allow: /blog/*
-Allow: /*.js$
-Allow: /*.css$
-Allow: /*.png$
-Allow: /*.jpg$
-Allow: /*.jpeg$
-Allow: /*.webp$
-Allow: /*.svg$
+Allow: /7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
 Disallow: /admin/
 Disallow: /api/
 Disallow: /api.php
@@ -122,109 +145,30 @@ Disallow: /negotiation-room/
 Disallow: /dashboard/
 Disallow: /account/
 Disallow: /auth/
+Disallow: /*?*sort=
+Disallow: /*?*order=
+Disallow: /*?*filter=
+Disallow: /*?*utm_
 
 # ==============================================================================
-# AI Search & Citation Crawlers (Public B2B Knowledge & Standards)
-# ==============================================================================
-User-agent: OAI-SearchBot
-Allow: /
-Allow: /shop
-Allow: /suppliers
-Allow: /rfqs
-Allow: /about-us
-Allow: /trade-assurance
-Allow: /verification-standards
-Allow: /us-wholesale
-Allow: /us-wholesale/*
-Allow: /corridors
-Allow: /blog
-Allow: /blog/*
-Disallow: /admin/
-Disallow: /api/
-Disallow: /api.php
-Disallow: /dashboard/
-Disallow: /account/
-Disallow: /auth/
-
-User-agent: GPTBot
-Allow: /
-Allow: /shop
-Allow: /suppliers
-Allow: /rfqs
-Allow: /about-us
-Allow: /trade-assurance
-Allow: /verification-standards
-Allow: /us-wholesale
-Allow: /us-wholesale/*
-Allow: /corridors
-Allow: /blog
-Allow: /blog/*
-Disallow: /admin/
-Disallow: /api/
-Disallow: /api.php
-Disallow: /dashboard/
-Disallow: /account/
-Disallow: /auth/
-
-User-agent: PerplexityBot
-Allow: /
-Allow: /shop
-Allow: /suppliers
-Allow: /rfqs
-Allow: /about-us
-Allow: /trade-assurance
-Allow: /verification-standards
-Allow: /us-wholesale
-Allow: /us-wholesale/*
-Allow: /corridors
-Allow: /blog
-Allow: /blog/*
-Disallow: /admin/
-Disallow: /api/
-Disallow: /api.php
-Disallow: /dashboard/
-Disallow: /account/
-Disallow: /auth/
-
-User-agent: ClaudeBot
-Allow: /
-Allow: /shop
-Allow: /suppliers
-Allow: /rfqs
-Allow: /about-us
-Allow: /trade-assurance
-Allow: /verification-standards
-Allow: /us-wholesale
-Allow: /us-wholesale/*
-Allow: /corridors
-Allow: /blog
-Allow: /blog/*
-Disallow: /admin/
-Disallow: /api/
-Disallow: /api.php
-Disallow: /dashboard/
-Disallow: /account/
-Disallow: /auth/
-
-# ==============================================================================
-# Bingbot Specific Rules
+# Bingbot
 # ==============================================================================
 User-agent: Bingbot
 Crawl-delay: 1
 Allow: /
 Allow: /shop
 Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/
+Allow: /company/*
+Allow: /product/
+Allow: /product/*
+Allow: /category/
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/*
 Allow: /rfqs
-Allow: /about-us
-Allow: /trade-assurance
-Allow: /verification-standards
-Allow: /us-wholesale
-Allow: /us-wholesale/*
-Allow: /corridors
-Allow: /blog
-Allow: /blog/*
-Allow: /*.js$
-Allow: /*.css$
+Allow: /7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
 Disallow: /admin/
 Disallow: /api/
 Disallow: /api.php
@@ -233,9 +177,82 @@ Disallow: /negotiation-room/
 Disallow: /dashboard/
 Disallow: /account/
 Disallow: /auth/
+Disallow: /*?*sort=
+Disallow: /*?*order=
+Disallow: /*?*filter=
 
 # ==============================================================================
-# Sitemaps Reference
+# AI Search & Citation Crawlers (Public B2B Knowledge)
+# ==============================================================================
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /shop
+Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/*
+Allow: /product/*
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/*
+Allow: /rfqs
+Allow: /blog
+Allow: /blog/*
+Disallow: /admin/
+Disallow: /api/
+Disallow: /api.php
+
+User-agent: GPTBot
+Allow: /
+Allow: /shop
+Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/*
+Allow: /product/*
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/*
+Allow: /rfqs
+Allow: /blog
+Allow: /blog/*
+Disallow: /admin/
+Disallow: /api/
+Disallow: /api.php
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /shop
+Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/*
+Allow: /product/*
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/*
+Allow: /rfqs
+Allow: /blog
+Allow: /blog/*
+Disallow: /admin/
+Disallow: /api/
+Disallow: /api.php
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /shop
+Allow: /suppliers
+Allow: /suppliers/*
+Allow: /company/*
+Allow: /product/*
+Allow: /category/*
+Allow: /rfq
+Allow: /rfq/*
+Allow: /rfqs
+Allow: /blog
+Allow: /blog/*
+Disallow: /admin/
+Disallow: /api/
+Disallow: /api.php
+
+# ==============================================================================
+# Sitemap Index
 # ==============================================================================
 Sitemap: https://tradeheaven.net/sitemap.xml
-Sitemap: https://tradeheaven.net/image-sitemap.xml

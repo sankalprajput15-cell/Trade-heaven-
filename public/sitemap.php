@@ -63,6 +63,66 @@ if (!function_exists('th_seo_title_case')) {
     }
 }
 
+if (!function_exists('th_seo_fit_title')) {
+    // Strictly keep HTML <title> <= 60 characters, word-boundary trimmed before suffix.
+    function th_seo_fit_title(string $rawTitle, string $suffix = ' | Trade Heaven', int $max = 60): string {
+        $clean = trim((string)preg_replace('/\s+/', ' ', strip_tags($rawTitle)));
+        $clean = (string)preg_replace('/\s*\|\s*Trade Heaven$/i', '', $clean);
+        $clean = (string)preg_replace('/\bAgriculture\s+Food\b/i', 'Agriculture & Food', $clean);
+        $clean = trim($clean, " \t\n\r\0\x0B|-–—");
+        if ($clean === '') return 'Trade Heaven — Global B2B Marketplace';
+        $full = $clean . $suffix;
+        $lenFn = function_exists('mb_strlen') ? 'mb_strlen' : 'strlen';
+        $subFn = function_exists('mb_substr') ? 'mb_substr' : 'substr';
+        $rposFn = function_exists('mb_strrpos') ? 'mb_strrpos' : 'strrpos';
+        if ($lenFn($full) <= $max) return $full;
+        $budget = $max - $lenFn($suffix);
+        if ($budget < 12) return $subFn($full, 0, $max);
+        $cut = $subFn($clean, 0, $budget);
+        $sp = $rposFn($cut, ' ');
+        if ($sp !== false && $sp >= 14) {
+            $cut = $subFn($cut, 0, $sp);
+        }
+        $cut = rtrim($cut, " ,;:-–—&|(");
+        return $cut . $suffix;
+    }
+}
+
+if (!function_exists('th_seo_clean_region_label')) {
+    // Normalize duplicated state/country labels and avoid inland fabricated terminal names.
+    function th_seo_clean_region_label(string $raw): string {
+        static $usStates = [
+            'AL' => 'Alabama', 'AK' => 'Alaska', 'AZ' => 'Arizona', 'AR' => 'Arkansas', 'CA' => 'California',
+            'CO' => 'Colorado', 'CT' => 'Connecticut', 'DE' => 'Delaware', 'FL' => 'Florida', 'GA' => 'Georgia',
+            'HI' => 'Hawaii', 'ID' => 'Idaho', 'IL' => 'Illinois', 'IN' => 'Indiana', 'IA' => 'Iowa',
+            'KS' => 'Kansas', 'KY' => 'Kentucky', 'LA' => 'Louisiana', 'ME' => 'Maine', 'MD' => 'Maryland',
+            'MA' => 'Massachusetts', 'MI' => 'Michigan', 'MN' => 'Minnesota', 'MS' => 'Mississippi', 'MO' => 'Missouri',
+            'MT' => 'Montana', 'NE' => 'Nebraska', 'NV' => 'Nevada', 'NH' => 'New Hampshire', 'NJ' => 'New Jersey',
+            'NM' => 'New Mexico', 'NY' => 'New York', 'NC' => 'North Carolina', 'ND' => 'North Dakota', 'OH' => 'Ohio',
+            'OK' => 'Oklahoma', 'OR' => 'Oregon', 'PA' => 'Pennsylvania', 'RI' => 'Rhode Island', 'SC' => 'South Carolina',
+            'SD' => 'South Dakota', 'TN' => 'Tennessee', 'TX' => 'Texas', 'UT' => 'Utah', 'VT' => 'Vermont',
+            'VA' => 'Virginia', 'WA' => 'Washington', 'WV' => 'West Virginia', 'WI' => 'Wisconsin', 'WY' => 'Wyoming',
+        ];
+        $s = trim($raw);
+        if ($s === '') return '';
+        $s = (string)preg_replace('/\bMissouri\s+Export\s+Terminal\b/i', '', $s);
+        $s = (string)preg_replace('/\bAbuja\s+FCT\s+Export\s+Terminal\b/i', '', $s);
+        if (preg_match('/^([A-Z]{2})\s*,\s*United\s+States\s*-\s*\1$/i', $s, $m)) {
+            $code = strtoupper($m[1]);
+            $stName = $usStates[$code] ?? $code;
+            return $stName . ', United States';
+        }
+        if (preg_match('/^United\s+States\s*-\s*([A-Z]{2})$/i', $s, $m)) {
+            $code = strtoupper($m[1]);
+            return ($usStates[$code] ?? $code) . ', United States';
+        }
+        if (isset($usStates[strtoupper($s)])) {
+            return $usStates[strtoupper($s)];
+        }
+        return trim((string)preg_replace('/\s{2,}/', ' ', $s));
+    }
+}
+
 if (!function_exists('th_seo_normalize_country')) {
     function th_seo_normalize_country(string $country = '', string $countryCode = ''): array {
         static $map = [
@@ -592,6 +652,19 @@ if (!function_exists('th_seo_load_dataset')) {
                     $redirects['/category/' . $oldCatSlug] = '/category/' . $newCatSlug;
                 }
             }
+            $rawSocial = $raw['socialLinks'] ?? ($raw['social_links'] ?? []);
+            if (is_string($rawSocial)) $rawSocial = json_decode($rawSocial, true) ?: [];
+            if (!is_array($rawSocial)) $rawSocial = [];
+            $rawMeta = $raw['socialMeta'] ?? ($raw['social_meta_json'] ?? []);
+            if (is_string($rawMeta)) $rawMeta = json_decode($rawMeta, true) ?: [];
+            if (!is_array($rawMeta)) $rawMeta = [];
+            $rawFeed = $raw['socialFeedCache'] ?? ($raw['social_feed_cache_json'] ?? []);
+            if (is_string($rawFeed)) $rawFeed = json_decode($rawFeed, true) ?: [];
+            if (!is_array($rawFeed)) $rawFeed = [];
+            $loadPortClean = th_seo_clean_region_label(trim((string)($raw['loadPort'] ?? ($raw['load_port'] ?? ''))));
+            if (preg_match('/^(?:missouri|abuja)/i', $loadPortClean) && stripos($loadPortClean, 'port') !== false) {
+                $loadPortClean = '';
+            }
             $entry = [
                 'id' => $id !== '' ? $id : ('sup-' . $slug),
                 'slug' => $slug,
@@ -599,12 +672,23 @@ if (!function_exists('th_seo_load_dataset')) {
                 'name' => $name,
                 'countryLabel' => $countryInfo['label'],
                 'countrySlug' => $countryInfo['slug'],
-                'city' => $city,
+                'city' => th_seo_clean_region_label($city),
                 'category' => $cat,
                 'description' => $desc,
                 'publicDescription' => $desc,
                 'hasAutoDescription' => false,
                 'logo' => th_seo_is_valid_image($logo) ? th_seo_abs_image($logo) : '',
+                'website' => trim((string)($raw['website'] ?? ($rawSocial['website']['url'] ?? (is_string($rawSocial['website'] ?? null) ? $rawSocial['website'] : '')))),
+                'socialLinks' => $rawSocial,
+                'socialMeta' => $rawMeta,
+                'socialFeedCache' => $rawFeed,
+                'businessType' => trim((string)($raw['businessType'] ?? ($raw['business_type'] ?? ''))),
+                'loadPort' => $loadPortClean,
+                'incoterms' => is_array($raw['supportedIncoterms'] ?? null) ? implode(', ', array_filter(array_map('strval', $raw['supportedIncoterms']))) : trim((string)($raw['incoterms'] ?? '')),
+                'establishedYear' => trim((string)($raw['establishedYear'] ?? ($raw['established_year'] ?? ''))),
+                'tier' => trim((string)($raw['tier'] ?? '')),
+                'assuranceLimit' => trim((string)($raw['tradeAssuranceLimitUsd'] ?? ($raw['assurance_limit'] ?? ''))),
+                'memberSince' => th_seo_iso_date($raw['createdAt'] ?? ($raw['created_at'] ?? ($raw['updatedAt'] ?? null)), $today),
                 'verified' => !empty($raw['verified']),
                 'lastmod' => th_seo_iso_date($raw['updatedAt'] ?? null, $today),
                 'linkedProducts' => [],
@@ -617,7 +701,37 @@ if (!function_exists('th_seo_load_dataset')) {
             if ($nameKey !== '') $supByNameKey[$nameKey] = $idx;
         };
 
+        $socialCacheMap = th_seo_read_json($root . '/data/social-cache.json') ?: [];
+
         if ($pdo) {
+            // Try extended social + entity columns query first (falls back cleanly if columns absent)
+            try {
+                $stExt = $pdo->query("SELECT id, company_name, slug, country, city, primary_category, avatar_url, status, is_verified, role, tier, website, description, social_links, social_meta_json, social_feed_cache_json, updated_at, created_at FROM `users` WHERE company_name IS NOT NULL AND TRIM(company_name) <> '' LIMIT 1000");
+                if ($stExt) {
+                    foreach ($stExt->fetchAll() as $r) {
+                        $addSupplier([
+                            'id' => (string)($r['id'] ?? ''),
+                            'slug' => (string)($r['slug'] ?? ''),
+                            'name' => (string)($r['company_name'] ?? ''),
+                            'country' => (string)($r['country'] ?? ''),
+                            'city' => (string)($r['city'] ?? ''),
+                            'category' => (string)($r['primary_category'] ?? ''),
+                            'description' => (string)($r['description'] ?? ''),
+                            'website' => (string)($r['website'] ?? ''),
+                            'socialLinks' => (string)($r['social_links'] ?? ''),
+                            'socialMeta' => (string)($r['social_meta_json'] ?? ''),
+                            'socialFeedCache' => (string)($r['social_feed_cache_json'] ?? ''),
+                            'tier' => (string)($r['tier'] ?? ''),
+                            'role' => (string)($r['role'] ?? 'supplier'),
+                            'status' => (string)($r['status'] ?? 'ACTIVE'),
+                            'verified' => !empty($r['is_verified']),
+                            'logo' => (string)($r['avatar_url'] ?? ''),
+                            'createdAt' => $r['created_at'] ?? $today,
+                            'updatedAt' => $r['updated_at'] ?? ($r['created_at'] ?? $today),
+                        ]);
+                    }
+                }
+            } catch (Throwable $e) {}
             try {
                 $st = $pdo->query("SELECT id, name, company_name, country, role, status, is_verified, avatar_url, created_at FROM `users` WHERE company_name IS NOT NULL AND TRIM(company_name) <> '' LIMIT 1000");
                 if ($st) {
@@ -943,8 +1057,16 @@ if (!function_exists('th_seo_load_dataset')) {
             }
         }
 
-        // Finalize supplier factual overviews & indexability (unlocks all real suppliers with verified fields!)
+        // Finalize supplier factual overviews, merge social-cache.json, & indexability
         foreach ($suppliers as &$sup) {
+            $cacheKey = strtolower($sup['slug'] ?: $sup['id']);
+            if ($cacheKey !== '' && isset($socialCacheMap[$cacheKey]) && is_array($socialCacheMap[$cacheKey])) {
+                $sc = $socialCacheMap[$cacheKey];
+                if (empty($sup['website']) && !empty($sc['website'])) $sup['website'] = (string)$sc['website'];
+                if (empty($sup['socialLinks']) && !empty($sc['social_links']) && is_array($sc['social_links'])) $sup['socialLinks'] = $sc['social_links'];
+                if (empty($sup['socialMeta']) && !empty($sc['social_meta_json']) && is_array($sc['social_meta_json'])) $sup['socialMeta'] = $sc['social_meta_json'];
+                if (empty($sup['socialFeedCache']) && !empty($sc['social_feed_cache_json']) && is_array($sc['social_feed_cache_json'])) $sup['socialFeedCache'] = $sc['social_feed_cache_json'];
+            }
             if ($sup['description'] !== '' && strlen($sup['description']) >= 35) {
                 $sup['publicDescription'] = $sup['description'];
                 $sup['hasAutoDescription'] = false;
@@ -1773,6 +1895,20 @@ if (!defined('TH_SEO_LIB_ONLY')) {
                     'lastmod' => $sup['lastmod'],
                     'changefreq' => 'weekly',
                     'priority' => '0.85',
+                ];
+                if (!empty($sup['linkedProducts'])) {
+                    $entries[] = [
+                        'loc' => TH_CANONICAL_ORIGIN . $sup['canonicalPath'] . '/products',
+                        'lastmod' => $sup['lastmod'],
+                        'changefreq' => 'weekly',
+                        'priority' => '0.75',
+                    ];
+                }
+                $entries[] = [
+                    'loc' => TH_CANONICAL_ORIGIN . '/verify/' . $sup['slug'],
+                    'lastmod' => $sup['lastmod'],
+                    'changefreq' => 'weekly',
+                    'priority' => '0.8',
                 ];
             }
             echo th_render_urlset_xml($entries);

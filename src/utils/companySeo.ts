@@ -1,5 +1,6 @@
 import type { CompanyProfile, DetailedVendorProfile, Product } from '../types';
 import { CANONICAL_TRADEHEAVEN_ORIGIN, toCanonicalTradeHeavenAssetUrl } from './tradeHeavenUrl';
+import { cleanRegionLabel, extractSameAsUrls, fitSeoTitle, SocialLinksData } from './socialLinks';
 
 /**
  * Generates a clean, exact-match, URL-safe slug from a company name.
@@ -46,6 +47,9 @@ export interface CompanySeoInput {
   isContactMasked?: boolean;
   updatedAt?: string;
   kycVerificationDate?: string;
+  website?: string;
+  socialLinks?: SocialLinksData;
+  faqItems?: Array<{ question: string; answer: string }>;
 }
 
 /**
@@ -126,21 +130,18 @@ export function buildCompanySeoMetadata(
   primaryCategory: string;
 } {
   const companyName = String(company.companyName || 'Verified Global Supplier').trim();
-  const country = String(company.country || 'Global').trim();
+  const normLoc = cleanRegionLabel(company.city, company.country || 'Global');
+  const country = normLoc.country;
   const primaryCategory = resolveCompanyPrimaryCategory(company, products);
   const slug = company.slug
     ? generateCompanySlug(company.slug, company.id)
     : generateCompanySlug(companyName, company.id);
   const canonicalUrl = `${CANONICAL_TRADEHEAVEN_ORIGIN}/company/${slug}`;
 
-  const title = `${companyName} - Verified Supplier & Exporter in ${country} | Trade Heaven`;
+  const title = fitSeoTitle(`${companyName} — ${country} Supplier`, ' | Trade Heaven', 60);
   const description = `Contact ${companyName}, a verified ${primaryCategory} supplier from ${country} on Trade Heaven. View product catalog, export details, and send direct RFQs.`;
 
-  const rawImg = company.logoUrl || company.bannerUrl || '';
-  const ogImage =
-    rawImg && isSafeHttpUrl(rawImg)
-      ? toCanonicalTradeHeavenAssetUrl(rawImg)
-      : `${CANONICAL_TRADEHEAVEN_ORIGIN}/og-image.png`;
+  const ogImage = `${CANONICAL_TRADEHEAVEN_ORIGIN}/og-card.php?type=company&slug=${encodeURIComponent(slug)}`;
 
   const keywords = [
     companyName,
@@ -228,9 +229,29 @@ export function buildCompanyJsonLd(
   }
   orgNode.contactPoint = [contactPoint];
 
+  const sameAs = extractSameAsUrls(company.website, company.socialLinks);
+  if (sameAs.length > 0) {
+    orgNode.sameAs = sameAs;
+  }
+
+  const graph: Array<Record<string, any>> = [orgNode];
+  if (Array.isArray(company.faqItems) && company.faqItems.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      mainEntity: company.faqItems.map((f) => ({
+        '@type': 'Question',
+        name: f.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: f.answer,
+        },
+      })),
+    });
+  }
+
   return {
     '@context': 'https://schema.org',
-    '@graph': [orgNode]
+    '@graph': graph
   };
 }
 

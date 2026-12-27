@@ -16,6 +16,9 @@ if (!defined('TH_SEO_LIB_ONLY')) {
     define('TH_SEO_LIB_ONLY', true);
 }
 require_once __DIR__ . '/sitemap.php';
+if (is_file(__DIR__ . '/social-enrich.php')) {
+    require_once __DIR__ . '/social-enrich.php';
+}
 
 function th_html_esc(string $s): string {
     return htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -132,18 +135,20 @@ function th_strip_breadcrumb_nodes($jsonLd) {
 
 function th_render_page(array $opts, array $ds): void {
     $status = (int)($opts['status'] ?? 200);
-    $title = (string)($opts['title'] ?? 'Trade Heaven — Global B2B Wholesale Marketplace');
+    $rawTitle = (string)($opts['title'] ?? 'Trade Heaven — Global B2B Wholesale Marketplace');
+    $title = function_exists('th_seo_fit_title') ? th_seo_fit_title($rawTitle, ' | Trade Heaven', 60) : $rawTitle;
     $desc = th_trunc((string)($opts['description'] ?? 'Source verified wholesale suppliers, bulk commodities, and active global buyer RFQs on Trade Heaven.'), 160);
     $canonical = (string)($opts['canonical'] ?? (TH_CANONICAL_ORIGIN . '/'));
     $robots = (string)($opts['robots'] ?? 'index, follow');
     $ogType = (string)($opts['ogType'] ?? 'website');
     $ogImage = (string)($opts['ogImage'] ?? (TH_CANONICAL_ORIGIN . '/og-image.png'));
+    $ogImageAlt = (string)($opts['ogImageAlt'] ?? $title);
     $unavailableAfter = (string)($opts['unavailableAfter'] ?? '');
     $jsonLd = th_strip_breadcrumb_nodes($opts['jsonLd'] ?? null);
     $breadcrumbs = $opts['breadcrumbs'] ?? null;
     $bodyHtml = (string)($opts['bodyHtml'] ?? '');
 
-    // Force strict noindex, follow on ANY raw internal search query (?q=, ?search=, /search*)
+    // Force strict noindex, follow on ANY raw internal search query (?q=, ?search=, /search)
     $reqPathOnly = strtolower((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
     $hasSearchParam = isset($_GET['q']) || isset($_GET['search']) || strpos($reqPathOnly, '/search') === 0;
     if ($hasSearchParam) {
@@ -168,8 +173,8 @@ function th_render_page(array $opts, array $ds): void {
     $html = (string)preg_replace('/<title[^>]*>.*?<\/title>/is', '', $html);
     $html = (string)preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<meta[^>]+name=["\'](?:description|robots|googlebot)["\'][^>]*>/i', '', $html);
-    $html = (string)preg_replace('/<meta[^>]+property=["\']og:(?:title|description|url|image|type)["\'][^>]*>/i', '', $html);
-    $html = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image)["\'][^>]*>/i', '', $html);
+    $html = (string)preg_replace('/<meta[^>]+property=["\']og:(?:title|description|url|image|image:width|image:height|image:alt|type)["\'][^>]*>/i', '', $html);
+    $html = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image|image:alt)["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-[a-z-]+jsonld["\'][^>]*>.*?<\/script>/is', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-jsonld-breadcrumb["\'][^>]*>.*?<\/script>/is', '', $html);
 
@@ -189,10 +194,14 @@ function th_render_page(array $opts, array $ds): void {
         . '  <meta property="og:description" content="' . th_html_esc($desc) . '" />' . "\n"
         . '  <meta property="og:url" content="' . th_html_esc($canonical) . '" />' . "\n"
         . '  <meta property="og:image" content="' . th_html_esc($ogImage) . '" />' . "\n"
+        . '  <meta property="og:image:width" content="1200" />' . "\n"
+        . '  <meta property="og:image:height" content="630" />' . "\n"
+        . '  <meta property="og:image:alt" content="' . th_html_esc($ogImageAlt) . '" />' . "\n"
         . '  <meta name="twitter:card" content="summary_large_image" />' . "\n"
         . '  <meta name="twitter:title" content="' . th_html_esc($title) . '" />' . "\n"
         . '  <meta name="twitter:description" content="' . th_html_esc($desc) . '" />' . "\n"
-        . '  <meta name="twitter:image" content="' . th_html_esc($ogImage) . '" />' . "\n";
+        . '  <meta name="twitter:image" content="' . th_html_esc($ogImage) . '" />' . "\n"
+        . '  <meta name="twitter:image:alt" content="' . th_html_esc($ogImageAlt) . '" />' . "\n";
 
     $routeType = (string)($opts['routeType'] ?? ($status === 404 ? 'not_found' : 'page'));
     $routeSlug = (string)($opts['slug'] ?? '');
@@ -709,7 +718,150 @@ if (preg_match('#^/hub/([a-z0-9-]+)$#i', $lowerPath, $m)) {
 }
 
 // -----------------------------------------------------------------------------
-// Route 3: Company Profile (/company/{slug}) — deduplicated location labels
+// Route 3A: Dedicated Company Product Catalog (/company/{slug}/products)
+// -----------------------------------------------------------------------------
+if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)/products$#i', $lowerPath, $m)) {
+    $reqSlug = strtolower($m[1]);
+    $sup = null;
+    if (isset($ds['supBySlug'][$reqSlug])) {
+        $sup = $ds['suppliers'][$ds['supBySlug'][$reqSlug]];
+    } elseif (isset($ds['supById'][$reqSlug])) {
+        th_redirect_301($ds['suppliers'][$ds['supById'][$reqSlug]]['canonicalPath'] . '/products');
+    }
+    if ($sup) {
+        $canonical = TH_CANONICAL_ORIGIN . $sup['canonicalPath'] . '/products';
+        $prods = $sup['linkedProducts'];
+        $prodCards = '';
+        $itemListElems = [];
+        $pos = 1;
+        foreach ($prods as $p) {
+            $metaParts = [];
+            if (!empty($p['moq']) && $p['moq'] !== '0') $metaParts[] = 'MOQ: ' . trim($p['moq'] . ' ' . $p['unit']);
+            if (!empty($p['price']) && $p['price'] !== '0') $metaParts[] = 'Price: ' . $p['price'];
+            if (!empty($p['incoterms'])) $metaParts[] = 'Terms: ' . $p['incoterms'];
+            $prodCards .= '<li><a href="' . th_html_esc($p['canonicalPath']) . '"><strong>' . th_html_esc($p['name']) . '</strong></a>'
+                . (!empty($metaParts) ? ' — ' . th_html_esc(implode(' · ', $metaParts)) : '')
+                . '</li>';
+            $itemListElems[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $p['name'], 'url' => TH_CANONICAL_ORIGIN . $p['canonicalPath']];
+        }
+        $isIndexable = ($sup['indexable'] && count($prods) >= 1);
+        $body = '<main>'
+            . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/suppliers">Suppliers</a> &raquo; <a href="' . th_html_esc($sup['canonicalPath']) . '">' . th_html_esc($sup['name']) . '</a> &raquo; Products</nav>'
+            . '<h1>' . th_html_esc($sup['name']) . ' — Product Catalog (' . count($prods) . ' Listings)</h1>'
+            . '<p>Browse all active wholesale listings published by <a href="' . th_html_esc($sup['canonicalPath']) . '">' . th_html_esc($sup['name']) . '</a> (' . th_html_esc($sup['countryLabel']) . '). <a href="/verify/' . th_html_esc($sup['slug']) . '">View Verification Record</a>.</p>'
+            . (!empty($prodCards) ? '<ul>' . $prodCards . '</ul>' : '<p>No active wholesale products are listed yet for this supplier. <a href="/rfq">Post a direct RFQ inquiry</a>.</p>')
+            . '<p><a href="' . th_html_esc($sup['canonicalPath']) . '">&larr; Back to ' . th_html_esc($sup['name']) . ' Profile</a> | <a href="/verify/' . th_html_esc($sup['slug']) . '">Verification Status</a></p>'
+            . '</main>';
+
+        th_render_page([
+            'status' => 200,
+            'routeType' => 'company_products',
+            'slug' => $sup['slug'],
+            'h1' => $sup['name'] . ' — Product Catalog',
+            'title' => $sup['name'] . ' Products & Catalog',
+            'description' => th_trunc('Explore ' . count($prods) . ' wholesale product listings from ' . $sup['name'] . ' in ' . $sup['countryLabel'] . ' on Trade Heaven.', 160),
+            'canonical' => $canonical,
+            'robots' => $isIndexable ? 'index, follow' : 'noindex, follow',
+            'ogImage' => TH_CANONICAL_ORIGIN . '/og-card.php?type=products&slug=' . rawurlencode($sup['slug']),
+            'ogImageAlt' => $sup['name'] . ' Product Catalog on Trade Heaven',
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Suppliers', 'path' => '/suppliers'],
+                ['name' => $sup['name'], 'path' => $sup['canonicalPath']],
+                ['name' => 'Products', 'path' => $sup['canonicalPath'] . '/products'],
+            ],
+            'jsonLd' => [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    ['@type' => 'CollectionPage', 'name' => $sup['name'] . ' Product Catalog', 'url' => $canonical],
+                    ['@type' => 'ItemList', 'numberOfItems' => count($itemListElems), 'itemListElement' => $itemListElems],
+                ],
+            ],
+            'bodyHtml' => $body,
+        ], $ds);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Route 3B: Public KYB & Trade Assurance Verification (/verify/{slug})
+// -----------------------------------------------------------------------------
+if (preg_match('#^/verify/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
+    $reqSlug = strtolower($m[1]);
+    $sup = null;
+    if (isset($ds['supBySlug'][$reqSlug])) {
+        $sup = $ds['suppliers'][$ds['supBySlug'][$reqSlug]];
+    } elseif (isset($ds['supById'][$reqSlug])) {
+        th_redirect_301('/verify/' . $ds['suppliers'][$ds['supById'][$reqSlug]]['slug']);
+    }
+    if ($sup) {
+        $canonical = TH_CANONICAL_ORIGIN . '/verify/' . $sup['slug'];
+        $sameAs = function_exists('th_social_extract_same_as')
+            ? th_social_extract_same_as($sup['socialLinks'] ?? [], (string)($sup['website'] ?? ''))
+            : [];
+        $socialHtml = '';
+        if (!empty($sameAs)) {
+            $links = array_map(function($u) {
+                $host = preg_replace('/^www\./i', '', (string)(parse_url($u, PHP_URL_HOST) ?: $u));
+                return '<li><a href="' . th_html_esc($u) . '" target="_blank" rel="noopener noreferrer">' . th_html_esc($host) . '</a></li>';
+            }, $sameAs);
+            $socialHtml = '<section><h2>Verified Public Web &amp; Social Profiles</h2><ul>' . implode('', $links) . '</ul></section>';
+        }
+        $rows = '<tr><th>Company Name</th><td>' . th_html_esc($sup['name']) . '</td></tr>'
+            . '<tr><th>Verification Status</th><td>' . (!empty($sup['verified']) ? 'Verified Active Supplier Record' : 'Active Supplier Listing') . '</td></tr>'
+            . '<tr><th>Country / Origin</th><td>' . th_html_esc($sup['countryLabel']) . '</td></tr>'
+            . '<tr><th>Primary Sector</th><td>' . th_html_esc($sup['category']) . '</td></tr>'
+            . '<tr><th>Member Record Date</th><td>' . th_html_esc((string)($sup['memberSince'] ?? $sup['lastmod'])) . '</td></tr>'
+            . (!empty($sup['tier']) ? '<tr><th>Membership Tier</th><td>' . th_html_esc($sup['tier']) . '</td></tr>' : '')
+            . (!empty($sup['assuranceLimit']) && is_numeric($sup['assuranceLimit']) && (float)$sup['assuranceLimit'] > 0 ? '<tr><th>Assurance Limit (USD)</th><td>$' . number_format((float)$sup['assuranceLimit']) . '</td></tr>' : '')
+            . '<tr><th>Published Products</th><td>' . count($sup['linkedProducts']) . '</td></tr>';
+
+        $body = '<main>'
+            . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/suppliers">Suppliers</a> &raquo; <a href="' . th_html_esc($sup['canonicalPath']) . '">' . th_html_esc($sup['name']) . '</a> &raquo; Verification</nav>'
+            . '<h1>Is ' . th_html_esc($sup['name']) . ' Verified? — Trade Heaven KYB Record</h1>'
+            . '<p>Public verification summary for <strong>' . th_html_esc($sup['name']) . '</strong> (' . th_html_esc($sup['countryLabel']) . '). All fields below reflect strictly stored Trade Heaven records.</p>'
+            . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">' . $rows . '</table>'
+            . $socialHtml
+            . '<section><h2>Buyer Due-Diligence Links</h2><ul>'
+            . '<li><a href="' . th_html_esc($sup['canonicalPath']) . '">View Full Company Profile</a></li>'
+            . (!empty($sup['linkedProducts']) ? '<li><a href="' . th_html_esc($sup['canonicalPath']) . '/products">View All ' . count($sup['linkedProducts']) . ' Published Products</a></li>' : '')
+            . '<li><a href="/verification-standards">Read Trade Heaven Verification Standards</a></li>'
+            . '<li><a href="/trade-assurance">Trade Assurance &amp; Escrow Guidance</a></li>'
+            . '</ul></section></main>';
+
+        $org = [
+            '@type' => 'Organization',
+            '@id' => TH_CANONICAL_ORIGIN . $sup['canonicalPath'] . '#organization',
+            'name' => $sup['name'],
+            'url' => TH_CANONICAL_ORIGIN . $sup['canonicalPath'],
+            'description' => th_trunc($sup['publicDescription'], 320),
+        ];
+        if (!empty($sameAs)) $org['sameAs'] = $sameAs;
+
+        th_render_page([
+            'status' => 200,
+            'routeType' => 'verify_company',
+            'slug' => $sup['slug'],
+            'h1' => 'Is ' . $sup['name'] . ' Verified? — Trade Heaven KYB Record',
+            'title' => 'Verify ' . $sup['name'] . ' KYB Status',
+            'description' => th_trunc('Check Trade Heaven verification status, export profile, and public links for ' . $sup['name'] . ' in ' . $sup['countryLabel'] . '.', 160),
+            'canonical' => $canonical,
+            'robots' => $sup['indexable'] ? 'index, follow' : 'noindex, follow',
+            'ogImage' => TH_CANONICAL_ORIGIN . '/og-card.php?type=verify&slug=' . rawurlencode($sup['slug']),
+            'ogImageAlt' => 'Verification status for ' . $sup['name'],
+            'breadcrumbs' => [
+                ['name' => 'Home', 'path' => '/'],
+                ['name' => 'Suppliers', 'path' => '/suppliers'],
+                ['name' => $sup['name'], 'path' => $sup['canonicalPath']],
+                ['name' => 'Verification', 'path' => '/verify/' . $sup['slug']],
+            ],
+            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [$org]],
+            'bodyHtml' => $body,
+        ], $ds);
+    }
+}
+
+// -----------------------------------------------------------------------------
+// Route 3C: Company Profile (/company/{slug}) — Full Entity, Social Reflection & FAQ
 // -----------------------------------------------------------------------------
 if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
     $reqSlug = strtolower($m[1]);
@@ -726,25 +878,134 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             ? '/suppliers/' . th_seo_slugify($sup['category'] ?: 'wholesale') . '/' . $sup['countrySlug']
             : '/suppliers';
         $canonical = TH_CANONICAL_ORIGIN . $sup['canonicalPath'];
+
+        $sameAs = function_exists('th_social_extract_same_as')
+            ? th_social_extract_same_as($sup['socialLinks'] ?? [], (string)($sup['website'] ?? ''))
+            : [];
+
+        // Official Web & Social Media Bar (gracefully hidden if none exist yet)
+        $socialBarHtml = '';
+        $socialAnchors = [];
+        $slMap = is_array($sup['socialLinks'] ?? null) ? $sup['socialLinks'] : [];
+        $presets = function_exists('th_social_presets') ? th_social_presets() : [];
+        foreach ($presets as $pk => $pm) {
+            if (empty($slMap[$pk])) continue;
+            $u = is_array($slMap[$pk]) ? (string)($slMap[$pk]['url'] ?? '') : (string)$slMap[$pk];
+            if ($u === '') continue;
+            if (preg_match('#^https://#i', $u)) {
+                $socialAnchors[] = '<a href="' . th_html_esc($u) . '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;text-decoration:none;color:#0f172a;font-size:13px">' . th_html_esc($pm['label']) . '</a>';
+            } else {
+                $socialAnchors[] = '<span style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">' . th_html_esc($pm['label'] . ': ' . $u) . '</span>';
+            }
+        }
+        if (!empty($slMap['custom']) && is_array($slMap['custom'])) {
+            foreach ($slMap['custom'] as $cr) {
+                if (!is_array($cr) || empty($cr['platform']) || empty($cr['url'])) continue;
+                $cu = (string)$cr['url'];
+                if (preg_match('#^https://#i', $cu)) {
+                    $socialAnchors[] = '<a href="' . th_html_esc($cu) . '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;text-decoration:none;color:#0f172a;font-size:13px">' . th_html_esc((string)$cr['platform']) . '</a>';
+                } else {
+                    $socialAnchors[] = '<span style="display:inline-block;margin:3px 6px 3px 0;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px">' . th_html_esc($cr['platform'] . ': ' . $cu) . '</span>';
+                }
+            }
+        }
+        if (!empty($socialAnchors)) {
+            $socialBarHtml = '<section aria-label="Official Web and Social Profiles"><h2>Official Web &amp; Social Media</h2><p>' . implode('', $socialAnchors) . '</p></section>';
+        }
+
+        // Auto-Fetched Media Reflection
+        $mediaHtml = '';
+        $sMeta = is_array($sup['socialMeta'] ?? null) ? $sup['socialMeta'] : [];
+        if (!empty($sMeta['website']['description'])) {
+            $wUrl = (string)($sMeta['website']['url'] ?? '');
+            $mediaHtml .= '<section><h2>From Official Website</h2><p>' . th_html_esc(th_trunc((string)$sMeta['website']['description'], 320)) . '</p>'
+                . ($wUrl !== '' ? '<p><a href="' . th_html_esc($wUrl) . '" target="_blank" rel="noopener noreferrer">' . th_html_esc($wUrl) . '</a></p>' : '')
+                . '</section>';
+        }
+        $sFeed = is_array($sup['socialFeedCache'] ?? null) ? $sup['socialFeedCache'] : [];
+        if (!empty($sFeed['youtubeVideos']) && is_array($sFeed['youtubeVideos'])) {
+            $ytCards = [];
+            foreach (array_slice($sFeed['youtubeVideos'], 0, 6) as $v) {
+                if (!is_array($v) || empty($v['url']) || empty($v['title'])) continue;
+                $ytCards[] = '<li><a href="' . th_html_esc((string)$v['url']) . '" target="_blank" rel="noopener noreferrer">' . th_html_esc((string)$v['title']) . '</a></li>';
+            }
+            if (!empty($ytCards)) {
+                $mediaHtml .= '<section><h2>Latest Videos from ' . th_html_esc($sup['name']) . '</h2><ul>' . implode('', $ytCards) . '</ul></section>';
+            }
+        }
+        if (!empty($sFeed['metaPosts']) && is_array($sFeed['metaPosts'])) {
+            $mCards = [];
+            foreach (array_slice($sFeed['metaPosts'], 0, 4) as $mp) {
+                if (!is_array($mp) || empty($mp['url'])) continue;
+                $mCards[] = '<li><a href="' . th_html_esc((string)$mp['url']) . '" target="_blank" rel="noopener noreferrer">' . th_html_esc((string)($mp['title'] ?? 'Featured Social Update')) . '</a></li>';
+            }
+            if (!empty($mCards)) {
+                $mediaHtml .= '<section><h2>Featured Social Updates</h2><ul>' . implode('', $mCards) . '</ul></section>';
+            }
+        }
+
+        // Export Snapshot Table (real stored DB fields only)
+        $snapRows = '<tr><th>Company Name</th><td>' . th_html_esc($sup['name']) . '</td></tr>'
+            . '<tr><th>Country / Location</th><td>' . th_html_esc($locLabel) . '</td></tr>';
+        if (!empty($sup['loadPort'])) $snapRows .= '<tr><th>Load Port</th><td>' . th_html_esc($sup['loadPort']) . '</td></tr>';
+        if (!empty($sup['businessType'])) $snapRows .= '<tr><th>Business Type</th><td>' . th_html_esc($sup['businessType']) . '</td></tr>';
+        $snapRows .= '<tr><th>Primary Sector</th><td>' . th_html_esc($sup['category']) . '</td></tr>';
+        if (!empty($sup['incoterms'])) $snapRows .= '<tr><th>Supported Incoterms</th><td>' . th_html_esc($sup['incoterms']) . '</td></tr>';
+        if (!empty($sup['tier'])) $snapRows .= '<tr><th>Verification Tier</th><td>' . th_html_esc($sup['tier']) . '</td></tr>';
+        if (!empty($sup['establishedYear']) && is_numeric($sup['establishedYear'])) $snapRows .= '<tr><th>Year Established</th><td>' . th_html_esc($sup['establishedYear']) . '</td></tr>';
+        $snapRows .= '<tr><th>Active Products Count</th><td>' . count($sup['linkedProducts']) . '</td></tr>';
+
+        // Factual FAQ Accordion (paired 1-to-1 with FAQPage JSON-LD)
+        $faqItems = [
+            [
+                'Where is ' . $sup['name'] . ' located?',
+                $sup['name'] . ' is listed as a supplier based in ' . $locLabel . ' on Trade Heaven.',
+            ],
+            [
+                'What primary products or sector does ' . $sup['name'] . ' supply?',
+                $sup['name'] . ' operates in the ' . $sup['category'] . ' sector with ' . count($sup['linkedProducts']) . ' active product listing(s) on Trade Heaven.',
+            ],
+            [
+                'How can buyers verify ' . $sup['name'] . ' before requesting a quote?',
+                'Review the public KYB summary at tradeheaven.net/verify/' . $sup['slug'] . ', confirm official linked web/social profiles, and submit a direct RFQ inquiry through Trade Heaven.',
+            ],
+        ];
+        if (!empty($sup['incoterms'])) {
+            $faqItems[] = [
+                'Which Incoterms are listed for ' . $sup['name'] . '?',
+                'Stored export profile terms include ' . $sup['incoterms'] . '. Buyers should confirm final shipping and inspection terms in writing.',
+            ];
+        }
+        $faqHtml = '';
+        $faqSchemaItems = [];
+        foreach ($faqItems as $f) {
+            $faqHtml .= '<details style="margin:8px 0;padding:8px 12px;border:1px solid #cbd5e1;border-radius:6px"><summary style="cursor:pointer;font-weight:600">' . th_html_esc($f[0]) . '</summary><p style="margin:8px 0 0">' . th_html_esc($f[1]) . '</p></details>';
+            $faqSchemaItems[] = ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]];
+        }
+
+        $itemListElems = [];
+        $pos = 1;
+        foreach ($prods as $p) {
+            $itemListElems[] = ['@type' => 'ListItem', 'position' => $pos++, 'name' => $p['name'], 'url' => TH_CANONICAL_ORIGIN . $p['canonicalPath']];
+        }
+
         $body = '<main>'
             . '<nav aria-label="Breadcrumb"><a href="/">Home</a> &raquo; <a href="/suppliers">Suppliers</a> &raquo; ' . th_html_esc($sup['name']) . '</nav>'
             . '<h1>' . th_html_esc($sup['name']) . ' — Verified Supplier in ' . th_html_esc($locLabel) . '</h1>'
             . '<p>' . th_html_esc($sup['publicDescription']) . '</p>'
-            . '<table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">'
-            . '<tr><th>Company Name</th><td>' . th_html_esc($sup['name']) . '</td></tr>'
-            . '<tr><th>Location</th><td>' . th_html_esc($locLabel) . '</td></tr>'
-            . '<tr><th>Primary Category</th><td>' . th_html_esc($sup['category']) . '</td></tr>'
-            . '<tr><th>Published Products</th><td>' . count($sup['linkedProducts']) . '</td></tr>'
-            . '</table>'
+            . '<p><a href="' . th_html_esc($sup['canonicalPath']) . '/products"><strong>Browse All Products (' . count($sup['linkedProducts']) . ')</strong></a> | <a href="/verify/' . th_html_esc($sup['slug']) . '"><strong>Public KYB Verification Record</strong></a> | <a href="/rfq">Post a Buyer RFQ</a></p>'
+            . '<section><h2>Company Profile &amp; Export Snapshot</h2><table border="1" cellpadding="8" cellspacing="0" style="border-collapse:collapse;width:100%">' . $snapRows . '</table></section>'
+            . $socialBarHtml
+            . $mediaHtml
             . th_render_links_list('Catalog Products from ' . $sup['name'], array_map(function($p) {
                 return ['href' => $p['canonicalPath'], 'label' => $p['name'], 'meta' => $p['category']];
             }, $prods))
+            . '<section><h2>Frequently Asked Questions</h2>' . $faqHtml . '</section>'
             . th_render_links_list('Related Suppliers & Hubs', [
                 ['href' => $countryLink, 'label' => 'More ' . $sup['category'] . ' Suppliers in ' . $sup['countryLabel']],
                 ['href' => '/category/' . th_seo_slugify($sup['category']), 'label' => $sup['category'] . ' Wholesale Catalog'],
-                ['href' => '/commodities/en590-diesel-10ppm', 'label' => 'EN590 10ppm Diesel Hub'],
-                ['href' => '/commodities/jet-fuel-a1', 'label' => 'Jet Fuel A1 Hub'],
-                ['href' => '/commodities/icumsa-45-sugar', 'label' => 'ICUMSA 45 Sugar Hub'],
+                ['href' => '/verify/' . $sup['slug'], 'label' => 'Verify ' . $sup['name']],
+                ['href' => $sup['canonicalPath'] . '/products', 'label' => $sup['name'] . ' Full Product Catalog'],
                 ['href' => '/rfq', 'label' => 'Post a Buyer RFQ'],
             ])
             . '</main>';
@@ -762,23 +1023,31 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             ]),
         ];
         if ($sup['logo'] !== '') $org['logo'] = $sup['logo'];
+        if (!empty($sameAs)) $org['sameAs'] = $sameAs;
+
+        $graph = [$org];
+        if (!empty($itemListElems)) {
+            $graph[] = ['@type' => 'ItemList', 'numberOfItems' => count($itemListElems), 'itemListElement' => $itemListElems];
+        }
+        $graph[] = ['@type' => 'FAQPage', 'mainEntity' => $faqSchemaItems];
 
         th_render_page([
             'status' => 200,
             'routeType' => 'company',
             'slug' => $sup['slug'],
             'h1' => $sup['name'] . ' — Verified Supplier in ' . $locLabel,
-            'title' => th_trunc($sup['name'], 42) . ' — Supplier in ' . $sup['countryLabel'] . ' | Trade Heaven',
+            'title' => $sup['name'] . ' — ' . $sup['countryLabel'],
             'description' => th_trunc($sup['publicDescription'], 160),
             'canonical' => $canonical,
             'robots' => $sup['indexable'] ? 'index, follow' : 'noindex, follow',
-            'ogImage' => $sup['logo'] !== '' ? $sup['logo'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
+            'ogImage' => TH_CANONICAL_ORIGIN . '/og-card.php?type=company&slug=' . rawurlencode($sup['slug']),
+            'ogImageAlt' => $sup['name'] . ' — Verified Supplier on Trade Heaven',
             'breadcrumbs' => [
                 ['name' => 'Home', 'path' => '/'],
                 ['name' => 'Suppliers', 'path' => '/suppliers'],
                 ['name' => $sup['name'], 'path' => $sup['canonicalPath']],
             ],
-            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => [$org]],
+            'jsonLd' => ['@context' => 'https://schema.org', '@graph' => $graph],
             'bodyHtml' => $body,
         ], $ds);
     }
@@ -879,7 +1148,8 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'description' => th_trunc($summary, 160),
             'canonical' => $canonical,
             'ogType' => 'product',
-            'ogImage' => $prod['image'] !== '' ? $prod['image'] : (TH_CANONICAL_ORIGIN . '/og-image.png'),
+            'ogImage' => $prod['image'] !== '' ? $prod['image'] : (TH_CANONICAL_ORIGIN . '/og-card.php?type=product&slug=' . rawurlencode($prod['slug'])),
+            'ogImageAlt' => $prod['name'] . ' — Trade Heaven Wholesale',
             'breadcrumbs' => [
                 ['name' => 'Home', 'path' => '/'],
                 ['name' => 'Wholesale Catalog', 'path' => '/shop'],

@@ -43,6 +43,7 @@ const SeoRankingTrackerAdminModule = React.lazy(() => import('./SeoRankingTracke
 const DeploymentHealthMonitor = React.lazy(() => import('./DeploymentHealthMonitor').then(m => ({ default: m.DeploymentHealthMonitor })));
 const OffersAnnouncementsAdminModule = React.lazy(() => import('./OffersAnnouncementsAdminModule').then(m => ({ default: m.OffersAnnouncementsAdminModule })));
 const MemberListingOfferStudio = React.lazy(() => import('./MemberListingOfferStudio').then(m => ({ default: m.MemberListingOfferStudio })));
+const SocialAutoFetchAdminModule = React.lazy(() => import('./SocialAutoFetchAdminModule').then(m => ({ default: m.SocialAutoFetchAdminModule })));
 const AdminBuyerChatDeskModule = React.lazy(() => import('./AdminBuyerChatDeskModule').then(m => ({ default: m.AdminBuyerChatDeskModule })));
 const AdminWalletManagerModule = React.lazy(() => import('./AdminWalletManagerModule').then(m => ({ default: m.AdminWalletManagerModule })));
 const WholeSitePageControlCenter = React.lazy(() => import('./WholeSitePageControlCenter').then(m => ({ default: m.WholeSitePageControlCenter })));
@@ -130,7 +131,8 @@ export type AdminDashboardTabId =
   | 'SEO_RANKING_TRACKER'
   | 'BLOG_LAUNCH_RECORDS'
   | 'DEPLOYMENT_HEALTH'
-  | 'BUYER_RADAR';
+  | 'BUYER_RADAR'
+  | 'SOCIAL_AUTO_FETCH';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -792,6 +794,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'REGISTERED_SUPPLIERS', label: '🏭 Registered Suppliers', icon: Building2 },
     { id: 'COUNTRIES', label: '📄 Country Portals (SEO)', icon: Globe },
     { id: 'SEO_RANKING_TRACKER', label: '🔍 SEO & Ranking Tracker', icon: TrendingUp },
+    { id: 'SOCIAL_AUTO_FETCH', label: '🌐 Social Auto-Fetch', icon: Globe },
     { id: 'BLOG_LAUNCH_RECORDS', label: '📰 Blog Launch Records & Timestamps', icon: BookOpen },
     { id: 'SEO_HEALTH', label: '📈 SEO Health Dashboard', icon: Activity },
     { id: 'DEPLOYMENT_HEALTH', label: '🚀 Deployment & cPanel Health', icon: Server },
@@ -1659,6 +1662,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         {activeTab === 'REGISTERED_SUPPLIERS' && (
           <div className="space-y-4">
             <RegisteredSuppliersAdmin />
+          </div>
+        )}
+
+        {activeTab === 'SOCIAL_AUTO_FETCH' && (
+          <div className="space-y-4">
+            <SocialAutoFetchAdminModule authToken={effectiveAdminUser?.token || ''} />
           </div>
         )}
 

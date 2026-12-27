@@ -132,9 +132,13 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     }
   }, [autoSeoMod, products]);
 
-  // Detect whether current route is a /company/[slug] profile page
+  // Detect whether current route is a /company/[slug], /company/[slug]/products, or /verify/[slug] page
   const activeCompanySlugMatch =
-    typeof window !== 'undefined' ? window.location.pathname.match(/^\/company\/([^/]+)\/?$/i) : null;
+    typeof window !== 'undefined' ? window.location.pathname.match(/^\/company\/([^/]+)(?:\/products)?\/?$/i) : null;
+  const activeVerifySlugMatch =
+    typeof window !== 'undefined' ? window.location.pathname.match(/^\/verify\/([^/]+)\/?$/i) : null;
+  const isCompanyProductsSubroute =
+    typeof window !== 'undefined' ? /^\/company\/[^/]+\/products\/?$/i.test(window.location.pathname) : false;
   const activeCompanyId = storefrontCompanyId || (
     activeCompanySlugMatch && activeCompanySlugMatch[1]
       ? (() => {
@@ -390,14 +394,29 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     };
     const meta = buildCompanySeoMetadata(seoInput, products);
     const jsonLd = buildCompanyJsonLd(seoInput, products);
+    const canonPath = isCompanyProductsSubroute
+      ? `/company/${meta.slug}/products`
+      : activeVerifySlugMatch
+        ? `/verify/${meta.slug}`
+        : `/company/${meta.slug}`;
+    const pageTitle = isCompanyProductsSubroute
+      ? `${seoInput.companyName} Wholesale Catalog | Trade Heaven`
+      : activeVerifySlugMatch
+        ? `Verify ${seoInput.companyName} | Trade Heaven`
+        : meta.title;
+    const ogTypeCard = isCompanyProductsSubroute
+      ? 'products'
+      : activeVerifySlugMatch
+        ? 'verify'
+        : 'company';
 
     return (
       <PageHead
-        title={meta.title}
+        title={pageTitle}
         description={meta.description}
-        canonicalPath={`/company/${meta.slug}`}
+        canonicalPath={canonPath}
         keywords={meta.keywords}
-        ogImage={meta.ogImage}
+        ogImage={`https://tradeheaven.net/og-card.php?type=${ogTypeCard}&slug=${encodeURIComponent(meta.slug)}`}
         ogImageAlt={`${seoInput.companyName} — Verified Supplier on Trade Heaven`}
         jsonLd={jsonLd}
       />

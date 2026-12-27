@@ -5,6 +5,7 @@ import {
   toCanonicalTradeHeavenUrl,
   toCanonicalTradeHeavenAssetUrl
 } from '../../utils/tradeHeavenUrl';
+import { fitSeoTitle } from '../../utils/socialLinks';
 
 export interface PageHeadProps {
   title: string;
@@ -94,7 +95,7 @@ export const PageHead: React.FC<PageHeadProps> = ({
   articleSection,
 }) => {
   const { languageCode } = useLanguage();
-  const fullTitle = title.includes('Trade Heaven') ? title : `${title} | Trade Heaven`;
+  const fullTitle = fitSeoTitle(title, ' | Trade Heaven', 60);
   const canonicalUrl = noindex ? undefined : buildCanonicalUrl(canonicalPath);
   const safeDesc = description.slice(0, 165);
   const safeOgImage = toCanonicalTradeHeavenAssetUrl(ogImage) || `${SITE_ORIGIN}/og-image.png`;
@@ -119,6 +120,8 @@ export const PageHead: React.FC<PageHeadProps> = ({
       {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
       <meta property="og:image" content={safeOgImage} />
       <meta property="og:image:secure_url" content={safeOgImage} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
       <meta property="og:image:alt" content={ogImageAlt} />
       {publishedTime && <meta property="article:published_time" content={publishedTime} />}
       {articleSection && <meta property="article:section" content={articleSection} />}

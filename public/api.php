@@ -223,6 +223,28 @@ if ($db_connected) {
         $add_column_if_missing($pdo, 'users', 'role', "VARCHAR(50) DEFAULT 'buyer'");
         $add_column_if_missing($pdo, 'users', 'reset_token', "VARCHAR(10) DEFAULT NULL");
         $add_column_if_missing($pdo, 'users', 'reset_token_expiry', "DATETIME DEFAULT NULL");
+        $add_column_if_missing($pdo, 'users', 'website', "VARCHAR(255) DEFAULT ''");
+        $add_column_if_missing($pdo, 'users', 'description', "TEXT");
+        $add_column_if_missing($pdo, 'users', 'social_links', "TEXT");
+        $add_column_if_missing($pdo, 'users', 'social_auto_status', "VARCHAR(40) DEFAULT 'pending'");
+        $add_column_if_missing($pdo, 'users', 'social_fetched_at', "DATETIME DEFAULT NULL");
+        $add_column_if_missing($pdo, 'users', 'social_pending_json', "TEXT");
+        $add_column_if_missing($pdo, 'users', 'social_feed_cache_json', "LONGTEXT");
+        $add_column_if_missing($pdo, 'users', 'social_meta_json', "TEXT");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS company_qa (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            company_slug VARCHAR(255) NOT NULL,
+            author_name VARCHAR(150) NOT NULL,
+            author_role VARCHAR(40) DEFAULT 'buyer',
+            question TEXT NOT NULL,
+            answer TEXT,
+            answered_by VARCHAR(150) DEFAULT '',
+            answered_at DATETIME DEFAULT NULL,
+            status VARCHAR(30) DEFAULT 'published',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_company_qa_slug (company_slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
         $pdo->exec("CREATE TABLE IF NOT EXISTS listings (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -5721,6 +5743,21 @@ switch ($action) {
         $password_hash = password_hash($raw_password, PASSWORD_DEFAULT);
         $user_id = time();
 
+        $reg_website_raw = trim((string)($input['website'] ?? ''));
+        $reg_social_raw = $input['social_links'] ?? $input['socialLinks'] ?? [];
+        $reg_website = '';
+        $reg_social_norm = ['links' => [], 'custom' => [], 'featured_posts' => []];
+        if (is_file(__DIR__ . '/social-enrich.php')) {
+            require_once __DIR__ . '/social-enrich.php';
+            if ($reg_website_raw !== '' && function_exists('th_social_normalize_url')) {
+                $reg_website = th_social_normalize_url($reg_website_raw, 'website', false);
+            }
+            if (function_exists('th_social_normalize_links')) {
+                $reg_social_norm = th_social_normalize_links($reg_social_raw);
+            }
+        }
+        $reg_social_json = json_encode($reg_social_norm, JSON_UNESCAPED_SLASHES);
+
         if ($db_connected && $pdo) {
             try {
                 $cols_res = $pdo->query("SHOW COLUMNS FROM users");
@@ -5744,7 +5781,15 @@ switch ($action) {
                     'is_premium' => "TINYINT(1) DEFAULT 0",
                     'membership_status' => "VARCHAR(50) DEFAULT 'free'",
                     'tier' => "VARCHAR(50) DEFAULT 'FREE'",
-                    'avatar_url' => "TEXT"
+                    'avatar_url' => "TEXT",
+                    'website' => "VARCHAR(255) DEFAULT ''",
+                    'description' => "TEXT",
+                    'social_links' => "TEXT",
+                    'social_auto_status' => "VARCHAR(40) DEFAULT 'pending'",
+                    'social_fetched_at' => "DATETIME DEFAULT NULL",
+                    'social_pending_json' => "TEXT",
+                    'social_feed_cache_json' => "LONGTEXT",
+                    'social_meta_json' => "TEXT"
                 ];
 
                 foreach ($missing_defs as $col_name => $col_def) {
@@ -5777,7 +5822,10 @@ switch ($action) {
                     'is_premium' => $role === 'supplier' ? 1 : 0,
                     'membership_status' => 'free',
                     'tier' => $role === 'supplier' ? 'SILVER' : 'FREE',
-                    'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'
+                    'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+                    'website' => $reg_website,
+                    'social_links' => $reg_social_json,
+                    'social_auto_status' => 'pending'
                 ];
 
                 $fields_to_insert = [];
@@ -5836,6 +5884,9 @@ switch ($action) {
                 'membershipStatus' => 'free',
                 'membership_status' => 'free',
                 'tier' => $role === 'supplier' ? 'SILVER' : 'FREE',
+                'website' => $reg_website,
+                'social_links' => $reg_social_norm,
+                'socialLinks' => $reg_social_norm,
                 'created_at' => date('Y-m-d H:i:s')
             ];
             saveJsonStoreMap($users_file, $local_users);
@@ -5873,8 +5924,23 @@ switch ($action) {
             'slug' => $reg_slug,
             'country' => $country,
             'phone' => $phone,
+            'website' => $reg_website,
+            'socialLinks' => $reg_social_norm,
             'avatarUrl' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'
         ];
+        // Non-blocking auto-enrichment when a supplier registers with a website, corporate email, or YouTube link
+        if ($role === 'supplier' && !empty($reg_slug) && function_exists('th_social_enrich_supplier')) {
+            try {
+                @th_social_enrich_supplier($db_connected ? $pdo : null, [
+                    'id' => (string)$user_id,
+                    'slug' => (string)$reg_slug,
+                    'company_name' => (string)$company,
+                    'email' => (string)$email,
+                    'website' => $reg_website,
+                    'social_links' => $reg_social_norm,
+                ], ['allow_brave' => false, 'force_refresh' => false]);
+            } catch (Throwable $enrEx) {}
+        }
         if ($role === 'supplier' && !empty($reg_slug) && is_file(__DIR__ . '/indexnow-ping.php')) {
             require_once __DIR__ . '/indexnow-ping.php';
             @th_indexnow_cascade_supplier([
@@ -5899,9 +5965,12 @@ switch ($action) {
                 "company_name" => $company,
                 "slug" => $reg_slug,
                 "company_url" => "https://tradeheaven.net/company/" . $reg_slug,
+                "verify_url" => "https://tradeheaven.net/verify/" . $reg_slug,
                 "phone" => $phone,
                 "country" => $country,
-                "role" => $role
+                "role" => $role,
+                "website" => $reg_website,
+                "socialLinks" => $reg_social_norm
             ],
             "user" => $userPayload
         ]);
@@ -5932,6 +6001,21 @@ switch ($action) {
 
         $primary_category = trim((string)($input['primaryCategory'] ?? $input['primary_category'] ?? $input['category'] ?? ''));
         $city = trim((string)($input['city'] ?? ''));
+        $has_website = array_key_exists('website', $input);
+        $has_social = array_key_exists('social_links', $input) || array_key_exists('socialLinks', $input);
+        $has_description = array_key_exists('description', $input);
+        $upd_website = '';
+        $upd_social_norm = null;
+        $upd_description = $has_description ? trim((string)$input['description']) : null;
+        if (is_file(__DIR__ . '/social-enrich.php')) {
+            require_once __DIR__ . '/social-enrich.php';
+            if ($has_website && function_exists('th_social_normalize_url')) {
+                $upd_website = th_social_normalize_url((string)$input['website'], 'website', false);
+            }
+            if ($has_social && function_exists('th_social_normalize_links')) {
+                $upd_social_norm = th_social_normalize_links($input['social_links'] ?? $input['socialLinks']);
+            }
+        }
         $computed_slug = $company !== '' ? th_slugify_company_name($company, (string)$user_id) : '';
 
         if ($db_connected && $pdo && ($user_id || $email)) {
@@ -6000,6 +6084,24 @@ switch ($action) {
                 try {
                     $stmtP = $pdo->prepare("UPDATE users SET is_premium = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
                     $stmtP->execute([$is_premium, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($has_website) {
+                try {
+                    $stmtW = $pdo->prepare("UPDATE users SET website = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtW->execute([$upd_website, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($has_description && $upd_description !== null) {
+                try {
+                    $stmtD = $pdo->prepare("UPDATE users SET description = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtD->execute([$upd_description, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($has_social && $upd_social_norm !== null) {
+                try {
+                    $stmtSoc = $pdo->prepare("UPDATE users SET social_links = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtSoc->execute([json_encode($upd_social_norm, JSON_UNESCAPED_SLASHES), $user_id ?: '', $email ?: '']);
                 } catch (Exception $e) {}
             }
             // If no existing MySQL row was found and email is provided, insert the new user into MySQL users table
@@ -6075,6 +6177,16 @@ switch ($action) {
                         $su['isPremium'] = (bool)$is_premium;
                         $su['is_premium'] = $is_premium;
                     }
+                    if ($has_website) {
+                        $su['website'] = $upd_website;
+                    }
+                    if ($has_description && $upd_description !== null) {
+                        $su['description'] = $upd_description;
+                    }
+                    if ($has_social && $upd_social_norm !== null) {
+                        $su['social_links'] = $upd_social_norm;
+                        $su['socialLinks'] = $upd_social_norm;
+                    }
                     $updated_in_json = true;
                 }
             }
@@ -6122,6 +6234,20 @@ switch ($action) {
             ]
         );
 
+        // If website or social links updated and we have a slug, run non-blocking refresh
+        if (($has_website || $has_social) && $computed_slug !== '' && function_exists('th_social_enrich_supplier')) {
+            try {
+                @th_social_enrich_supplier($db_connected ? $pdo : null, [
+                    'id' => (string)$user_id,
+                    'slug' => (string)$computed_slug,
+                    'company_name' => (string)$company,
+                    'email' => (string)$email,
+                    'website' => $has_website ? $upd_website : '',
+                    'social_links' => $upd_social_norm !== null ? $upd_social_norm : [],
+                ], ['allow_brave' => false, 'force_refresh' => true]);
+            } catch (Throwable $enrEx) {}
+        }
+
         if ($computed_slug !== '' && is_file(__DIR__ . '/indexnow-ping.php')) {
             require_once __DIR__ . '/indexnow-ping.php';
             @th_indexnow_cascade_supplier([
@@ -6143,12 +6269,15 @@ switch ($action) {
                 "companyName" => $company,
                 "slug" => $computed_slug,
                 "companyUrl" => $computed_slug !== '' ? ("https://tradeheaven.net/company/" . $computed_slug) : "",
+                "verifyUrl" => $computed_slug !== '' ? ("https://tradeheaven.net/verify/" . $computed_slug) : "",
                 "phone" => $phone,
                 "country" => $country,
                 "tier" => $tier,
                 "membershipStatus" => $membership_status,
                 "isVerified" => $is_verified !== null ? (bool)$is_verified : true,
-                "isPremium" => $is_premium !== null ? (bool)$is_premium : false
+                "isPremium" => $is_premium !== null ? (bool)$is_premium : false,
+                "website" => $has_website ? $upd_website : null,
+                "socialLinks" => $upd_social_norm
             ]
         ]);
         break;
@@ -14801,6 +14930,333 @@ HTML;
             'corridors' => $meshCorridors,
             'indexNow' => $meshIndexNow,
         ], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    // -------------------------------------------------------------
+    // Automated Social Media Fetch, Admin Pending Queue & Public Q&A
+    // -------------------------------------------------------------
+    case 'public_company_social':
+    case 'company_qa_list':
+        $qSlug = strtolower(trim((string)($_GET['slug'] ?? $input['slug'] ?? '')));
+        if ($qSlug === '') {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Company slug is required.']);
+            exit;
+        }
+        $qaRows = [];
+        if ($db_connected && $pdo) {
+            try {
+                $stQa = $pdo->prepare("SELECT id, company_slug, author_name, author_role, question, answer, answered_by, answered_at, created_at FROM company_qa WHERE LOWER(company_slug) = ? AND status = 'published' ORDER BY created_at DESC LIMIT 30");
+                $stQa->execute([$qSlug]);
+                $qaRows = $stQa->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            } catch (Throwable $e) {}
+        }
+        if ($action === 'company_qa_list') {
+            echo json_encode(['status' => 'success', 'success' => true, 'slug' => $qSlug, 'items' => $qaRows], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        $socialOut = ['website' => '', 'socialLinks' => ['links' => [], 'custom' => [], 'featured_posts' => []], 'socialMeta' => [], 'socialFeedCache' => [], 'socialFetchedAt' => '', 'socialAutoStatus' => 'pending'];
+        if ($db_connected && $pdo) {
+            try {
+                $stS = $pdo->prepare("SELECT website, social_links, social_meta_json, social_feed_cache_json, social_fetched_at, social_auto_status FROM users WHERE LOWER(TRIM(slug)) = ? LIMIT 1");
+                $stS->execute([$qSlug]);
+                if ($sRow = $stS->fetch(PDO::FETCH_ASSOC)) {
+                    $socialOut['website'] = (string)($sRow['website'] ?? '');
+                    $sl = json_decode((string)($sRow['social_links'] ?? ''), true);
+                    if (is_array($sl)) $socialOut['socialLinks'] = $sl;
+                    $sm = json_decode((string)($sRow['social_meta_json'] ?? ''), true);
+                    if (is_array($sm)) $socialOut['socialMeta'] = $sm;
+                    $sf = json_decode((string)($sRow['social_feed_cache_json'] ?? ''), true);
+                    if (is_array($sf)) $socialOut['socialFeedCache'] = $sf;
+                    $socialOut['socialFetchedAt'] = (string)($sRow['social_fetched_at'] ?? '');
+                    $socialOut['socialAutoStatus'] = (string)($sRow['social_auto_status'] ?? 'pending');
+                }
+            } catch (Throwable $e) {}
+        }
+        $cacheFile = __DIR__ . '/data/social-cache.json';
+        if (is_file($cacheFile)) {
+            $cacheAll = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cacheAll) && isset($cacheAll[$qSlug]) && is_array($cacheAll[$qSlug])) {
+                $cEntry = $cacheAll[$qSlug];
+                if ($socialOut['website'] === '' && !empty($cEntry['website'])) $socialOut['website'] = (string)$cEntry['website'];
+                if (empty($socialOut['socialLinks']['links']) && !empty($cEntry['social_links'])) $socialOut['socialLinks'] = $cEntry['social_links'];
+                if (empty($socialOut['socialMeta']) && !empty($cEntry['social_meta'])) $socialOut['socialMeta'] = $cEntry['social_meta'];
+                if (empty($socialOut['socialFeedCache']) && !empty($cEntry['social_feed_cache'])) $socialOut['socialFeedCache'] = $cEntry['social_feed_cache'];
+                if ($socialOut['socialFetchedAt'] === '' && !empty($cEntry['social_fetched_at'])) $socialOut['socialFetchedAt'] = (string)$cEntry['social_fetched_at'];
+            }
+        }
+        echo json_encode(['status' => 'success', 'success' => true, 'slug' => $qSlug, 'social' => $socialOut, 'qa' => $qaRows], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'company_qa_post':
+    case 'company_qa_answer':
+        $thAuthHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($thAuthHeader === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') { $thAuthHeader = (string)$hv; break; }
+            }
+        }
+        $thBearer = '';
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $thAuthHeader, $bm)) $thBearer = trim($bm[1]);
+        $thClaims = $thBearer !== '' ? verifySignedAuthToken($thBearer) : null;
+        if (!is_array($thClaims)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Authentication required.']);
+            exit;
+        }
+        if (!$db_connected || !$pdo) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Database unavailable.']);
+            exit;
+        }
+        if ($action === 'company_qa_post') {
+            $qSlug = strtolower(trim((string)($input['slug'] ?? '')));
+            $qText = trim((string)($input['question'] ?? ''));
+            if ($qSlug === '' || strlen($qText) < 8 || strlen($qText) > 1000) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Please enter a concise question (8-1000 characters).']);
+                exit;
+            }
+            $authorName = trim((string)($thClaims['name'] ?? $input['authorName'] ?? 'Verified Trade Member'));
+            $authorRole = strtolower((string)($thClaims['role'] ?? 'buyer'));
+            $stInsQa = $pdo->prepare("INSERT INTO company_qa (company_slug, author_name, author_role, question, status) VALUES (?, ?, ?, ?, 'published')");
+            $stInsQa->execute([$qSlug, substr($authorName, 0, 120), substr($authorRole, 0, 30), $qText]);
+            echo json_encode(['status' => 'success', 'success' => true, 'id' => (int)$pdo->lastInsertId()]);
+            exit;
+        }
+        $qaId = intval($input['id'] ?? 0);
+        $qaAnswer = trim((string)($input['answer'] ?? ''));
+        if ($qaId <= 0 || strlen($qaAnswer) < 4 || strlen($qaAnswer) > 2000) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Valid question ID and answer are required.']);
+            exit;
+        }
+        $isAdm = strtoupper((string)($thClaims['role'] ?? '')) === 'ADMIN';
+        $stFindQa = $pdo->prepare("SELECT company_slug FROM company_qa WHERE id = ? LIMIT 1");
+        $stFindQa->execute([$qaId]);
+        $qaRow = $stFindQa->fetch(PDO::FETCH_ASSOC);
+        if (!$qaRow) {
+            http_response_code(404);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Question not found.']);
+            exit;
+        }
+        $userSlug = strtolower(trim((string)($thClaims['slug'] ?? '')));
+        if (!$isAdm && ($userSlug === '' || $userSlug !== strtolower((string)$qaRow['company_slug']))) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Only the supplier or an administrator may answer.']);
+            exit;
+        }
+        $answeredBy = trim((string)($thClaims['companyName'] ?? $thClaims['name'] ?? 'Supplier Team'));
+        $stUpdQa = $pdo->prepare("UPDATE company_qa SET answer = ?, answered_by = ?, answered_at = NOW() WHERE id = ?");
+        $stUpdQa->execute([$qaAnswer, substr($answeredBy, 0, 140), $qaId]);
+        echo json_encode(['status' => 'success', 'success' => true, 'id' => $qaId]);
+        exit;
+
+    case 'social_enrich_cron':
+        $providedCron = trim((string)($_GET['token'] ?? $input['token'] ?? $_SERVER['HTTP_X_CRON_TOKEN'] ?? ''));
+        $expectedCron = '';
+        foreach (['SOCIAL_CRON_SECRET', 'ADMIN_SECRET_KEY', 'PHP_API_KEY'] as $envName) {
+            $val = trim((string)getenv($envName));
+            if ($val !== '') { $expectedCron = $val; break; }
+        }
+        if ($expectedCron === '' || $providedCron === '' || !hash_equals($expectedCron, $providedCron)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized cron token.']);
+            exit;
+        }
+        if (!is_file(__DIR__ . '/social-enrich.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'social-enrich.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/social-enrich.php';
+        $processed = [];
+        if ($db_connected && $pdo) {
+            $stBatch = $pdo->query("SELECT * FROM users WHERE LOWER(role) = 'supplier' AND (social_fetched_at IS NULL OR social_fetched_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)) ORDER BY COALESCE(social_fetched_at, '1970-01-01') ASC LIMIT 5");
+            $rows = $stBatch ? ($stBatch->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+            foreach ($rows as $row) {
+                $processed[] = th_social_enrich_supplier($pdo, $row, ['allow_brave' => true, 'force_refresh' => true]);
+            }
+        }
+        echo json_encode(['status' => 'success', 'success' => true, 'count' => count($processed), 'results' => $processed], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'social_enrich_single':
+        $thAuthHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($thAuthHeader === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') { $thAuthHeader = (string)$hv; break; }
+            }
+        }
+        $thBearer = '';
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $thAuthHeader, $bm)) $thBearer = trim($bm[1]);
+        $thClaims = $thBearer !== '' ? verifySignedAuthToken($thBearer) : null;
+        if (!is_array($thClaims)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Authentication required.']);
+            exit;
+        }
+        $isAdm = strtoupper((string)($thClaims['role'] ?? '')) === 'ADMIN';
+        $targetSlug = strtolower(trim((string)($input['slug'] ?? $_GET['slug'] ?? $thClaims['slug'] ?? '')));
+        $targetId = trim((string)($input['id'] ?? $input['userId'] ?? $thClaims['id'] ?? ''));
+        if (!$isAdm && strtolower((string)($thClaims['slug'] ?? '')) !== $targetSlug && (string)($thClaims['id'] ?? '') !== $targetId) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Forbidden: you may only refresh your own profile.']);
+            exit;
+        }
+        if (!is_file(__DIR__ . '/social-enrich.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'social-enrich.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/social-enrich.php';
+        $targetRow = null;
+        if ($db_connected && $pdo) {
+            $stOne = $pdo->prepare("SELECT * FROM users WHERE LOWER(TRIM(slug)) = ? OR id = ? LIMIT 1");
+            $stOne->execute([$targetSlug, $targetId]);
+            $targetRow = $stOne->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+        if (!$targetRow) {
+            $targetRow = [
+                'id' => $targetId,
+                'slug' => $targetSlug,
+                'company_name' => (string)($input['companyName'] ?? $thClaims['companyName'] ?? ''),
+                'email' => (string)($input['email'] ?? $thClaims['email'] ?? ''),
+                'website' => (string)($input['website'] ?? ''),
+                'social_links' => $input['socialLinks'] ?? $input['social_links'] ?? []
+            ];
+        }
+        $res = th_social_enrich_supplier($db_connected ? $pdo : null, $targetRow, ['allow_brave' => $isAdm, 'force_refresh' => true]);
+        echo json_encode(['status' => 'success', 'success' => true, 'result' => $res], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'social_enrich_batch':
+    case 'social_pending_list':
+    case 'social_pending_decision':
+        // Strict Admin Bearer JWT guard
+        $thAuthHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($thAuthHeader === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') { $thAuthHeader = (string)$hv; break; }
+            }
+        }
+        $thBearer = '';
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $thAuthHeader, $bm)) $thBearer = trim($bm[1]);
+        $thClaims = $thBearer !== '' ? verifySignedAuthToken($thBearer) : null;
+        if (!is_array($thClaims) || strtoupper((string)($thClaims['role'] ?? '')) !== 'ADMIN') {
+            $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: ''));
+            $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+            if ($envKey === '' || $providedKey === '' || !hash_equals($envKey, $providedKey)) {
+                http_response_code(401);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized: valid Admin Bearer JWT required.']);
+                exit;
+            }
+        }
+        if (!is_file(__DIR__ . '/social-enrich.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'social-enrich.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/social-enrich.php';
+        if ($action === 'social_enrich_batch') {
+            $results = [];
+            $limit = max(1, min(10, intval($input['limit'] ?? 10)));
+            if ($db_connected && $pdo) {
+                $stB = $pdo->prepare("SELECT * FROM users WHERE LOWER(role) = 'supplier' ORDER BY COALESCE(social_fetched_at, '1970-01-01') ASC LIMIT " . $limit);
+                $stB->execute();
+                $rows = $stB->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                foreach ($rows as $r) {
+                    $results[] = th_social_enrich_supplier($pdo, $r, ['allow_brave' => true, 'force_refresh' => true]);
+                }
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'count' => count($results), 'results' => $results], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'social_pending_list') {
+            $items = [];
+            $suppliers = [];
+            if ($db_connected && $pdo) {
+                $stList = $pdo->query("SELECT id, slug, company_name, email, website, social_auto_status, social_fetched_at, social_pending_json FROM users WHERE LOWER(role) = 'supplier' ORDER BY COALESCE(social_fetched_at, '1970-01-01') DESC LIMIT 200");
+                $allRows = $stList ? ($stList->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+                foreach ($allRows as $rr) {
+                    $pend = json_decode((string)($rr['social_pending_json'] ?? ''), true);
+                    if (is_array($pend) && !empty($pend)) {
+                        $items[] = [
+                            'id' => (string)$rr['id'],
+                            'slug' => (string)$rr['slug'],
+                            'companyName' => (string)$rr['company_name'],
+                            'website' => (string)$rr['website'],
+                            'status' => (string)$rr['social_auto_status'],
+                            'fetchedAt' => (string)$rr['social_fetched_at'],
+                            'candidates' => $pend,
+                        ];
+                    }
+                    $suppliers[] = [
+                        'id' => (string)$rr['id'],
+                        'slug' => (string)$rr['slug'],
+                        'companyName' => (string)$rr['company_name'],
+                        'website' => (string)$rr['website'],
+                        'status' => (string)($rr['social_auto_status'] ?: 'pending'),
+                        'fetchedAt' => (string)($rr['social_fetched_at'] ?: ''),
+                        'pendingCount' => is_array($pend) ? count($pend) : 0,
+                    ];
+                }
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'pending' => $items, 'suppliers' => $suppliers], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        // social_pending_decision
+        $decSlug = strtolower(trim((string)($input['slug'] ?? '')));
+        $decUrl = trim((string)($input['url'] ?? ''));
+        $decPlatform = strtolower(trim((string)($input['platform'] ?? 'other')));
+        $decAction = strtolower(trim((string)($input['decision'] ?? '')));
+        if ($decSlug === '' || $decUrl === '' || !in_array($decAction, ['approve', 'reject'], true)) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'slug, url, and decision (approve|reject) are required.']);
+            exit;
+        }
+        if ($db_connected && $pdo) {
+            $stDec = $pdo->prepare("SELECT id, slug, company_name, country, social_links, social_pending_json FROM users WHERE LOWER(TRIM(slug)) = ? LIMIT 1");
+            $stDec->execute([$decSlug]);
+            $rowD = $stDec->fetch(PDO::FETCH_ASSOC);
+            if (!$rowD) {
+                http_response_code(404);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Supplier not found.']);
+                exit;
+            }
+            $pend = json_decode((string)($rowD['social_pending_json'] ?? ''), true);
+            $pend = is_array($pend) ? $pend : [];
+            $newPend = array_values(array_filter($pend, function ($c) use ($decUrl) {
+                return is_array($c) && strtolower((string)($c['url'] ?? '')) !== strtolower($decUrl);
+            }));
+            $slData = json_decode((string)($rowD['social_links'] ?? ''), true);
+            $slNorm = th_social_normalize_links(is_array($slData) ? $slData : []);
+            if ($decAction === 'approve') {
+                $cleanUrl = th_social_normalize_url($decUrl, $decPlatform, false);
+                if ($cleanUrl !== '' && th_social_is_public_https_url($cleanUrl)) {
+                    $presets = th_social_presets();
+                    if (isset($presets[$decPlatform]) && empty($slNorm['links'][$decPlatform])) {
+                        $slNorm['links'][$decPlatform] = $cleanUrl;
+                    } else {
+                        $slNorm['custom'][] = ['label' => ucfirst($decPlatform), 'url' => $cleanUrl, 'source' => 'auto_search_approved'];
+                    }
+                    if (is_file(__DIR__ . '/indexnow-ping.php')) {
+                        require_once __DIR__ . '/indexnow-ping.php';
+                        @th_indexnow_cascade_supplier([
+                            'slug' => (string)$rowD['slug'],
+                            'company' => (string)$rowD['company_name'],
+                            'country' => (string)$rowD['country'],
+                            'category' => '',
+                        ]);
+                    }
+                }
+            }
+            $stSaveD = $pdo->prepare("UPDATE users SET social_links = ?, social_pending_json = ? WHERE id = ?");
+            $stSaveD->execute([json_encode($slNorm, JSON_UNESCAPED_SLASHES), json_encode($newPend, JSON_UNESCAPED_SLASHES), $rowD['id']]);
+            echo json_encode(['status' => 'success', 'success' => true, 'decision' => $decAction, 'remainingPending' => count($newPend), 'socialLinks' => $slNorm], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Database unavailable.']);
         exit;
 
     // -------------------------------------------------------------

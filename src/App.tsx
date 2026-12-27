@@ -43,6 +43,7 @@ import {
   formatUniqueLocation,
   isCombinedEn590HubPath,
 } from './utils/seoHelpers';
+const VerifyCompanyPage = React.lazy(() => import('./components/vendor/VerifyCompanyPage').then(m => ({ default: m.VerifyCompanyPage })));
 import {
   startWholeSiteBackgroundPreload,
   startAdminBackgroundPreload,
@@ -554,7 +555,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       if (rt === 'commodity_hub' || rt === 'promoted_hub' || rt === 'category' || rt === 'suppliers_country' || rt === 'product') {
         return 'PRODUCT_DIRECTORY';
       }
-      if (rt === 'company') return 'VENDOR_PROFILE';
+      if (rt === 'company' || rt === 'company_products') return 'VENDOR_PROFILE';
+      if (rt === 'verify_company') return 'VERIFY_COMPANY';
       if (rt === 'rfq') return 'BUY_LEADS';
     }
     const customPathMatch = initialLoc.pathname.match(/^\/p\/([^/]+)\/?$/i);
@@ -617,6 +619,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     }
     if (lowerPathSeg === 'blog' || lowerPathSeg.startsWith('blog/')) {
       return 'SEO_BLOG';
+    }
+    if (/^verify\/[^/]+$/.test(lowerPathSeg)) {
+      return 'VERIFY_COMPANY';
     }
     if (lowerPathSeg.startsWith('company/') && lowerPathSeg.replace(/^company\//, '').replace(/\/+$/, '').length > 0) {
       return 'VENDOR_PROFILE';
@@ -1177,7 +1182,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         /^rfq\/[^/]+(?:\/[^/]+)?$/.test(cleanPath)
       ) {
         setActiveView('BUY_LEADS');
-      } else if (/^company\/[^/]+$/.test(cleanPath)) {
+      } else if (/^verify\/[^/]+$/.test(cleanPath)) {
+        setActiveView('VERIFY_COMPANY');
+      } else if (/^company\/[^/]+(?:\/products)?$/.test(cleanPath)) {
         setActiveView('VENDOR_PROFILE');
       } else if (params.get('article') || params.get('post')) {
         setActiveView('INSIGHTS');
@@ -1193,14 +1200,18 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         setSelectedBuyerId(resolveBuyerId(buyerIdParam) || buyerIdParam);
       }
 
-      const companySlugMatch = window.location.pathname.match(/^\/company\/([^/]+)\/?$/i);
+      const companySlugMatch = window.location.pathname.match(/^\/(?:company|verify)\/([^/]+)(?:\/products)?\/?$/i);
       const isCheckoutUrl = params.get('action') === 'renew-membership' || params.get('pay_zac') === '1';
       if (companySlugMatch && companySlugMatch[1]) {
         let rawSlug = companySlugMatch[1];
         try {
           rawSlug = decodeURIComponent(companySlugMatch[1]);
         } catch {}
-        setActiveView('VENDOR_PROFILE');
+        if (/^\/verify\//i.test(window.location.pathname)) {
+          setActiveView('VERIFY_COMPANY');
+        } else {
+          setActiveView('VENDOR_PROFILE');
+        }
         setStorefrontCompanyId(resolveSupplierId(rawSlug));
       } else if (supId && !isCheckoutUrl) {
         setStorefrontCompanyId(resolveSupplierId(supId));
@@ -1377,6 +1388,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         if (!storefrontCompanyId && !lowerPath.startsWith('/company/')) {
           url.pathname = '/';
         }
+      } else if (activeView === 'VERIFY_COMPANY') {
+        url.searchParams.delete('view');
       } else {
         const lowerPath = url.pathname.toLowerCase().replace(/\/+$/, '');
         if (
@@ -1385,6 +1398,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           lowerPath.startsWith('/us-wholesale') ||
           lowerPath.startsWith('/commodities/') ||
           lowerPath.startsWith('/hub/') ||
+          lowerPath.startsWith('/verify/') ||
           (lowerPath.startsWith('/company/') && !storefrontCompanyId) ||
           ['/trade-assurance', '/verification-standards', '/corridors', '/about-us', '/about', '/contact', '/shop', '/suppliers', '/rfqs', '/open-orders', '/buy-leads', '/en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar'].includes(lowerPath)
         ) {
@@ -4305,6 +4319,29 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
                     onOpenUpgradeModal={() => handleNavigate('PREMIUM_MEMBERSHIP')}
                     onNavigate={handleNavigate}
                   />
+                );
+              }
+
+              case 'VERIFY_COMPANY': {
+                const vMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/verify\/([^/]+)\/?$/i) : null;
+                const vSlug = vMatch?.[1] ? decodeURIComponent(vMatch[1]) : String(storefrontCompanyId || '');
+                return (
+                  <React.Suspense fallback={<div className="py-16 text-center text-sm text-slate-500">Loading verification record...</div>}>
+                    <VerifyCompanyPage
+                      slug={vSlug}
+                      onNavigateCompany={(slug) => {
+                        window.history.pushState({}, '', `/company/${encodeURIComponent(slug)}`);
+                        setStorefrontCompanyId(resolveSupplierId(slug));
+                        setActiveView('VENDOR_PROFILE');
+                      }}
+                      onNavigateProducts={(slug) => {
+                        window.history.pushState({}, '', `/company/${encodeURIComponent(slug)}/products`);
+                        setStorefrontCompanyId(resolveSupplierId(slug));
+                        setActiveView('VENDOR_PROFILE');
+                      }}
+                      onNavigateDirectory={() => handleNavigate('SUPPLIERS_DIRECTORY')}
+                    />
+                  </React.Suspense>
                 );
               }
 

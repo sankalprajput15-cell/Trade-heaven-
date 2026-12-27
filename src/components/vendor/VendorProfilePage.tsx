@@ -29,6 +29,7 @@ import {
 import { findRelatedCompaniesByCategory, getCompanyPath } from '../../utils/companySeo';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { SupplierBadgeShareKit } from './SupplierBadgeShareKit';
+import { CompanySocialMediaSection } from './CompanySocialMediaSection';
 import { formatUniqueLocation } from '../../utils/seoHelpers';
 import {
   FULL_CATALOG_LOADED_EVENT,
@@ -1941,10 +1942,38 @@ export const VendorProfilePage: React.FC<Props> = ({
         contactEmail={profile.contactEmail}
         contactPhone={profile.contactPhone}
       />
-      <div className="mt-8">
+      <div className="mt-8 space-y-6">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-semibold">
+          <a
+            href={`/company/${encodeURIComponent((profile as any).slug || profile.id)}/products`}
+            className="text-blue-700 hover:underline"
+          >
+            View Full Product Catalog →
+          </a>
+          <span className="text-slate-300">|</span>
+          <a
+            href={`/verify/${encodeURIComponent((profile as any).slug || profile.id)}`}
+            className="text-emerald-700 hover:underline"
+          >
+            Public Verification Record (/verify) →
+          </a>
+        </div>
+        <CompanySocialMediaSection
+          companySlug={(profile as any).slug || profile.id}
+          companyName={profile.companyName}
+          initialWebsite={(profile as any).website}
+          initialSocialLinks={(profile as any).socialLinks}
+          initialSocialMeta={(profile as any).socialMeta}
+          initialSocialFeedCache={(profile as any).socialFeedCache}
+          authToken={currentUser?.token || ''}
+        />
         <SupplierBadgeShareKit
           companySlug={(profile as any).slug || profile.id}
           companyName={profile.companyName}
+          country={profile.country}
+          primaryCategory={profile.primaryCategory}
+          website={(profile as any).website}
+          socialLinks={(profile as any).socialLinks}
         />
       </div>
       <SeoCrossLinksSection

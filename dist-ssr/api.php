@@ -223,6 +223,28 @@ if ($db_connected) {
         $add_column_if_missing($pdo, 'users', 'role', "VARCHAR(50) DEFAULT 'buyer'");
         $add_column_if_missing($pdo, 'users', 'reset_token', "VARCHAR(10) DEFAULT NULL");
         $add_column_if_missing($pdo, 'users', 'reset_token_expiry', "DATETIME DEFAULT NULL");
+        $add_column_if_missing($pdo, 'users', 'website', "VARCHAR(255) DEFAULT ''");
+        $add_column_if_missing($pdo, 'users', 'description', "TEXT");
+        $add_column_if_missing($pdo, 'users', 'social_links', "TEXT");
+        $add_column_if_missing($pdo, 'users', 'social_auto_status', "VARCHAR(40) DEFAULT 'pending'");
+        $add_column_if_missing($pdo, 'users', 'social_fetched_at', "DATETIME DEFAULT NULL");
+        $add_column_if_missing($pdo, 'users', 'social_pending_json', "TEXT");
+        $add_column_if_missing($pdo, 'users', 'social_feed_cache_json', "LONGTEXT");
+        $add_column_if_missing($pdo, 'users', 'social_meta_json', "TEXT");
+
+        $pdo->exec("CREATE TABLE IF NOT EXISTS company_qa (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            company_slug VARCHAR(255) NOT NULL,
+            author_name VARCHAR(150) NOT NULL,
+            author_role VARCHAR(40) DEFAULT 'buyer',
+            question TEXT NOT NULL,
+            answer TEXT,
+            answered_by VARCHAR(150) DEFAULT '',
+            answered_at DATETIME DEFAULT NULL,
+            status VARCHAR(30) DEFAULT 'published',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_company_qa_slug (company_slug)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
         $pdo->exec("CREATE TABLE IF NOT EXISTS listings (
             id INT AUTO_INCREMENT PRIMARY KEY,
@@ -3894,6 +3916,16 @@ switch ($action) {
             );
         }
 
+        if (is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            @th_indexnow_cascade_rfq([
+                'id' => (string)($inserted_row['id'] ?? ''),
+                'slug' => (string)($inserted_row['slug'] ?? $title),
+                'title' => (string)$title,
+                'category' => (string)($category ?? ''),
+            ]);
+        }
+
         echo json_encode([
             "status" => "success",
             "data" => $inserted_row
@@ -4782,6 +4814,18 @@ switch ($action) {
                     "error" => "Unable to persist listing to server storage."
                 ]);
                 break;
+            }
+
+            if (is_file(__DIR__ . '/indexnow-ping.php')) {
+                require_once __DIR__ . '/indexnow-ping.php';
+                @th_indexnow_cascade_product([
+                    'id' => (string)$canonical_id,
+                    'slug' => (string)($canonicalRecord['slug'] ?? $title),
+                    'title' => (string)$title,
+                    'category' => (string)($category ?? ''),
+                    'country' => (string)($supplier_country ?? ''),
+                    'supplier_name' => (string)($supplier_name ?? ''),
+                ]);
             }
 
             echo json_encode([
@@ -5699,6 +5743,21 @@ switch ($action) {
         $password_hash = password_hash($raw_password, PASSWORD_DEFAULT);
         $user_id = time();
 
+        $reg_website_raw = trim((string)($input['website'] ?? ''));
+        $reg_social_raw = $input['social_links'] ?? $input['socialLinks'] ?? [];
+        $reg_website = '';
+        $reg_social_norm = ['links' => [], 'custom' => [], 'featured_posts' => []];
+        if (is_file(__DIR__ . '/social-enrich.php')) {
+            require_once __DIR__ . '/social-enrich.php';
+            if ($reg_website_raw !== '' && function_exists('th_social_normalize_url')) {
+                $reg_website = th_social_normalize_url($reg_website_raw, 'website', false);
+            }
+            if (function_exists('th_social_normalize_links')) {
+                $reg_social_norm = th_social_normalize_links($reg_social_raw);
+            }
+        }
+        $reg_social_json = json_encode($reg_social_norm, JSON_UNESCAPED_SLASHES);
+
         if ($db_connected && $pdo) {
             try {
                 $cols_res = $pdo->query("SHOW COLUMNS FROM users");
@@ -5722,7 +5781,15 @@ switch ($action) {
                     'is_premium' => "TINYINT(1) DEFAULT 0",
                     'membership_status' => "VARCHAR(50) DEFAULT 'free'",
                     'tier' => "VARCHAR(50) DEFAULT 'FREE'",
-                    'avatar_url' => "TEXT"
+                    'avatar_url' => "TEXT",
+                    'website' => "VARCHAR(255) DEFAULT ''",
+                    'description' => "TEXT",
+                    'social_links' => "TEXT",
+                    'social_auto_status' => "VARCHAR(40) DEFAULT 'pending'",
+                    'social_fetched_at' => "DATETIME DEFAULT NULL",
+                    'social_pending_json' => "TEXT",
+                    'social_feed_cache_json' => "LONGTEXT",
+                    'social_meta_json' => "TEXT"
                 ];
 
                 foreach ($missing_defs as $col_name => $col_def) {
@@ -5755,7 +5822,10 @@ switch ($action) {
                     'is_premium' => $role === 'supplier' ? 1 : 0,
                     'membership_status' => 'free',
                     'tier' => $role === 'supplier' ? 'SILVER' : 'FREE',
-                    'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'
+                    'avatar_url' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80',
+                    'website' => $reg_website,
+                    'social_links' => $reg_social_json,
+                    'social_auto_status' => 'pending'
                 ];
 
                 $fields_to_insert = [];
@@ -5814,6 +5884,9 @@ switch ($action) {
                 'membershipStatus' => 'free',
                 'membership_status' => 'free',
                 'tier' => $role === 'supplier' ? 'SILVER' : 'FREE',
+                'website' => $reg_website,
+                'social_links' => $reg_social_norm,
+                'socialLinks' => $reg_social_norm,
                 'created_at' => date('Y-m-d H:i:s')
             ];
             saveJsonStoreMap($users_file, $local_users);
@@ -5851,8 +5924,33 @@ switch ($action) {
             'slug' => $reg_slug,
             'country' => $country,
             'phone' => $phone,
+            'website' => $reg_website,
+            'socialLinks' => $reg_social_norm,
             'avatarUrl' => 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80'
         ];
+        // Non-blocking auto-enrichment when a supplier registers with a website, corporate email, or YouTube link
+        if ($role === 'supplier' && !empty($reg_slug) && function_exists('th_social_enrich_supplier')) {
+            try {
+                @th_social_enrich_supplier($db_connected ? $pdo : null, [
+                    'id' => (string)$user_id,
+                    'slug' => (string)$reg_slug,
+                    'company_name' => (string)$company,
+                    'email' => (string)$email,
+                    'website' => $reg_website,
+                    'social_links' => $reg_social_norm,
+                ], ['allow_brave' => false, 'force_refresh' => false]);
+            } catch (Throwable $enrEx) {}
+        }
+        if ($role === 'supplier' && !empty($reg_slug) && is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            @th_indexnow_cascade_supplier([
+                'slug' => (string)$reg_slug,
+                'company' => (string)$company,
+                'country' => (string)$country,
+                'category' => (string)($input['category'] ?? ''),
+            ]);
+        }
+
         $token = generateSignedAuthToken($newAuthUser);
         $userPayload = buildPhpAuthUserPayload($newAuthUser, $token);
         echo json_encode([
@@ -5867,9 +5965,12 @@ switch ($action) {
                 "company_name" => $company,
                 "slug" => $reg_slug,
                 "company_url" => "https://tradeheaven.net/company/" . $reg_slug,
+                "verify_url" => "https://tradeheaven.net/verify/" . $reg_slug,
                 "phone" => $phone,
                 "country" => $country,
-                "role" => $role
+                "role" => $role,
+                "website" => $reg_website,
+                "socialLinks" => $reg_social_norm
             ],
             "user" => $userPayload
         ]);
@@ -5900,6 +6001,21 @@ switch ($action) {
 
         $primary_category = trim((string)($input['primaryCategory'] ?? $input['primary_category'] ?? $input['category'] ?? ''));
         $city = trim((string)($input['city'] ?? ''));
+        $has_website = array_key_exists('website', $input);
+        $has_social = array_key_exists('social_links', $input) || array_key_exists('socialLinks', $input);
+        $has_description = array_key_exists('description', $input);
+        $upd_website = '';
+        $upd_social_norm = null;
+        $upd_description = $has_description ? trim((string)$input['description']) : null;
+        if (is_file(__DIR__ . '/social-enrich.php')) {
+            require_once __DIR__ . '/social-enrich.php';
+            if ($has_website && function_exists('th_social_normalize_url')) {
+                $upd_website = th_social_normalize_url((string)$input['website'], 'website', false);
+            }
+            if ($has_social && function_exists('th_social_normalize_links')) {
+                $upd_social_norm = th_social_normalize_links($input['social_links'] ?? $input['socialLinks']);
+            }
+        }
         $computed_slug = $company !== '' ? th_slugify_company_name($company, (string)$user_id) : '';
 
         if ($db_connected && $pdo && ($user_id || $email)) {
@@ -5968,6 +6084,24 @@ switch ($action) {
                 try {
                     $stmtP = $pdo->prepare("UPDATE users SET is_premium = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
                     $stmtP->execute([$is_premium, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($has_website) {
+                try {
+                    $stmtW = $pdo->prepare("UPDATE users SET website = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtW->execute([$upd_website, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($has_description && $upd_description !== null) {
+                try {
+                    $stmtD = $pdo->prepare("UPDATE users SET description = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtD->execute([$upd_description, $user_id ?: '', $email ?: '']);
+                } catch (Exception $e) {}
+            }
+            if ($has_social && $upd_social_norm !== null) {
+                try {
+                    $stmtSoc = $pdo->prepare("UPDATE users SET social_links = ? WHERE id = ? OR LOWER(TRIM(email)) = ?");
+                    $stmtSoc->execute([json_encode($upd_social_norm, JSON_UNESCAPED_SLASHES), $user_id ?: '', $email ?: '']);
                 } catch (Exception $e) {}
             }
             // If no existing MySQL row was found and email is provided, insert the new user into MySQL users table
@@ -6043,6 +6177,16 @@ switch ($action) {
                         $su['isPremium'] = (bool)$is_premium;
                         $su['is_premium'] = $is_premium;
                     }
+                    if ($has_website) {
+                        $su['website'] = $upd_website;
+                    }
+                    if ($has_description && $upd_description !== null) {
+                        $su['description'] = $upd_description;
+                    }
+                    if ($has_social && $upd_social_norm !== null) {
+                        $su['social_links'] = $upd_social_norm;
+                        $su['socialLinks'] = $upd_social_norm;
+                    }
                     $updated_in_json = true;
                 }
             }
@@ -6090,6 +6234,30 @@ switch ($action) {
             ]
         );
 
+        // If website or social links updated and we have a slug, run non-blocking refresh
+        if (($has_website || $has_social) && $computed_slug !== '' && function_exists('th_social_enrich_supplier')) {
+            try {
+                @th_social_enrich_supplier($db_connected ? $pdo : null, [
+                    'id' => (string)$user_id,
+                    'slug' => (string)$computed_slug,
+                    'company_name' => (string)$company,
+                    'email' => (string)$email,
+                    'website' => $has_website ? $upd_website : '',
+                    'social_links' => $upd_social_norm !== null ? $upd_social_norm : [],
+                ], ['allow_brave' => false, 'force_refresh' => true]);
+            } catch (Throwable $enrEx) {}
+        }
+
+        if ($computed_slug !== '' && is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            @th_indexnow_cascade_supplier([
+                'slug' => (string)$computed_slug,
+                'company' => (string)$company,
+                'country' => (string)$country,
+                'category' => (string)($input['category'] ?? ''),
+            ]);
+        }
+
         echo json_encode([
             "status" => "success",
             "success" => true,
@@ -6101,12 +6269,15 @@ switch ($action) {
                 "companyName" => $company,
                 "slug" => $computed_slug,
                 "companyUrl" => $computed_slug !== '' ? ("https://tradeheaven.net/company/" . $computed_slug) : "",
+                "verifyUrl" => $computed_slug !== '' ? ("https://tradeheaven.net/verify/" . $computed_slug) : "",
                 "phone" => $phone,
                 "country" => $country,
                 "tier" => $tier,
                 "membershipStatus" => $membership_status,
                 "isVerified" => $is_verified !== null ? (bool)$is_verified : true,
-                "isPremium" => $is_premium !== null ? (bool)$is_premium : false
+                "isPremium" => $is_premium !== null ? (bool)$is_premium : false,
+                "website" => $has_website ? $upd_website : null,
+                "socialLinks" => $upd_social_norm
             ]
         ]);
         break;
@@ -13621,6 +13792,304 @@ HTML;
         exit();
 
     // -------------------------------------------------------------
+    // Catalog / RFQ / Category SSR SEO & JSON-LD (BigRock Apache)
+    // Ensures /?product=, /?rfq=, and /?category= never return homepage canonical duplicates
+    // -------------------------------------------------------------
+    case 'render_listing_seo':
+        header("Content-Type: text/html; charset=utf-8");
+        header("Cache-Control: public, max-age=300");
+        $indexFile = __DIR__ . '/index.html';
+        $html = file_exists($indexFile)
+            ? (string)@file_get_contents($indexFile)
+            : '<!doctype html><html lang="en"><head></head><body><div id="root"></div></body></html>';
+
+        $canonicalOrigin = 'https://tradeheaven.net';
+        $reqProdId = trim((string)($_GET['product'] ?? $_GET['productId'] ?? ''));
+        $reqRfqId = trim((string)($_GET['rfq'] ?? $_GET['rfqId'] ?? $_GET['lead'] ?? ''));
+        $reqCategory = trim((string)($_GET['category'] ?? ''));
+
+        $uploads_dir_seo = is_dir(__DIR__ . '/assets/uploads')
+            ? (__DIR__ . '/assets/uploads')
+            : (__DIR__ . '/public/assets/uploads');
+        $imgState = is_dir($uploads_dir_seo)
+            ? th_load_merged_image_state($uploads_dir_seo)
+            : ['overrides' => []];
+        $overrides = isset($imgState['overrides']) && is_array($imgState['overrides'])
+            ? $imgState['overrides']
+            : [];
+
+        $resolveDataFile = function($name) {
+            $p1 = __DIR__ . '/data/' . $name;
+            if (file_exists($p1)) return $p1;
+            $p2 = __DIR__ . '/public/data/' . $name;
+            if (file_exists($p2)) return $p2;
+            return '';
+        };
+        $toAbsImg = function($raw) use ($canonicalOrigin) {
+            $clean = trim(explode('?', (string)$raw)[0]);
+            if ($clean === '' || stripos($clean, 'data:') === 0) return $canonicalOrigin . '/og-image.png';
+            if (preg_match('#^https?://#i', $clean)) return $clean;
+            return $canonicalOrigin . (strpos($clean, '/') === 0 ? '' : '/') . $clean;
+        };
+        $deriveTitle = function($rawUrl) {
+            $clean = trim(explode('#', explode('?', (string)$rawUrl)[0])[0]);
+            $base = pathinfo($clean, PATHINFO_FILENAME);
+            if ($base === '') return '';
+            $stripped = preg_replace('/^(?:cat|auto|trade-heaven|rfq|prod|hero|site)-/i', '', $base);
+            $stripped = preg_replace('/-[0-9a-f]{10,12}(?:-\d+)?$/i', '', $stripped);
+            $stripped = preg_replace('/-\d{10,14}$/', '', $stripped);
+            $stripped = trim(preg_replace('/[-_]+/', ' ', $stripped));
+            return $stripped !== '' ? ucwords($stripped) : '';
+        };
+        $trunc = function($str, $max) {
+            $s = trim(preg_replace('/\s+/', ' ', (string)$str));
+            if (mb_strlen($s) <= $max) return $s;
+            $cut = mb_substr($s, 0, $max - 1);
+            $sp = mb_strrpos($cut, ' ');
+            return ($sp !== false && $sp > 18 ? mb_substr($cut, 0, $sp) : $cut) . '…';
+        };
+
+        $orgSchema = [
+            '@type' => 'Organization',
+            '@id' => $canonicalOrigin . '/#organization',
+            'name' => 'Trade Heaven',
+            'alternateName' => ['TradeHeaven', 'Trade Heaven B2B', 'tradeheaven.net'],
+            'url' => $canonicalOrigin . '/',
+            'logo' => $canonicalOrigin . '/logo.png',
+            'sameAs' => [
+                'https://www.linkedin.com/in/trade-heaven-957bb633a/',
+                'https://www.youtube.com/@tradeheaven-ce1eo',
+                'https://www.instagram.com/tradeheavenb2b/',
+                'https://www.facebook.com/profile.php?id=61569916454663',
+                'https://twitter.com/tradeheaven'
+            ]
+        ];
+
+        $seoTitle = '';
+        $seoDesc = '';
+        $seoKeywords = 'Trade Heaven, TradeHeaven, tradeheaven.net, global B2B marketplace, wholesale suppliers, verified manufacturers';
+        $canonicalUrl = $canonicalOrigin . '/';
+        $ogType = 'website';
+        $ogImage = $canonicalOrigin . '/og-image.png';
+        $ogImageAlt = 'Trade Heaven — Global B2B Wholesale Marketplace';
+        $jsonLd = null;
+
+        if ($reqProdId !== '') {
+            $prodMatch = null;
+            $snapFile = $resolveDataFile('fullCatalogSnapshot.json');
+            if ($snapFile !== '') {
+                $snapData = json_decode((string)@file_get_contents($snapFile), true);
+                $items = is_array($snapData)
+                    ? (isset($snapData['products']) && is_array($snapData['products']) ? $snapData['products'] : (isset($snapData['items']) && is_array($snapData['items']) ? $snapData['items'] : $snapData))
+                    : [];
+                foreach ($items as $it) {
+                    if (!is_array($it)) continue;
+                    if (strcasecmp((string)($it['id'] ?? ''), $reqProdId) === 0) {
+                        $prodMatch = $it;
+                        break;
+                    }
+                }
+            }
+            if (!$prodMatch) {
+                $lstFile = $resolveDataFile('serverListingsStore.json');
+                if ($lstFile !== '') {
+                    $lstData = json_decode((string)@file_get_contents($lstFile), true);
+                    if (is_array($lstData)) {
+                        foreach ($lstData as $it) {
+                            if (!is_array($it)) continue;
+                            $lid = (string)($it['id'] ?? '');
+                            if ($lid === $reqProdId || strcasecmp('prod-db-' . $lid, $reqProdId) === 0) {
+                                $prodMatch = $it;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            $ov = isset($overrides[$reqProdId]) && is_array($overrides[$reqProdId]) ? $overrides[$reqProdId] : null;
+            $rawImg = (string)($ov['primary'] ?? ($prodMatch['images'][0] ?? ($prodMatch['image'] ?? ($prodMatch['image_url'] ?? ''))));
+            $ogImage = $toAbsImg($rawImg);
+            $pTitle = trim((string)($prodMatch['title'] ?? ($prodMatch['name'] ?? ($deriveTitle($rawImg) ?: $reqProdId))));
+            $pCat = trim((string)($prodMatch['category'] ?? 'Global Wholesale'));
+            $pSup = trim((string)($prodMatch['supplierName'] ?? 'Trade Heaven Verified Supplier'));
+            $pCountry = trim((string)($prodMatch['supplierCountry'] ?? 'International'));
+            $pPrice = (float)($prodMatch['fobPriceUsd'] ?? ($prodMatch['priceTiers'][0]['priceUsd'] ?? 0));
+            $canonicalUrl = $canonicalOrigin . '/?product=' . rawurlencode($reqProdId);
+            $ogType = 'product';
+            $seoTitle = $trunc($pTitle, 48) . ' | Trade Heaven';
+            $seoDesc = $trunc('Buy ' . $pTitle . ' wholesale on Trade Heaven (tradeheaven.net). ' . ($pPrice > 0 ? 'FOB $' . $pPrice . ' USD. ' : '') . 'KYB-verified supplier ' . $pSup . ' (' . $pCountry . ') with Trade Assurance.', 160);
+            $seoKeywords = $pTitle . ', wholesale ' . $pCat . ', ' . $pSup . ', ' . $pCountry . ' supplier, Trade Heaven, tradeheaven.net';
+            $ogImageAlt = $pTitle . ' — Wholesale ' . $pCat . ' on Trade Heaven';
+            $offerNode = [
+                '@type' => 'Offer',
+                'url' => $canonicalUrl,
+                'priceCurrency' => 'USD',
+                'priceValidUntil' => (gmdate('Y') + 1) . '-12-31',
+                'itemCondition' => 'https://schema.org/NewCondition',
+                'availability' => 'https://schema.org/InStock',
+                'seller' => ['@type' => 'Organization', 'name' => $pSup]
+            ];
+            if ($pPrice > 0) $offerNode['price'] = (string)$pPrice;
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $orgSchema,
+                    [
+                        '@type' => 'Product',
+                        'name' => $pTitle,
+                        'category' => $pCat,
+                        'sku' => $reqProdId,
+                        'description' => $seoDesc,
+                        'url' => $canonicalUrl,
+                        'image' => [
+                            '@type' => 'ImageObject',
+                            'url' => $ogImage,
+                            'contentUrl' => $ogImage,
+                            'name' => $pTitle . ' | Trade Heaven',
+                            'caption' => $ogImageAlt,
+                            'creditText' => 'Trade Heaven',
+                            'creator' => ['@type' => 'Organization', 'name' => 'Trade Heaven', 'url' => $canonicalOrigin . '/'],
+                            'copyrightNotice' => '© Trade Heaven (https://tradeheaven.net)',
+                            'license' => $canonicalOrigin . '/?view=TERMS_OF_USE',
+                            'representativeOfPage' => true
+                        ],
+                        'brand' => ['@type' => 'Brand', 'name' => $pSup],
+                        'countryOfOrigin' => ['@type' => 'Country', 'name' => $pCountry],
+                        'offers' => $offerNode
+                    ],
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trade Heaven', 'item' => $canonicalOrigin . '/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => $pCat, 'item' => $canonicalOrigin . '/?view=PRODUCT_DIRECTORY&category=' . rawurlencode($pCat)],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $pTitle, 'item' => $canonicalUrl]
+                        ]
+                    ]
+                ]
+            ];
+        } elseif ($reqRfqId !== '') {
+            $rfqMatch = null;
+            $rfqFile = $resolveDataFile('rfqMarketStore.json');
+            if ($rfqFile !== '') {
+                $rfqData = json_decode((string)@file_get_contents($rfqFile), true);
+                if (is_array($rfqData)) {
+                    $rfqList = isset($rfqData['rfqs']) && is_array($rfqData['rfqs']) ? $rfqData['rfqs'] : $rfqData;
+                    foreach ($rfqList as $r) {
+                        if (!is_array($r)) continue;
+                        if (strcasecmp((string)($r['id'] ?? ''), $reqRfqId) === 0) {
+                            $rfqMatch = $r;
+                            break;
+                        }
+                    }
+                }
+            }
+            $ov = isset($overrides[$reqRfqId]) && is_array($overrides[$reqRfqId]) ? $overrides[$reqRfqId] : null;
+            $rawImg = (string)($ov['primary'] ?? ($rfqMatch['image_url'] ?? ($rfqMatch['image'] ?? ($rfqMatch['images'][0] ?? ''))));
+            $ogImage = $toAbsImg($rawImg);
+            $rTitle = trim((string)($rfqMatch['productName'] ?? ($rfqMatch['title'] ?? ($deriveTitle($rawImg) ?: $reqRfqId))));
+            $rCat = trim((string)($rfqMatch['category'] ?? 'Buy Leads & RFQs'));
+            $rCountry = trim((string)($rfqMatch['buyerCountry'] ?? 'Global'));
+            $canonicalUrl = $canonicalOrigin . '/?view=BUY_LEADS&rfq=' . rawurlencode($reqRfqId);
+            $seoTitle = $trunc($rTitle, 44) . ' — Buyer RFQ | Trade Heaven';
+            $seoDesc = $trunc('Live wholesale buyer RFQ on Trade Heaven (tradeheaven.net): ' . $rTitle . ' (' . $rCountry . ') in ' . $rCat . '. Submit verified factory quotes with Trade Assurance.', 160);
+            $seoKeywords = $rTitle . ', ' . $rCat . ' RFQ, ' . $rCountry . ' buyer lead, Trade Heaven, tradeheaven.net';
+            $ogImageAlt = $rTitle . ' — Active Buyer RFQ on Trade Heaven';
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $orgSchema,
+                    [
+                        '@type' => 'WebPage',
+                        'name' => $seoTitle,
+                        'description' => $seoDesc,
+                        'url' => $canonicalUrl,
+                        'primaryImageOfPage' => [
+                            '@type' => 'ImageObject',
+                            'url' => $ogImage,
+                            'contentUrl' => $ogImage,
+                            'name' => $rTitle . ' | Trade Heaven',
+                            'caption' => $ogImageAlt,
+                            'creditText' => 'Trade Heaven',
+                            'creator' => ['@type' => 'Organization', 'name' => 'Trade Heaven', 'url' => $canonicalOrigin . '/'],
+                            'copyrightNotice' => '© Trade Heaven (https://tradeheaven.net)',
+                            'license' => $canonicalOrigin . '/?view=TERMS_OF_USE'
+                        ]
+                    ],
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trade Heaven', 'item' => $canonicalOrigin . '/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Active Buy Leads & RFQs', 'item' => $canonicalOrigin . '/rfqs'],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $rTitle, 'item' => $canonicalUrl]
+                        ]
+                    ]
+                ]
+            ];
+        } elseif ($reqCategory !== '') {
+            $cleanCat = rtrim($trunc('Wholesale ' . $reqCategory . ' Suppliers', 46), " ,&-—|:");
+            $seoTitle = $cleanCat . ' | Trade Heaven';
+            $seoDesc = $trunc('Source bulk ' . $reqCategory . ' wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.', 160);
+            $seoKeywords = $reqCategory . ' wholesale, bulk ' . $reqCategory . ' suppliers, ' . $reqCategory . ' manufacturers, Trade Heaven, tradeheaven.net';
+            $canonicalUrl = $canonicalOrigin . '/?view=PRODUCT_DIRECTORY&category=' . rawurlencode($reqCategory);
+            $ogImageAlt = 'Wholesale ' . $reqCategory . ' Suppliers — Trade Heaven';
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@graph' => [
+                    $orgSchema,
+                    [
+                        '@type' => 'BreadcrumbList',
+                        'itemListElement' => [
+                            ['@type' => 'ListItem', 'position' => 1, 'name' => 'Trade Heaven', 'item' => $canonicalOrigin . '/'],
+                            ['@type' => 'ListItem', 'position' => 2, 'name' => 'Wholesale Products', 'item' => $canonicalOrigin . '/shop'],
+                            ['@type' => 'ListItem', 'position' => 3, 'name' => $reqCategory, 'item' => $canonicalUrl]
+                        ]
+                    ]
+                ]
+            ];
+        } else {
+            echo $html;
+            exit();
+        }
+
+        $e = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_HTML5, 'UTF-8'); };
+        $jsonStr = json_encode($jsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+
+        $html = preg_replace('/<!--th-seo-start-->[\s\S]*?<!--th-seo-end-->/i', '', $html);
+        $html = preg_replace('/<title[^>]*>.*?<\/title>/is', '', $html);
+        $html = preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $html);
+        $html = preg_replace('/<meta[^>]+name=["\'](?:description|keywords|robots|twitter:[^"\']+)["\'][^>]*>/i', '', $html);
+        $html = preg_replace('/<meta[^>]+property=["\']og:[^"\']+["\'][^>]*>/i', '', $html);
+
+        $headBlock = "\n"
+            . '  <title>' . $e($seoTitle) . '</title>' . "\n"
+            . '  <meta data-th-static-seo="true" name="description" content="' . $e($seoDesc) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="keywords" content="' . $e($seoKeywords) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="robots" content="index, follow, max-image-preview:large" />' . "\n"
+            . '  <link data-th-static-seo="true" rel="canonical" href="' . $e($canonicalUrl) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:site_name" content="Trade Heaven" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:type" content="' . $e($ogType) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:title" content="' . $e($seoTitle) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:description" content="' . $e($seoDesc) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:url" content="' . $e($canonicalUrl) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:image" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:image:secure_url" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" property="og:image:alt" content="' . $e($ogImageAlt) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:card" content="summary_large_image" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:site" content="@TradeHeavenB2B" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:title" content="' . $e($seoTitle) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:description" content="' . $e($seoDesc) . '" />' . "\n"
+            . '  <meta data-th-static-seo="true" name="twitter:image" content="' . $e($ogImage) . '" />' . "\n"
+            . '  <script data-th-static-seo="true" type="application/ld+json">' . $jsonStr . '</script>' . "\n";
+
+        if (stripos($html, '</head>') !== false) {
+            $html = preg_replace('/<\/head>/i', $headBlock . '</head>', $html, 1);
+        } else {
+            $html = $headBlock . $html;
+        }
+        echo $html;
+        exit();
+
+    // -------------------------------------------------------------
     // Admin Platform Offers, Display Controls & Email Broadcasts
     // -------------------------------------------------------------
     case 'admin_platform_offers_display_settings':
@@ -13968,6 +14437,826 @@ HTML;
         ];
         th_offers_write_json(th_offers_uploads_dir() . '/platform-offer-email-status.json', $batch);
         echo json_encode(["status" => "success", "success" => true, "batch" => $batch, "deliveredCount" => $delivered, "failedCount" => $failed], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    // -------------------------------------------------------------
+    // Search Demand Tracker & Admin Demand Radar (Strict JWT Guard)
+    // -------------------------------------------------------------
+    case 'log_search':
+    case 'demand_radar':
+    case 'promote_hub':
+    case 'toggle_auto_promote_hubs':
+        $thDemandDir = __DIR__ . '/data';
+        if (!is_dir($thDemandDir)) {
+            @mkdir($thDemandDir, 0755, true);
+        }
+        $thDemandLogFile = $thDemandDir . '/search-demand-store.json';
+        $thPromotedFile = $thDemandDir . '/promoted-hubs.json';
+        $thSettingsFile = $thDemandDir . '/demand-radar-settings.json';
+        $thRateFile = $thDemandDir . '/search-rate-limits.json';
+
+        $thLoadJsonArr = function($path) {
+            if (!is_file($path)) return [];
+            $d = json_decode((string)@file_get_contents($path), true);
+            return is_array($d) ? $d : [];
+        };
+        $thSaveJsonArr = function($path, $data) {
+            @file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), LOCK_EX);
+        };
+        $thEnsureDemandTables = function($pdoHandle) {
+            if (!$pdoHandle) return false;
+            try {
+                $pdoHandle->exec("CREATE TABLE IF NOT EXISTS `search_logs` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `normalized_query` VARCHAR(100) NOT NULL UNIQUE,
+                    `display_query` VARCHAR(120) NOT NULL,
+                    `search_scope` VARCHAR(32) NOT NULL DEFAULT 'products',
+                    `search_count` INT NOT NULL DEFAULT 1,
+                    `zero_result_count` INT NOT NULL DEFAULT 0,
+                    `last_result_count` INT NOT NULL DEFAULT 0,
+                    `promoted_slug` VARCHAR(120) DEFAULT '',
+                    `first_searched_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `last_searched_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                $pdoHandle->exec("CREATE TABLE IF NOT EXISTS `promoted_hubs` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `slug` VARCHAR(120) NOT NULL UNIQUE,
+                    `title` VARCHAR(180) NOT NULL,
+                    `h1` VARCHAR(200) NOT NULL,
+                    `topic_keyword` VARCHAR(120) NOT NULL,
+                    `category` VARCHAR(120) DEFAULT '',
+                    `status` VARCHAR(20) NOT NULL DEFAULT 'active',
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+                return true;
+            } catch (Throwable $e) {
+                return false;
+            }
+        };
+        $thRequireStrictAdminJwt = function() {
+            $authHeader = '';
+            if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
+                $authHeader = (string)$_SERVER['HTTP_AUTHORIZATION'];
+            } elseif (!empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+                $authHeader = (string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION'];
+            } elseif (function_exists('getallheaders')) {
+                $hdrs = getallheaders();
+                if (is_array($hdrs)) {
+                    foreach ($hdrs as $k => $v) {
+                        if (strtolower((string)$k) === 'authorization') {
+                            $authHeader = (string)$v;
+                            break;
+                        }
+                    }
+                }
+            }
+            $bearer = '';
+            if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $authHeader, $m)) {
+                $bearer = trim($m[1]);
+            }
+            if ($bearer !== '') {
+                $claims = verifySignedAuthToken($bearer);
+                if (is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN') {
+                    return $claims;
+                }
+            }
+            $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: ''));
+            $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+            if ($envKey !== '' && $providedKey !== '' && hash_equals($envKey, $providedKey)) {
+                return ['role' => 'ADMIN', 'email' => 'service-key'];
+            }
+            http_response_code(401);
+            echo json_encode([
+                'status' => 'error',
+                'success' => false,
+                'message' => 'Unauthorized: valid Admin Bearer JWT required.'
+            ]);
+            exit;
+        };
+        $thLoadSeoLibDataset = function() {
+            if (!defined('TH_SEO_LIB_ONLY')) {
+                define('TH_SEO_LIB_ONLY', true);
+            }
+            $sitemapLib = __DIR__ . '/sitemap.php';
+            if (is_file($sitemapLib)) {
+                require_once $sitemapLib;
+                if (function_exists('th_seo_load_dataset')) {
+                    return th_seo_load_dataset();
+                }
+            }
+            return ['products' => [], 'rfqs' => [], 'suppliers' => [], 'supBySlug' => [], 'today' => gmdate('Y-m-d')];
+        };
+
+        $thRequestBody = json_decode((string)file_get_contents('php://input'), true);
+        if (!is_array($thRequestBody)) $thRequestBody = [];
+
+        if ($action === 'log_search') {
+            $ua = strtolower((string)($_SERVER['HTTP_USER_AGENT'] ?? ''));
+            if ($ua === '' || preg_match('/bot|crawler|spider|slurp|bingpreview|lighthouse|headless|curl|wget|python|go-http|bytespider|gptbot|claudebot|ahrefs|semrush|mj12bot|dotbot|facebookexternalhit|whatsapp/', $ua)) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'bot']);
+                exit;
+            }
+            $rawQ = trim((string)($thRequestBody['query'] ?? $_POST['query'] ?? $_GET['query'] ?? ''));
+            $rawQ = preg_replace('/\s+/', ' ', $rawQ);
+            $qLen = function_exists('mb_strlen') ? mb_strlen($rawQ) : strlen($rawQ);
+            if ($qLen < 2 || $qLen > 80) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'length']);
+                exit;
+            }
+            if (preg_match('#https?://|www\.|[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}|<[^>]*>|(\bunion\s+select\b|\bdrop\s+table\b|\bdelete\s+from\b|--|/\*|;\s*select)#i', $rawQ)) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'unsafe']);
+                exit;
+            }
+            // Per-IP burst rate limit (max 20 search logs per 60 seconds)
+            $ipHash = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown') . '|' . gmdate('Y-m-d'));
+            $nowTs = time();
+            $limits = $thLoadJsonArr($thRateFile);
+            foreach ($limits as $hk => $hits) {
+                if (!is_array($hits)) { unset($limits[$hk]); continue; }
+                $recent = array_values(array_filter($hits, function($t) use ($nowTs) { return ($nowTs - (int)$t) < 60; }));
+                if (empty($recent)) unset($limits[$hk]);
+                else $limits[$hk] = $recent;
+            }
+            $ipHits = $limits[$ipHash] ?? [];
+            if (count($ipHits) >= 20) {
+                http_response_code(429);
+                echo json_encode(['status' => 'ignored', 'success' => false, 'reason' => 'rate_limit']);
+                exit;
+            }
+            $ipHits[] = $nowTs;
+            $limits[$ipHash] = $ipHits;
+            $thSaveJsonArr($thRateFile, $limits);
+
+            $normalized = strtolower(trim(preg_replace('/[^a-zA-Z0-9\s\-&]+/', ' ', $rawQ)));
+            $normalized = trim(preg_replace('/\s+/', ' ', $normalized));
+            if (strlen($normalized) < 2) {
+                echo json_encode(['status' => 'ignored', 'success' => true, 'reason' => 'empty']);
+                exit;
+            }
+            $scope = strtolower(trim((string)($thRequestBody['scope'] ?? $_POST['scope'] ?? 'products')));
+            if (!in_array($scope, ['products', 'rfqs', 'suppliers', 'all'], true)) $scope = 'products';
+            $resultCount = max(0, (int)($thRequestBody['resultCount'] ?? $_POST['resultCount'] ?? 0));
+            $isZero = $resultCount === 0 ? 1 : 0;
+            $nowIso = gmdate('Y-m-d H:i:s');
+            $newSearchCount = 1;
+
+            $tablesReady = $db_connected ? $thEnsureDemandTables($pdo) : false;
+            if ($tablesReady && $pdo) {
+                try {
+                    $st = $pdo->prepare("INSERT INTO `search_logs`
+                        (`normalized_query`, `display_query`, `search_scope`, `search_count`, `zero_result_count`, `last_result_count`, `first_searched_at`, `last_searched_at`)
+                        VALUES (?, ?, ?, 1, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE
+                            `search_count` = `search_count` + 1,
+                            `zero_result_count` = `zero_result_count` + VALUES(`zero_result_count`),
+                            `last_result_count` = VALUES(`last_result_count`),
+                            `display_query` = VALUES(`display_query`),
+                            `last_searched_at` = VALUES(`last_searched_at`)");
+                    $st->execute([$normalized, $rawQ, $scope, $isZero, $resultCount, $nowIso, $nowIso]);
+                    $cntSt = $pdo->prepare("SELECT `search_count` FROM `search_logs` WHERE `normalized_query` = ? LIMIT 1");
+                    $cntSt->execute([$normalized]);
+                    $cntRow = $cntSt->fetch();
+                    if ($cntRow) $newSearchCount = (int)$cntRow['search_count'];
+                } catch (Throwable $e) {
+                    $tablesReady = false;
+                }
+            }
+            if (!$tablesReady) {
+                $store = $thLoadJsonArr($thDemandLogFile);
+                $found = false;
+                foreach ($store as &$row) {
+                    if (($row['normalized_query'] ?? '') === $normalized) {
+                        $row['search_count'] = (int)($row['search_count'] ?? 0) + 1;
+                        $row['zero_result_count'] = (int)($row['zero_result_count'] ?? 0) + $isZero;
+                        $row['last_result_count'] = $resultCount;
+                        $row['display_query'] = $rawQ;
+                        $row['last_searched_at'] = $nowIso;
+                        $newSearchCount = $row['search_count'];
+                        $found = true;
+                        break;
+                    }
+                }
+                unset($row);
+                if (!$found) {
+                    $store[] = [
+                        'normalized_query' => $normalized,
+                        'display_query' => $rawQ,
+                        'search_scope' => $scope,
+                        'search_count' => 1,
+                        'zero_result_count' => $isZero,
+                        'last_result_count' => $resultCount,
+                        'promoted_slug' => '',
+                        'first_searched_at' => $nowIso,
+                        'last_searched_at' => $nowIso,
+                    ];
+                }
+                $thSaveJsonArr($thDemandLogFile, array_slice($store, -500));
+            }
+
+            // Optional safe auto-promote (strictly >= 5 searches AND >= 3 real matching approved listings)
+            $settings = $thLoadJsonArr($thSettingsFile);
+            $autoEnabled = !empty($settings['autoPromoteEnabled']);
+            if ($autoEnabled && $newSearchCount >= 5) {
+                $ds = $thLoadSeoLibDataset();
+                if (function_exists('th_seo_match_topic_entities') && function_exists('th_seo_slugify')) {
+                    $matches = th_seo_match_topic_entities($ds, $normalized);
+                    if ((int)($matches['totalMatches'] ?? 0) >= 3) {
+                        $hubSlug = th_seo_slugify($normalized, '');
+                        if ($hubSlug !== '' && preg_match('/^[a-z0-9-]+$/', $hubSlug)) {
+                            $hubTitle = ucwords($normalized) . ' Wholesale Suppliers & Specs | Trade Heaven';
+                            $hubH1 = ucwords($normalized) . ' — Verified Wholesale Suppliers & Active RFQs';
+                            if ($db_connected && $pdo) {
+                                try {
+                                    $up = $pdo->prepare("INSERT INTO `promoted_hubs` (`slug`, `title`, `h1`, `topic_keyword`, `category`, `status`) VALUES (?, ?, ?, ?, '', 'active') ON DUPLICATE KEY UPDATE `status` = 'active', `updated_at` = CURRENT_TIMESTAMP");
+                                    $up->execute([$hubSlug, $hubTitle, $hubH1, $normalized]);
+                                    $lnk = $pdo->prepare("UPDATE `search_logs` SET `promoted_slug` = ? WHERE `normalized_query` = ?");
+                                    $lnk->execute([$hubSlug, $normalized]);
+                                } catch (Throwable $e) {}
+                            }
+                            $pList = $thLoadJsonArr($thPromotedFile);
+                            $pExists = false;
+                            foreach ($pList as &$pr) {
+                                if (($pr['slug'] ?? '') === $hubSlug) { $pr['status'] = 'active'; $pr['updated_at'] = $nowIso; $pExists = true; break; }
+                            }
+                            unset($pr);
+                            if (!$pExists) {
+                                $pList[] = ['slug' => $hubSlug, 'title' => $hubTitle, 'h1' => $hubH1, 'topic_keyword' => $normalized, 'category' => '', 'status' => 'active', 'created_at' => $nowIso, 'updated_at' => $nowIso];
+                            }
+                            $thSaveJsonArr($thPromotedFile, $pList);
+                            if (is_file(__DIR__ . '/indexnow-ping.php')) {
+                                require_once __DIR__ . '/indexnow-ping.php';
+                                if (function_exists('th_indexnow_ping')) {
+                                    @th_indexnow_ping(['https://tradeheaven.net/hub/' . $hubSlug]);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            echo json_encode(['status' => 'success', 'success' => true, 'logged' => true]);
+            exit;
+        }
+
+        // All remaining Demand Radar actions strictly require verified Admin Bearer JWT (HTTP 401 otherwise)
+        $thRequireStrictAdminJwt();
+        if ($db_connected && $pdo) {
+            $thEnsureDemandTables($pdo);
+        }
+
+        if ($action === 'toggle_auto_promote_hubs') {
+            $enabled = !empty($thRequestBody['enabled']);
+            $thSaveJsonArr($thSettingsFile, ['autoPromoteEnabled' => $enabled, 'updatedAt' => gmdate('c')]);
+            echo json_encode(['status' => 'success', 'success' => true, 'autoPromoteEnabled' => $enabled]);
+            exit;
+        }
+
+        if ($action === 'promote_hub') {
+            $rawKeyword = trim((string)($thRequestBody['topicKeyword'] ?? $thRequestBody['keyword'] ?? ''));
+            $rawSlug = trim((string)($thRequestBody['slug'] ?? ''));
+            $ds = $thLoadSeoLibDataset();
+            if ($rawSlug === '' && function_exists('th_seo_slugify')) {
+                $rawSlug = th_seo_slugify($rawKeyword, '');
+            } else {
+                $rawSlug = strtolower(preg_replace('/[^a-z0-9-]+/', '-', $rawSlug));
+                $rawSlug = trim((string)$rawSlug, '-');
+            }
+            if ($rawKeyword === '' || $rawSlug === '' || !preg_match('/^[a-z0-9-]+$/', $rawSlug)) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Valid topic keyword and slug are required.']);
+                exit;
+            }
+            $matches = function_exists('th_seo_match_topic_entities')
+                ? th_seo_match_topic_entities($ds, $rawKeyword)
+                : ['totalMatches' => 0];
+            $matchCount = (int)($matches['totalMatches'] ?? 0);
+            $hubStatus = $matchCount >= 2 ? 'active' : 'noindex';
+            $title = trim((string)($thRequestBody['title'] ?? '')) ?: (ucwords($rawKeyword) . ' Wholesale Suppliers & Specs | Trade Heaven');
+            $h1 = trim((string)($thRequestBody['h1'] ?? '')) ?: (ucwords($rawKeyword) . ' — Verified Wholesale Suppliers & Active RFQs');
+            $category = trim((string)($thRequestBody['category'] ?? ''));
+            $nowIso = gmdate('Y-m-d H:i:s');
+
+            if ($db_connected && $pdo) {
+                try {
+                    $up = $pdo->prepare("INSERT INTO `promoted_hubs` (`slug`, `title`, `h1`, `topic_keyword`, `category`, `status`)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                        ON DUPLICATE KEY UPDATE `title` = VALUES(`title`), `h1` = VALUES(`h1`), `topic_keyword` = VALUES(`topic_keyword`), `category` = VALUES(`category`), `status` = VALUES(`status`), `updated_at` = CURRENT_TIMESTAMP");
+                    $up->execute([$rawSlug, $title, $h1, $rawKeyword, $category, $hubStatus]);
+                    $norm = strtolower(trim(preg_replace('/\s+/', ' ', $rawKeyword)));
+                    $lnk = $pdo->prepare("UPDATE `search_logs` SET `promoted_slug` = ? WHERE `normalized_query` = ?");
+                    $lnk->execute([$rawSlug, $norm]);
+                } catch (Throwable $e) {}
+            }
+            $pList = $thLoadJsonArr($thPromotedFile);
+            $found = false;
+            foreach ($pList as &$pr) {
+                if (($pr['slug'] ?? '') === $rawSlug) {
+                    $pr['title'] = $title;
+                    $pr['h1'] = $h1;
+                    $pr['topic_keyword'] = $rawKeyword;
+                    $pr['category'] = $category;
+                    $pr['status'] = $hubStatus;
+                    $pr['updated_at'] = $nowIso;
+                    $found = true;
+                    break;
+                }
+            }
+            unset($pr);
+            if (!$found) {
+                $pList[] = [
+                    'slug' => $rawSlug,
+                    'title' => $title,
+                    'h1' => $h1,
+                    'topic_keyword' => $rawKeyword,
+                    'category' => $category,
+                    'status' => $hubStatus,
+                    'created_at' => $nowIso,
+                    'updated_at' => $nowIso,
+                ];
+            }
+            $thSaveJsonArr($thPromotedFile, $pList);
+
+            $sList = $thLoadJsonArr($thDemandLogFile);
+            $normKey = strtolower(trim(preg_replace('/\s+/', ' ', $rawKeyword)));
+            $sDirty = false;
+            foreach ($sList as &$sr) {
+                if (($sr['normalized_query'] ?? '') === $normKey) {
+                    $sr['promoted_slug'] = $rawSlug;
+                    $sDirty = true;
+                }
+            }
+            unset($sr);
+            if ($sDirty) $thSaveJsonArr($thDemandLogFile, $sList);
+
+            if ($hubStatus === 'active' && is_file(__DIR__ . '/indexnow-ping.php')) {
+                require_once __DIR__ . '/indexnow-ping.php';
+                if (function_exists('th_indexnow_ping')) {
+                    @th_indexnow_ping(['https://tradeheaven.net/hub/' . $rawSlug]);
+                }
+            }
+
+            echo json_encode([
+                'status' => 'success',
+                'success' => true,
+                'hub' => [
+                    'slug' => $rawSlug,
+                    'canonicalPath' => '/hub/' . $rawSlug,
+                    'title' => $title,
+                    'h1' => $h1,
+                    'topicKeyword' => $rawKeyword,
+                    'status' => $hubStatus,
+                    'matchingCount' => $matchCount,
+                ]
+            ], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+
+        // Default within block: demand_radar GET
+        $ds = $thLoadSeoLibDataset();
+        $logs = [];
+        if ($db_connected && $pdo) {
+            try {
+                $st = $pdo->query("SELECT normalized_query, display_query, search_scope, search_count, zero_result_count, last_result_count, promoted_slug, first_searched_at, last_searched_at FROM `search_logs` ORDER BY search_count DESC, last_searched_at DESC LIMIT 100");
+                if ($st) $logs = $st->fetchAll();
+            } catch (Throwable $e) {}
+        }
+        if (empty($logs)) {
+            $logs = $thLoadJsonArr($thDemandLogFile);
+            usort($logs, function($a, $b) { return (int)($b['search_count'] ?? 0) <=> (int)($a['search_count'] ?? 0); });
+            $logs = array_slice($logs, 0, 100);
+        }
+
+        $topSearched = [];
+        $zeroResultGaps = [];
+        $readyToPromote = [];
+        foreach ($logs as $row) {
+            $kw = trim((string)($row['normalized_query'] ?? ''));
+            if ($kw === '') continue;
+            $matches = function_exists('th_seo_match_topic_entities')
+                ? th_seo_match_topic_entities($ds, $kw)
+                : ['totalMatches' => 0];
+            $matchCount = (int)($matches['totalMatches'] ?? 0);
+            $item = [
+                'normalizedQuery' => $kw,
+                'displayQuery' => (string)($row['display_query'] ?? $kw),
+                'searchScope' => (string)($row['search_scope'] ?? 'products'),
+                'searchCount' => (int)($row['search_count'] ?? 0),
+                'zeroResultCount' => (int)($row['zero_result_count'] ?? 0),
+                'lastResultCount' => (int)($row['last_result_count'] ?? 0),
+                'promotedSlug' => (string)($row['promoted_slug'] ?? ''),
+                'matchingCount' => $matchCount,
+                'lastSearchedAt' => (string)($row['last_searched_at'] ?? ''),
+            ];
+            $topSearched[] = $item;
+            if ($item['zeroResultCount'] > 0 || $item['lastResultCount'] < 2) {
+                $zeroResultGaps[] = $item;
+            }
+            if ($item['promotedSlug'] === '' && $matchCount >= 2) {
+                $readyToPromote[] = $item;
+            }
+        }
+        usort($zeroResultGaps, function($a, $b) { return $b['zeroResultCount'] <=> $a['zeroResultCount']; });
+
+        $promotedHubs = function_exists('th_seo_load_promoted_hubs') ? th_seo_load_promoted_hubs($ds) : [];
+        $settings = $thLoadJsonArr($thSettingsFile);
+
+        echo json_encode([
+            'status' => 'success',
+            'success' => true,
+            'autoPromoteEnabled' => !empty($settings['autoPromoteEnabled']),
+            'topSearched' => array_slice($topSearched, 0, 25),
+            'zeroResultGaps' => array_slice($zeroResultGaps, 0, 25),
+            'readyToPromote' => array_slice($readyToPromote, 0, 25),
+            'promotedHubs' => $promotedHubs,
+        ], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    // -------------------------------------------------------------
+    // Public Zero-PII SEO Internal Link Mesh (categories, hubs, corridors)
+    // -------------------------------------------------------------
+    case 'public_seo_mesh':
+        header('Cache-Control: public, max-age=60');
+        if (!defined('TH_SEO_LIB_ONLY')) define('TH_SEO_LIB_ONLY', true);
+        $meshCategories = [];
+        $meshCommodityHubs = [];
+        $meshPromotedHubs = [];
+        $meshCorridors = [];
+        $meshIndexNow = [];
+        if (is_file(__DIR__ . '/sitemap.php')) {
+            require_once __DIR__ . '/sitemap.php';
+            $meshDs = th_seo_load_dataset();
+            foreach (array_slice(array_values($meshDs['categories']), 0, 50) as $mc) {
+                $total = (int)($mc['productCount'] ?? 0) + (int)($mc['supplierCount'] ?? 0) + (int)($mc['rfqCount'] ?? 0);
+                if ($total < 1) continue;
+                $meshCategories[] = [
+                    'name' => (string)$mc['name'],
+                    'slug' => (string)$mc['slug'],
+                    'href' => (string)$mc['canonicalPath'],
+                    'count' => $total,
+                ];
+            }
+            foreach (th_seo_commodity_hubs() as $ch) {
+                $meshCommodityHubs[] = [
+                    'label' => (string)$ch['shortLabel'],
+                    'href' => (string)$ch['path'],
+                ];
+            }
+            foreach (array_slice(th_seo_load_promoted_hubs($meshDs), 0, 20) as $ph) {
+                if (empty($ph['indexable'])) continue;
+                $meshPromotedHubs[] = [
+                    'label' => (string)$ph['topicKeyword'],
+                    'href' => (string)$ph['canonicalPath'],
+                ];
+            }
+            foreach (array_slice(array_values($meshDs['supplierCountryPairs']), 0, 20) as $cp) {
+                $meshCorridors[] = [
+                    'label' => (string)$cp['topicLabel'] . ' in ' . (string)$cp['countryLabel'],
+                    'href' => (string)$cp['canonicalPath'],
+                ];
+            }
+        }
+        if (is_file(__DIR__ . '/indexnow-ping.php')) {
+            require_once __DIR__ . '/indexnow-ping.php';
+            if (function_exists('th_indexnow_last_status')) {
+                $meshIndexNow = th_indexnow_last_status();
+            }
+        }
+        echo json_encode([
+            'status' => 'success',
+            'categories' => $meshCategories,
+            'commodityHubs' => $meshCommodityHubs,
+            'promotedHubs' => $meshPromotedHubs,
+            'corridors' => $meshCorridors,
+            'indexNow' => $meshIndexNow,
+        ], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    // -------------------------------------------------------------
+    // Automated Social Media Fetch, Admin Pending Queue & Public Q&A
+    // -------------------------------------------------------------
+    case 'public_company_social':
+    case 'company_qa_list':
+        $qSlug = strtolower(trim((string)($_GET['slug'] ?? $input['slug'] ?? '')));
+        if ($qSlug === '') {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Company slug is required.']);
+            exit;
+        }
+        $qaRows = [];
+        if ($db_connected && $pdo) {
+            try {
+                $stQa = $pdo->prepare("SELECT id, company_slug, author_name, author_role, question, answer, answered_by, answered_at, created_at FROM company_qa WHERE LOWER(company_slug) = ? AND status = 'published' ORDER BY created_at DESC LIMIT 30");
+                $stQa->execute([$qSlug]);
+                $qaRows = $stQa->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            } catch (Throwable $e) {}
+        }
+        if ($action === 'company_qa_list') {
+            echo json_encode(['status' => 'success', 'success' => true, 'slug' => $qSlug, 'items' => $qaRows], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        $socialOut = ['website' => '', 'socialLinks' => ['links' => [], 'custom' => [], 'featured_posts' => []], 'socialMeta' => [], 'socialFeedCache' => [], 'socialFetchedAt' => '', 'socialAutoStatus' => 'pending'];
+        if ($db_connected && $pdo) {
+            try {
+                $stS = $pdo->prepare("SELECT website, social_links, social_meta_json, social_feed_cache_json, social_fetched_at, social_auto_status FROM users WHERE LOWER(TRIM(slug)) = ? LIMIT 1");
+                $stS->execute([$qSlug]);
+                if ($sRow = $stS->fetch(PDO::FETCH_ASSOC)) {
+                    $socialOut['website'] = (string)($sRow['website'] ?? '');
+                    $sl = json_decode((string)($sRow['social_links'] ?? ''), true);
+                    if (is_array($sl)) $socialOut['socialLinks'] = $sl;
+                    $sm = json_decode((string)($sRow['social_meta_json'] ?? ''), true);
+                    if (is_array($sm)) $socialOut['socialMeta'] = $sm;
+                    $sf = json_decode((string)($sRow['social_feed_cache_json'] ?? ''), true);
+                    if (is_array($sf)) $socialOut['socialFeedCache'] = $sf;
+                    $socialOut['socialFetchedAt'] = (string)($sRow['social_fetched_at'] ?? '');
+                    $socialOut['socialAutoStatus'] = (string)($sRow['social_auto_status'] ?? 'pending');
+                }
+            } catch (Throwable $e) {}
+        }
+        $cacheFile = __DIR__ . '/data/social-cache.json';
+        if (is_file($cacheFile)) {
+            $cacheAll = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cacheAll) && isset($cacheAll[$qSlug]) && is_array($cacheAll[$qSlug])) {
+                $cEntry = $cacheAll[$qSlug];
+                if ($socialOut['website'] === '' && !empty($cEntry['website'])) $socialOut['website'] = (string)$cEntry['website'];
+                if (empty($socialOut['socialLinks']['links']) && !empty($cEntry['social_links'])) $socialOut['socialLinks'] = $cEntry['social_links'];
+                if (empty($socialOut['socialMeta']) && !empty($cEntry['social_meta'])) $socialOut['socialMeta'] = $cEntry['social_meta'];
+                if (empty($socialOut['socialFeedCache']) && !empty($cEntry['social_feed_cache'])) $socialOut['socialFeedCache'] = $cEntry['social_feed_cache'];
+                if ($socialOut['socialFetchedAt'] === '' && !empty($cEntry['social_fetched_at'])) $socialOut['socialFetchedAt'] = (string)$cEntry['social_fetched_at'];
+            }
+        }
+        echo json_encode(['status' => 'success', 'success' => true, 'slug' => $qSlug, 'social' => $socialOut, 'qa' => $qaRows], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'company_qa_post':
+    case 'company_qa_answer':
+        $thAuthHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($thAuthHeader === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') { $thAuthHeader = (string)$hv; break; }
+            }
+        }
+        $thBearer = '';
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $thAuthHeader, $bm)) $thBearer = trim($bm[1]);
+        $thClaims = $thBearer !== '' ? verifySignedAuthToken($thBearer) : null;
+        if (!is_array($thClaims)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Authentication required.']);
+            exit;
+        }
+        if (!$db_connected || !$pdo) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Database unavailable.']);
+            exit;
+        }
+        if ($action === 'company_qa_post') {
+            $qSlug = strtolower(trim((string)($input['slug'] ?? '')));
+            $qText = trim((string)($input['question'] ?? ''));
+            if ($qSlug === '' || strlen($qText) < 8 || strlen($qText) > 1000) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Please enter a concise question (8-1000 characters).']);
+                exit;
+            }
+            $authorName = trim((string)($thClaims['name'] ?? $input['authorName'] ?? 'Verified Trade Member'));
+            $authorRole = strtolower((string)($thClaims['role'] ?? 'buyer'));
+            $stInsQa = $pdo->prepare("INSERT INTO company_qa (company_slug, author_name, author_role, question, status) VALUES (?, ?, ?, ?, 'published')");
+            $stInsQa->execute([$qSlug, substr($authorName, 0, 120), substr($authorRole, 0, 30), $qText]);
+            echo json_encode(['status' => 'success', 'success' => true, 'id' => (int)$pdo->lastInsertId()]);
+            exit;
+        }
+        $qaId = intval($input['id'] ?? 0);
+        $qaAnswer = trim((string)($input['answer'] ?? ''));
+        if ($qaId <= 0 || strlen($qaAnswer) < 4 || strlen($qaAnswer) > 2000) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Valid question ID and answer are required.']);
+            exit;
+        }
+        $isAdm = strtoupper((string)($thClaims['role'] ?? '')) === 'ADMIN';
+        $stFindQa = $pdo->prepare("SELECT company_slug FROM company_qa WHERE id = ? LIMIT 1");
+        $stFindQa->execute([$qaId]);
+        $qaRow = $stFindQa->fetch(PDO::FETCH_ASSOC);
+        if (!$qaRow) {
+            http_response_code(404);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Question not found.']);
+            exit;
+        }
+        $userSlug = strtolower(trim((string)($thClaims['slug'] ?? '')));
+        if (!$isAdm && ($userSlug === '' || $userSlug !== strtolower((string)$qaRow['company_slug']))) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Only the supplier or an administrator may answer.']);
+            exit;
+        }
+        $answeredBy = trim((string)($thClaims['companyName'] ?? $thClaims['name'] ?? 'Supplier Team'));
+        $stUpdQa = $pdo->prepare("UPDATE company_qa SET answer = ?, answered_by = ?, answered_at = NOW() WHERE id = ?");
+        $stUpdQa->execute([$qaAnswer, substr($answeredBy, 0, 140), $qaId]);
+        echo json_encode(['status' => 'success', 'success' => true, 'id' => $qaId]);
+        exit;
+
+    case 'social_enrich_cron':
+        $providedCron = trim((string)($_GET['token'] ?? $input['token'] ?? $_SERVER['HTTP_X_CRON_TOKEN'] ?? ''));
+        $expectedCron = '';
+        foreach (['SOCIAL_CRON_SECRET', 'ADMIN_SECRET_KEY', 'PHP_API_KEY'] as $envName) {
+            $val = trim((string)getenv($envName));
+            if ($val !== '') { $expectedCron = $val; break; }
+        }
+        if ($expectedCron === '' || $providedCron === '' || !hash_equals($expectedCron, $providedCron)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized cron token.']);
+            exit;
+        }
+        if (!is_file(__DIR__ . '/social-enrich.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'social-enrich.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/social-enrich.php';
+        $processed = [];
+        if ($db_connected && $pdo) {
+            $stBatch = $pdo->query("SELECT * FROM users WHERE LOWER(role) = 'supplier' AND (social_fetched_at IS NULL OR social_fetched_at < DATE_SUB(NOW(), INTERVAL 24 HOUR)) ORDER BY COALESCE(social_fetched_at, '1970-01-01') ASC LIMIT 5");
+            $rows = $stBatch ? ($stBatch->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+            foreach ($rows as $row) {
+                $processed[] = th_social_enrich_supplier($pdo, $row, ['allow_brave' => true, 'force_refresh' => true]);
+            }
+        }
+        echo json_encode(['status' => 'success', 'success' => true, 'count' => count($processed), 'results' => $processed], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'social_enrich_single':
+        $thAuthHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($thAuthHeader === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') { $thAuthHeader = (string)$hv; break; }
+            }
+        }
+        $thBearer = '';
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $thAuthHeader, $bm)) $thBearer = trim($bm[1]);
+        $thClaims = $thBearer !== '' ? verifySignedAuthToken($thBearer) : null;
+        if (!is_array($thClaims)) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Authentication required.']);
+            exit;
+        }
+        $isAdm = strtoupper((string)($thClaims['role'] ?? '')) === 'ADMIN';
+        $targetSlug = strtolower(trim((string)($input['slug'] ?? $_GET['slug'] ?? $thClaims['slug'] ?? '')));
+        $targetId = trim((string)($input['id'] ?? $input['userId'] ?? $thClaims['id'] ?? ''));
+        if (!$isAdm && strtolower((string)($thClaims['slug'] ?? '')) !== $targetSlug && (string)($thClaims['id'] ?? '') !== $targetId) {
+            http_response_code(403);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Forbidden: you may only refresh your own profile.']);
+            exit;
+        }
+        if (!is_file(__DIR__ . '/social-enrich.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'social-enrich.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/social-enrich.php';
+        $targetRow = null;
+        if ($db_connected && $pdo) {
+            $stOne = $pdo->prepare("SELECT * FROM users WHERE LOWER(TRIM(slug)) = ? OR id = ? LIMIT 1");
+            $stOne->execute([$targetSlug, $targetId]);
+            $targetRow = $stOne->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+        if (!$targetRow) {
+            $targetRow = [
+                'id' => $targetId,
+                'slug' => $targetSlug,
+                'company_name' => (string)($input['companyName'] ?? $thClaims['companyName'] ?? ''),
+                'email' => (string)($input['email'] ?? $thClaims['email'] ?? ''),
+                'website' => (string)($input['website'] ?? ''),
+                'social_links' => $input['socialLinks'] ?? $input['social_links'] ?? []
+            ];
+        }
+        $res = th_social_enrich_supplier($db_connected ? $pdo : null, $targetRow, ['allow_brave' => $isAdm, 'force_refresh' => true]);
+        echo json_encode(['status' => 'success', 'success' => true, 'result' => $res], JSON_UNESCAPED_SLASHES);
+        exit;
+
+    case 'social_enrich_batch':
+    case 'social_pending_list':
+    case 'social_pending_decision':
+        // Strict Admin Bearer JWT guard
+        $thAuthHeader = (string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+        if ($thAuthHeader === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') { $thAuthHeader = (string)$hv; break; }
+            }
+        }
+        $thBearer = '';
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $thAuthHeader, $bm)) $thBearer = trim($bm[1]);
+        $thClaims = $thBearer !== '' ? verifySignedAuthToken($thBearer) : null;
+        if (!is_array($thClaims) || strtoupper((string)($thClaims['role'] ?? '')) !== 'ADMIN') {
+            $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: ''));
+            $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+            if ($envKey === '' || $providedKey === '' || !hash_equals($envKey, $providedKey)) {
+                http_response_code(401);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Unauthorized: valid Admin Bearer JWT required.']);
+                exit;
+            }
+        }
+        if (!is_file(__DIR__ . '/social-enrich.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'social-enrich.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/social-enrich.php';
+        if ($action === 'social_enrich_batch') {
+            $results = [];
+            $limit = max(1, min(10, intval($input['limit'] ?? 10)));
+            if ($db_connected && $pdo) {
+                $stB = $pdo->prepare("SELECT * FROM users WHERE LOWER(role) = 'supplier' ORDER BY COALESCE(social_fetched_at, '1970-01-01') ASC LIMIT " . $limit);
+                $stB->execute();
+                $rows = $stB->fetchAll(PDO::FETCH_ASSOC) ?: [];
+                foreach ($rows as $r) {
+                    $results[] = th_social_enrich_supplier($pdo, $r, ['allow_brave' => true, 'force_refresh' => true]);
+                }
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'count' => count($results), 'results' => $results], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'social_pending_list') {
+            $items = [];
+            $suppliers = [];
+            if ($db_connected && $pdo) {
+                $stList = $pdo->query("SELECT id, slug, company_name, email, website, social_auto_status, social_fetched_at, social_pending_json FROM users WHERE LOWER(role) = 'supplier' ORDER BY COALESCE(social_fetched_at, '1970-01-01') DESC LIMIT 200");
+                $allRows = $stList ? ($stList->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+                foreach ($allRows as $rr) {
+                    $pend = json_decode((string)($rr['social_pending_json'] ?? ''), true);
+                    if (is_array($pend) && !empty($pend)) {
+                        $items[] = [
+                            'id' => (string)$rr['id'],
+                            'slug' => (string)$rr['slug'],
+                            'companyName' => (string)$rr['company_name'],
+                            'website' => (string)$rr['website'],
+                            'status' => (string)$rr['social_auto_status'],
+                            'fetchedAt' => (string)$rr['social_fetched_at'],
+                            'candidates' => $pend,
+                        ];
+                    }
+                    $suppliers[] = [
+                        'id' => (string)$rr['id'],
+                        'slug' => (string)$rr['slug'],
+                        'companyName' => (string)$rr['company_name'],
+                        'website' => (string)$rr['website'],
+                        'status' => (string)($rr['social_auto_status'] ?: 'pending'),
+                        'fetchedAt' => (string)($rr['social_fetched_at'] ?: ''),
+                        'pendingCount' => is_array($pend) ? count($pend) : 0,
+                    ];
+                }
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'pending' => $items, 'suppliers' => $suppliers], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        // social_pending_decision
+        $decSlug = strtolower(trim((string)($input['slug'] ?? '')));
+        $decUrl = trim((string)($input['url'] ?? ''));
+        $decPlatform = strtolower(trim((string)($input['platform'] ?? 'other')));
+        $decAction = strtolower(trim((string)($input['decision'] ?? '')));
+        if ($decSlug === '' || $decUrl === '' || !in_array($decAction, ['approve', 'reject'], true)) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'slug, url, and decision (approve|reject) are required.']);
+            exit;
+        }
+        if ($db_connected && $pdo) {
+            $stDec = $pdo->prepare("SELECT id, slug, company_name, country, social_links, social_pending_json FROM users WHERE LOWER(TRIM(slug)) = ? LIMIT 1");
+            $stDec->execute([$decSlug]);
+            $rowD = $stDec->fetch(PDO::FETCH_ASSOC);
+            if (!$rowD) {
+                http_response_code(404);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Supplier not found.']);
+                exit;
+            }
+            $pend = json_decode((string)($rowD['social_pending_json'] ?? ''), true);
+            $pend = is_array($pend) ? $pend : [];
+            $newPend = array_values(array_filter($pend, function ($c) use ($decUrl) {
+                return is_array($c) && strtolower((string)($c['url'] ?? '')) !== strtolower($decUrl);
+            }));
+            $slData = json_decode((string)($rowD['social_links'] ?? ''), true);
+            $slNorm = th_social_normalize_links(is_array($slData) ? $slData : []);
+            if ($decAction === 'approve') {
+                $cleanUrl = th_social_normalize_url($decUrl, $decPlatform, false);
+                if ($cleanUrl !== '' && th_social_is_public_https_url($cleanUrl)) {
+                    $presets = th_social_presets();
+                    if (isset($presets[$decPlatform]) && empty($slNorm['links'][$decPlatform])) {
+                        $slNorm['links'][$decPlatform] = $cleanUrl;
+                    } else {
+                        $slNorm['custom'][] = ['label' => ucfirst($decPlatform), 'url' => $cleanUrl, 'source' => 'auto_search_approved'];
+                    }
+                    if (is_file(__DIR__ . '/indexnow-ping.php')) {
+                        require_once __DIR__ . '/indexnow-ping.php';
+                        @th_indexnow_cascade_supplier([
+                            'slug' => (string)$rowD['slug'],
+                            'company' => (string)$rowD['company_name'],
+                            'country' => (string)$rowD['country'],
+                            'category' => '',
+                        ]);
+                    }
+                }
+            }
+            $stSaveD = $pdo->prepare("UPDATE users SET social_links = ?, social_pending_json = ? WHERE id = ?");
+            $stSaveD->execute([json_encode($slNorm, JSON_UNESCAPED_SLASHES), json_encode($newPend, JSON_UNESCAPED_SLASHES), $rowD['id']]);
+            echo json_encode(['status' => 'success', 'success' => true, 'decision' => $decAction, 'remainingPending' => count($newPend), 'socialLinks' => $slNorm], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Database unavailable.']);
         exit;
 
     // -------------------------------------------------------------

@@ -15,27 +15,10 @@
     "avatarUrl": ""
   },
   {
-    "id": "user-supplier-catherine",
-    "email": "catherine.w@ethicaloils.com",
-    "passwordHash": "EthicalOils@2026",
-    "name": "Catherine Woodbridge",
-    "role": "SUPPLIER",
-    "companyName": "Ethical Oils",
-    "phone": "+61427561557",
-    "address": "200 Old Bushs Road Avondale QLD Australia 4670",
-    "country": "Australia",
-    "status": "ACTIVE",
-    "isVerified": true,
-    "isPremium": true,
-    "membershipStatus": "paid",
-    "tier": "Basic Plan",
-    "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80"
-  },
-  {
     "id": "user-admin-root",
     "email": "yr943334@gmail.com",
     "passwordHash": "OTP_ONLY_ADMIN_AUTH_REQUIRED",
-    "name": "Administrator",
+    "name": "Yash Rajput (Master Admin)",
     "role": "ADMIN",
     "companyName": "Trade Heaven Global Operations & Treasury",
     "country": "United Kingdom",
@@ -46,8 +29,24 @@
     "tier": "VIP",
     "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
     "login_otp_code": null,
-    "login_otp_expiry": null,
-    "login_otp_attempts": 0
+    "login_otp_expiry": null
+  },
+  {
+    "id": "user-admin-sankalp",
+    "email": "sankalprajput15@gmail.com",
+    "passwordHash": "OTP_ONLY_ADMIN_AUTH_REQUIRED",
+    "name": "Sankalp Rajput (Master Admin)",
+    "role": "ADMIN",
+    "companyName": "Trade Heaven Global Operations & Treasury",
+    "country": "United Kingdom",
+    "status": "ACTIVE",
+    "isVerified": true,
+    "isPremium": true,
+    "membershipStatus": "paid",
+    "tier": "VIP",
+    "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
+    "login_otp_code": null,
+    "login_otp_expiry": null
   },
   {
     "id": "user-supplier-melissa",
@@ -62,10 +61,7 @@
     "isPremium": true,
     "membershipStatus": "paid",
     "tier": "Basic Plan",
-    "avatarUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80",
-    "login_otp_code": "545272",
-    "login_otp_expiry": 1794980930754,
-    "login_otp_attempts": 1
+    "avatarUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80"
   },
   {
     "id": "user-supplier-zac",
@@ -175,26 +171,6 @@
     "avatarUrl": ""
   },
   {
-    "id": "user-admin-sankalp",
-    "email": "sankalprajput15@gmail.com",
-    "passwordHash": "OTP_ONLY_ADMIN_AUTH_REQUIRED",
-    "name": "Sankalp Rajput (Master Admin)",
-    "role": "ADMIN",
-    "companyName": "Trade Heaven Global Operations & Treasury",
-    "country": "United Kingdom",
-    "status": "ACTIVE",
-    "isVerified": true,
-    "isPremium": true,
-    "membershipStatus": "paid",
-    "tier": "VIP",
-    "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
-    "login_otp_code": null,
-    "login_otp_expiry": null,
-    "login_otp_attempts": 0,
-    "reset_token": "869625",
-    "reset_token_expiry": "2026-11-14 05:43:12"
-  },
-  {
     "id": "user-supplier-afreh-yaw",
     "email": "yaw.afreh@afrehgroup.com",
     "passwordHash": "Afreh@2026",
@@ -208,40 +184,6 @@
     "isPremium": false,
     "membershipStatus": "paid",
     "tier": "Basic Plan",
-    "avatarUrl": "",
-    "login_otp_code": "833078",
-    "login_otp_expiry": 1794552051624,
-    "login_otp_attempts": 0
-  },
-  {
-    "id": "supplier-asset-capital-llc",
-    "companyName": "Asset Capital, LLC",
-    "contactName": "John Tyshenko",
-    "contactTitle": "President",
-    "email": "john@assetcapitalfunding.com",
-    "phone": "+1 262-203-2692",
-    "whatsapp": "+1 262-203-2692",
-    "address": "135 W Main Street, Lake Geneva, Wisconsin 53147",
-    "country": "United States",
-    "city": "Lake Geneva",
-    "state": "Wisconsin",
-    "zip": "53147",
-    "plan": "BASIC",
-    "isVerified": true,
-    "status": "ACTIVE",
-    "createdAt": "2026-12-14T12:57:24.359Z",
-    "categories": [
-      "Energy & Minerals",
-      "Industrial Machinery",
-      "Global Financing & Capital",
-      "General Wholesale Trade"
-    ],
-    "description": "Asset Capital, LLC is a premier institutional finance and wholesale trade partner specializing in structured procurement, asset-backed commercial credit, and international commodity supply.",
-    "role": "SUPPLIER",
-    "passwordHash": "managed_secure",
-    "name": "John Tyshenko",
-    "tier": "Basic Plan",
-    "membershipStatus": "paid",
-    "isPremium": false
+    "avatarUrl": ""
   }
 ]

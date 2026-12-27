@@ -191,14 +191,16 @@ if (!function_exists('th_indexnow_cascade_product')) {
 }
 
 if (!function_exists('th_indexnow_cascade_supplier')) {
-    /**
-     * Single non-blocking cascade batch ping when a Supplier is created, approved, or updated.
-     * Covers /company/[slug], /suppliers, primary /category/[cat], and /suppliers/[cat]/[country].
-     */
+    // Single non-blocking cascade batch ping when a Supplier is created, approved, or updated.
+    // Covers /company/[slug], /company/[slug]/products, /verify/[slug], /suppliers, primary category, and country route.
     function th_indexnow_cascade_supplier(array $sup): bool {
         $urls = ['/suppliers'];
         $supSlug = th_seo_slugify_basic((string)($sup['slug'] ?? ($sup['company'] ?? '')), '');
-        if ($supSlug !== '') $urls[] = '/company/' . $supSlug;
+        if ($supSlug !== '') {
+            $urls[] = '/company/' . $supSlug;
+            $urls[] = '/company/' . $supSlug . '/products';
+            $urls[] = '/verify/' . $supSlug;
+        }
         $catSlug = th_seo_slugify_basic((string)($sup['category'] ?? ''), '');
         if ($catSlug !== '') $urls[] = '/category/' . $catSlug;
         $countryRaw = trim((string)($sup['country'] ?? ''));
