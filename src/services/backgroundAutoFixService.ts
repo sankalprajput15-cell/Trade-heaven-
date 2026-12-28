@@ -18,7 +18,7 @@ export interface BackgroundAutoFixSessionChange {
   changedAt: number;
   action: 'UPLOAD' | 'AUTO_FIX' | 'URL';
   deletedOldCount: number;
-  imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
+  imageSource?: 'wikimedia' | 'pixabay' | 'vault' | 'upload' | 'local' | 'pick_photo';
 }
 
 export interface BackgroundAutoFixSnapshot {
@@ -155,10 +155,10 @@ class BackgroundAutoFixService {
         const parsedMode: ImageAutoPatchSourceMode =
           parsed.sourceMode === 'pick_photo_auto'
             ? 'pick_photo_auto'
-            : parsed.sourceMode === 'google_only'
-              ? 'google_only'
-              : parsed.sourceMode === 'alibaba_first'
-                ? 'alibaba_first'
+            : parsed.sourceMode === 'wikimedia_first'
+              ? 'wikimedia_first'
+              : parsed.sourceMode === 'vault_only'
+                ? 'vault_only'
                 : 'verified_clean_photo';
         this.state = {
           ...this.state,
@@ -295,7 +295,7 @@ class BackgroundAutoFixService {
       id: string;
       deletedOldCount?: number;
       action: 'UPLOAD' | 'AUTO_FIX' | 'URL';
-      imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
+      imageSource?: 'wikimedia' | 'pixabay' | 'vault' | 'upload' | 'local' | 'pick_photo';
     }>
   ) {
     if (entries.length === 0) return;
@@ -404,8 +404,8 @@ class BackgroundAutoFixService {
   private formatModeLabel(mode: ImageAutoPatchSourceMode): string {
     if (mode === 'pick_photo_auto') return 'Pick Photo Auto';
     if (mode === 'verified_clean_photo') return 'Verified Clean Photo';
-    if (mode === 'google_only') return 'Google / Web First';
-    return 'Alibaba First → Google';
+    if (mode === 'vault_only') return 'Commodity Vault';
+    return 'Wikimedia / Stock First';
   }
 
   private buildCompletionNoticeText(params: {
@@ -423,8 +423,8 @@ class BackgroundAutoFixService {
     const modeLabel = this.formatModeLabel(params.sourceMode);
     const parts: string[] = [];
     if (params.pickPhotoFixed > 0) parts.push(`Pick Photo: ${params.pickPhotoFixed}`);
-    if (params.alibabaFixed > 0) parts.push(`Alibaba: ${params.alibabaFixed}`);
-    if (params.googleFixed > 0) parts.push(`Google: ${params.googleFixed}`);
+    if (params.alibabaFixed > 0) parts.push(`Stock: ${params.alibabaFixed}`);
+    if (params.googleFixed > 0) parts.push(`Wikimedia: ${params.googleFixed}`);
     const breakdown = parts.length > 0 ? ` [${parts.join(' · ')}]` : '';
     if (params.stopped) {
       return `Image Patch (${modeLabel}) stopped: patched ${params.fixed} of ${params.total}${breakdown} (${params.deletedOld} old files deleted).`;
@@ -449,9 +449,8 @@ class BackgroundAutoFixService {
     const jobSourceMode: ImageAutoPatchSourceMode =
       job.sourceMode === 'pick_photo_auto' ||
       job.sourceMode === 'verified_clean_photo' ||
-      job.sourceMode === 'alibaba_only' ||
-      job.sourceMode === 'google_only' ||
-      job.sourceMode === 'alibaba_first'
+      job.sourceMode === 'wikimedia_first' ||
+      job.sourceMode === 'vault_only'
         ? job.sourceMode
         : 'verified_clean_photo';
 
@@ -888,8 +887,8 @@ class BackgroundAutoFixService {
           this.state.completed += 1;
           if (match?.success && match?.newUrl) {
             this.state.fixed += 1;
-            if (match.imageSource === 'alibaba') this.state.alibabaFixed += 1;
-            else if (match.imageSource === 'google') this.state.googleFixed += 1;
+            if (match.imageSource === 'pixabay') this.state.alibabaFixed += 1;
+            else if (match.imageSource === 'wikimedia') this.state.googleFixed += 1;
             else if (match.imageSource === 'pick_photo') this.state.pickPhotoFixed += 1;
             else this.state.localFixed += 1;
             const delCount = Array.isArray(match.deletedOldUrls) ? match.deletedOldUrls.length : 0;

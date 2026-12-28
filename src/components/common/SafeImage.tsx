@@ -6,6 +6,7 @@ import {
   isStrictAdminSessionActive,
   openAdminImageInspector
 } from '../../utils/adminImageInspectorEvent';
+import { sanitizeTradeAltText } from './SmartTradeImage';
 import {
   productImageManagerService,
   PRODUCT_IMAGE_SAVED_EVENT,
@@ -875,6 +876,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         }
       }
     }
+    if (e.currentTarget.naturalWidth === 0) {
+      setHasError(true);
+      return;
+    }
     setHasError(false);
     setIsLoaded(true);
     callerOnLoad?.(e);
@@ -952,6 +957,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const hasInspectableTarget = Boolean(productId || (src && !src.startsWith('data:')));
   const showAdminQuickEdit =
     isVerifiedAdminActive &&
+    isStrictAdminSessionActive() &&
     !disableLiveUpload &&
     !isLogoOrAvatar &&
     hasInspectableTarget &&
@@ -1004,14 +1010,21 @@ export const SafeImage: React.FC<SafeImageProps> = ({
             <User className="w-1/2 h-1/2" />
           </div>
         ) : (
-          <div className="w-full h-full min-h-[44px] flex items-center justify-center bg-slate-100 text-slate-400 select-none">
-            {type === 'category' ? (
-              <Building2 className="w-5 h-5" />
-            ) : supplierName ? (
-              <Building2 className="w-6 h-6 text-blue-600" />
-            ) : (
-              <Package className="w-6 h-6" />
-            )}
+          <div
+            role="img"
+            aria-label={sanitizeTradeAltText(alt || resolvedAlt, productTitle, category)}
+            className="w-full h-full min-h-[72px] flex flex-col items-center justify-center px-3 text-center bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 text-white select-none"
+          >
+            <div className="w-9 h-9 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center mb-1.5">
+              {type === 'category' || supplierName ? (
+                <Building2 className="w-4 h-4 text-blue-200" />
+              ) : (
+                <Package className="w-4 h-4 text-blue-200" />
+              )}
+            </div>
+            <span className="text-[10px] font-semibold tracking-wide text-white/95 line-clamp-1 max-w-[92%]">
+              {(category || supplierName || 'Trade Heaven').slice(0, 28)}
+            </span>
           </div>
         )
       ) : (
@@ -1020,7 +1033,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           src={currentCandidate}
           srcSet={responsiveSrcSet}
           sizes={responsiveSizes}
-          alt={resolvedAlt || alt || (isLogoOrAvatar ? 'User Avatar' : 'Verified B2B Wholesale Product')}
+          alt={sanitizeTradeAltText(resolvedAlt || alt, productTitle, category)}
           {...(/^https?:\/\//i.test(currentCandidate) ? { referrerPolicy: 'no-referrer' as const } : {})}
           loading={effectiveLoading}
           decoding={effectiveDecoding}

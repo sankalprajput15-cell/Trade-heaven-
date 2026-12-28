@@ -1486,7 +1486,7 @@ export const DragAndDropPageBuilder: React.FC<DragAndDropPageBuilderProps> = ({
                           type="button"
                           onClick={() => setInspectingProduct({ product: item as Product, imageUrl: imgUrl })}
                           className="px-1.5 py-1 rounded bg-slate-900 hover:bg-blue-900 text-white text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
-                          title="Inspect & choose Alibaba/Server photo (shows IN USE · TRADE HEAVEN tags)"
+                          title="Inspect & choose Wikimedia / Vault photo (shows IN USE · TRADE HEAVEN tags)"
                         >
                           <ImageIcon className="w-3 h-3" />
                           <span>Inspect</span>

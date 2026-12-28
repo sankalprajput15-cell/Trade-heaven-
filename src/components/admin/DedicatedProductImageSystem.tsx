@@ -25,6 +25,7 @@ import {
 import { ImageEditingOverlay } from './ImageEditingOverlay';
 import { MultiImageBatchUploader } from './MultiImageBatchUploader';
 import { WholeSiteImageStudio } from './WholeSiteImageStudio';
+import { MediaEngineStudioPanel } from './MediaEngineStudioPanel';
 import { ImageCdnAcceleratorWidget } from './ImageCdnAcceleratorWidget';
 import { autoSeoEngine, AutoSeoRecord } from '../../services/autoSeoEngine';
 import { compressAndOptimizeSiteImages } from '../../services/siteImageControlService';
@@ -1056,7 +1057,10 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
         </div>
       )}
 
-      {/* WHOLE-SITE IMAGE CONTROL, UPLOAD & AUTO-FIX STUDIO (PRIMARY TOP DECK) */}
+      {/* LIVE MYSQL SINGLE-SOURCE-OF-TRUTH MEDIA ENGINE, DHASH DUPLICATE SCANNER & VAULT */}
+      <MediaEngineStudioPanel onMediaChanged={onProductsUpdated} />
+
+      {/* WHOLE-SITE IMAGE CONTROL, UPLOAD & AUTO-FIX STUDIO */}
       <WholeSiteImageStudio
         onViewLiveItem={
           onViewOnHomepage

@@ -186,7 +186,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [isCropping, setIsCropping] = useState<boolean>(false);
   const [hideAlreadyInUse, setHideAlreadyInUse] = useState<boolean>(false);
-  const [autoFixSourceMode, setAutoFixSourceMode] = useState<ImageAutoPatchSourceMode>('alibaba_first');
+  const [autoFixSourceMode, setAutoFixSourceMode] = useState<ImageAutoPatchSourceMode>('wikimedia_first');
   const [applyToSameTitleAndBan, setApplyToSameTitleAndBan] = useState<boolean>(targetType === 'RFQ');
   const [statusMessage, setStatusMessage] = useState<{
     type: 'success' | 'error';
@@ -1039,7 +1039,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         product.description && product.description !== siteLocationLabel
           ? product.description
           : undefined;
-      // 1. Try server autoFixSiteImages first (honors Alibaba First / Alibaba Only / Google Only)
+      // 1. Try server autoFixSiteImages first (honors Wikimedia First / Vault Only / Verified Clean Photo)
       try {
         const json = await autoFixSiteImages(
           [
@@ -1077,11 +1077,13 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
           const srcLabel =
             rowRes.imageSource === 'pick_photo'
               ? 'Pick Photo Auto'
-              : rowRes.imageSource === 'alibaba'
-                ? 'Alibaba'
-                : rowRes.imageSource === 'google'
-                  ? 'Google / Web'
-                  : 'Verified Catalog';
+              : rowRes.imageSource === 'pixabay'
+                ? 'Pixabay'
+                : rowRes.imageSource === 'wikimedia'
+                  ? 'Wikimedia Commons'
+                  : rowRes.imageSource === 'vault'
+                    ? 'Commodity Media Vault'
+                    : 'Verified Catalog';
           setStatusMessage({
             type: 'success',
             text: `Auto-fixed fresh from ${srcLabel} (${rowRes.newUrl})${
@@ -1095,18 +1097,15 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       }
 
       // 2. Sequential Heading Advancement obeying source priority:
-      // alibaba_first -> Alibaba FIRST, then Google; alibaba_only -> Alibaba ONLY; google_only -> Google ONLY
       const baseQueries =
         headingSearchQueries.length > 0 ? headingSearchQueries : [String(product.title || '').trim()];
       const orderedQueries = Array.from(
         new Set([effectiveTitleForFix, ...baseQueries].map(x => String(x || '').trim()).filter(Boolean))
       );
       const filterSequence: Array<'alibaba' | 'google'> =
-        activeMode === 'alibaba_only'
-          ? ['alibaba']
-          : activeMode === 'google_only' || activeMode === 'pick_photo_auto'
-            ? ['google']
-            : ['alibaba', 'google'];
+        activeMode === 'vault_only'
+          ? ['google']
+          : ['google'];
 
       for (const sourceFilter of filterSequence) {
         for (const queryChip of orderedQueries) {
@@ -1163,7 +1162,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
               );
               setStatusMessage({
                 type: 'success',
-                text: `Auto-fixed from ${sourceFilter === 'alibaba' ? 'Alibaba' : 'Google / Web'} via "${queryChip}" (${replaced.newUrl})${
+                text: `Auto-fixed from Wikimedia / Stock via "${queryChip}" (${replaced.newUrl})${
                   deletedOldUrls.length > 0
                     ? ` — ${deletedOldUrls.length} old file permanently deleted from server.`
                     : '.'
@@ -1176,9 +1175,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       }
 
       throw new Error(
-        activeMode === 'alibaba_only'
-          ? 'No Alibaba photo matched this item — switch source to Google Only or Alibaba First → Google to patch from Google.'
-          : 'Could not auto-fetch a real loadable product photo across any heading queries.'
+        'Could not auto-fetch a real loadable product photo across any heading queries. Try Commodity Media Vault or Direct Upload.'
       );
     } catch (err: any) {
       setStatusMessage({
@@ -1670,9 +1667,9 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                   className="bg-transparent text-xs font-bold text-orange-900 px-2 py-1.5 focus:outline-none cursor-pointer"
                 >
                   <option value="pick_photo_auto">Pick Photo Auto (Best Match)</option>
-                  <option value="alibaba_first">Catalog First → Web</option>
-                  <option value="alibaba_only">Partner Catalog Only</option>
-                  <option value="google_only">Web Search Only</option>
+                  <option value="verified_clean_photo">Verified Clean Photo</option>
+                  <option value="wikimedia_first">Wikimedia Commons / Stock</option>
+                  <option value="vault_only">Commodity Media Vault</option>
                 </select>
                 <button
                   type="button"
@@ -1681,8 +1678,8 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                   className={`px-3 py-1.5 rounded-md text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${
                     autoFixSourceMode === 'pick_photo_auto'
                       ? 'bg-teal-600 hover:bg-teal-700'
-                      : autoFixSourceMode === 'google_only'
-                        ? 'bg-blue-600 hover:bg-blue-700'
+                      : autoFixSourceMode === 'vault_only'
+                        ? 'bg-slate-800 hover:bg-slate-900'
                         : 'bg-orange-600 hover:bg-orange-700'
                   }`}
                 >
@@ -1841,7 +1838,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                       : 'text-orange-700 hover:bg-orange-50'
                   }`}
                 >
-                  <span>Partner Catalog ({alibabaCandidates.length})</span>
+                  <span>Commodity Stock ({alibabaCandidates.length})</span>
                 </button>
                 <button
                   type="button"
@@ -2162,17 +2159,17 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                 <div className="rounded-xl border border-orange-200 bg-orange-50/40 p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-bold text-orange-900 flex items-center gap-2">
-                      <span>Partner Catalog Images</span>
-                      <span className="text-[11px] font-semibold text-orange-700">
+                      <span>Commodity Stock Photos</span>
+                      <span className="text-[11px] font-semibold text-blue-700">
                         ({isLoadingAlibaba && alibabaCandidates.length === 0 ? 'fetching...' : `${alibabaCandidates.length} found`})
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setPickerTab('ALIBABA')}
-                      className="text-[11px] font-bold text-orange-700 hover:text-orange-900 underline cursor-pointer"
+                      className="text-[11px] font-bold text-blue-700 hover:text-blue-900 underline cursor-pointer"
                     >
-                      Open Endless Catalog Section ({alibabaCandidates.length}+) →
+                      Open Commodity Stock Section ({alibabaCandidates.length}+) →
                     </button>
                   </div>
 
@@ -2266,7 +2263,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                               )}
                             </div>
                             <div className="px-2 py-1 bg-white text-[10px] font-semibold text-slate-700 truncate flex items-center justify-between gap-1">
-                              <span className="text-orange-600 font-bold truncate">Alibaba #{idx + 1}</span>
+                              <span className="text-blue-700 font-bold truncate">Stock #{idx + 1}</span>
                               {isCurrent && <Check className="w-3 h-3 text-emerald-600 shrink-0" />}
                             </div>
                           </div>
@@ -2384,9 +2381,9 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                               <span className="truncate flex items-center gap-1">
                                 <span>#{idx + 1}</span>
                                 {isAlibabaCandidate(cand) ? (
-                                  <span className="text-orange-600 font-bold">Alibaba</span>
+                                  <span className="text-blue-700 font-bold">Stock</span>
                                 ) : (
-                                  <span>· {cand.sourceDomain || 'Google/Web'}</span>
+                                  <span>· {cand.sourceDomain || 'Wikimedia'}</span>
                                 )}
                               </span>
                               {isCurrent && <Check className="w-3 h-3 text-emerald-600 shrink-0" />}

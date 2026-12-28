@@ -55,17 +55,17 @@ export interface SiteImageAutoFixItemInput {
 export type ImageAutoPatchSourceMode =
   | 'verified_clean_photo'
   | 'pick_photo_auto'
-  | 'alibaba_first'
-  | 'alibaba_only'
-  | 'google_only';
+  | 'wikimedia_first'
+  | 'vault_only';
 
 export interface VisualPhotoCandidate {
   url: string;
   thumbUrl: string;
   title: string;
-  source: 'bing_photo' | 'openverse';
+  source: 'wikimedia' | 'pixabay' | 'vault';
   width?: number;
   height?: number;
+  licenseNote?: string;
 }
 
 export interface SiteImageAutoFixRowResult {
@@ -77,7 +77,7 @@ export interface SiteImageAutoFixRowResult {
   deletedOldUrls?: string[];
   updatedAt?: string;
   imageUpdatedAt?: number;
-  imageSource?: 'alibaba' | 'google' | 'local' | 'pick_photo';
+  imageSource?: 'wikimedia' | 'pixabay' | 'vault' | 'upload' | 'local' | 'pick_photo';
   sourceUrl?: string;
   imageContentHash?: string;
   pixelHash?: string;
@@ -880,48 +880,41 @@ export async function fetchVisualPhotoCandidates(params: {
     primaryErrorMsg = String(err?.message || '');
   }
 
-  // Fallback for live hosts (e.g. tradeheaven.net cPanel/PHP or older server build) where visual-candidates route isn't deployed yet
+  // Strict external provider fallback via unified PHP 8.2 media-engine.php (Pixabay optional / Wikimedia Commons)
   if (sawHtmlOrMissingRoute) {
     try {
-      const fb = await fetchVisualProductImages({
-        productName: queryText,
-        category: params.category || '',
-        count: Math.max(24, limit),
-        searchPage: Math.max(0, page - 1),
-        forceRefresh: page > 1
+      const { searchExternalStockPhotos } = await import('./mediaEngineService');
+      const res = await searchExternalStockPhotos({
+        query: queryText,
+        page,
+        perPage: limit,
+        excludeAssigned: true,
       });
-      const rawPool = Array.isArray(fb?.pool) && fb.pool.length > 0 ? fb.pool : fb?.images || [];
-      const seen = new Set<string>();
-      const blockedWatermarkRx = /shutterstock|istockphoto|gettyimages|dreamstime|123rf|alamy|depositphotos|vecteezy|watermark|alicdn\.com/i;
-      const mapped: VisualPhotoCandidate[] = [];
-      for (const item of rawPool) {
-        const u = String(item?.url || '').trim();
-        if (!u || seen.has(u) || blockedWatermarkRx.test(u) || isSyntheticSpecCardOrPlaceholder(item)) {
-          continue;
-        }
-        seen.add(u);
-        mapped.push({
-          url: u,
-          thumbUrl: String(item?.thumbnailUrl || u).trim(),
-          title: String(item?.title || queryText || params.title),
-          source: 'openverse',
-          width: item?.width,
-          height: item?.height
-        });
-        if (mapped.length >= limit) break;
-      }
-      if (mapped.length > 0) {
+      if (res.results && res.results.length > 0) {
         return {
-          queryUsed: String(fb?.queryUsed || queryText),
-          page,
-          candidates: mapped
+          queryUsed: queryText,
+          page: res.page || page,
+          candidates: res.results.map(item => ({
+            url: item.downloadUrl,
+            thumbUrl: item.thumbUrl,
+            title: item.title,
+            source: item.provider,
+            width: item.width,
+            height: item.height,
+            licenseNote: item.licenseNote,
+          })),
         };
       }
-    } catch {
-      // Fall through to clean plain-language message below
+      if (res.message) {
+        throw new Error(res.message);
+      }
+    } catch (err: any) {
+      if (err?.message) {
+        throw new Error(err.message);
+      }
     }
     throw new Error(
-      'Photo search could not reach the live Pick Photo API on this domain (the server returned a webpage instead of JSON). Tap Retry, or redeploy the latest server build on tradeheaven.net.'
+      'No matching high-resolution photographs found on external providers. Try Commodity Media Vault or Direct Upload.'
     );
   }
 

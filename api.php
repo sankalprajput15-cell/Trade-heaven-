@@ -15491,6 +15491,190 @@ HTML;
         exit;
 
     // -------------------------------------------------------------
+    // Unified Product & RFQ Media Engine (Strict Admin JWT 401)
+    // Content-addressed /uploads/media/*.webp, dHash dedup, Wikimedia + optional Pixabay, Vault, Quarantine
+    // -------------------------------------------------------------
+    case 'media_catalog_snapshot':
+    case 'media_health_audit':
+    case 'media_scan_duplicates':
+    case 'media_deduplicate_cluster':
+    case 'media_search_external':
+    case 'media_vault_list':
+    case 'media_vault_upload':
+    case 'media_vault_auto_assign':
+    case 'media_assign_image':
+    case 'media_unlock_and_replace':
+    case 'media_quarantine_asset':
+    case 'media_upload_direct':
+    case 'media_import_url':
+        th_api_require_admin_jwt();
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        header('Pragma: no-cache');
+        if (!is_file(__DIR__ . '/media-engine.php')) {
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'success' => false, 'message' => 'media-engine.php missing.']);
+            exit;
+        }
+        require_once __DIR__ . '/media-engine.php';
+        th_media_ensure_schema($db_connected ? $pdo : null);
+
+        if ($action === 'media_catalog_snapshot') {
+            echo json_encode(array_merge(['status' => 'success'], th_media_catalog_snapshot($db_connected ? $pdo : null)), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_health_audit') {
+            $checkRemote = !empty($_GET['checkRemote']) || !empty($input['checkRemote']);
+            echo json_encode(array_merge(['status' => 'success'], th_media_health_audit($db_connected ? $pdo : null, $checkRemote)), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_scan_duplicates') {
+            echo json_encode(array_merge(['status' => 'success'], th_media_scan_duplicates($db_connected ? $pdo : null)), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_deduplicate_cluster') {
+            $items = is_array($input['items'] ?? null) ? $input['items'] : [];
+            $forceUnlock = !empty($input['forceUnlock']);
+            $res = th_media_deduplicate_cluster($db_connected ? $pdo : null, $items, $forceUnlock);
+            if (empty($res['ok'])) http_response_code(400);
+            echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_search_external') {
+            $params = [
+                'query' => (string)($input['query'] ?? $_GET['query'] ?? $_GET['q'] ?? ''),
+                'page' => intval($input['page'] ?? $_GET['page'] ?? 1),
+                'perPage' => intval($input['perPage'] ?? $_GET['perPage'] ?? 16),
+                'provider' => (string)($input['provider'] ?? $_GET['provider'] ?? 'auto'),
+                'bypassCache' => !empty($input['bypass_cache']) || !empty($input['bypassCache']) || !empty($_GET['bypass_cache']),
+                'excludeAssigned' => !isset($input['excludeAssigned']) || !empty($input['excludeAssigned']),
+            ];
+            $res = th_media_search_external($db_connected ? $pdo : null, $params);
+            echo json_encode(array_merge(['status' => $res['status'] ?? 'ok'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_vault_list') {
+            $res = th_media_vault_list($db_connected ? $pdo : null, [
+                'commodityTag' => (string)($input['commodityTag'] ?? $_GET['commodityTag'] ?? ''),
+                'status' => (string)($input['status'] ?? $_GET['status'] ?? 'approved'),
+            ]);
+            echo json_encode(array_merge(['status' => 'success'], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_vault_upload' || $action === 'media_upload_direct') {
+            $rawBytes = '';
+            if (!empty($_FILES['file']['tmp_name']) && is_uploaded_file($_FILES['file']['tmp_name'])) {
+                $rawBytes = (string)@file_get_contents($_FILES['file']['tmp_name']);
+            } elseif (!empty($input['dataUrl']) && is_string($input['dataUrl'])) {
+                $parts = explode(',', $input['dataUrl'], 2);
+                if (count($parts) === 2) {
+                    $rawBytes = (string)base64_decode($parts[1], true);
+                }
+            } elseif (!empty($input['base64']) && is_string($input['base64'])) {
+                $rawBytes = (string)base64_decode($input['base64'], true);
+            }
+            $tag = (string)($input['commodityTag'] ?? $_POST['commodityTag'] ?? 'General B2B');
+            $stored = th_media_process_and_store($db_connected ? $pdo : null, $rawBytes, [
+                'commodityTag' => $tag,
+                'source' => $action === 'media_vault_upload' ? 'vault' : 'upload',
+                'licenseNote' => substr(trim((string)($input['licenseNote'] ?? $_POST['licenseNote'] ?? 'Admin Upload')), 0, 200),
+                'isLocked' => $action === 'media_upload_direct' ? 1 : 0,
+            ]);
+            if (empty($stored['ok'])) {
+                http_response_code(!empty($stored['quarantined']) ? 409 : 400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => $stored['error'] ?? 'Upload rejected.'], JSON_UNESCAPED_SLASHES);
+                exit;
+            }
+            $assigned = null;
+            $entityId = intval($input['entityId'] ?? $_POST['entityId'] ?? 0);
+            $entityType = (string)($input['entityType'] ?? $_POST['entityType'] ?? '');
+            if ($action === 'media_upload_direct' && $entityId > 0 && in_array($entityType, ['product', 'rfq'], true)) {
+                $assigned = th_media_assign_image($db_connected ? $pdo : null, [
+                    'entityType' => $entityType,
+                    'table' => (string)($input['table'] ?? $_POST['table'] ?? ''),
+                    'entityId' => $entityId,
+                    'assetId' => (int)$stored['assetId'],
+                    'commodityTag' => $tag,
+                    'forceUnlock' => !empty($input['forceUnlock']) || !empty($_POST['forceUnlock']),
+                    'lock' => true,
+                ]);
+                if (empty($assigned['ok'])) {
+                    http_response_code(intval($assigned['httpStatus'] ?? 409));
+                    echo json_encode(array_merge(['status' => 'error', 'success' => false, 'asset' => $stored], $assigned), JSON_UNESCAPED_SLASHES);
+                    exit;
+                }
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'asset' => $stored, 'assigned' => $assigned], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_vault_auto_assign') {
+            $res = th_media_vault_auto_assign($db_connected ? $pdo : null, [
+                'commodityTag' => (string)($input['commodityTag'] ?? ''),
+            ]);
+            echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_assign_image' || $action === 'media_unlock_and_replace') {
+            $params = is_array($input) ? $input : [];
+            if ($action === 'media_unlock_and_replace') {
+                $params['forceUnlock'] = true;
+                $params['lock'] = true;
+            }
+            $res = th_media_assign_image($db_connected ? $pdo : null, $params);
+            if (empty($res['ok'])) {
+                http_response_code(intval($res['httpStatus'] ?? 400));
+            }
+            echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        if ($action === 'media_import_url') {
+            $remoteUrl = trim((string)($input['url'] ?? $input['sourceUrl'] ?? ''));
+            $dl = th_media_safe_fetch_bytes($remoteUrl, TH_MEDIA_MAX_BYTES, 15, 'image/*');
+            if (empty($dl['ok'])) {
+                http_response_code(400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Could not fetch URL: ' . ($dl['error'] ?: 'HTTP error')]);
+                exit;
+            }
+            $stored = th_media_process_and_store($db_connected ? $pdo : null, $dl['body'], [
+                'commodityTag' => (string)($input['commodityTag'] ?? 'General B2B'),
+                'source' => in_array($input['source'] ?? '', ['pixabay', 'wikimedia', 'vault', 'upload'], true) ? $input['source'] : 'upload',
+                'sourceUrl' => $remoteUrl,
+                'licenseNote' => substr(trim((string)($input['licenseNote'] ?? 'Imported from URL')), 0, 200),
+                'isLocked' => !empty($input['lock']),
+            ]);
+            if (empty($stored['ok'])) {
+                http_response_code(!empty($stored['quarantined']) ? 409 : 400);
+                echo json_encode(['status' => 'error', 'success' => false, 'message' => $stored['error'] ?? 'URL image rejected.']);
+                exit;
+            }
+            $assigned = null;
+            $entityId = intval($input['entityId'] ?? 0);
+            $entityType = (string)($input['entityType'] ?? '');
+            if ($entityId > 0 && in_array($entityType, ['product', 'rfq'], true)) {
+                $assigned = th_media_assign_image($db_connected ? $pdo : null, [
+                    'entityType' => $entityType,
+                    'table' => (string)($input['table'] ?? ''),
+                    'entityId' => $entityId,
+                    'assetId' => (int)$stored['assetId'],
+                    'commodityTag' => (string)($input['commodityTag'] ?? 'General B2B'),
+                    'forceUnlock' => !empty($input['forceUnlock']),
+                    'lock' => true,
+                ]);
+                if (empty($assigned['ok'])) {
+                    http_response_code(intval($assigned['httpStatus'] ?? 409));
+                    echo json_encode(array_merge(['status' => 'error', 'success' => false, 'asset' => $stored], $assigned), JSON_UNESCAPED_SLASHES);
+                    exit;
+                }
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'asset' => $stored, 'assigned' => $assigned], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        // media_quarantine_asset
+        $res = th_media_quarantine_asset($db_connected ? $pdo : null, is_array($input) ? $input : []);
+        if (empty($res['ok'])) http_response_code(400);
+        echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        exit;
+
+    // -------------------------------------------------------------
     // Default fallback
     // -------------------------------------------------------------
     default:
