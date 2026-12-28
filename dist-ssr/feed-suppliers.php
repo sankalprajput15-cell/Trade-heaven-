@@ -44,6 +44,18 @@ foreach ($suppliers as $sup) {
 
     $sectorTag = preg_replace('/[^A-Za-z0-9]/', '', (string)($sup['category'] ?: 'Wholesale'));
     $countryTag = preg_replace('/[^A-Za-z0-9]/', '', (string)($sup['countryLabel'] ?: 'Global'));
+    $rawHashtags = ['#TradeHeaven', '#B2BWholesale', '#GlobalTrade'];
+    if ($sectorTag !== '') $rawHashtags[] = '#' . $sectorTag;
+    if ($countryTag !== '') $rawHashtags[] = '#' . $countryTag;
+    $seenTags = [];
+    $uniqueTags = [];
+    foreach ($rawHashtags as $ht) {
+        $key = strtolower($ht);
+        if (isset($seenTags[$key])) continue;
+        $seenTags[$key] = true;
+        $uniqueTags[] = $ht;
+    }
+
     $socialSameAs = function_exists('th_social_extract_same_as')
         ? th_social_extract_same_as($sup['socialLinks'] ?? [], (string)($sup['website'] ?? ''))
         : [];
@@ -54,7 +66,7 @@ foreach ($suppliers as $sup) {
         . "Storefront: {$companyUrl}\n"
         . "Verification Record: {$verifyUrl}"
         . $socialLine
-        . "\n\n#TradeHeaven #B2BWholesale #GlobalTrade #" . $sectorTag . " #" . $countryTag;
+        . "\n\n" . implode(' ', $uniqueTags);
 
     echo "    <item>\n";
     echo '      <title>' . th_xml_esc($sup['name'] . ' — Supplier in ' . $sup['countryLabel']) . "</title>\n";

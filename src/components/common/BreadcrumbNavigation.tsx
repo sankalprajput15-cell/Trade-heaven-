@@ -3,6 +3,9 @@ import { ChevronRight, Home, ArrowLeft, Tag, Layers, Building2, ShieldCheck } fr
 import { ActiveView, Product, RfqRequirement } from '../../types';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { syncBreadcrumbJsonLd } from '../../utils/seoHelpers';
+import { getCatalogCompanies, getCatalogDetailedVendorProfiles } from '../../data/catalogLoader';
+import { generateCompanySlug } from '../../utils/companySeo';
+import { resolveSupplierId } from '../../utils/customLinkService';
 
 export interface BreadcrumbItem {
   name: string;
@@ -164,18 +167,76 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
         break;
 
       case 'VENDOR_PROFILE':
+      case 'VERIFY_COMPANY': {
+        const curPath = typeof window !== 'undefined' ? window.location.pathname : '';
+        const companyMatch = curPath.match(/^\/company\/([^/]+)(\/products)?\/?$/i);
+        const verifyMatch = curPath.match(/^\/verify\/([^/]+)\/?$/i);
+        const rawPathSlug = companyMatch?.[1] || verifyMatch?.[1] || '';
+        let decodedPathSlug = rawPathSlug;
+        try {
+          decodedPathSlug = decodeURIComponent(rawPathSlug);
+        } catch {}
+        const cid = storefrontCompanyId || (decodedPathSlug ? resolveSupplierId(decodedPathSlug) : null);
+        const prof = cid ? getCatalogDetailedVendorProfiles()[cid] : undefined;
+        const comp = cid ? getCatalogCompanies().find((c) => c.id === cid) : undefined;
+        const ssrRoute = typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null;
+        let resolvedName = comp?.companyName || prof?.companyName || '';
+        if (!resolvedName && ssrRoute?.h1 && /^company|company_products|verify_company$/.test(String(ssrRoute?.routeType || ''))) {
+          resolvedName = String(ssrRoute.h1)
+            .replace(/^Is\s+/i, '')
+            .replace(/\s+Verified\?\s*—.*$/i, '')
+            .replace(/\s*—\s*(?:Verified Supplier|Product Catalog).*$/i, '')
+            .trim();
+        }
+        if (!resolvedName && decodedPathSlug) {
+          resolvedName = decodedPathSlug.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+        }
+        if (!resolvedName) {
+          resolvedName = 'Supplier Storefront';
+        }
+        const resolvedSlug = comp?.slug || prof?.slug || decodedPathSlug || (cid ? generateCompanySlug(resolvedName, cid) : '');
+        const companyCanonicalUrl = resolvedSlug
+          ? `https://tradeheaven.net/company/${encodeURIComponent(resolvedSlug)}`
+          : 'https://tradeheaven.net/suppliers';
+
         list.push({
           name: 'Verified Suppliers',
-          url: 'https://tradeheaven.net/?view=SUPPLIERS_DIRECTORY',
+          url: 'https://tradeheaven.net/suppliers',
           view: 'SUPPLIERS_DIRECTORY',
           onClick: () => onNavigate('SUPPLIERS_DIRECTORY')
         });
-        list.push({
-          name: 'Supplier Profile & Storefront',
-          url: 'https://tradeheaven.net/?view=VENDOR_PROFILE',
-          view: 'VENDOR_PROFILE'
-        });
+
+        if (activeView === 'VERIFY_COMPANY' || Boolean(verifyMatch)) {
+          list.push({
+            name: resolvedName,
+            url: companyCanonicalUrl,
+            view: 'VENDOR_PROFILE',
+            onClick: () => onNavigate('VENDOR_PROFILE')
+          });
+          list.push({
+            name: 'Verification',
+            url: resolvedSlug ? `https://tradeheaven.net/verify/${encodeURIComponent(resolvedSlug)}` : companyCanonicalUrl
+          });
+        } else if (companyMatch?.[2]) {
+          list.push({
+            name: resolvedName,
+            url: companyCanonicalUrl,
+            view: 'VENDOR_PROFILE',
+            onClick: () => onNavigate('VENDOR_PROFILE')
+          });
+          list.push({
+            name: 'Products',
+            url: `${companyCanonicalUrl}/products`
+          });
+        } else {
+          list.push({
+            name: resolvedName,
+            url: companyCanonicalUrl,
+            view: 'VENDOR_PROFILE'
+          });
+        }
         break;
+      }
 
       case 'BUYER_PROFILE':
         list.push({

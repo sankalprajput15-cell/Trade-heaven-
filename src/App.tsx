@@ -37,6 +37,7 @@ import { installGlobalAutoLayoutContainment, runAutoLayoutContainmentPass } from
 import { resolveUserStorefrontId } from './utils/storefrontUtils';
 import { toCanonicalTradeHeavenAssetUrl } from './utils/tradeHeavenUrl';
 import { buildCompanySeoMetadata, getCompanyPath } from './utils/companySeo';
+import { fitSeoTitle } from './utils/socialLinks';
 import {
   COMBINED_EN590_HUB_PATH,
   findCommodityHubByPath,
@@ -2656,10 +2657,21 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         },
         products
       );
-      title = seoMeta.title;
+      const curPathNow = typeof window !== 'undefined' ? window.location.pathname : '';
+      const isProductsSub = /^\/company\/[^/]+\/products\/?$/i.test(curPathNow);
+      const isVerifySub = activeView === 'VERIFY_COMPANY' || /^\/verify\/[^/]+\/?$/i.test(curPathNow);
+      title = isProductsSub
+        ? fitSeoTitle(`${cName} Products & Catalog`, ' | Trade Heaven', 60)
+        : isVerifySub
+          ? fitSeoTitle(`Verify ${cName} KYB Status`, ' | Trade Heaven', 60)
+          : seoMeta.title;
       description = seoMeta.description;
-      canonical = seoMeta.canonicalUrl;
-      ogImage = seoMeta.ogImage || ogImage;
+      canonical = isProductsSub
+        ? `https://tradeheaven.net/company/${seoMeta.slug}/products`
+        : isVerifySub
+          ? `https://tradeheaven.net/verify/${seoMeta.slug}`
+          : seoMeta.canonicalUrl;
+      ogImage = `https://tradeheaven.net/og-card.php?type=${isProductsSub ? 'products' : isVerifySub ? 'verify' : 'company'}&slug=${encodeURIComponent(seoMeta.slug)}`;
       ogImageAlt = `${cName} Storefront | Trade Heaven`;
     } else if (selectedRfqForModal) {
       const rfqPathMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/rfq\/[^/]+\/?$/i) : null;
@@ -2851,7 +2863,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           break;
         case 'CORRIDORS':
           title = 'US, Canada & EU Trade Corridors, Incoterms & ISF 10+2 Guide | Trade Heaven';
-          description = 'Cross-border B2B logistics playbooks covering FOB vs CIF vs DDP contracts, US Customs ISF 10+2 checklist, and platform comparisons vs Alibaba, ThomasNet, and Kompass.';
+          description = 'Cross-border B2B logistics playbooks covering FOB vs CIF vs DDP contracts, US Customs ISF 10+2 checklist, and verified manufacturer direct sourcing vs generic bulk directories.';
           canonical = 'https://tradeheaven.net/corridors';
           break;
         case 'NOT_FOUND':
@@ -2891,11 +2903,27 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           canonical = 'https://tradeheaven.net/?view=REFUND_POLICY';
           break;
         case 'VENDOR_PROFILE':
-          title = 'Verified Supplier Storefront | Trade Heaven';
-          description = 'View verified supplier profiles, browse product catalogs, and review manufacturing certifications on Trade Heaven.';
+        case 'VERIFY_COMPANY': {
+          const curPathFallback = typeof window !== 'undefined' ? window.location.pathname : '';
+          const ssrRouteFallback = typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null;
+          if (/^\/(?:company|verify)\/[^/]+/i.test(curPathFallback)) {
+            if (ssrRouteFallback && ssrRouteFallback.status === 200 && ssrRouteFallback.title) {
+              return;
+            }
+            const rawSlugFallback = curPathFallback.replace(/^\/(?:company|verify)\//i, '').replace(/\/products\/?$/i, '').replace(/\/+$/, '');
+            const prettyFallback = rawSlugFallback.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase());
+            title = activeView === 'VERIFY_COMPANY'
+              ? fitSeoTitle(`Verify ${prettyFallback} KYB Status`, ' | Trade Heaven', 60)
+              : fitSeoTitle(prettyFallback || 'Verified Supplier', ' | Trade Heaven', 60);
+            canonical = `https://tradeheaven.net${curPathFallback.replace(/\/+$/, '')}`;
+          } else {
+            title = 'Verified Supplier Storefront | Trade Heaven';
+            canonical = 'https://tradeheaven.net/suppliers';
+          }
+          description = 'View verified supplier profiles, browse product catalogs, and review KYB verification records on Trade Heaven.';
           keywords = 'verified supplier storefront, audited factory profile, Trade Heaven';
-          canonical = 'https://tradeheaven.net/?view=VENDOR_PROFILE';
           break;
+        }
         case 'BUYER_PROFILE':
           title = 'Verified Global Buyer Profile | Trade Heaven';
           description = 'View verified buyer company profiles, procurement volume requirements, and sourcing history on Trade Heaven.';

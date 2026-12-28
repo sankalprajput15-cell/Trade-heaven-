@@ -27,7 +27,7 @@ jobs:
       - name: Install Dependencies & Build
         run: |
           npm ci || npm install
-          npm run build
+          NODE_ENV=production NODE_OPTIONS="--max-old-space-size=1280" npm run build
 
       - name: Setup PHP & Validate Syntax
         uses: shivammathur/setup-php@v2
@@ -61,6 +61,7 @@ jobs:
           cp -f public/import-engine.php dist/import-engine.php
           cp -f public/og-card.php dist/og-card.php
           cp -f public/feed-suppliers.php dist/feed-suppliers.php
+          if [ -f public/serve-upload-alias.php ]; then cp -f public/serve-upload-alias.php dist/serve-upload-alias.php; fi
           mkdir -p dist/uploads/imported
           cp -f public/uploads/imported/.htaccess dist/uploads/imported/.htaccess
           cp -f public/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt

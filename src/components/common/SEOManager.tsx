@@ -14,6 +14,7 @@ import { useSiteContent } from '../../context/SiteContentContext';
 import { toCanonicalTradeHeavenAssetUrl } from '../../utils/tradeHeavenUrl';
 import { getCatalogCompanies, getCatalogDetailedVendorProfiles } from '../../data/catalogLoader';
 import { buildCompanyJsonLd, buildCompanySeoMetadata } from '../../utils/companySeo';
+import { fitSeoTitle } from '../../utils/socialLinks';
 import { resolveSupplierId } from '../../utils/customLinkService';
 import {
   COMBINED_EN590_HUB_PATH,
@@ -139,13 +140,14 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     typeof window !== 'undefined' ? window.location.pathname.match(/^\/verify\/([^/]+)\/?$/i) : null;
   const isCompanyProductsSubroute =
     typeof window !== 'undefined' ? /^\/company\/[^/]+\/products\/?$/i.test(window.location.pathname) : false;
+  const activeSlugCandidate = activeCompanySlugMatch?.[1] || activeVerifySlugMatch?.[1] || null;
   const activeCompanyId = storefrontCompanyId || (
-    activeCompanySlugMatch && activeCompanySlugMatch[1]
+    activeSlugCandidate
       ? (() => {
           try {
-            return resolveSupplierId(decodeURIComponent(activeCompanySlugMatch[1]));
+            return resolveSupplierId(decodeURIComponent(activeSlugCandidate));
           } catch {
-            return resolveSupplierId(activeCompanySlugMatch[1]);
+            return resolveSupplierId(activeSlugCandidate);
           }
         })()
       : null
@@ -164,7 +166,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       return;
     }
     let cancelled = false;
-    const slugRef = (activeCompanySlugMatch?.[1] ? decodeURIComponent(activeCompanySlugMatch[1]) : activeCompanyId).trim();
+    const slugRef = (activeSlugCandidate ? decodeURIComponent(activeSlugCandidate) : activeCompanyId).trim();
     if (!slugRef) return;
     fetch(`/api/v1/public/companies/${encodeURIComponent(slugRef)}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -177,7 +179,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [isCompanyProfilePage, activeCompanyId]);
+  }, [isCompanyProfilePage, activeCompanyId, activeSlugCandidate]);
 
   useEffect(() => {
     if (isCompanyProfilePage) {
@@ -400,9 +402,9 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         ? `/verify/${meta.slug}`
         : `/company/${meta.slug}`;
     const pageTitle = isCompanyProductsSubroute
-      ? `${seoInput.companyName} Wholesale Catalog | Trade Heaven`
-      : activeVerifySlugMatch
-        ? `Verify ${seoInput.companyName} | Trade Heaven`
+      ? fitSeoTitle(`${seoInput.companyName} Products & Catalog`, ' | Trade Heaven', 60)
+      : activeVerifySlugMatch || activeView === 'VERIFY_COMPANY'
+        ? fitSeoTitle(`Verify ${seoInput.companyName} KYB Status`, ' | Trade Heaven', 60)
         : meta.title;
     const ogTypeCard = isCompanyProductsSubroute
       ? 'products'
@@ -651,9 +653,9 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       return (
         <PageHead
           title="US, Canada & EU Trade Corridors, Incoterms & ISF 10+2 Guide | Trade Heaven"
-          description="Cross-border B2B logistics playbooks covering FOB vs CIF vs DDP contracts, US Customs ISF 10+2 checklist, and platform comparisons vs Alibaba, ThomasNet, and Kompass."
+          description="Cross-border B2B logistics playbooks covering FOB vs CIF vs DDP contracts, US Customs ISF 10+2 checklist, and verified manufacturer direct sourcing vs generic bulk directories."
           canonicalPath="/corridors"
-          keywords="US trade corridors, FOB vs CIF vs DDP Incoterms, ISF 10+2 customs checklist, Trade Heaven vs Alibaba ThomasNet Kompass, Trade Heaven"
+          keywords="US trade corridors, FOB vs CIF vs DDP Incoterms, ISF 10+2 customs checklist, B2B direct manufacturer sourcing, Trade Heaven"
           jsonLd={CORRIDORS_FAQ_JSONLD}
         />
       );

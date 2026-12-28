@@ -8,6 +8,14 @@
  * Non-blocking: short timeouts, errors logged silently, never breaks API responses.
  */
 
+// Block direct HTTP access to this internal helper
+if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath((string)$_SERVER['SCRIPT_FILENAME']) === realpath(__FILE__)) {
+    http_response_code(403);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['status' => 'error', 'message' => 'Direct access forbidden.']);
+    exit;
+}
+
 if (!defined('TH_INDEXNOW_DEFAULT_KEY')) {
     define('TH_INDEXNOW_DEFAULT_KEY', '7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a');
 }

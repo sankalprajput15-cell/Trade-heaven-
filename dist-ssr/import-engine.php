@@ -4,9 +4,11 @@
 // Zero third-party search providers or extra secret env vars.
 // Uses only single-line comments to stay 100% safe for PHP 8.2 php -l.
 
-if (basename($_SERVER['SCRIPT_FILENAME'] ?? '') === basename(__FILE__)) {
+if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath((string)$_SERVER['SCRIPT_FILENAME']) === realpath(__FILE__)) {
     http_response_code(403);
-    exit('Forbidden');
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['status' => 'error', 'message' => 'Direct access forbidden.']);
+    exit;
 }
 
 if (!defined('TH_IMPORT_GEMINI_MODEL')) {
@@ -115,7 +117,12 @@ if (!function_exists('th_import_normalize_sector')) {
         ];
         foreach ($map as $sector => $keywords) {
             foreach ($keywords as $kw) {
-                if (strpos($lower, $kw) !== false) {
+                $kwClean = trim($kw);
+                if (strlen($kwClean) <= 3) {
+                    if (preg_match('/\b' . preg_quote($kwClean, '/') . '\b/i', $lower)) {
+                        return $sector;
+                    }
+                } elseif (strpos($lower, $kw) !== false) {
                     return $sector;
                 }
             }
@@ -354,6 +361,7 @@ if (!function_exists('th_import_gemini_interact')) {
         $payload = [
             'model' => TH_IMPORT_GEMINI_MODEL,
             'input' => $input,
+            'store' => false,
             'generation_config' => [
                 'thinking_level' => $thinkingLevel,
             ],
@@ -974,10 +982,14 @@ if (!function_exists('th_import_google_verify')) {
         $updatedUsage = th_import_usage_summary($pdo);
 
         if (empty($res['ok'])) {
+            $errCode = (int)($res['httpCode'] ?? 0);
+            $friendlyMsg = in_array($errCode, [401, 402, 403, 429], true)
+                ? 'Direct Google check unavailable — use the 1-Click Manual Google buttons below.'
+                : ('Direct Google check could not complete (' . ($res['error'] ?? 'API error') . '). Use the 1-Click Manual Google buttons below.');
             return [
                 'success' => true,
                 'verifyStatus' => 'needs_manual_google',
-                'message' => 'Direct Google check could not complete (' . ($res['error'] ?? 'API error') . '). Use the 1-Click Manual Google buttons below.',
+                'message' => $friendlyMsg,
                 'citations' => [],
                 'proposedDiff' => new stdClass(),
                 'searchSuggestionsHtml' => '',

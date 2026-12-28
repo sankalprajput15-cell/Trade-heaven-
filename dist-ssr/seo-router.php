@@ -45,16 +45,19 @@ function th_redirect_301(string $relativePath): void {
 
 function th_render_links_list(string $heading, array $items): string {
     if (empty($items)) return '';
-    $lis = [];
+    $cards = [];
     foreach ($items as $it) {
         $href = (string)($it['href'] ?? '');
         $label = (string)($it['label'] ?? '');
         $meta = (string)($it['meta'] ?? '');
         if ($href === '' || $label === '') continue;
-        $lis[] = '<li><a href="' . th_html_esc($href) . '">' . th_html_esc($label) . '</a>' . ($meta !== '' ? ' — ' . th_html_esc($meta) : '') . '</li>';
+        $cards[] = '<a class="th-ssr-card" href="' . th_html_esc($href) . '">'
+            . '<span class="th-ssr-card-t">' . th_html_esc($label) . '</span>'
+            . ($meta !== '' ? '<span class="th-ssr-card-m">' . th_html_esc($meta) . '</span>' : '')
+            . '</a>';
     }
-    if (empty($lis)) return '';
-    return '<section><h2>' . th_html_esc($heading) . '</h2><ul>' . implode("\n", $lis) . '</ul></section>';
+    if (empty($cards)) return '';
+    return '<section class="th-ssr-sec"><h2>' . th_html_esc($heading) . '</h2><div class="th-ssr-grid">' . implode("\n", $cards) . '</div></section>';
 }
 
 function th_render_sparse_rfq_cta(string $topicLabel, int $matchCount, string $categoryParam = ''): string {
@@ -65,10 +68,10 @@ function th_render_sparse_rfq_cta(string $topicLabel, int $matchCount, string $c
     $statusText = $matchCount === 0
         ? ('No exact live catalog listings currently match ' . $cleanTopic . '.')
         : ('Showing all ' . $matchCount . ' exact matching ' . $cleanTopic . ' listing' . ($matchCount === 1 ? '' : 's') . '.');
-    return '<section aria-label="Post a Free Bulk RFQ" style="margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc">'
-        . '<h2>Post a Free Bulk RFQ for ' . th_html_esc($cleanTopic) . '</h2>'
+    return '<section aria-label="Post a Free Bulk RFQ" class="th-ssr-hero" style="margin:18px 0;padding:18px">'
+        . '<h2 style="margin:0 0 8px">Post a Free Bulk RFQ for ' . th_html_esc($cleanTopic) . '</h2>'
         . '<p>' . th_html_esc($statusText) . ' Submit a direct buying request to receive verified FOB or CIF quotes for ' . th_html_esc($cleanTopic) . '—only exact category matches are shown above with zero unrelated filler listings.</p>'
-        . '<p><a href="' . th_html_esc($rfqHref) . '"><strong>Post a Free Bulk RFQ for ' . th_html_esc($cleanTopic) . '</strong></a> | <a href="/shop">Browse All Wholesale Products</a></p>'
+        . '<div class="th-ssr-pills"><a href="' . th_html_esc($rfqHref) . '">Post a Free Bulk RFQ for ' . th_html_esc($cleanTopic) . '</a><a href="/shop">Browse All Wholesale Products</a></div>'
         . '</section>';
 }
 
@@ -96,9 +99,9 @@ function th_cornerstone_nav_html(array $ds): string {
     $anchors = array_map(function($l) {
         return '<a href="' . th_html_esc($l['href']) . '">' . th_html_esc($l['label']) . '</a>';
     }, $links);
-    return '<footer aria-label="Top Traded Commodities and Sourcing Hubs" style="margin-top:28px;padding-top:16px;border-top:1px solid #cbd5e1;font-size:13px">'
-        . '<strong>Top Traded Commodities &amp; Sourcing Hubs:</strong> '
-        . implode(' · ', $anchors)
+    return '<footer aria-label="Top Traded Commodities and Sourcing Hubs" class="th-ssr-footer">'
+        . '<div class="th-ssr-ft-t">Top Traded Commodities &amp; Sourcing Hubs</div>'
+        . '<div class="th-ssr-pills">' . implode('', $anchors) . '</div>'
         . '</footer>';
 }
 
@@ -239,6 +242,46 @@ function th_render_page(array $opts, array $ds): void {
         $headTags .= '  <script id="th-ssr-route-data">window.__TH_SSR_ROUTE__ = ' . $ssrRouteJson . ';</script>' . "\n";
     }
 
+    $ssrCriticalCss = '<style id="th-ssr-critical">'
+        . '.th-ssr-shell{min-height:100vh;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}'
+        . '.th-ssr-in{max-width:1160px;margin:0 auto;padding:0 16px}'
+        . '.th-ssr-hdr{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e2e8f0}'
+        . '.th-ssr-hdr-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap;padding:8px 0}'
+        . '.th-ssr-br{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#0f172a}'
+        . '.th-ssr-mk{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;font-size:14px;letter-spacing:.03em}'
+        . '.th-ssr-nm{display:block;font-size:15px;font-weight:800;letter-spacing:.02em;color:#0f172a;line-height:1.1}'
+        . '.th-ssr-sb{display:block;font-size:11px;color:#64748b;font-weight:600}'
+        . '.th-ssr-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}'
+        . '.th-ssr-nav a{font-size:13px;font-weight:600;color:#334155;text-decoration:none}'
+        . '.th-ssr-nav a:hover{color:#1d4ed8}'
+        . '.th-ssr-nav a.th-ssr-cta{background:#1d4ed8;color:#fff;padding:7px 14px;border-radius:8px;font-weight:700}'
+        . '.th-ssr-shell main{padding:18px 0 12px}'
+        . '.th-ssr-hero{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px 24px;margin:0 0 22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}'
+        . '.th-ssr-shell h1{margin:0 0 10px;font-size:26px;line-height:1.25;font-weight:800;color:#0f172a}'
+        . '.th-ssr-shell h2{margin:0 0 12px;font-size:18px;font-weight:700;color:#0f172a}'
+        . '.th-ssr-shell p{margin:0 0 12px;color:#334155;font-size:15px}'
+        . '.th-ssr-shell a{color:#1d4ed8}'
+        . '.th-ssr-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}'
+        . '.th-ssr-pills a{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;text-decoration:none}'
+        . '.th-ssr-pills a:hover{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}'
+        . '.th-ssr-sec{margin:24px 0}'
+        . '.th-ssr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}'
+        . '.th-ssr-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a}'
+        . '.th-ssr-card:hover{border-color:#93c5fd;box-shadow:0 4px 12px rgba(37,99,235,.08)}'
+        . '.th-ssr-card-t{font-size:14px;font-weight:700;color:#0f172a;line-height:1.35}'
+        . '.th-ssr-card-m{font-size:12px;color:#64748b}'
+        . '.th-ssr-shell nav[aria-label="Breadcrumb"]{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 14px;margin:0 0 16px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#475569}'
+        . '.th-ssr-shell nav[aria-label="Breadcrumb"] a{text-decoration:none;font-weight:600}'
+        . '.th-ssr-shell table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin:12px 0;font-size:14px}'
+        . '.th-ssr-shell th,.th-ssr-shell td{padding:10px 12px;border:none;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}'
+        . '.th-ssr-shell th{background:#f1f5f9;font-weight:700;color:#0f172a}'
+        . '.th-ssr-shell ul{padding-left:18px;margin:8px 0}'
+        . '.th-ssr-shell li{margin:6px 0}'
+        . '.th-ssr-footer{margin:28px 0 24px;padding:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px}'
+        . '.th-ssr-ft-t{font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px}'
+        . '</style>';
+    $headTags .= '  ' . $ssrCriticalCss . "\n";
+
     if (stripos($html, '</head>') !== false) {
         $html = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $html, 1);
     } else {
@@ -247,7 +290,18 @@ function th_render_page(array $opts, array $ds): void {
 
     if ($bodyHtml !== '') {
         $mesh = th_cornerstone_nav_html($ds);
-        $ssrWrap = '<div id="root"><div class="th-ssr-content" style="max-width:1120px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.65;color:#0f172a">' . $bodyHtml . $mesh . '</div></div>' . "\n";
+        $topHeader = '<header class="th-ssr-hdr"><div class="th-ssr-in th-ssr-hdr-r">'
+            . '<a href="/" class="th-ssr-br"><span class="th-ssr-mk">TH</span><span><span class="th-ssr-nm">TRADE HEAVEN</span><span class="th-ssr-sb">Global B2B Wholesale</span></span></a>'
+            . '<nav class="th-ssr-nav" aria-label="Primary Navigation">'
+            . '<a href="/shop">Products</a>'
+            . '<a href="/suppliers">Suppliers</a>'
+            . '<a href="/rfq">Buyer RFQs</a>'
+            . '<a href="/commodities/en590-diesel-10ppm">EN590 Diesel</a>'
+            . '<a href="/commodities/jet-fuel-a1">Jet Fuel A1</a>'
+            . '<a href="/commodities/icumsa-45-sugar">ICUMSA 45</a>'
+            . '<a href="/?view=POST_BUY_REQUIREMENT" class="th-ssr-cta">Post Free RFQ</a>'
+            . '</nav></div></header>';
+        $ssrWrap = '<div id="root"><div class="th-ssr-shell">' . $topHeader . '<div class="th-ssr-in">' . $bodyHtml . $mesh . '</div></div></div>' . "\n";
         // Replace empty OR pre-rendered homepage <div id="root">...</div> completely up to </body>
         if (preg_match('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', $html)) {
             $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap) {
@@ -357,9 +411,10 @@ if (!$isPaymentAction && ($lowerPath === '/' || $lowerPath === '/shop')) {
     }
 }
 
-$topCats = array_slice(array_values($ds['categories']), 0, 12);
+$topCats = array_slice(array_values($ds['categories']), 0, 24);
 $catLinkItems = array_map(function($c) {
-    return ['href' => $c['canonicalPath'], 'label' => $c['name'], 'meta' => $c['productCount'] . ' listings'];
+    $total = (int)($c['productCount'] ?? 0) + (int)($c['supplierCount'] ?? 0) + (int)($c['rfqCount'] ?? 0);
+    return ['href' => $c['canonicalPath'], 'label' => $c['name'], 'meta' => $total . ' listings & profiles'];
 }, $topCats);
 
 // Raw /search* path: always serve noindex, follow catalog view
@@ -370,7 +425,7 @@ if (strpos($lowerPath, '/search') === 0) {
         'description' => 'Search verified wholesale suppliers, products, and buyer RFQs on Trade Heaven.',
         'canonical' => TH_CANONICAL_ORIGIN . '/shop',
         'robots' => 'noindex, follow',
-        'bodyHtml' => '<main><h1>Marketplace Search</h1><p>Use the search bar above to find verified wholesale suppliers, bulk commodities, and active RFQs.</p><p><a href="/shop">Browse Wholesale Catalog</a> | <a href="/rfq">Post a Free RFQ</a></p></main>',
+        'bodyHtml' => '<main><section class="th-ssr-hero"><h1>Marketplace Search</h1><p>Use the search bar above to find verified wholesale suppliers, bulk commodities, and active RFQs.</p><div class="th-ssr-pills"><a href="/shop">Browse Wholesale Catalog</a><a href="/rfq">Post a Free RFQ</a></div></section></main>',
     ], $ds);
 }
 
@@ -382,18 +437,20 @@ if ($lowerPath === '/') {
     $featuredSuppliers = array_slice(array_values(array_filter($ds['suppliers'], function($s) { return $s['indexable']; })), 0, 10);
     $featuredRfqs = array_slice(array_values(array_filter($ds['rfqs'], function($r) { return $r['indexable'] && !$r['isExpired']; })), 0, 8);
     $body = '<main>'
+        . '<section class="th-ssr-hero">'
         . '<h1>Trade Heaven — Global B2B Wholesale Marketplace &amp; Verified Export Portal</h1>'
         . '<p>Trade Heaven connects commercial importers, distributors, and verified international suppliers across EN590 10ppm diesel, Jet Fuel A1, ICUMSA 45 sugar, agricultural commodities, industrial metals, machinery, and wholesale goods. Compare export specifications, review supplier catalogs, and submit direct Request for Quotation (RFQ) inquiries across global trade corridors.</p>'
-        . '<nav aria-label="Primary Marketplace Links"><p>'
-        . '<a href="/commodities/en590-diesel-10ppm">EN590 10ppm Diesel</a> | '
-        . '<a href="/commodities/jet-fuel-a1">Jet Fuel A1</a> | '
-        . '<a href="/commodities/icumsa-45-sugar">ICUMSA 45 Sugar</a> | '
-        . '<a href="' . TH_EN590_HUB_PATH . '">Combined Fuels &amp; Sugar Hub</a> | '
-        . '<a href="/shop">Wholesale Catalog</a> | '
-        . '<a href="/suppliers">Verified Suppliers</a> | '
+        . '<nav class="th-ssr-pills" aria-label="Primary Marketplace Links">'
+        . '<a href="/commodities/en590-diesel-10ppm">EN590 10ppm Diesel</a>'
+        . '<a href="/commodities/jet-fuel-a1">Jet Fuel A1</a>'
+        . '<a href="/commodities/icumsa-45-sugar">ICUMSA 45 Sugar</a>'
+        . '<a href="' . TH_EN590_HUB_PATH . '">Combined Fuels &amp; Sugar Hub</a>'
+        . '<a href="/shop">Wholesale Catalog</a>'
+        . '<a href="/suppliers">Verified Suppliers</a>'
         . '<a href="/rfq">Live Buyer RFQs</a>'
-        . '</p></nav>'
-        . th_render_links_list('Major Wholesale Categories', $catLinkItems)
+        . '</nav>'
+        . '</section>'
+        . th_render_links_list('Major Wholesale Categories (' . count($catLinkItems) . ' Sectors)', $catLinkItems)
         . th_render_links_list('Verified Export Suppliers', array_map(function($s) {
             return ['href' => $s['canonicalPath'], 'label' => $s['name'], 'meta' => $s['countryLabel']];
         }, $featuredSuppliers))
