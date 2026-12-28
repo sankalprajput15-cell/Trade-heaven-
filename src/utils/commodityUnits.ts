@@ -32,7 +32,7 @@ export const INDUSTRY_SUPPLIER_SUFFIXES: Record<string, string[]> = {
 export function classifyCommodityDomain(text = '', category = ''): string {
   const hay = `${text} ${category}`.toLowerCase();
   if (/en\s?590|diesel|oil|fuel|crude|energy/.test(hay)) return 'Energy & Petroleum';
-  if (/urea|sugar|rice|grain|food|coffee|olive|seafood/.test(hay)) return 'Agriculture & Food';
+  if (/urea|sugar|rice|grain|food|coffee|olive|seafood|shrimp|prawn/.test(hay)) return 'Agriculture & Food';
   if (/copper|metal|coal|steel|aluminum|iron/.test(hay)) return 'Metals & Minerals';
   if (/chemical|polymer|resin|soda|acid/.test(hay)) return 'Chemicals & Polymers';
   if (/cement|brick|concrete|wood|glass/.test(hay)) return 'Construction & Building';
@@ -189,10 +189,13 @@ const COMMODITY_SECTOR_SPECS: Record<string, CommodityUnitSpec> = {
   }
 };
 
-export function resolveCommodityUnitSpec(queryOrTitleOrProduct: string | { title?: string; category?: string; description?: string } = ''): CommodityUnitSpec {
-  const raw = typeof queryOrTitleOrProduct === 'object' && queryOrTitleOrProduct !== null
-    ? `${queryOrTitleOrProduct.title || ''} ${queryOrTitleOrProduct.category || ''} ${queryOrTitleOrProduct.description || ''}`
-    : String(queryOrTitleOrProduct || '');
+export function resolveCommodityUnitSpec(
+  queryOrTitleOrProduct: string | { title?: string; category?: string; description?: string } = ''
+): CommodityUnitSpec {
+  const raw =
+    typeof queryOrTitleOrProduct === 'object' && queryOrTitleOrProduct !== null
+      ? `${queryOrTitleOrProduct.title || ''} ${queryOrTitleOrProduct.category || ''} ${queryOrTitleOrProduct.description || ''}`
+      : String(queryOrTitleOrProduct || '');
   const lower = raw.toLowerCase();
   if (/en\s?590|diesel|gasoil|ulsd/.test(lower)) return COMMODITY_SECTOR_SPECS['en590'];
   if (/jet\s?a1|jet\s?fuel|aviation|jp54/.test(lower)) return COMMODITY_SECTOR_SPECS['jet fuel'];
@@ -205,14 +208,28 @@ export function resolveCommodityUnitSpec(queryOrTitleOrProduct: string | { title
   return COMMODITY_SECTOR_SPECS['default'];
 }
 
+function isDisallowedUnit(unit: unknown, neverPieces: boolean): boolean {
+  const normalized = String(unit || '').trim().toLowerCase();
+  if (!normalized) return true;
+  if (normalized === 'units' || normalized === 'unit' || normalized === 'pcs') return true;
+  if (neverPieces && /^pieces?$/.test(normalized)) return true;
+  return false;
+}
+
 export function sanitizeCommodityListing<T extends Record<string, any>>(item: T): T {
   const spec = resolveCommodityUnitSpec(item);
+  const badUnit = isDisallowedUnit(item.unit, spec.neverPieces);
+  const moqStr = String(item.moq || '').trim();
+  const badMoq = !moqStr || moqStr === '1' || /^1\s*unit$/i.test(moqStr) || (spec.neverPieces && /pieces?|pcs/i.test(moqStr));
+  const priceStr = String(item.priceRange || '').trim();
+  const badPrice = !priceStr || (spec.neverPieces && /\/\s*(pieces?|pcs)/i.test(priceStr));
+
   return {
     ...item,
-    unit: item.unit && item.unit !== 'Units' && item.unit !== 'pcs' ? item.unit : spec.unit,
-    moq: item.moq && item.moq !== '1 unit' && item.moq !== '1' ? item.moq : spec.moq,
+    unit: badUnit ? spec.unit : item.unit,
+    moq: badMoq ? spec.moq : item.moq,
     packaging: item.packaging || spec.packaging,
-    priceRange: item.priceRange || spec.fobPriceRange,
+    priceRange: badPrice ? spec.fobPriceRange : item.priceRange,
     leadTime: item.leadTime || spec.leadTime,
     inspection: item.inspection || spec.inspection,
   };
@@ -220,10 +237,14 @@ export function sanitizeCommodityListing<T extends Record<string, any>>(item: T)
 
 export function sanitizeCommodityRfq<T extends Record<string, any>>(rfq: T): T {
   const spec = resolveCommodityUnitSpec(rfq);
+  const badUnit = isDisallowedUnit(rfq.unit, spec.neverPieces);
+  const qtyStr = String(rfq.quantity || '').trim();
+  const badQty = !qtyStr || qtyStr === '1' || /^1\s*unit$/i.test(qtyStr) || (spec.neverPieces && /pieces?|pcs/i.test(qtyStr));
+
   return {
     ...rfq,
-    unit: rfq.unit && rfq.unit !== 'Units' && rfq.unit !== 'pcs' ? rfq.unit : spec.unit,
-    quantity: rfq.quantity && rfq.quantity !== '1' && rfq.quantity !== '1 unit' ? rfq.quantity : spec.moq,
+    unit: badUnit ? spec.unit : rfq.unit,
+    quantity: badQty ? spec.moq : rfq.quantity,
   };
 }
 
