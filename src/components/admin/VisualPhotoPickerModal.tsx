@@ -16,7 +16,12 @@ import {
   Sparkles,
   Lock,
 } from 'lucide-react';
-import { UnifiedSiteImageTargetType } from '../../services/siteImageControlService';
+import {
+  UnifiedSiteImageTargetType,
+  applyPickedVisualCandidate,
+  replaceSiteImage,
+} from '../../services/siteImageControlService';
+import { productImageManagerService } from '../../services/productImageManagerService';
 import {
   TH_MEDIA_COMMODITY_TAGS,
   ExternalStockPhoto,
@@ -27,8 +32,11 @@ import {
   uploadDirectImage,
   importImageFromUrl,
   assignMediaAsset,
+  saveExternalStockPhoto,
   autoAssignVaultPhotos,
   quarantineMediaAsset,
+  withCacheBust,
+  broadcastMediaSync,
 } from '../../services/mediaEngineService';
 import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
 
@@ -57,15 +65,22 @@ interface VisualPhotoPickerModalProps {
 
 type PickerTab = 'stock' | 'vault' | 'upload';
 
-function parseNumericEntity(id: string): number {
-  const m = String(id || '').match(/(\d+)$/);
+/**
+ * Only returns a numeric MySQL ID for genuine DB-backed product/RFQ IDs
+ * (e.g. "123", "prod-db-123", "rfq-db-45", "rfq-45").
+ * Slug IDs such as "prod-middle-fox-jeta1" MUST return 0 so they never collide
+ * with MySQL row #1 and instead save via site-images / override stores.
+ */
+export function parseNumericEntity(id: string): number {
+  const clean = String(id || '').trim();
+  const m = clean.match(/^(?:prod-db-|rfq-db-|rfq-|product-|listing-)?(\d+)$/i);
   return m ? parseInt(m[1], 10) : 0;
 }
 
 function guessCommodityTag(category?: string, title?: string): string {
   const hay = `${category || ''} ${title || ''}`.toLowerCase();
   if (/en\s?590|diesel|gasoil|ulsd|fuel oil/.test(hay)) return 'EN590 Diesel';
-  if (/jet\s?a1|jet\s?fuel|aviation|jp54/.test(hay)) return 'Jet Fuel A1';
+  if (/jet\s?a1|jet\s?a-1|jet\s?fuel|aviation|jp54|kerosene/.test(hay)) return 'Jet Fuel A1';
   if (/urea|fertilizer|dap|npk/.test(hay)) return 'Urea 46%';
   if (/icumsa|sugar/.test(hay)) return 'ICUMSA 45 Sugar';
   if (/seafood|prawn|shrimp|fish|salmon|tuna|lobster|crab/.test(hay)) return 'Frozen Seafood / Prawns';
@@ -77,6 +92,64 @@ function guessCommodityTag(category?: string, title?: string): string {
   if (/copper|metal|steel|alumin|scrap|zinc|nickel/.test(hay)) return 'Copper / Metals';
   if (/coal|anthracite|petcoke/.test(hay)) return 'Coal';
   return 'General B2B';
+}
+
+function notifyGlobalImageUpdate(params: {
+  id: string;
+  type: UnifiedSiteImageTargetType;
+  newUrl: string;
+  currentUrl?: string;
+  deletedOldUrls?: string[];
+  updatedAt?: string;
+  sourceUrl?: string;
+  updatedBy?: string;
+}): string {
+  const cleanUrl = String(params.newUrl || '').trim();
+  const baseStoreUrl = cleanUrl.startsWith('/assets/uploads/') || cleanUrl.startsWith('/uploads/')
+    ? cleanUrl.split('?')[0]
+    : cleanUrl;
+  const nowIso = params.updatedAt || new Date().toISOString();
+  const deletedOldUrls = Array.isArray(params.deletedOldUrls) ? params.deletedOldUrls : [];
+
+  try {
+    productImageManagerService.applyServerOverrideSnapshot([
+      {
+        id: params.id,
+        url: baseStoreUrl,
+        previousUrl: params.currentUrl,
+        updatedAt: nowIso,
+        updatedBy: params.updatedBy || 'admin-visual-picker',
+        locked: true,
+        serverVerified: true,
+        deletedOldUrls,
+        replacedOldUrls: params.currentUrl ? [params.currentUrl] : undefined,
+        sourceUrl: params.sourceUrl,
+      },
+    ]);
+  } catch {
+    // non-fatal
+  }
+
+  const bustedUrl = withCacheBust(baseStoreUrl);
+  const entityType: 'product' | 'rfq' = params.type === 'RFQ' ? 'rfq' : 'product';
+  const entityId = parseNumericEntity(params.id);
+  broadcastMediaSync({
+    type: 'media_updated',
+    entityType,
+    entityId: entityId > 0 ? entityId : undefined,
+    filePath: bustedUrl,
+  });
+
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('tradeheaven_product_images_updated', {
+        detail: { id: params.id, url: bustedUrl },
+      })
+    );
+    window.dispatchEvent(new Event('tradeheaven_products_updated'));
+  }
+
+  return bustedUrl;
 }
 
 export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
@@ -122,6 +195,8 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
 
   const entityType: 'product' | 'rfq' = target.type === 'RFQ' ? 'rfq' : 'product';
   const entityId = parseNumericEntity(target.id);
+  const canUseMysqlMediaEngine =
+    entityId > 0 && (target.type === 'PRODUCT' || target.type === 'RFQ');
 
   const runStockSearch = useCallback(
     async (opts: { query?: string; page: number; bypassCache?: boolean }) => {
@@ -181,7 +256,16 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
   }, []);
 
   useEffect(() => {
-    void runStockSearch({ query: target.title || target.category, page: 1 });
+    const initialQuery = (target.title || target.category || '').trim();
+    const nextTag = guessCommodityTag(target.category, target.title);
+    setQueryInput(initialQuery);
+    setActiveQuery(initialQuery);
+    setPage(1);
+    setForceUnlock(Boolean(target.imageLocked));
+    setVaultTag(nextTag);
+    setUploadTag(nextTag);
+    setNotice(null);
+    void runStockSearch({ query: initialQuery, page: 1 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target.id]);
 
@@ -191,12 +275,27 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
     }
   }, [activeTab, vaultTag, loadVault]);
 
-  const finishApplied = (newUrl: string) => {
+  const finishApplied = (
+    newUrl: string,
+    extra?: { deletedOldUrls?: string[]; updatedAt?: string; sourceUrl?: string }
+  ) => {
+    const updatedAt = extra?.updatedAt || new Date().toISOString();
+    const deletedOldUrls = extra?.deletedOldUrls || [];
+    const busted = notifyGlobalImageUpdate({
+      id: target.id,
+      type: target.type,
+      newUrl,
+      currentUrl: target.currentUrl,
+      deletedOldUrls,
+      updatedAt,
+      sourceUrl: extra?.sourceUrl,
+      updatedBy: 'admin-visual-picker',
+    });
     onApplied({
       id: target.id,
-      newUrl,
-      deletedOldUrls: target.currentUrl ? [target.currentUrl] : [],
-      updatedAt: new Date().toISOString(),
+      newUrl: busted,
+      deletedOldUrls,
+      updatedAt,
     });
     onClose();
   };
@@ -206,29 +305,82 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
     setBusyKey(photo.id);
     setNotice(null);
     try {
-      if (entityId > 0) {
-        const res = await assignMediaAsset({
-          entityType,
-          entityId,
-          table: target.table,
-          sourceUrl: photo.downloadUrl,
-          source: photo.provider,
-          licenseNote: photo.licenseNote,
-          commodityTag: initialTag,
-          forceUnlock,
-          lock: true,
-        });
-        finishApplied(res.filePath);
-      } else {
-        const res = await importImageFromUrl({
-          url: photo.downloadUrl,
-          commodityTag: initialTag,
-          source: photo.provider,
-          licenseNote: photo.licenseNote,
-          lock: true,
-        });
-        finishApplied(res.asset.filePath);
+      // 1. For genuine numeric MySQL product/RFQ IDs, try the unified PHP media-engine first
+      if (canUseMysqlMediaEngine) {
+        try {
+          const saved = await saveExternalStockPhoto({
+            photo,
+            commodityTag: initialTag,
+            entityType,
+            entityId,
+            table: target.table,
+            forceUnlock,
+          });
+          finishApplied(saved.filePath, {
+            deletedOldUrls: target.currentUrl ? [target.currentUrl] : [],
+            sourceUrl: photo.downloadUrl,
+          });
+          return;
+        } catch (mysqlErr: any) {
+          const msg = String(mysqlErr?.message || '');
+          if (/locked|quarantin/i.test(msg)) {
+            throw mysqlErr;
+          }
+          // Fall through cleanly to universal Node/PHP site-images pipeline
+        }
       }
+
+      // 2. Universal save pipeline: works on AI Studio Preview (Node serverApp.ts),
+      //    slug IDs like "prod-middle-fox-jeta1", categories, hero slides, site assets,
+      //    and BigRock api.php?action=site_images_replace.
+      const candidateUrls = Array.from(
+        new Set([photo.downloadUrl, photo.thumbUrl].filter(u => Boolean(u && /^https?:\/\//i.test(u))))
+      );
+      let lastErr: unknown = null;
+      for (const candidateUrl of candidateUrls) {
+        try {
+          const applied = await applyPickedVisualCandidate({
+            id: target.id,
+            type: target.type,
+            title: target.title,
+            category: target.category,
+            candidateUrl,
+            currentUrl: target.currentUrl,
+            fieldPath: target.fieldPath,
+          });
+          if (applied?.success && applied.newUrl) {
+            finishApplied(applied.newUrl, {
+              deletedOldUrls: applied.deletedOldUrls,
+              updatedAt: applied.updatedAt,
+              sourceUrl: candidateUrl,
+            });
+            return;
+          }
+        } catch (applyErr) {
+          lastErr = applyErr;
+        }
+      }
+
+      // 3. Last resort: direct URL replacement + local override persistence
+      const fallbackUrl = photo.thumbUrl || photo.downloadUrl;
+      const replaced = await replaceSiteImage({
+        targetId: target.id,
+        targetType: target.type,
+        fieldPath: target.fieldPath,
+        title: target.title,
+        category: target.category,
+        oldImageUrl: target.currentUrl,
+        imageUrl: fallbackUrl,
+      });
+      if (replaced?.success && replaced.newUrl) {
+        finishApplied(replaced.newUrl, {
+          deletedOldUrls: replaced.deletedOldUrls,
+          updatedAt: replaced.updatedAt,
+          sourceUrl: fallbackUrl,
+        });
+        return;
+      }
+      throw lastErr instanceof Error ? lastErr : new Error('Could not save this photograph.');
     } catch (err: any) {
       setNotice({ kind: 'error', text: err?.message || 'Could not download and save this photograph.' });
     } finally {
@@ -241,20 +393,37 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
     setBusyKey(`vault_${asset.id}`);
     setNotice(null);
     try {
-      if (entityId > 0) {
-        const res = await assignMediaAsset({
-          entityType,
-          entityId,
-          table: target.table,
-          assetId: asset.id,
-          commodityTag: asset.commodity_tag,
-          forceUnlock,
-          lock: true,
-        });
-        finishApplied(res.filePath);
-      } else {
-        finishApplied(asset.file_path);
+      if (canUseMysqlMediaEngine) {
+        try {
+          const res = await assignMediaAsset({
+            entityType,
+            entityId,
+            table: target.table,
+            assetId: asset.id,
+            commodityTag: asset.commodity_tag,
+            forceUnlock,
+            lock: true,
+          });
+          finishApplied(res.filePath, { deletedOldUrls: target.currentUrl ? [target.currentUrl] : [] });
+          return;
+        } catch (mysqlErr: any) {
+          const msg = String(mysqlErr?.message || '');
+          if (/locked|quarantin/i.test(msg)) throw mysqlErr;
+        }
       }
+      const replaced = await replaceSiteImage({
+        targetId: target.id,
+        targetType: target.type,
+        fieldPath: target.fieldPath,
+        title: target.title,
+        category: target.category,
+        oldImageUrl: target.currentUrl,
+        imageUrl: asset.file_path,
+      });
+      finishApplied(replaced.newUrl || asset.file_path, {
+        deletedOldUrls: replaced.deletedOldUrls,
+        updatedAt: replaced.updatedAt,
+      });
     } catch (err: any) {
       setNotice({ kind: 'error', text: err?.message || 'Could not assign Vault photo.' });
     } finally {
@@ -332,17 +501,42 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
     setBusyKey('direct_upload');
     setNotice(null);
     try {
-      const res = await uploadDirectImage({
+      if (canUseMysqlMediaEngine) {
+        try {
+          const res = await uploadDirectImage({
+            file,
+            commodityTag: uploadTag,
+            entityType,
+            entityId,
+            table: target.table,
+            forceUnlock,
+          });
+          finishApplied(res.assigned?.filePath || res.asset.filePath, {
+            deletedOldUrls: target.currentUrl ? [target.currentUrl] : [],
+          });
+          return;
+        } catch (mysqlErr: any) {
+          const msg = String(mysqlErr?.message || '');
+          if (/locked|quarantin/i.test(msg)) throw mysqlErr;
+          // Fall through to universal Node/PHP site-images upload
+        }
+      }
+
+      const replaced = await replaceSiteImage({
+        targetId: target.id,
+        targetType: target.type,
+        fieldPath: target.fieldPath,
+        title: target.title,
+        category: target.category,
+        oldImageUrl: target.currentUrl,
         file,
-        commodityTag: uploadTag,
-        entityType: entityId > 0 ? entityType : undefined,
-        entityId: entityId > 0 ? entityId : undefined,
-        table: target.table,
-        forceUnlock,
       });
-      finishApplied(res.assigned?.filePath || res.asset.filePath);
+      finishApplied(replaced.newUrl, {
+        deletedOldUrls: replaced.deletedOldUrls,
+        updatedAt: replaced.updatedAt,
+      });
     } catch (err: any) {
-      setNotice({ kind: 'error', text: err?.message || 'Upload failed. Only JPEG, PNG, or WebP >= 500x375px are accepted.' });
+      setNotice({ kind: 'error', text: err?.message || 'Upload failed. Only JPEG, PNG, or WebP images are accepted.' });
     } finally {
       setBusyKey(null);
     }
@@ -355,18 +549,45 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
     setBusyKey('url_import');
     setNotice(null);
     try {
-      const res = await importImageFromUrl({
-        url,
-        commodityTag: uploadTag,
-        source: 'upload',
-        licenseNote: 'Admin Direct URL Import',
-        entityType: entityId > 0 ? entityType : undefined,
-        entityId: entityId > 0 ? entityId : undefined,
-        table: target.table,
-        forceUnlock,
-        lock: true,
+      if (canUseMysqlMediaEngine) {
+        try {
+          const res = await importImageFromUrl({
+            url,
+            commodityTag: uploadTag,
+            source: 'upload',
+            licenseNote: 'Admin Direct URL Import',
+            entityType,
+            entityId,
+            table: target.table,
+            forceUnlock,
+            lock: true,
+          });
+          finishApplied(res.assigned?.filePath || res.asset.filePath, {
+            deletedOldUrls: target.currentUrl ? [target.currentUrl] : [],
+            sourceUrl: url,
+          });
+          return;
+        } catch (mysqlErr: any) {
+          const msg = String(mysqlErr?.message || '');
+          if (/locked|quarantin/i.test(msg)) throw mysqlErr;
+          // Fall through to universal Node/PHP URL replacement
+        }
+      }
+
+      const replaced = await replaceSiteImage({
+        targetId: target.id,
+        targetType: target.type,
+        fieldPath: target.fieldPath,
+        title: target.title,
+        category: target.category,
+        oldImageUrl: target.currentUrl,
+        imageUrl: url,
       });
-      finishApplied(res.assigned?.filePath || res.asset.filePath);
+      finishApplied(replaced.newUrl, {
+        deletedOldUrls: replaced.deletedOldUrls,
+        updatedAt: replaced.updatedAt,
+        sourceUrl: url,
+      });
     } catch (err: any) {
       setNotice({ kind: 'error', text: err?.message || 'Could not import image from that URL.' });
     } finally {
@@ -429,7 +650,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         </div>
 
         {/* Strict 3-Tab Switcher */}
-        <div className="px-4 sm:px-5 bg-white border-b border-slate-200 flex items-center gap-1 overflow-x-auto">
+        <div className="px-4 sm:px-5 bg-white border-b border-slate-200 flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1">
           {[
             { id: 'stock' as PickerTab, label: 'Live Stock Search', sub: pixabayEnabled ? 'Pixabay + Wikimedia' : 'Wikimedia Commons', Icon: Search },
             { id: 'vault' as PickerTab, label: 'Commodity Media Vault', sub: 'Approved Local Pool', Icon: FolderOpen },
@@ -445,13 +666,13 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                   setActiveTab(t.id);
                   setNotice(null);
                 }}
-                className={`px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
+                className={`shrink-0 px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 cursor-pointer ${
                   active
                     ? 'border-blue-700 text-blue-800 bg-blue-50/40'
                     : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{t.label}</span>
                 <span className="hidden sm:inline text-[10px] font-normal text-slate-400">({t.sub})</span>
               </button>
@@ -482,6 +703,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
             <form
               onSubmit={e => {
                 e.preventDefault();
+                setPage(1);
                 void runStockSearch({ query: queryInput.trim(), page: 1, bypassCache: false });
               }}
               className="px-4 sm:px-5 py-3 border-b border-slate-200 bg-white flex flex-col sm:flex-row gap-2"
@@ -492,7 +714,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                   type="text"
                   value={queryInput}
                   onChange={e => setQueryInput(e.target.value)}
-                  placeholder="Search external photographs (e.g. diesel fuel tanker, basmati rice sacks)..."
+                  placeholder="Search external photographs (e.g. diesel fuel tanker, jet fuel aircraft, basmati rice)..."
                   className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
                 />
               </div>
@@ -508,7 +730,10 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                 <button
                   type="button"
                   disabled={stockLoading || Boolean(busyKey)}
-                  onClick={() => void runStockSearch({ query: activeQuery, page: page + 1, bypassCache: true })}
+                  onClick={() => {
+                    setPage(1);
+                    void runStockSearch({ query: activeQuery, page: 1, bypassCache: true });
+                  }}
                   className="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                   title="Bypass 24h cache and load fresh external photos"
                 >
@@ -536,6 +761,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                           type="button"
                           disabled={stockLoading || Boolean(busyKey)}
                           onClick={() => {
+                            setPage(1);
                             setQueryInput(chip);
                             void runStockSearch({ query: chip, page: 1, bypassCache: false });
                           }}
@@ -586,14 +812,20 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {visibleStock.map(photo => (
                     <div key={photo.id} className="bg-white border border-slate-200 hover:border-blue-500 rounded-lg overflow-hidden flex flex-col">
-                      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
+                      <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
+                        onClick={() => void handleApplyExternal(photo)}
+                        title="Click directly to save & use this photo"
+                        className="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer group text-left disabled:opacity-60"
+                      >
                         <img
                           src={photo.thumbUrl}
                           alt={photo.title.slice(0, 60)}
                           referrerPolicy="no-referrer"
                           loading="lazy"
                           onError={() => setHiddenUrls(prev => ({ ...prev, [photo.downloadUrl]: true }))}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
                         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-semibold capitalize">
                           {photo.provider}
@@ -601,7 +833,17 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-white/90 text-slate-800 text-[10px] font-mono">
                           {photo.width}×{photo.height}
                         </span>
-                      </div>
+                        {busyKey === photo.id ? (
+                          <span className="absolute inset-0 bg-slate-900/65 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Saving...
+                          </span>
+                        ) : (
+                          <span className="absolute inset-x-0 bottom-0 bg-blue-700/90 text-white text-[10px] font-semibold py-1 text-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            Click to Save Photo
+                          </span>
+                        )}
+                      </button>
                       <div className="p-2.5 flex flex-col gap-1.5 flex-1 justify-between">
                         <div>
                           <div className="text-[11px] font-medium text-slate-800 line-clamp-1" title={photo.title}>{photo.title}</div>
@@ -616,7 +858,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                             className="flex-1 py-1.5 px-2 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             {busyKey === photo.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                            Save WebP
+                            {busyKey === photo.id ? 'Saving photo...' : 'Save WebP'}
                           </button>
                           <button
                             type="button"
@@ -637,7 +879,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
 
             <div className="px-4 sm:px-5 py-2.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
               <span>
-                Sources: <strong className="text-slate-900">{providers.length ? providers.join(' + ') : pixabayEnabled ? 'Pixabay + Wikimedia Commons' : 'Wikimedia Commons'}</strong> · Selected photos download to <code className="text-[11px]">/uploads/media/</code>
+                Click any photo or <strong>Save WebP</strong> · Sources: <strong className="text-slate-900">{providers.length ? providers.join(' + ') : pixabayEnabled ? 'Pixabay + Wikimedia Commons' : 'Wikimedia Commons'}</strong>
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -738,15 +980,20 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                   {vaultAssets.map(asset => (
                     <div key={asset.id} className="bg-white border border-slate-200 hover:border-blue-500 rounded-lg overflow-hidden flex flex-col">
-                      <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
-                        <img src={asset.file_path} alt={asset.commodity_tag} loading="lazy" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
+                        onClick={() => void handleApplyVaultAsset(asset)}
+                        className="relative aspect-[4/3] bg-slate-100 overflow-hidden cursor-pointer group"
+                      >
+                        <img src={asset.file_path} alt={asset.commodity_tag} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
                         <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-semibold">
                           Used {asset.usage_count}×
                         </span>
                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded bg-white/90 text-slate-800 text-[10px] font-mono">
                           {asset.width}×{asset.height}
                         </span>
-                      </div>
+                      </button>
                       <div className="p-2.5 flex flex-col gap-1.5">
                         <div className="text-[11px] font-medium text-slate-800 truncate">{asset.commodity_tag}</div>
                         <ReverseImageCheckLinks url={asset.file_path} compact />
@@ -758,7 +1005,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                             className="flex-1 py-1.5 px-2 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                           >
                             {busyKey === `vault_${asset.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                            Assign
+                            {busyKey === `vault_${asset.id}` ? 'Saving photo...' : 'Assign'}
                           </button>
                           <button
                             type="button"
@@ -821,7 +1068,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                 <Upload className="w-8 h-8 text-blue-700 mx-auto mb-2" />
                 <p className="text-sm font-bold text-slate-900">Drop JPEG, PNG, or WebP photograph here</p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Minimum 500×375px. EXIF metadata is stripped automatically, re-encoded to WebP under <code>/uploads/media/&lt;hash&gt;.webp</code>, and locked against auto-overwrite.
+                  Automatically converted to fast WebP and locked against auto-overwrite.
                 </p>
                 <button
                   type="button"
@@ -830,7 +1077,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                   className="mt-4 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {busyKey === 'direct_upload' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-                  Choose File &amp; Lock
+                  {busyKey === 'direct_upload' ? 'Saving photo...' : 'Choose File & Lock'}
                 </button>
               </div>
 
@@ -853,7 +1100,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                   className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   {busyKey === 'url_import' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                  Download, Convert to WebP &amp; Save
+                  {busyKey === 'url_import' ? 'Saving photo...' : 'Download, Convert to WebP & Save'}
                 </button>
               </form>
             </div>

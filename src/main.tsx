@@ -113,3 +113,15 @@ if (rootEl) {
     }
   }
 }
+
+// Register hardened public-only Service Worker in production builds (zero admin/API caching)
+if (
+  typeof window !== 'undefined' &&
+  import.meta.env.PROD &&
+  'serviceWorker' in navigator &&
+  window.location.protocol === 'https:'
+) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  });
+}

@@ -20,6 +20,7 @@ import {
   Edit3
 } from 'lucide-react';
 import { TradeHeavenLogo } from './TradeHeavenLogo';
+import { DownloadAppButton } from './DownloadAppButton';
 import { SOCIAL_LINKS, OFFICIAL_WHATSAPP_DATA } from './TradeHeavenSocialBar';
 import { ActiveView, AuthUser } from '../../types';
 import { useSiteContent } from '../../context/SiteContentContext';
@@ -528,6 +529,8 @@ export const TradeHeavenFooter: React.FC<Props> = ({
             >
               Trade Blog
             </button>
+            <span className="text-slate-300">•</span>
+            <DownloadAppButton variant="footer" />
             <span className="text-slate-300">•</span>
             <button onClick={() => onNavigate('TERMS_OF_USE')} className="hover:text-slate-950 transition-colors text-slate-700 font-semibold underline decoration-slate-300 underline-offset-4 cursor-pointer">
               Terms of Use

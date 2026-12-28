@@ -27,7 +27,7 @@ jobs:
       - name: Install Dependencies & Build
         run: |
           npm ci || npm install
-          NODE_ENV=production NODE_OPTIONS="--max-old-space-size=1280" npm run build
+          NODE_ENV=production NODE_OPTIONS="--max-old-space-size=4096" npm run build
 
       - name: Setup PHP & Validate Syntax
         uses: shivammathur/setup-php@v2
@@ -44,6 +44,8 @@ jobs:
           php -l public/social-enrich.php
           php -l public/import-engine.php
           php -l public/media-engine.php
+          php -l public/blog-render.php
+          php -l public/admin-backups.php
           php -l public/og-card.php
           php -l public/feed-suppliers.php
           if [ -f public/serve-upload-alias.php ]; then php -l public/serve-upload-alias.php; fi
@@ -54,6 +56,7 @@ jobs:
           cp -f public/.htaccess .htaccess
           cp -f public/import-engine.php import-engine.php
           cp -f public/media-engine.php media-engine.php
+          cp -f public/sitemap.php sitemap.php
           cp -f public/api.php dist/api.php
           cp -f public/.htaccess dist/.htaccess
           cp -f public/seo-router.php dist/seo-router.php
@@ -62,8 +65,12 @@ jobs:
           cp -f public/social-enrich.php dist/social-enrich.php
           cp -f public/import-engine.php dist/import-engine.php
           cp -f public/media-engine.php dist/media-engine.php
+          cp -f public/blog-render.php dist/blog-render.php
+          cp -f public/admin-backups.php dist/admin-backups.php
           cp -f public/og-card.php dist/og-card.php
           cp -f public/feed-suppliers.php dist/feed-suppliers.php
+          cp -f public/sw.js dist/sw.js
+          cp -f public/site.webmanifest dist/site.webmanifest
           if [ -f public/serve-upload-alias.php ]; then cp -f public/serve-upload-alias.php dist/serve-upload-alias.php; fi
           mkdir -p dist/uploads/imported dist/uploads/media
           cp -f public/uploads/imported/.htaccess dist/uploads/imported/.htaccess
@@ -72,7 +79,7 @@ jobs:
           cp -f public/robots.txt dist/robots.txt
           cp -f public/serve-upload-alias.php dist/serve-upload-alias.php 2>/dev/null || cp -f serve-upload-alias.php dist/ 2>/dev/null || true
           rm -f dist/sitemap.xml dist/sitemap-*.xml dist/image-sitemap.xml
-          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/social-enrich.php dist/import-engine.php dist/media-engine.php dist/og-card.php dist/feed-suppliers.php dist/uploads/imported/.htaccess dist/uploads/media/.htaccess dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
+          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/social-enrich.php dist/import-engine.php dist/media-engine.php dist/blog-render.php dist/admin-backups.php dist/og-card.php dist/feed-suppliers.php dist/sw.js dist/site.webmanifest dist/uploads/imported/.htaccess dist/uploads/media/.htaccess dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
 
       - name: Deploy to BigRock
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

@@ -3421,7 +3421,20 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
             currentUrl: activeProductForModal.images?.[0] || '',
           }}
           onClose={() => setActiveProductForModal(null)}
-          onApplied={async () => {
+          onApplied={async ({ id, newUrl, deletedOldUrls, updatedAt }) => {
+            productImageManagerService.applyServerOverrideSnapshot([
+              {
+                id,
+                url: newUrl.startsWith('/assets/uploads/') || newUrl.startsWith('/uploads/')
+                  ? newUrl.split('?')[0]
+                  : newUrl,
+                updatedAt,
+                updatedBy: 'admin-visual-picker',
+                locked: true,
+                serverVerified: true,
+                deletedOldUrls,
+              },
+            ]);
             await refreshState();
             showToast('success', `Updated photo for "${activeProductForModal.title.slice(0, 35)}..."!`);
           }}

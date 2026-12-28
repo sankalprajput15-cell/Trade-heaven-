@@ -44,9 +44,16 @@ DirectoryIndex index.php index.html
   RewriteCond %{QUERY_STRING} (?:^|&)(?:product|productId|rfq|rfqId|lead|supplier|supplierId|company|vendor|category)=[^&]+ [NC]
   RewriteRule ^$ /seo-router.php [QSA,L]
 
-  # 6. Serve API gateways, verification tokens, robots.txt, and real static assets directly
-  RewriteRule ^(?:social-enrich|import-engine|indexnow-ping|media-engine)\.php$ - [F,L]
-  RewriteRule ^(?:api\.php|seo-router\.php|sitemap\.php|serve-upload-alias\.php|og-card\.php|feed-suppliers\.php)$ - [L]
+  # 6. Hard-block sensitive files, secrets, backups, logs, and source maps
+  RewriteRule ^site_backups(?:/|$) - [F,L,NC]
+  RewriteRule ^(?:private_config|run_backup)\.php$ - [F,L,NC]
+  RewriteRule ^\.th_jwt_secret$ - [F,L]
+  RewriteRule (?:^|/)\.(?:env|git|htaccess|htpasswd) - [F,L,NC]
+  RewriteRule \.(?:sql|sql\.gz|gz|bak|log|map)$ - [F,L,NC]
+
+  # Serve API gateways, blog SSR, admin backups, verification tokens, robots.txt, and real static assets directly
+  RewriteRule ^(?:social-enrich|indexnow-ping)\.php$ - [F,L]
+  RewriteRule ^(?:api\.php|media-engine\.php|import-engine\.php|blog-render\.php|admin-backups\.php|seo-router\.php|sitemap\.php|serve-upload-alias\.php|og-card\.php|feed-suppliers\.php)$ - [L]
   RewriteRule ^7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a\.txt$ - [L]
   RewriteRule ^robots\.txt$ - [L]
 
@@ -65,6 +72,9 @@ DirectoryIndex index.php index.html
   RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
   RewriteCond %{REQUEST_URI} ^/search(?:/|$) [NC]
   RewriteRule ^ - [E=TH_NOINDEX_SEARCH:1]
+
+  # Server-Side SEO for individual blog articles (/blog/{slug}) — placed ABOVE general seo-router.php rule
+  RewriteRule ^blog/([a-z0-9-]+)/?$ /blog-render.php?slug=$1 [QSA,L,NC]
 
   # Route ALL nested SEO & dynamic hub paths directly to /seo-router.php BEFORE any -f/-d fallback or ErrorDocument 404
   RewriteRule ^(?:commodities|hub|category|suppliers|product|company|verify|rfq|rfqs|open-orders|buy-leads|us-wholesale|blog)(?:/.*)?$ /seo-router.php [QSA,L,NC]
@@ -121,7 +131,13 @@ DirectoryIndex index.php index.html
 
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
-  Header set X-Frame-Options "SAMEORIGIN"
+  Header set X-Frame-Options "DENY"
+  Header set Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none';"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header unset X-Powered-By
+  Header unset Server
   Header set X-XSS-Protection "1; mode=block"
   Header append Vary Accept-Encoding
 
@@ -140,4 +156,26 @@ DirectoryIndex index.php index.html
   <FilesMatch "\.(js|mjs|css|woff|woff2|ttf|eot|avif|webp|jpg|jpeg|png|gif|svg|ico)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
+
+  <FilesMatch "^(sw\.js|site\.webmanifest)$">
+    Header set Cache-Control "no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  <FilesMatch "^admin-backups\.php$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
 </IfModule>
+
+<FilesMatch "(^\.env|\.sql$|\.gz$|\.bak$|\.log$|\.map$|^\.th_jwt_secret$|^(?:private_config|run_backup)\.php$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+  </IfModule>
+</FilesMatch>

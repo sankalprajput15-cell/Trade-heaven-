@@ -100,8 +100,9 @@ function oneShotHomepageGuardPlugin(): Plugin {
   };
 }
 
-export default defineConfig(({ isSsrBuild }) => {
+export default defineConfig(({ isSsrBuild, mode }) => {
   return {
+    esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
     plugins: [
       react(),
       tailwindcss(),

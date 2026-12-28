@@ -28,7 +28,7 @@ if (!defined('TH_MEDIA_MIN_WIDTH')) {
     define('TH_MEDIA_MIN_WIDTH', 500);
 }
 if (!defined('TH_MEDIA_MIN_HEIGHT')) {
-    define('TH_MEDIA_MIN_HEIGHT', 375);
+    define('TH_MEDIA_MIN_HEIGHT', 350);
 }
 if (!defined('TH_MEDIA_WEBP_QUALITY')) {
     define('TH_MEDIA_WEBP_QUALITY', 82);
@@ -204,6 +204,7 @@ if (!function_exists('th_media_ensure_schema')) {
                 source VARCHAR(32) NOT NULL DEFAULT 'upload',
                 source_url TEXT,
                 license_note TEXT,
+                author VARCHAR(160) NOT NULL DEFAULT '',
                 status VARCHAR(24) NOT NULL DEFAULT 'approved',
                 is_locked TINYINT(1) NOT NULL DEFAULT 0,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -212,6 +213,12 @@ if (!function_exists('th_media_ensure_schema')) {
                 INDEX idx_media_tag_status (commodity_tag, status)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         } catch (Throwable $e) {}
+
+        if (!th_media_column_exists($pdo, 'media_assets', 'author')) {
+            try {
+                $pdo->exec("ALTER TABLE media_assets ADD COLUMN author VARCHAR(160) NOT NULL DEFAULT '' AFTER license_note");
+            } catch (Throwable $e) {}
+        }
 
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS media_search_cache (
@@ -305,6 +312,290 @@ if (!function_exists('th_media_hamming_distance')) {
     }
 }
 
+// Pure PHP 8.2 + GD local pixel check: low-res/extreme crop, blank/solid box, flat-background logo/text banner
+if (!function_exists('th_media_inspect_gd_pixels')) {
+    function th_media_inspect_gd_pixels($img, int $origW, int $origH, int $minWidth = TH_MEDIA_MIN_WIDTH, int $minHeight = TH_MEDIA_MIN_HEIGHT): array {
+        $res = [
+            'flag' => '',
+            'reason' => '',
+            'width' => $origW,
+            'height' => $origH,
+            'aspectRatio' => $origH > 0 ? round($origW / $origH, 3) : 0.0,
+            'luminanceStdDev' => 0.0,
+            'borderMatchPct' => 0.0,
+            'colorBuckets' => 0,
+        ];
+        if ($origW <= 0 || $origH <= 0) {
+            $res['flag'] = 'missing_file';
+            $res['reason'] = 'Unreadable image dimensions';
+            return $res;
+        }
+        $aspect = $origW / $origH;
+        $res['aspectRatio'] = round($aspect, 3);
+        if ($origW < $minWidth || $origH < $minHeight || $aspect < 0.5 || $aspect > 2.2) {
+            $res['flag'] = 'tiny_low_res';
+            if ($origW < $minWidth || $origH < $minHeight) {
+                $res['reason'] = "Low resolution ({$origW}x{$origH}px; min {$minWidth}x{$minHeight}px)";
+            } else {
+                $res['reason'] = 'Extreme aspect ratio (' . round($aspect, 2) . ':1)';
+            }
+            return $res;
+        }
+        if (!$img) {
+            return $res;
+        }
+
+        // Check 1: Blank / solid-colour box on 32x32 resample (luminance std dev < 8)
+        $g32 = @imagecreatetruecolor(32, 32);
+        if ($g32) {
+            @imagecopyresampled($g32, $img, 0, 0, 0, 0, 32, 32, $origW, $origH);
+            $sum = 0.0;
+            $sumSq = 0.0;
+            $total32 = 1024;
+            for ($y = 0; $y < 32; $y++) {
+                for ($x = 0; $x < 32; $x++) {
+                    $rgb = @imagecolorat($g32, $x, $y);
+                    $r = ($rgb >> 16) & 0xFF;
+                    $g = ($rgb >> 8) & 0xFF;
+                    $b = $rgb & 0xFF;
+                    $lum = 0.299 * $r + 0.587 * $g + 0.114 * $b;
+                    $sum += $lum;
+                    $sumSq += $lum * $lum;
+                }
+            }
+            @imagedestroy($g32);
+            $mean = $sum / $total32;
+            $variance = max(0.0, ($sumSq / $total32) - ($mean * $mean));
+            $stdDev = sqrt($variance);
+            $res['luminanceStdDev'] = round($stdDev, 2);
+            if ($stdDev < 8.0) {
+                $res['flag'] = 'blank_solid';
+                $res['reason'] = 'Blank or solid-colour box (luminance std dev ' . round($stdDev, 1) . ')';
+                return $res;
+            }
+        }
+
+        // Check 2: Flat-background logo / text banner on 64x64 resample (>72% uniform border colour AND <24 quantised colour buckets)
+        $g64 = @imagecreatetruecolor(64, 64);
+        if ($g64) {
+            @imagecopyresampled($g64, $img, 0, 0, 0, 0, 64, 64, $origW, $origH);
+            $borderBins = [];
+            $allPixels = [];
+            $buckets = [];
+            for ($y = 0; $y < 64; $y++) {
+                for ($x = 0; $x < 64; $x++) {
+                    $rgb = @imagecolorat($g64, $x, $y);
+                    $r = ($rgb >> 16) & 0xFF;
+                    $g = ($rgb >> 8) & 0xFF;
+                    $b = $rgb & 0xFF;
+                    $allPixels[] = [$r, $g, $b];
+                    $qKey = (($r >> 5) << 6) | (($g >> 5) << 3) | ($b >> 5);
+                    $buckets[$qKey] = true;
+                    if ($x < 2 || $x >= 62 || $y < 2 || $y >= 62) {
+                        $bKey = (($r >> 4) << 8) | (($g >> 4) << 4) | ($b >> 4);
+                        if (!isset($borderBins[$bKey])) {
+                            $borderBins[$bKey] = ['cnt' => 0, 'r' => 0, 'g' => 0, 'b' => 0];
+                        }
+                        $borderBins[$bKey]['cnt']++;
+                        $borderBins[$bKey]['r'] += $r;
+                        $borderBins[$bKey]['g'] += $g;
+                        $borderBins[$bKey]['b'] += $b;
+                    }
+                }
+            }
+            @imagedestroy($g64);
+            $bucketCount = count($buckets);
+            $res['colorBuckets'] = $bucketCount;
+            if (!empty($borderBins)) {
+                $dom = null;
+                foreach ($borderBins as $bin) {
+                    if ($dom === null || $bin['cnt'] > $dom['cnt']) {
+                        $dom = $bin;
+                    }
+                }
+                if ($dom && $dom['cnt'] > 0) {
+                    $dr = $dom['r'] / $dom['cnt'];
+                    $dg = $dom['g'] / $dom['cnt'];
+                    $db = $dom['b'] / $dom['cnt'];
+                    $match = 0;
+                    foreach ($allPixels as [$pr, $pg, $pb]) {
+                        if (abs($pr - $dr) <= 12 && abs($pg - $dg) <= 12 && abs($pb - $db) <= 12) {
+                            $match++;
+                        }
+                    }
+                    $borderPct = ($match / 4096) * 100.0;
+                    $res['borderMatchPct'] = round($borderPct, 1);
+                    if ($borderPct > 72.0 && $bucketCount < 24) {
+                        $res['flag'] = 'logo_text';
+                        $res['reason'] = 'Flat-background logo/text banner (' . round($borderPct) . '% uniform bg, ' . $bucketCount . ' colors)';
+                        return $res;
+                    }
+                }
+            }
+        }
+
+        return $res;
+    }
+}
+
+// Wikimedia query shortener & 3-step fallback helpers
+if (!function_exists('th_media_clean_core_tokens')) {
+    function th_media_clean_core_tokens(string $raw): array {
+        $text = strtolower(trim($raw));
+        // Strip parenthetical notes, URLs, symbols, and spec tokens like "10 ppm", "46%", "EN590", "ISO-9001"
+        $text = preg_replace('/\([^)]*\)/', ' ', $text);
+        $text = str_replace(['&', '/', '\\', '|', '+', ',', ';', ':', '—', '–', '-', '_'], ' ', $text);
+        $text = preg_replace('/\b\d+(\.\d+)?\s*(ppm|pct|percent|mt|tons?|kg|g|ml|l|mm|cm|m|ft|inch|gal|bbl|usd|eur|fob|cif|cfr|moq|gsm|kw|mw|hz|v|a)\b/i', ' ', $text);
+        $text = preg_replace('/\b(en\d{2,4}|jp\d{2}|icumsa\s*\d*|iso\s*\d*|astm\s*[a-z0-9]*|grade\s*[a-z0-9]*|type\s*[a-z0-9]*|class\s*[a-z0-9]*)\b/i', ' ', $text);
+        $text = preg_replace('/\d+%?/', ' ', $text);
+        $text = preg_replace('/[^a-z\s]/', ' ', $text);
+
+        $stop = [
+            'bulk', 'wholesale', 'commercial', 'lot', 'factory', 'direct', 'grade', 'cross', 'linked',
+            'crosslinked', 'supply', 'supplier', 'suppliers', 'export', 'exporter', 'exporters',
+            'import', 'importer', 'importers', 'high', 'quality', 'pure', 'premium', 'best', 'cheap',
+            'price', 'buy', 'sell', 'sale', 'for', 'with', 'and', 'the', 'from', 'into', 'per', 'new',
+            'verified', 'certified', 'original', 'origin', 'genuine', 'european', 'uae', 'reversible',
+            'natural', 'fresh', 'hot', 'top', 'global', 'trade',
+            'international', 'b2b', 'rfq', 'tender', 'order', 'orders', 'contract', 'annual', 'spot',
+            'monthly', 'tons', 'metric', 'container', 'containers', 'shipment', 'shipping', 'delivery',
+            'ready', 'stock', 'available', 'manufacturer', 'manufacturers', 'producer', 'distributors',
+            'industrial', 'standard', 'heavy', 'duty', 'multi', 'purpose', 'long', 'term',
+            'ultra', 'low', 'sulfur', 'sulphur', 'max', 'min', 'refined', 'raw', 'packed',
+            'packing', 'packaging', 'bags', 'bag', 'buyer', 'buyers', 'needed', 'wanted', 'looking',
+            'seeking', 'require', 'required', 'requirement', 'urgency', 'urgent', 'fast', 'quick', 'safe',
+            'food', 'cosmetic', 'pharma', 'pharmaceutical', 'medical', 'specification', 'specs', 'sheet',
+        ];
+        $stopMap = array_flip($stop);
+        $parts = preg_split('/\s+/', trim($text)) ?: [];
+        $tokens = [];
+        $seen = [];
+        foreach ($parts as $p) {
+            if (strlen($p) < 3) continue;
+            if (isset($stopMap[$p]) || isset($seen[$p])) continue;
+            $seen[$p] = true;
+            $tokens[] = $p;
+        }
+        return $tokens;
+    }
+}
+
+if (!function_exists('th_media_clean_core_query')) {
+    function th_media_clean_core_query(string $raw): string {
+        $tokens = th_media_clean_core_tokens($raw);
+        if (empty($tokens)) {
+            $fallback = preg_replace('/[^a-zA-Z\s]/', ' ', $raw);
+            $fallback = trim(preg_replace('/\s+/', ' ', $fallback));
+            return implode(' ', array_slice(explode(' ', $fallback), 0, 3));
+        }
+        return implode(' ', array_slice($tokens, 0, 3));
+    }
+}
+
+if (!function_exists('th_media_broad_2word_query')) {
+    function th_media_broad_2word_query(string $raw): string {
+        $lower = strtolower($raw);
+        // Domain-specific exact commodity photo phrases
+        if (preg_match('/leather.*belt|belt.*leather|\bleather\b/', $lower)) return 'leather belt';
+        if (preg_match('/crude\s*oil|\bcrude\b/', $lower)) return 'crude oil';
+        if (preg_match('/dermal|hyaluronic|filler|botox/', $lower)) return 'dermal filler';
+        if (preg_match('/en\s?590|diesel|gasoil|ulsd/', $lower)) return 'diesel fuel';
+        if (preg_match('/jet\s?a1|jet\s?fuel|aviation|jp54/', $lower)) return 'jet fuel';
+        if (preg_match('/urea|fertiliz|dap|npk/', $lower)) return 'urea fertilizer';
+        if (preg_match('/icumsa|sugar/', $lower)) return 'refined sugar';
+        if (preg_match('/prawn|shrimp|seafood/', $lower)) return 'frozen shrimp';
+        if (preg_match('/basmati|rice/', $lower)) return 'basmati rice';
+        if (preg_match('/coffee|arabica|robusta/', $lower)) return 'coffee beans';
+        if (preg_match('/olive\s?oil|evoo/', $lower)) return 'olive oil';
+        if (preg_match('/cement|clinker|portland/', $lower)) return 'portland cement';
+        if (preg_match('/caustic|naoh|soda\s*ash/', $lower)) return 'chemical drums';
+        if (preg_match('/copper|cathode|wire\s*rod/', $lower)) return 'copper ingots';
+        if (preg_match('/coal|anthracite|petcoke/', $lower)) return 'bulk coal';
+
+        $tokens = th_media_clean_core_tokens($raw);
+        if (count($tokens) >= 2) {
+            return $tokens[0] . ' ' . $tokens[1];
+        }
+        return $tokens[0] ?? 'cargo ship';
+    }
+}
+
+if (!function_exists('th_media_category_keyword_query')) {
+    function th_media_category_keyword_query(string $raw, string $category = ''): string {
+        $hay = strtolower($category . ' ' . $raw);
+        if (preg_match('/belt|leather|shoe|handbag|accessories/', $hay)) return 'leather';
+        if (preg_match('/dermal|syringe|aesthetic|pharma|medical|health|clinic/', $hay)) return 'medical syringe';
+        if (preg_match('/en\s?590|diesel|jet|fuel|petrol|crude|energy|gasoil|oil\s*gas/', $hay)) return 'oil refinery';
+        if (preg_match('/urea|fertiliz|agri|farm|crop/', $hay)) return 'fertilizer granules';
+        if (preg_match('/seafood|prawn|shrimp|fish|salmon|tuna|crab|lobster/', $hay)) return 'seafood market';
+        if (preg_match('/sugar|rice|grain|wheat|corn|coffee|olive|food|beverage/', $hay)) return 'grain warehouse';
+        if (preg_match('/chemical|caustic|polymer|resin|soda|acid/', $hay)) return 'chemical barrels';
+        if (preg_match('/cement|clinker|construction|building|concrete/', $hay)) return 'cement factory';
+        if (preg_match('/copper|metal|steel|alumin|iron|coal|mineral|mining/', $hay)) return 'steel coils';
+        if (preg_match('/machinery|equipment|industrial|plant|motor|pump|warehouse|logistics/', $hay)) return 'industrial warehouse';
+        if (preg_match('/textile|cotton|fabric|apparel|garment/', $hay)) return 'textile fabric';
+        return 'cargo ship';
+    }
+}
+
+if (!function_exists('th_media_suggested_queries')) {
+    function th_media_suggested_queries(string $raw, string $category = ''): array {
+        $candidates = [];
+        $hay = strtolower($category . ' ' . $raw);
+
+        if (preg_match('/leather|belt/', $hay)) {
+            $candidates = ['leather belt', 'leather', 'brown leather', 'apparel'];
+        } elseif (preg_match('/crude\s*oil|\bcrude\b/', $hay)) {
+            $candidates = ['crude oil', 'oil refinery', 'oil tanker', 'cargo ship'];
+        } elseif (preg_match('/en\s?590|diesel|gasoil|ulsd/', $hay)) {
+            $candidates = ['diesel fuel', 'oil drum', 'fuel tanker', 'oil refinery'];
+        } elseif (preg_match('/jet\s?a1|jet\s?fuel|aviation|jp54/', $hay)) {
+            $candidates = ['jet fuel', 'aircraft refueling', 'fuel tanker', 'oil refinery'];
+        } elseif (preg_match('/dermal|hyaluronic|filler|syringe|aesthetic/', $hay)) {
+            $candidates = ['dermal filler', 'medical syringe', 'skincare clinic', 'glass vial'];
+        } elseif (preg_match('/urea|fertiliz|dap|npk/', $hay)) {
+            $candidates = ['urea fertilizer', 'white granules', 'grain sack', 'cargo ship'];
+        } elseif (preg_match('/icumsa|sugar/', $hay)) {
+            $candidates = ['white sugar', 'sugar sacks', 'sugar mill', 'grain warehouse'];
+        } elseif (preg_match('/prawn|shrimp|seafood|fish/', $hay)) {
+            $candidates = ['frozen shrimp', 'fresh prawns', 'seafood crate', 'fishing port'];
+        } elseif (preg_match('/basmati|rice/', $hay)) {
+            $candidates = ['basmati rice', 'rice sacks', 'white rice', 'grain silo'];
+        } elseif (preg_match('/coffee|arabica|robusta/', $hay)) {
+            $candidates = ['coffee beans', 'roasted coffee', 'coffee sack', 'espresso'];
+        } elseif (preg_match('/olive\s?oil|evoo/', $hay)) {
+            $candidates = ['olive oil', 'glass bottle', 'olives', 'oil mill'];
+        } elseif (preg_match('/cement|clinker|portland/', $hay)) {
+            $candidates = ['portland cement', 'cement bags', 'concrete plant', 'industrial warehouse'];
+        } elseif (preg_match('/copper|metal|steel|alumin/', $hay)) {
+            $candidates = ['copper wire', 'steel coils', 'metal ingots', 'scrap metal'];
+        } elseif (preg_match('/coal|anthracite|petcoke/', $hay)) {
+            $candidates = ['bulk coal', 'coal pile', 'cargo vessel', 'mining'];
+        } else {
+            $broad = th_media_broad_2word_query($raw);
+            $catKw = th_media_category_keyword_query($raw, $category);
+            $tokens = th_media_clean_core_tokens($raw);
+            if ($broad !== '') $candidates[] = $broad;
+            if (!empty($tokens[0])) $candidates[] = $tokens[0];
+            if (!empty($tokens[1]) && !empty($tokens[2])) $candidates[] = $tokens[1] . ' ' . $tokens[2];
+            $candidates[] = $catKw;
+            $candidates[] = 'industrial warehouse';
+            $candidates[] = 'cargo ship';
+        }
+
+        $out = [];
+        $seen = [];
+        foreach ($candidates as $c) {
+            $c = trim(strtolower(preg_replace('/\s+/', ' ', $c)));
+            if ($c === '' || isset($seen[$c])) continue;
+            $seen[$c] = true;
+            $out[] = $c;
+            if (count($out) >= 4) break;
+        }
+        return $out;
+    }
+}
+
 if (!function_exists('th_media_is_public_ip')) {
     function th_media_is_public_ip(string $ip): bool {
         return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
@@ -362,7 +653,8 @@ if (!function_exists('th_media_safe_fetch_bytes')) {
     function th_media_safe_fetch_bytes(string $url, int $maxBytes = TH_MEDIA_MAX_BYTES, int $timeoutSec = 12, string $accept = '*/*'): array {
         $current = trim($url);
         $hops = 0;
-        while ($hops <= 2) {
+        $allowCurlFollow = (ini_get('open_basedir') === '' || ini_get('open_basedir') === false);
+        while ($hops <= 5) {
             $check = th_media_validate_remote_url($current);
             if (empty($check['ok'])) {
                 return ['ok' => false, 'httpCode' => 0, 'body' => '', 'contentType' => '', 'error' => $check['error']];
@@ -373,13 +665,16 @@ if (!function_exists('th_media_safe_fetch_bytes')) {
             $ch = curl_init($current);
             $body = '';
             $overflow = false;
-            curl_setopt_array($ch, [
+            $curlOpts = [
                 CURLOPT_RETURNTRANSFER => false,
-                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_FOLLOWLOCATION => $allowCurlFollow,
+                CURLOPT_MAXREDIRS => 4,
                 CURLOPT_CONNECTTIMEOUT => 6,
                 CURLOPT_TIMEOUT => $timeoutSec,
                 CURLOPT_USERAGENT => TH_MEDIA_USER_AGENT,
                 CURLOPT_HTTPHEADER => ['Accept: ' . $accept],
+                CURLOPT_ENCODING => '',
+                CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
                 CURLOPT_SSL_VERIFYPEER => true,
                 CURLOPT_SSL_VERIFYHOST => 2,
                 CURLOPT_HEADER => false,
@@ -391,7 +686,12 @@ if (!function_exists('th_media_safe_fetch_bytes')) {
                     $body .= $chunk;
                     return strlen($chunk);
                 },
-            ]);
+            ];
+            if (defined('CURLPROTO_HTTP') && defined('CURLPROTO_HTTPS')) {
+                $curlOpts[CURLOPT_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
+                $curlOpts[CURLOPT_REDIR_PROTOCOLS] = CURLPROTO_HTTP | CURLPROTO_HTTPS;
+            }
+            @curl_setopt_array($ch, $curlOpts);
             $ok = curl_exec($ch);
             $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $contentType = (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE);
@@ -553,12 +853,22 @@ if (!function_exists('th_media_process_and_store')) {
         $origW = imagesx($srcImg);
         $origH = imagesy($srcImg);
         $allowSmall = !empty($meta['allowSmall']);
-        if (!$allowSmall && ($origW < TH_MEDIA_MIN_WIDTH || $origH < TH_MEDIA_MIN_HEIGHT)) {
-            @imagedestroy($srcImg);
-            return [
-                'ok' => false,
-                'error' => "Image resolution ({$origW}x{$origH}px) is below the minimum " . TH_MEDIA_MIN_WIDTH . 'x' . TH_MEDIA_MIN_HEIGHT . 'px requirement.',
-            ];
+        $allowJunk = !empty($meta['allowJunk']);
+        $minW = isset($meta['minWidth']) ? (int)$meta['minWidth'] : TH_MEDIA_MIN_WIDTH;
+        $minH = isset($meta['minHeight']) ? (int)$meta['minHeight'] : TH_MEDIA_MIN_HEIGHT;
+        if (!$allowSmall || !$allowJunk) {
+            $pixelCheck = th_media_inspect_gd_pixels($srcImg, $origW, $origH, $minW, $minH);
+            if (!empty($pixelCheck['flag'])) {
+                $flag = $pixelCheck['flag'];
+                if (($flag === 'tiny_low_res' && !$allowSmall) || ($flag !== 'tiny_low_res' && !$allowJunk)) {
+                    @imagedestroy($srcImg);
+                    return [
+                        'ok' => false,
+                        'junkFlag' => $flag,
+                        'error' => $pixelCheck['reason'] ?: 'Image failed quality inspection.',
+                    ];
+                }
+            }
         }
         // Compute perceptual dHash before resizing
         $dhash = th_media_compute_dhash($srcImg);
@@ -631,6 +941,7 @@ if (!function_exists('th_media_process_and_store')) {
         }
         $sourceUrl = substr(trim((string)($meta['sourceUrl'] ?? '')), 0, 1000);
         $licenseNote = substr(trim((string)($meta['licenseNote'] ?? '')), 0, 500);
+        $author = substr(trim((string)($meta['author'] ?? '')), 0, 160);
         $isLocked = !empty($meta['isLocked']) ? 1 : 0;
         $byteSize = strlen($encoded);
         $assetId = 0;
@@ -646,11 +957,11 @@ if (!function_exists('th_media_process_and_store')) {
                     if (empty($meta['ignoreQuarantine']) && ($existing['status'] ?? '') === 'quarantined') {
                         return ['ok' => false, 'error' => 'This image is quarantined and cannot be assigned.', 'quarantined' => true];
                     }
-                    $stUpd = $pdo->prepare('UPDATE media_assets SET width = ?, height = ?, mime = ?, byte_size = ?, dhash = IF(dhash = "", ?, dhash), is_locked = GREATEST(is_locked, ?) WHERE id = ?');
-                    $stUpd->execute([$targetW, $targetH, $outMime, $byteSize, $dhash, $isLocked, $assetId]);
+                    $stUpd = $pdo->prepare('UPDATE media_assets SET width = ?, height = ?, mime = ?, byte_size = ?, dhash = IF(dhash = "", ?, dhash), author = IF(author = "", ?, author), is_locked = GREATEST(is_locked, ?) WHERE id = ?');
+                    $stUpd->execute([$targetW, $targetH, $outMime, $byteSize, $dhash, $author, $isLocked, $assetId]);
                 } else {
-                    $stIns = $pdo->prepare("INSERT INTO media_assets (file_path, sha256, dhash, width, height, mime, byte_size, commodity_tag, source, source_url, license_note, status, is_locked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?)");
-                    $stIns->execute([$publicPath, $sha256, $dhash, $targetW, $targetH, $outMime, $byteSize, $commodityTag, $source, $sourceUrl, $licenseNote, $isLocked]);
+                    $stIns = $pdo->prepare("INSERT INTO media_assets (file_path, sha256, dhash, width, height, mime, byte_size, commodity_tag, source, source_url, license_note, author, status, is_locked) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?)");
+                    $stIns->execute([$publicPath, $sha256, $dhash, $targetW, $targetH, $outMime, $byteSize, $commodityTag, $source, $sourceUrl, $licenseNote, $author, $isLocked]);
                     $assetId = (int)$pdo->lastInsertId();
                 }
             } catch (Throwable $e) {}
@@ -669,6 +980,7 @@ if (!function_exists('th_media_process_and_store')) {
             'commodityTag' => $commodityTag,
             'source' => $source,
             'licenseNote' => $licenseNote,
+            'author' => $author,
         ];
     }
 }
@@ -700,18 +1012,93 @@ if (!function_exists('th_media_get_assigned_and_quarantined_hashes')) {
     }
 }
 
+if (!function_exists('th_media_fetch_wikimedia_for_query')) {
+    function th_media_fetch_wikimedia_for_query(string $q, int $page, int $perPage, array &$errors): array {
+        $q = trim($q);
+        if ($q === '') return [];
+        $offset = ($page - 1) * $perPage;
+        $wmUrl = 'https://commons.wikimedia.org/w/api.php?action=query&format=json'
+            . '&generator=search&gsrnamespace=6'
+            . '&gsrsearch=' . rawurlencode($q . ' filetype:bitmap')
+            . '&gsrlimit=' . min(30, max(24, $perPage))
+            . '&gsroffset=' . $offset
+            . '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1000';
+        $wmRes = th_media_safe_fetch_bytes($wmUrl, 3145728, 12, 'application/json');
+        if (empty($wmRes['ok'])) {
+            $errors[] = 'Wikimedia Commons: ' . ($wmRes['error'] ?: 'unavailable');
+            return [];
+        }
+        $json = json_decode($wmRes['body'], true);
+        $rawPages = $json['query']['pages'] ?? [];
+        if (!is_array($rawPages) || empty($rawPages)) return [];
+
+        // Sort pages deterministically by search index
+        $pages = array_values($rawPages);
+        usort($pages, function ($a, $b) {
+            return (int)($a['index'] ?? 9999) <=> (int)($b['index'] ?? 9999);
+        });
+
+        $out = [];
+        foreach ($pages as $pg) {
+            $ii = $pg['imageinfo'][0] ?? null;
+            if (!is_array($ii)) continue;
+            $mime = strtolower((string)($ii['mime'] ?? ''));
+            if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) continue;
+            $w = (int)($ii['width'] ?? 0);
+            $h = (int)($ii['height'] ?? 0);
+            if ($w < 400 || $h < 260) continue;
+            $ar = $w / $h;
+            if ($ar < 0.5 || $ar > 2.2) continue;
+            $title = (string)($pg['title'] ?? '');
+            $cleanTitle = preg_replace('/^File:/i', '', $title);
+            if (preg_match('/\b(logo|wordmark|coat of arms|flag of|map of|diagram|chart|infographic|icon|signature|stamp|seal|emblem|banner|screenshot|theguardian)\b/i', $cleanTitle)) {
+                continue;
+            }
+            $dlUrl = (string)($ii['url'] ?? '');
+            $thumbUrl = (string)($ii['thumburl'] ?? $dlUrl);
+            if ($dlUrl === '' || preg_match('/\.(svg|pdf|gif|tif|tiff)$/i', parse_url($dlUrl, PHP_URL_PATH) ?: '')) {
+                continue;
+            }
+            $extMeta = $ii['extmetadata'] ?? [];
+            $author = strip_tags((string)($extMeta['Artist']['value'] ?? 'Wikimedia Commons'));
+            $author = trim(preg_replace('/\s+/', ' ', $author));
+            $license = strip_tags((string)($extMeta['LicenseShortName']['value'] ?? 'CC / Public Domain'));
+            $license = trim(preg_replace('/\s+/', ' ', $license));
+            $out[] = [
+                'id' => 'wm_' . ($pg['pageid'] ?? md5($dlUrl)),
+                'provider' => 'wikimedia',
+                'title' => substr(str_replace('_', ' ', preg_replace('/\.[a-z0-9]+$/i', '', $cleanTitle)), 0, 120),
+                'thumbUrl' => $thumbUrl,
+                'downloadUrl' => $dlUrl,
+                'pageUrl' => (string)($ii['descriptionurl'] ?? ''),
+                'width' => $w,
+                'height' => $h,
+                'author' => substr($author, 0, 100),
+                'licenseNote' => substr("{$license} — {$author}", 0, 200),
+            ];
+        }
+        return $out;
+    }
+}
+
 if (!function_exists('th_media_search_external')) {
     function th_media_search_external(?PDO $pdo, array $params): array {
         th_media_ensure_schema($pdo);
         $query = trim((string)($params['query'] ?? ''));
-        $query = substr($query, 0, 140);
+        $query = substr($query, 0, 160);
+        $category = trim((string)($params['category'] ?? ''));
+        $suggestedQueries = th_media_suggested_queries($query, $category);
+
         if ($query === '') {
             return [
                 'success' => false,
                 'status' => 'empty',
-                'message' => 'Enter a search keyword (e.g. EN590 diesel tanker, basmati rice sacks).',
+                'message' => 'Enter a search keyword (e.g. diesel fuel, basmati rice, medical syringe).',
                 'results' => [],
                 'providers' => [],
+                'effective_query' => '',
+                'fallback_step' => 0,
+                'suggested_queries' => $suggestedQueries,
                 'page' => 1,
                 'hasMore' => false,
             ];
@@ -723,10 +1110,12 @@ if (!function_exists('th_media_search_external')) {
         $providerReq = strtolower(trim((string)($params['provider'] ?? 'auto')));
 
         $pixabayKey = th_media_get_optional_pixabay_key();
-        $cacheKey = hash('sha256', "v2|{$providerReq}|" . ($pixabayKey !== '' ? 'pb' : 'wm') . '|' . strtolower($query) . "|p{$page}|n{$perPage}");
+        $cacheKey = hash('sha256', "v3|{$providerReq}|" . ($pixabayKey !== '' ? 'pb' : 'wm') . '|' . strtolower($query) . '|' . strtolower($category) . "|p{$page}|n{$perPage}");
 
         $cachedRows = null;
         $providersUsed = [];
+        $effectiveQuery = $query;
+        $fallbackStep = 0;
         $errors = [];
 
         if (!$bypassCache && $pdo) {
@@ -739,6 +1128,8 @@ if (!function_exists('th_media_search_external')) {
                     if (is_array($decoded) && isset($decoded['results'])) {
                         $cachedRows = $decoded['results'];
                         $providersUsed = $decoded['providers'] ?? explode(',', (string)$cRow['provider']);
+                        $effectiveQuery = (string)($decoded['effective_query'] ?? $query);
+                        $fallbackStep = (int)($decoded['fallback_step'] ?? 0);
                     }
                 }
             } catch (Throwable $e) {}
@@ -746,11 +1137,21 @@ if (!function_exists('th_media_search_external')) {
 
         if ($cachedRows === null) {
             $collected = [];
+            $seenDl = [];
+            $appendUnique = function (array $batch) use (&$collected, &$seenDl): void {
+                foreach ($batch as $item) {
+                    $dl = strtolower(trim((string)($item['downloadUrl'] ?? '')));
+                    if ($dl === '' || isset($seenDl[$dl])) continue;
+                    $seenDl[$dl] = true;
+                    $collected[] = $item;
+                }
+            };
 
             // Provider A: Optional Pixabay API (silent env read, never required)
             if ($pixabayKey !== '' && ($providerReq === 'auto' || $providerReq === 'pixabay')) {
+                $pbQuery = th_media_clean_core_query($query) ?: $query;
                 $pbUrl = 'https://pixabay.com/api/?key=' . rawurlencode($pixabayKey)
-                    . '&q=' . rawurlencode($query)
+                    . '&q=' . rawurlencode($pbQuery)
                     . '&image_type=photo&safesearch=true&per_page=' . $perPage
                     . '&page=' . $page . '&min_width=600';
                 $pbRes = th_media_safe_fetch_bytes($pbUrl, 2097152, 10, 'application/json');
@@ -758,17 +1159,18 @@ if (!function_exists('th_media_search_external')) {
                     $json = json_decode($pbRes['body'], true);
                     if (is_array($json) && !empty($json['hits']) && is_array($json['hits'])) {
                         $providersUsed[] = 'pixabay';
+                        $pbBatch = [];
                         foreach ($json['hits'] as $hit) {
                             $w = (int)($hit['imageWidth'] ?? $hit['webformatWidth'] ?? 0);
                             $h = (int)($hit['imageHeight'] ?? $hit['webformatHeight'] ?? 0);
-                            if ($w < 600 || $h <= 0) continue;
+                            if ($w < TH_MEDIA_MIN_WIDTH || $h < TH_MEDIA_MIN_HEIGHT) continue;
                             $ar = $w / $h;
-                            if ($ar < 0.6 || $ar > 1.9) continue;
+                            if ($ar < 0.55 || $ar > 2.1) continue;
                             $largeUrl = (string)($hit['largeImageURL'] ?? $hit['webformatURL'] ?? '');
                             $thumbUrl = (string)($hit['webformatURL'] ?? $hit['previewURL'] ?? $largeUrl);
                             if ($largeUrl === '') continue;
                             $author = trim((string)($hit['user'] ?? 'Pixabay contributor'));
-                            $collected[] = [
+                            $pbBatch[] = [
                                 'id' => 'pb_' . ($hit['id'] ?? md5($largeUrl)),
                                 'provider' => 'pixabay',
                                 'title' => trim((string)($hit['tags'] ?? $query)),
@@ -781,68 +1183,49 @@ if (!function_exists('th_media_search_external')) {
                                 'licenseNote' => 'Pixabay License — ' . $author,
                             ];
                         }
+                        $appendUnique($pbBatch);
+                        if (!empty($pbBatch)) {
+                            $effectiveQuery = $pbQuery;
+                        }
                     }
                 } else {
                     $errors[] = 'Pixabay: ' . ($pbRes['error'] ?: 'unavailable');
                 }
             }
 
-            // Provider B: Wikimedia Commons API (always available, zero key required)
-            if ($providerReq === 'auto' || $providerReq === 'wikimedia' || ($providerReq === 'pixabay' && empty($collected))) {
-                $offset = ($page - 1) * $perPage;
-                $wmQuery = trim($query . ' -logo -wordmark -icon -coat -flag -map');
-                $wmUrl = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2'
-                    . '&generator=search&gsrnamespace=6&gsrsearch=' . rawurlencode('filetype:bitmap ' . $wmQuery)
-                    . '&gsrlimit=' . min(30, $perPage + 8)
-                    . '&gsroffset=' . $offset
-                    . '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=640';
-                $wmRes = th_media_safe_fetch_bytes($wmUrl, 3145728, 12, 'application/json');
-                if (!empty($wmRes['ok'])) {
-                    $json = json_decode($wmRes['body'], true);
-                    $pages = $json['query']['pages'] ?? [];
-                    if (is_array($pages)) {
-                        $providersUsed[] = 'wikimedia';
-                        foreach ($pages as $pg) {
-                            $ii = $pg['imageinfo'][0] ?? null;
-                            if (!is_array($ii)) continue;
-                            $mime = strtolower((string)($ii['mime'] ?? ''));
-                            if (!in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) continue;
-                            $w = (int)($ii['width'] ?? 0);
-                            $h = (int)($ii['height'] ?? 0);
-                            if ($w < 600 || $h <= 0) continue;
-                            $ar = $w / $h;
-                            if ($ar < 0.6 || $ar > 1.9) continue;
-                            $title = (string)($pg['title'] ?? '');
-                            $cleanTitle = preg_replace('/^File:/i', '', $title);
-                            if (preg_match('/\b(logo|wordmark|coat of arms|flag of|map of|diagram|chart|infographic|icon|signature|stamp|seal|emblem|banner|screenshot|theguardian)\b/i', $cleanTitle)) {
-                                continue;
-                            }
-                            $dlUrl = (string)($ii['url'] ?? '');
-                            $thumbUrl = (string)($ii['thumburl'] ?? $dlUrl);
-                            if ($dlUrl === '' || preg_match('/\.(svg|pdf|gif|tif|tiff)$/i', parse_url($dlUrl, PHP_URL_PATH) ?: '')) {
-                                continue;
-                            }
-                            $extMeta = $ii['extmetadata'] ?? [];
-                            $author = strip_tags((string)($extMeta['Artist']['value'] ?? 'Wikimedia Commons'));
-                            $author = trim(preg_replace('/\s+/', ' ', $author));
-                            $license = strip_tags((string)($extMeta['LicenseShortName']['value'] ?? 'CC / Public Domain'));
-                            $license = trim(preg_replace('/\s+/', ' ', $license));
-                            $collected[] = [
-                                'id' => 'wm_' . ($pg['pageid'] ?? md5($dlUrl)),
-                                'provider' => 'wikimedia',
-                                'title' => substr(str_replace('_', ' ', preg_replace('/\.[a-z0-9]+$/i', '', $cleanTitle)), 0, 120),
-                                'thumbUrl' => $thumbUrl,
-                                'downloadUrl' => $dlUrl,
-                                'pageUrl' => (string)($ii['descriptionurl'] ?? ''),
-                                'width' => $w,
-                                'height' => $h,
-                                'author' => substr($author, 0, 100),
-                                'licenseNote' => substr("{$license} — {$author}", 0, 200),
-                            ];
+            // Provider B: Wikimedia Commons API with 3-step auto-fallback cascade whenever < 4 usable photos return
+            if ($providerReq === 'auto' || $providerReq === 'wikimedia' || ($providerReq === 'pixabay' && count($collected) < 4)) {
+                $cleanCore = th_media_clean_core_query($query);
+                $broad2 = th_media_broad_2word_query($query);
+                $catKw = th_media_category_keyword_query($query, $category);
+
+                $attempts = [
+                    [0, $query],
+                    [1, $cleanCore],
+                    [2, $broad2],
+                    [3, $catKw],
+                ];
+                $triedQueries = [];
+                foreach ($attempts as [$step, $qCandidate]) {
+                    $qNorm = strtolower(trim($qCandidate));
+                    if ($qNorm === '' || isset($triedQueries[$qNorm])) continue;
+                    $triedQueries[$qNorm] = true;
+
+                    $wmBatch = th_media_fetch_wikimedia_for_query($qCandidate, $page, $perPage, $errors);
+                    if (!empty($wmBatch)) {
+                        if (!in_array('wikimedia', $providersUsed, true)) {
+                            $providersUsed[] = 'wikimedia';
+                        }
+                        $beforeCnt = count($collected);
+                        $appendUnique($wmBatch);
+                        if ($beforeCnt < 4 && count($collected) > $beforeCnt) {
+                            $effectiveQuery = $qCandidate;
+                            $fallbackStep = $step;
                         }
                     }
-                } else {
-                    $errors[] = 'Wikimedia Commons: ' . ($wmRes['error'] ?: 'unavailable');
+                    if (count($collected) >= 4) {
+                        break;
+                    }
                 }
             }
 
@@ -850,7 +1233,12 @@ if (!function_exists('th_media_search_external')) {
             if ($pdo && !empty($collected)) {
                 try {
                     $exp = date('Y-m-d H:i:s', time() + TH_MEDIA_CACHE_TTL_SEC);
-                    $payloadJson = json_encode(['results' => $collected, 'providers' => array_values(array_unique($providersUsed))], JSON_UNESCAPED_SLASHES);
+                    $payloadJson = json_encode([
+                        'results' => $collected,
+                        'providers' => array_values(array_unique($providersUsed)),
+                        'effective_query' => $effectiveQuery,
+                        'fallback_step' => $fallbackStep,
+                    ], JSON_UNESCAPED_SLASHES);
                     $stSave = $pdo->prepare('INSERT INTO media_search_cache (cache_key, provider, response_json, expires_at) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE provider = VALUES(provider), response_json = VALUES(response_json), expires_at = VALUES(expires_at)');
                     $stSave->execute([$cacheKey, implode(',', array_unique($providersUsed)), $payloadJson, $exp]);
                 } catch (Throwable $e) {}
@@ -877,7 +1265,7 @@ if (!function_exists('th_media_search_external')) {
                 $message = 'External photo search failed: ' . implode(' | ', $errors) . '. Switch to Commodity Media Vault or Direct Upload.';
             } else {
                 $status = 'empty';
-                $message = 'No matching high-resolution photographs found on external providers for "' . $query . '". Try a broader term, Commodity Media Vault, or Direct Upload.';
+                $message = 'No matching high-resolution photographs found for "' . $query . '". Click a suggested chip below, Commodity Media Vault, or Direct Upload.';
             }
         }
 
@@ -889,6 +1277,9 @@ if (!function_exists('th_media_search_external')) {
             'totalFound' => count($final),
             'providers' => array_values(array_unique($providersUsed)),
             'pixabayEnabled' => $pixabayKey !== '',
+            'effective_query' => $effectiveQuery,
+            'fallback_step' => $fallbackStep,
+            'suggested_queries' => $suggestedQueries,
             'page' => $page,
             'hasMore' => count($final) >= max(4, (int)floor($perPage * 0.6)),
             'cached' => !$bypassCache && empty($errors) && !empty($final),
@@ -1100,6 +1491,8 @@ if (!function_exists('th_media_fingerprint_row_image')) {
             'dhash' => '',
             'suspicious' => th_media_is_suspicious_filename($url),
             'assetStatus' => '',
+            'pixelFlag' => '',
+            'pixelReason' => '',
         ];
 
         $assetId = $row['imageAssetId'] ?? null;
@@ -1124,12 +1517,16 @@ if (!function_exists('th_media_fingerprint_row_image')) {
                 $out['height'] = $fc['height'];
                 if ($out['sha256'] === '') $out['sha256'] = $fc['sha256'];
                 if ($out['dhash'] === '') $out['dhash'] = $fc['dhash'];
+                $out['pixelFlag'] = $fc['pixelFlag'] ?? '';
+                $out['pixelReason'] = $fc['pixelReason'] ?? '';
             } else {
                 $sz = (int)@filesize($localPath);
                 $sha = $sz > 0 ? (string)@hash_file('sha256', $localPath) : '';
                 $w = 0;
                 $h = 0;
                 $dh = '';
+                $pFlag = '';
+                $pReason = '';
                 if ($sz > 0) {
                     $info = @getimagesize($localPath);
                     if (is_array($info)) {
@@ -1142,17 +1539,30 @@ if (!function_exists('th_media_fingerprint_row_image')) {
                             $im = @imagecreatefromstring($bytes);
                             if ($im) {
                                 $dh = th_media_compute_dhash($im);
+                                $px = th_media_inspect_gd_pixels($im, $w ?: imagesx($im), $h ?: imagesy($im));
+                                $pFlag = (string)($px['flag'] ?? '');
+                                $pReason = (string)($px['reason'] ?? '');
                                 @imagedestroy($im);
                             }
                         }
                     }
                 }
-                $fileCache[$localPath] = ['byteSize' => $sz, 'width' => $w, 'height' => $h, 'sha256' => $sha, 'dhash' => $dh];
+                $fileCache[$localPath] = [
+                    'byteSize' => $sz,
+                    'width' => $w,
+                    'height' => $h,
+                    'sha256' => $sha,
+                    'dhash' => $dh,
+                    'pixelFlag' => $pFlag,
+                    'pixelReason' => $pReason,
+                ];
                 $out['byteSize'] = $sz;
                 $out['width'] = $w;
                 $out['height'] = $h;
                 if ($out['sha256'] === '') $out['sha256'] = $sha;
                 if ($out['dhash'] === '') $out['dhash'] = $dh;
+                $out['pixelFlag'] = $pFlag;
+                $out['pixelReason'] = $pReason;
             }
         } elseif ($url !== '' && !preg_match('/^https?:\/\//i', $url)) {
             $out['isLocal'] = true;
@@ -1340,6 +1750,8 @@ if (!function_exists('th_media_health_audit')) {
             'missing_file' => 0,
             'broken_remote' => 0,
             'tiny_low_res' => 0,
+            'blank_solid' => 0,
+            'logo_text' => 0,
             'suspicious_graphic' => 0,
             'exact_duplicate' => 0,
             'near_duplicate_dhash' => 0,
@@ -1373,12 +1785,15 @@ if (!function_exists('th_media_health_audit')) {
             } elseif ($fp['isLocal'] && $fp['byteSize'] <= 0) {
                 $status = 'missing_file';
                 $reason = 'Local file is 0 bytes';
+            } elseif (!empty($fp['pixelFlag']) && in_array($fp['pixelFlag'], ['blank_solid', 'logo_text', 'tiny_low_res', 'missing_file'], true)) {
+                $status = $fp['pixelFlag'];
+                $reason = $fp['pixelReason'] ?: 'Failed local pixel check';
             } elseif ($fp['suspicious']) {
                 $status = 'suspicious_graphic';
                 $reason = 'Legacy suspicious/non-photo filename flagged';
-            } elseif ($fp['width'] > 0 && ($fp['width'] < 400 || $fp['height'] < 260)) {
+            } elseif ($fp['width'] > 0 && ($fp['width'] < TH_MEDIA_MIN_WIDTH || $fp['height'] < TH_MEDIA_MIN_HEIGHT || ($fp['height'] > 0 && (($fp['width'] / $fp['height']) < 0.55 || ($fp['width'] / $fp['height']) > 2.1)))) {
                 $status = 'tiny_low_res';
-                $reason = "Low resolution ({$fp['width']}x{$fp['height']}px)";
+                $reason = "Low resolution or extreme crop ({$fp['width']}x{$fp['height']}px)";
             } elseif ($checkRemoteHead && !$fp['isLocal'] && preg_match('/^https?:\/\//i', $fp['url']) && $remoteChecked < 30) {
                 $remoteChecked++;
                 $checkUrl = th_media_validate_remote_url($fp['url']);
@@ -1490,6 +1905,7 @@ if (!function_exists('th_media_assign_image')) {
         $dhash = '';
         $sourceUrl = trim((string)($params['sourceUrl'] ?? $params['remoteUrl'] ?? ''));
         $licenseNote = trim((string)($params['licenseNote'] ?? ''));
+        $author = trim((string)($params['author'] ?? ''));
         $source = trim((string)($params['source'] ?? 'upload'));
 
         if ($assetId > 0) {
@@ -1510,12 +1926,16 @@ if (!function_exists('th_media_assign_image')) {
             if (empty($dl['ok'])) {
                 return ['ok' => false, 'httpStatus' => 400, 'error' => 'Failed to download remote photo: ' . ($dl['error'] ?: 'HTTP error')];
             }
+            $cleanSource = in_array($source, ['pixabay', 'wikimedia', 'vault', 'upload'], true) ? $source : 'upload';
             $stored = th_media_process_and_store($pdo, $dl['body'], [
                 'commodityTag' => $commodityTag,
-                'source' => in_array($source, ['pixabay', 'wikimedia', 'vault', 'upload'], true) ? $source : 'upload',
+                'source' => $cleanSource,
                 'sourceUrl' => $sourceUrl,
                 'licenseNote' => $licenseNote,
+                'author' => $author,
                 'isLocked' => $lockOnSave,
+                'minWidth' => in_array($cleanSource, ['wikimedia', 'pixabay'], true) ? 400 : TH_MEDIA_MIN_WIDTH,
+                'minHeight' => in_array($cleanSource, ['wikimedia', 'pixabay'], true) ? 260 : TH_MEDIA_MIN_HEIGHT,
             ]);
             if (empty($stored['ok'])) {
                 return ['ok' => false, 'httpStatus' => 400, 'error' => $stored['error'] ?? 'Could not process image.'];
@@ -1628,9 +2048,11 @@ if (!function_exists('th_media_pick_distinct_vault_asset')) {
     function th_media_pick_distinct_vault_asset(?PDO $pdo, string $commodityTag, array &$usedAssetIds, array &$usedDhashes): ?array {
         if (!$pdo) return null;
         $tag = th_media_normalize_tag($commodityTag);
+        // Round-robin by lowest active usage_count first so neighbouring cards never repeat the same photo
         $queries = [
-            ["SELECT id, file_path, sha256, dhash FROM media_assets WHERE status = 'approved' AND commodity_tag = ? ORDER BY id ASC LIMIT 200", [$tag]],
-            ["SELECT id, file_path, sha256, dhash FROM media_assets WHERE status = 'approved' AND commodity_tag = 'General B2B' ORDER BY id ASC LIMIT 200", []],
+            ["SELECT m.id, m.file_path, m.sha256, m.dhash, (SELECT COUNT(*) FROM media_usage_map u WHERE u.asset_id = m.id) AS uc FROM media_assets m WHERE m.status = 'approved' AND m.commodity_tag = ? ORDER BY uc ASC, m.id ASC LIMIT 250", [$tag]],
+            ["SELECT m.id, m.file_path, m.sha256, m.dhash, (SELECT COUNT(*) FROM media_usage_map u WHERE u.asset_id = m.id) AS uc FROM media_assets m WHERE m.status = 'approved' AND m.commodity_tag = 'General B2B' ORDER BY uc ASC, m.id ASC LIMIT 250", []],
+            ["SELECT m.id, m.file_path, m.sha256, m.dhash, (SELECT COUNT(*) FROM media_usage_map u WHERE u.asset_id = m.id) AS uc FROM media_assets m WHERE m.status = 'approved' ORDER BY uc ASC, m.id ASC LIMIT 250", []],
         ];
         foreach ($queries as [$sql, $binds]) {
             try {

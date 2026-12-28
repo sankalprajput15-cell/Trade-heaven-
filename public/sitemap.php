@@ -1825,6 +1825,7 @@ if (!defined('TH_SEO_LIB_ONLY')) {
                 'sitemap-products.xml',
                 'sitemap-suppliers-by-country.xml',
                 'sitemap-rfqs.xml',
+                'sitemap-blog.xml',
                 'image-sitemap.xml',
             ];
             $lines = [
@@ -1983,6 +1984,21 @@ if (!defined('TH_SEO_LIB_ONLY')) {
                         ];
                     }
                 }
+            }
+            echo th_render_urlset_xml($entries);
+            exit();
+
+        case 'sitemap-blog.xml':
+            $entries = [
+                ['loc' => TH_CANONICAL_ORIGIN . '/blog', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.85'],
+            ];
+            foreach ($ds['blogs'] as $b) {
+                $entries[] = [
+                    'loc' => TH_CANONICAL_ORIGIN . $b['canonicalPath'],
+                    'lastmod' => $b['lastmod'],
+                    'changefreq' => 'weekly',
+                    'priority' => '0.8',
+                ];
             }
             echo th_render_urlset_xml($entries);
             exit();

@@ -7,6 +7,7 @@ import { TradeHeavenLogo } from '../common/TradeHeavenLogo';
 import { NotificationBell } from './NotificationBell';
 import { LanguageRegionSelector } from './LanguageRegionSelector';
 import { SafeImage } from '../common/SafeImage';
+import { DownloadAppButton } from '../common/DownloadAppButton';
 import { resolveUserStorefrontId } from '../../utils/storefrontUtils';
 import { preloadRouteByView } from '../../utils/siteBackgroundPreloader';
 import {
@@ -1006,6 +1007,7 @@ export const Header: React.FC<Props> = ({
 
         {/* Zone 3: Wallet Balance, Primary CTA & Account Menu */}
         <div className="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 ml-auto">
+          <DownloadAppButton variant="header" />
           {/* Authenticated & Paid Registered Buyers/Suppliers Wallet Balance */}
           {isPaidAndRegisteredMember && currentUser && (
             <React.Suspense fallback={null}>

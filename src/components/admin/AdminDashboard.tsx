@@ -54,6 +54,7 @@ const BlogLaunchRecordsAdminModule = React.lazy(() => import('./BlogLaunchRecord
 const AdminCategoryTagExplorer = React.lazy(() => import('./AdminCategoryTagExplorer').then(m => ({ default: m.AdminCategoryTagExplorer })));
 const BuyerRadarModule = React.lazy(() => import('./BuyerRadarModule').then(m => ({ default: m.BuyerRadarModule })));
 const SmartImporterAdminModule = React.lazy(() => import('./SmartImporterAdminModule').then(m => ({ default: m.SmartImporterAdminModule })));
+const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule').then(m => ({ default: m.SiteBackupsAdminModule })));
 import { 
   Layout, 
   Database, 
@@ -133,6 +134,7 @@ export type AdminDashboardTabId =
   | 'SEO_RANKING_TRACKER'
   | 'BLOG_LAUNCH_RECORDS'
   | 'DEPLOYMENT_HEALTH'
+  | 'SITE_BACKUPS'
   | 'BUYER_RADAR'
   | 'SOCIAL_AUTO_FETCH'
   | 'SMART_IMPORTER';
@@ -182,7 +184,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'PRODUCT_IMAGE_SYSTEM', 'CMS', 'DATABASE', 'DIAGNOSTICS',
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
-          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'BUYER_RADAR',
+          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
           'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER'
         ];
 
@@ -330,7 +332,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'PRODUCT_IMAGE_SYSTEM', 'CMS', 'DATABASE', 'DIAGNOSTICS',
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
-          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'BUYER_RADAR',
+          'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
           'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER'
         ];
 
@@ -811,6 +813,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'BLOG_LAUNCH_RECORDS', label: '📰 Blog Launch Records & Timestamps', icon: BookOpen },
     { id: 'SEO_HEALTH', label: '📈 SEO Health Dashboard', icon: Activity },
     { id: 'DEPLOYMENT_HEALTH', label: '🚀 Deployment & cPanel Health', icon: Server },
+    { id: 'SITE_BACKUPS', label: '💾 Site Backups', icon: Database },
     { id: 'CRM', label: '📊 Lead CRM Hub', icon: Users },
     { id: 'PRICING', label: '💎 Pricing & API Engine', icon: CreditCard },
     { id: 'USER_DELETION_LOG', label: '🗑️ User Deletion Log', icon: Trash2 },
@@ -1760,6 +1763,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {activeTab === 'DEPLOYMENT_HEALTH' && (
           <DeploymentHealthMonitor />
+        )}
+
+        {activeTab === 'SITE_BACKUPS' && (
+          <SiteBackupsAdminModule authToken={effectiveAdminUser?.token || ''} />
         )}
 
         {activeTab === 'BUYER_RADAR' && (

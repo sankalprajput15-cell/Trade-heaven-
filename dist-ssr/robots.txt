@@ -28,6 +28,9 @@ Disallow: /profile/settings
 Disallow: /api
 Disallow: /api/*
 Disallow: /api.php
+Disallow: /admin-backups.php
+Disallow: /site_backups/
+Disallow: /site_backups/*
 Disallow: /auth
 Disallow: /auth/*
 Disallow: /login
@@ -107,6 +110,7 @@ Allow: /sitemap-companies.xml
 Allow: /sitemap-products.xml
 Allow: /sitemap-suppliers-by-country.xml
 Allow: /sitemap-rfqs.xml
+Allow: /sitemap-blog.xml
 Allow: /image-sitemap.xml
 Allow: /7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
 Allow: /robots.txt
@@ -140,6 +144,8 @@ Allow: /7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
 Disallow: /admin/
 Disallow: /api/
 Disallow: /api.php
+Disallow: /admin-backups.php
+Disallow: /site_backups/
 Disallow: /negotiation/
 Disallow: /negotiation-room/
 Disallow: /dashboard/

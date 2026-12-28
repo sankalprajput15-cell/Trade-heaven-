@@ -2,16 +2,13 @@
 /**
  * Trade4Deals / Trade Heaven - Direct MySQL PDO API Gateway (api.php)
  * Production standalone backend service for RFQs, Listings, Inquiries, Users, and Settings.
- *
- * Database Credentials:
- * Host: localhost
- * Database: a17604c7_a17604c7_t4d_db
- * User: a17604c7_a17604c7_t4d_user
- * Pass: T4Deals#Pass2026!
  */
 
 error_reporting(0);
 ini_set('display_errors', '0');
+if (function_exists('header_remove')) {
+    @header_remove('X-Powered-By');
+}
 if (!defined('TH_API_BOOTSTRAPPED')) {
     define('TH_API_BOOTSTRAPPED', true);
 }
@@ -13137,10 +13134,71 @@ switch ($action) {
                 ];
             }
 
+            function th_blog_smart_title_case($raw) {
+                $s = trim((string)preg_replace('/\s+/', ' ', strip_tags((string)$raw)));
+                if ($s === '') return '';
+                static $small = ['a','an','and','as','at','but','by','for','in','nor','of','on','or','per','the','to','vs','via','with'];
+                static $acronyms = [
+                    'b2b'=>'B2B','rfq'=>'RFQ','rfqs'=>'RFQs','usa'=>'USA','us'=>'US','uk'=>'UK','uae'=>'UAE','eu'=>'EU',
+                    'gst'=>'GST','iso'=>'ISO','fob'=>'FOB','cif'=>'CIF','cfr'=>'CFR','exw'=>'EXW','ddp'=>'DDP','moq'=>'MOQ',
+                    'hsn'=>'HSN','pdf'=>'PDF','seo'=>'SEO','sgs'=>'SGS','api'=>'API','oem'=>'OEM','odm'=>'ODM','usd'=>'USD',
+                    'en590'=>'EN590','icumsa'=>'ICUMSA','cbsa'=>'CBSA','sima'=>'SIMA','cfia'=>'CFIA','sfcr'=>'SFCR',
+                    'uflpa'=>'UFLPA','eudr'=>'EUDR','reach'=>'REACH','rohs'=>'RoHS','fda'=>'FDA','cbp'=>'CBP','efsa'=>'EFSA',
+                    'carm'=>'CARM','rpp'=>'RPP','ucp'=>'UCP','loi'=>'LOI','icpo'=>'ICPO','fco'=>'FCO','ncnda'=>'NCNDA',
+                    'imfpa'=>'IMFPA','hdpe'=>'HDPE','lldpe'=>'LLDPE','pvc'=>'PVC','pp'=>'PP','cusma'=>'CUSMA','htsus'=>'HTSUS',
+                    'sblc'=>'SBLC','dlc'=>'DLC','mt700'=>'MT700','tsca'=>'TSCA','lme'=>'LME','astm'=>'ASTM','cbam'=>'CBAM','eori'=>'EORI'
+                ];
+                $parts = preg_split('/(\s+|-|–|—|\/|\(|\)|:)/u', $s, -1, PREG_SPLIT_DELIM_CAPTURE);
+                if (!is_array($parts)) return $s;
+                $wordIdx = 0; $afterColon = false; $out = '';
+                foreach ($parts as $tok) {
+                    if ($tok === '') continue;
+                    if (preg_match('/^(\s+|-|–|—|\/|\(|\)|:)$/u', $tok)) {
+                        if ($tok === ':') $afterColon = true;
+                        $out .= $tok;
+                        continue;
+                    }
+                    $lower = strtolower($tok);
+                    $isFirst = ($wordIdx === 0 || $afterColon);
+                    $wordIdx++; $afterColon = false;
+                    if (isset($acronyms[$lower])) $out .= $acronyms[$lower];
+                    elseif (!$isFirst && in_array($lower, $small, true)) $out .= $lower;
+                    elseif (preg_match('/^[0-9]+[a-z]*$/i', $tok)) $out .= $tok;
+                    else $out .= ucfirst($lower);
+                }
+                return trim($out);
+            }
+
+            function th_blog_keyword_has_geo($kw, $region) {
+                $r = trim((string)$region);
+                if ($r === '' || strcasecmp($r, 'Global') === 0) return false;
+                return (bool)preg_match('/\b' . preg_quote($r, '/') . '\b/i', (string)$kw);
+            }
+
+            function th_blog_build_clean_title($primaryKeyword, $targetRegion) {
+                $kwClean = th_blog_smart_title_case((string)$primaryKeyword);
+                $reg = trim((string)$targetRegion);
+                if ($reg === '' || th_blog_keyword_has_geo($kwClean, $reg)) {
+                    $full = $kwClean . ': Buyer Guide';
+                } else {
+                    $full = $kwClean . ': ' . $reg . ' Buyer Guide';
+                }
+                return th_blog_truncate($full, 59);
+            }
+
+            function th_blog_build_clean_desc($primaryKeyword, $marketLabel) {
+                $kwClean = th_blog_smart_title_case((string)$primaryKeyword);
+                $prefix = th_blog_keyword_has_geo($kwClean, $marketLabel)
+                    ? ('Source ' . $kwClean)
+                    : ('Source ' . $kwClean . ' in ' . $marketLabel);
+                $raw = $prefix . ': verify customs filings, SGS inspection, and direct B2B suppliers. Compare live buy orders.';
+                return th_blog_truncate($raw, 154);
+            }
+
             function th_blog_generate_article($slug, $topicTitle, $targetRegion, $primaryKeyword) {
                 $marketLabel = ($targetRegion === 'Global') ? 'USA, Canada & Europe' : $targetRegion;
-                $seoTitle = th_blog_truncate($primaryKeyword . ': ' . $targetRegion . ' Buyer Guide', 59);
-                $metaDesc = th_blog_truncate('Source ' . $primaryKeyword . ' in ' . $marketLabel . ': verify customs filings, SGS inspection, and direct B2B suppliers. Compare verified buy orders.', 154);
+                $seoTitle = th_blog_build_clean_title($primaryKeyword, $targetRegion);
+                $metaDesc = th_blog_build_clean_desc($primaryKeyword, $marketLabel);
                 $longTails = th_blog_default_long_tails($primaryKeyword, $targetRegion);
                 $publishedIso = gmdate('Y-m-d\TH:i:s\Z');
                 $authorityLabel = ($targetRegion === 'Canada') ? 'CBSA / CFIA / CARM' : (($targetRegion === 'Europe') ? 'EU EORI / REACH / CBAM' : (($targetRegion === 'USA') ? 'US CBP / FDA / Section 301' : 'ICC Incoterms 2020 / UCP 600'));
@@ -13676,7 +13734,8 @@ HTML;
             }
             $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($kw)), '-');
             if ($slug === '') $slug = 'b2b-sourcing-' . time();
-            $article = th_blog_generate_article($slug, $kw . ': ' . $reg . ' Buyer Guide', $reg, $kw);
+            $cleanTopic = th_blog_build_clean_title($kw, $reg);
+            $article = th_blog_generate_article($slug, $cleanTopic, $reg, $kw);
             $saved = th_blog_save_post($db_connected, $pdo, $blogUploadsDir, $article);
             $payload = th_blog_build_tracker_payload($db_connected, $pdo, $blogUploadsDir);
             $payload['success'] = true;
@@ -15575,11 +15634,19 @@ HTML;
                 $rawBytes = (string)base64_decode($input['base64'], true);
             }
             $tag = (string)($input['commodityTag'] ?? $_POST['commodityTag'] ?? 'General B2B');
+            $uploadSource = strtolower(trim((string)($input['source'] ?? $_POST['source'] ?? ($action === 'media_vault_upload' ? 'vault' : 'upload'))));
+            if (!in_array($uploadSource, ['upload', 'vault', 'pixabay', 'wikimedia'], true)) {
+                $uploadSource = $action === 'media_vault_upload' ? 'vault' : 'upload';
+            }
             $stored = th_media_process_and_store($db_connected ? $pdo : null, $rawBytes, [
                 'commodityTag' => $tag,
-                'source' => $action === 'media_vault_upload' ? 'vault' : 'upload',
+                'source' => $uploadSource,
+                'sourceUrl' => substr(trim((string)($input['sourceUrl'] ?? $_POST['sourceUrl'] ?? '')), 0, 1000),
                 'licenseNote' => substr(trim((string)($input['licenseNote'] ?? $_POST['licenseNote'] ?? 'Admin Upload')), 0, 200),
+                'author' => substr(trim((string)($input['author'] ?? $_POST['author'] ?? '')), 0, 160),
                 'isLocked' => $action === 'media_upload_direct' ? 1 : 0,
+                'minWidth' => in_array($uploadSource, ['wikimedia', 'pixabay'], true) ? 400 : 500,
+                'minHeight' => in_array($uploadSource, ['wikimedia', 'pixabay'], true) ? 260 : 350,
             ]);
             if (empty($stored['ok'])) {
                 http_response_code(!empty($stored['quarantined']) ? 409 : 400);
@@ -15636,12 +15703,16 @@ HTML;
                 echo json_encode(['status' => 'error', 'success' => false, 'message' => 'Could not fetch URL: ' . ($dl['error'] ?: 'HTTP error')]);
                 exit;
             }
+            $urlSource = in_array($input['source'] ?? '', ['pixabay', 'wikimedia', 'vault', 'upload'], true) ? $input['source'] : 'upload';
             $stored = th_media_process_and_store($db_connected ? $pdo : null, $dl['body'], [
                 'commodityTag' => (string)($input['commodityTag'] ?? 'General B2B'),
-                'source' => in_array($input['source'] ?? '', ['pixabay', 'wikimedia', 'vault', 'upload'], true) ? $input['source'] : 'upload',
+                'source' => $urlSource,
                 'sourceUrl' => $remoteUrl,
                 'licenseNote' => substr(trim((string)($input['licenseNote'] ?? 'Imported from URL')), 0, 200),
+                'author' => substr(trim((string)($input['author'] ?? '')), 0, 160),
                 'isLocked' => !empty($input['lock']),
+                'minWidth' => in_array($urlSource, ['wikimedia', 'pixabay'], true) ? 400 : 500,
+                'minHeight' => in_array($urlSource, ['wikimedia', 'pixabay'], true) ? 260 : 350,
             ]);
             if (empty($stored['ok'])) {
                 http_response_code(!empty($stored['quarantined']) ? 409 : 400);

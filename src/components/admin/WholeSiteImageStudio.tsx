@@ -3685,7 +3685,10 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                             className={`font-semibold hover:underline cursor-pointer inline-flex items-center gap-1 ${statusColorClass}`}
                           >
                             {item.status === 'DUPLICATE' ? (
-                              <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[10px]">
+                              <span
+                                className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[10px]"
+                                title="Click to compare duplicate / shared listings side-by-side and switch directly between them"
+                              >
                                 Duplicate{(() => {
                                   const urlPeers = duplicatePeersByUrl.get(item.currentUrl) || [];
                                   const serverPeers = serverIntegrityAudit.duplicatePeersById[item.id] || [];
@@ -3693,7 +3696,7 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                                     urlPeers.length,
                                     serverPeers.length > 0 ? serverPeers.length + 1 : 0
                                   );
-                                  return count > 1 ? ` · ${count}x` : '';
+                                  return count > 1 ? ` · ${count}x · Compare` : ' · Compare';
                                 })()}
                               </span>
                             ) : (
@@ -4136,23 +4139,22 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
             });
           }}
           onClose={() => setInspectingItem(null)}
-          onImageUpdated={(id, newUrl, activityMs, meta) => {
+          onImageUpdated={(id, newUrl, _activityMs, meta) => {
+            const cleanBaseUrl = newUrl.startsWith('/assets/uploads/') || newUrl.startsWith('/uploads/')
+              ? newUrl.split('?')[0]
+              : newUrl;
             const deletedCount = Array.isArray(meta?.deletedOldUrls) ? meta.deletedOldUrls.length : 0;
-            backgroundAutoFixService.recordManualSessionChange([
+            void applyLocalSync([
               {
                 id,
-                deletedOldCount: deletedCount,
+                type: inspectingItem.type,
+                newUrl: cleanBaseUrl,
+                deletedOldUrls: meta?.deletedOldUrls,
+                replacedOldUrls: meta?.replacedOldUrls,
+                updatedAt: meta?.updatedAt,
                 action: meta?.action || 'UPLOAD'
               }
             ]);
-            setStateVersion(v => v + 1);
-            if (
-              inspectingItem.type === 'CATEGORY' ||
-              inspectingItem.type === 'HERO_SLIDE' ||
-              inspectingItem.type === 'SITE_ASSET'
-            ) {
-              void refreshFromServer().catch(() => {});
-            }
             setBannerNotice({
               type: 'success',
               text: `Updated "${inspectingItem.title}" (${newUrl}) — Located at ${inspectingItem.siteLocationLabel}${
@@ -4188,23 +4190,22 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
             siteLocationLabel: visualPickingItem.siteLocationLabel
           }}
           onClose={() => setVisualPickingItem(null)}
-          onApplied={({ id, newUrl, deletedOldUrls }) => {
+          onApplied={({ id, newUrl, deletedOldUrls, updatedAt }) => {
             const targetItem = visualPickingItem;
-            backgroundAutoFixService.recordManualSessionChange([
+            const cleanBaseUrl = newUrl.startsWith('/assets/uploads/') || newUrl.startsWith('/uploads/')
+              ? newUrl.split('?')[0]
+              : newUrl;
+            void applyLocalSync([
               {
                 id,
-                deletedOldCount: deletedOldUrls.length,
+                type: targetItem.type,
+                newUrl: cleanBaseUrl,
+                deletedOldUrls,
+                replacedOldUrls: targetItem.currentUrl ? [targetItem.currentUrl] : undefined,
+                updatedAt,
                 action: 'AUTO_FIX'
               }
             ]);
-            setStateVersion(v => v + 1);
-            if (
-              targetItem.type === 'CATEGORY' ||
-              targetItem.type === 'HERO_SLIDE' ||
-              targetItem.type === 'SITE_ASSET'
-            ) {
-              void refreshFromServer().catch(() => {});
-            }
             setBannerNotice({
               type: 'success',
               text: `Saved chosen clean photo for "${targetItem.title}" — Located at ${targetItem.siteLocationLabel}${
