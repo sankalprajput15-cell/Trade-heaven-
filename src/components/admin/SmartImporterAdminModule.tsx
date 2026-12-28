@@ -25,6 +25,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { GoogleVerifyButtonsBar } from '../../utils/googleVerify';
+import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
 import {
   TRADE_HEAVEN_SECTORS,
   MAX_IMPORT_ROWS,
@@ -1396,9 +1397,10 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                                   alt="Selected"
                                   className="w-16 h-16 object-cover rounded border border-slate-200"
                                 />
-                                <div className="text-xs min-w-0">
+                                <div className="text-xs min-w-0 flex-1 space-y-1">
                                   <div className="font-semibold text-emerald-700">Selected Image</div>
                                   <div className="text-slate-500 truncate">{row.selectedImageUrl}</div>
+                                  <ReverseImageCheckLinks url={row.selectedImageUrl} compact />
                                 </div>
                               </div>
                             )}

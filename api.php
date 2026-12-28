@@ -15499,6 +15499,7 @@ HTML;
     case 'media_scan_duplicates':
     case 'media_deduplicate_cluster':
     case 'media_search_external':
+    case 'media_stock_search':
     case 'media_vault_list':
     case 'media_vault_upload':
     case 'media_vault_auto_assign':
@@ -15539,9 +15540,10 @@ HTML;
             echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
             exit;
         }
-        if ($action === 'media_search_external') {
+        if ($action === 'media_search_external' || $action === 'media_stock_search') {
             $params = [
                 'query' => (string)($input['query'] ?? $_GET['query'] ?? $_GET['q'] ?? ''),
+                'category' => (string)($input['category'] ?? $_GET['category'] ?? ''),
                 'page' => intval($input['page'] ?? $_GET['page'] ?? 1),
                 'perPage' => intval($input['perPage'] ?? $_GET['perPage'] ?? 16),
                 'provider' => (string)($input['provider'] ?? $_GET['provider'] ?? 'auto'),

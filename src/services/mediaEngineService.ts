@@ -54,6 +54,8 @@ export interface MediaAuditRow {
     | 'missing_file'
     | 'broken_remote'
     | 'tiny_low_res'
+    | 'blank_solid'
+    | 'logo_text'
     | 'suspicious_graphic'
     | 'exact_duplicate'
     | 'near_duplicate_dhash'
@@ -94,6 +96,8 @@ export interface MediaHealthAuditResponse {
     missing_file: number;
     broken_remote: number;
     tiny_low_res: number;
+    blank_solid: number;
+    logo_text: number;
     suspicious_graphic: number;
     exact_duplicate: number;
     near_duplicate_dhash: number;
@@ -130,6 +134,9 @@ export interface ExternalSearchResponse {
   totalFound: number;
   providers: string[];
   pixabayEnabled: boolean;
+  effective_query?: string;
+  fallback_step?: number;
+  suggested_queries?: string[];
   page: number;
   hasMore: boolean;
   cached?: boolean;
@@ -328,14 +335,16 @@ export async function deduplicateCluster(
 
 export function searchExternalStockPhotos(params: {
   query: string;
+  category?: string;
   page?: number;
   perPage?: number;
   provider?: 'auto' | 'pixabay' | 'wikimedia';
   bypassCache?: boolean;
   excludeAssigned?: boolean;
 }): Promise<ExternalSearchResponse> {
-  return apiPost<ExternalSearchResponse>('media_search_external', {
+  return apiPost<ExternalSearchResponse>('media_stock_search', {
     query: params.query,
+    category: params.category || '',
     page: params.page || 1,
     perPage: params.perPage || 16,
     provider: params.provider || 'auto',

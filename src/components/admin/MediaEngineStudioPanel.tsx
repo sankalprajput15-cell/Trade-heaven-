@@ -29,6 +29,7 @@ import {
 } from '../../services/mediaEngineService';
 import { VisualPhotoPickerModal, VisualPhotoPickerTarget } from './VisualPhotoPickerModal';
 import { SmartTradeImage } from '../common/SmartTradeImage';
+import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
 
 type StudioFilter = 'all' | 'needs_fix' | 'verified' | 'changed_live' | 'duplicates';
 
@@ -40,10 +41,12 @@ const HEALTH_BADGE: Record<string, { label: string; cls: string }> = {
   healthy: { label: 'Verified', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   missing_file: { label: 'Missing / 404', cls: 'bg-red-50 text-red-800 border-red-200' },
   broken_remote: { label: 'Broken Remote', cls: 'bg-red-50 text-red-800 border-red-200' },
-  tiny_low_res: { label: 'Low Res', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  suspicious_graphic: { label: 'Non-Photo Flag', cls: 'bg-orange-50 text-orange-800 border-orange-200' },
-  exact_duplicate: { label: 'Exact Duplicate', cls: 'bg-purple-50 text-purple-800 border-purple-200' },
-  near_duplicate_dhash: { label: 'Near Duplicate', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+  tiny_low_res: { label: 'Low-Res', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  blank_solid: { label: 'Blank/Solid', cls: 'bg-rose-50 text-rose-800 border-rose-300' },
+  logo_text: { label: 'Logo/Text', cls: 'bg-orange-50 text-orange-800 border-orange-300' },
+  suspicious_graphic: { label: 'Logo/Text', cls: 'bg-orange-50 text-orange-800 border-orange-200' },
+  exact_duplicate: { label: 'Duplicate', cls: 'bg-purple-50 text-purple-800 border-purple-200' },
+  near_duplicate_dhash: { label: 'Duplicate (dHash)', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   quarantined: { label: 'Quarantined', cls: 'bg-rose-100 text-rose-900 border-rose-300' },
 };
 
@@ -340,6 +343,7 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
                     {cl.sha256 && (
                       <span className="text-[10px] font-mono text-slate-500">sha256:{cl.sha256.slice(0, 10)}</span>
                     )}
+                    <ReverseImageCheckLinks url={cl.thumbnailUrl} compact />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-2">
                     {cl.items.slice(0, 8).map(it => (
@@ -416,6 +420,11 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
                             <span className="truncate">{row.reason}</span>
                           </div>
                         )}
+                        {row.imageUrl && (
+                          <div className="mt-1">
+                            <ReverseImageCheckLinks url={row.imageUrl} compact />
+                          </div>
+                        )}
                       </td>
                       <td className="py-2 px-3 whitespace-nowrap">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-semibold ${badge.cls}`}>
@@ -463,10 +472,12 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
                               type="button"
                               disabled={Boolean(busyId)}
                               onClick={() => void handleQuarantineRow(row)}
-                              title="Quarantine / Block Asset permanently"
-                              className="p-1.5 rounded-md border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer disabled:opacity-50"
+                              title="Quarantine & Replace from Vault"
+                              className="px-2 py-1 rounded-md border border-red-200 bg-red-50/70 text-red-700 hover:bg-red-100 text-[10px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                             >
-                              <ShieldBan className="w-3.5 h-3.5" />
+                              <ShieldBan className="w-3 h-3 shrink-0" />
+                              <span className="hidden xl:inline">Quarantine &amp; Replace from Vault</span>
+                              <span className="xl:hidden">Quarantine</span>
                             </button>
                           )}
                         </div>

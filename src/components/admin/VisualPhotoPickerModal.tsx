@@ -30,6 +30,7 @@ import {
   autoAssignVaultPhotos,
   quarantineMediaAsset,
 } from '../../services/mediaEngineService';
+import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
 
 export interface VisualPhotoPickerTarget {
   id: string;
@@ -97,6 +98,9 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
   const [hasMore, setHasMore] = useState<boolean>(false);
   const [stockLoading, setStockLoading] = useState<boolean>(true);
   const [stockStatusMsg, setStockStatusMsg] = useState<string | null>(null);
+  const [effectiveQuery, setEffectiveQuery] = useState<string>('');
+  const [fallbackStep, setFallbackStep] = useState<number>(0);
+  const [suggestedQueries, setSuggestedQueries] = useState<string[]>([]);
   const [hiddenUrls, setHiddenUrls] = useState<Record<string, boolean>>({});
 
   // Tab 2: Commodity Media Vault
@@ -129,6 +133,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
       try {
         const res = await searchExternalStockPhotos({
           query: q,
+          category: target.category,
           page: opts.page,
           perPage: 16,
           bypassCache: opts.bypassCache,
@@ -137,13 +142,16 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         setStockResults(res.results || []);
         setProviders(res.providers || []);
         setPixabayEnabled(Boolean(res.pixabayEnabled));
+        setEffectiveQuery(res.effective_query || q);
+        setFallbackStep(Number(res.fallback_step || 0));
+        setSuggestedQueries(Array.isArray(res.suggested_queries) ? res.suggested_queries : []);
         setHasMore(Boolean(res.hasMore));
         setPage(res.page || opts.page);
         setActiveQuery(q);
         if (res.status === 'provider_error' || res.status === 'empty') {
           setStockStatusMsg(
             res.message ||
-              `No matching high-resolution photographs found for "${q}". Try a broader term, Commodity Media Vault, or Direct Upload.`
+              `No matching high-resolution photographs found for "${q}". Click a suggested chip below, Commodity Media Vault, or Direct Upload.`
           );
         }
       } catch (err: any) {
@@ -156,7 +164,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         setStockLoading(false);
       }
     },
-    [activeQuery, target.title]
+    [activeQuery, target.title, target.category]
   );
 
   const loadVault = useCallback(async (tag: string) => {
@@ -402,6 +410,12 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
               )}
             </div>
             <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-1 line-clamp-1">{target.title}</h3>
+            {target.currentUrl && (
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <span className="text-[10px] text-slate-500">Current photo:</span>
+                <ReverseImageCheckLinks url={target.currentUrl} compact />
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -504,6 +518,42 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
               </div>
             </form>
 
+            {(suggestedQueries.length > 0 || (fallbackStep > 0 && effectiveQuery)) && (
+              <div className="px-4 sm:px-5 py-2 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center gap-1.5">
+                {fallbackStep > 0 && effectiveQuery && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-800 text-[10px] font-semibold mr-1">
+                    Showing results for: <strong className="font-bold">&ldquo;{effectiveQuery}&rdquo;</strong>
+                  </span>
+                )}
+                {suggestedQueries.length > 0 && (
+                  <>
+                    <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wide">Try:</span>
+                    {suggestedQueries.map(chip => {
+                      const isCurrent = chip.toLowerCase() === activeQuery.trim().toLowerCase();
+                      return (
+                        <button
+                          key={chip}
+                          type="button"
+                          disabled={stockLoading || Boolean(busyKey)}
+                          onClick={() => {
+                            setQueryInput(chip);
+                            void runStockSearch({ query: chip, page: 1, bypassCache: false });
+                          }}
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border cursor-pointer transition-colors disabled:opacity-50 ${
+                            isCurrent
+                              ? 'bg-blue-700 border-blue-700 text-white'
+                              : 'bg-white border-slate-300 text-slate-700 hover:bg-blue-50 hover:border-blue-400 hover:text-blue-800'
+                          }`}
+                        >
+                          {chip}
+                        </button>
+                      );
+                    })}
+                  </>
+                )}
+              </div>
+            )}
+
             {stockStatusMsg && (
               <div className="px-4 sm:px-5 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
@@ -557,6 +607,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                           <div className="text-[11px] font-medium text-slate-800 line-clamp-1" title={photo.title}>{photo.title}</div>
                           <div className="text-[10px] text-slate-500 line-clamp-1" title={photo.licenseNote}>{photo.licenseNote}</div>
                         </div>
+                        <ReverseImageCheckLinks url={photo.downloadUrl} compact />
                         <div className="flex gap-1.5">
                           <button
                             type="button"
@@ -698,6 +749,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                       </div>
                       <div className="p-2.5 flex flex-col gap-1.5">
                         <div className="text-[11px] font-medium text-slate-800 truncate">{asset.commodity_tag}</div>
+                        <ReverseImageCheckLinks url={asset.file_path} compact />
                         <div className="flex gap-1.5">
                           <button
                             type="button"
@@ -712,7 +764,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                             type="button"
                             disabled={Boolean(busyKey)}
                             onClick={() => void handleQuarantine({ assetId: asset.id, url: asset.file_path, sha256: asset.sha256, dhash: asset.dhash, key: `qv_${asset.id}` })}
-                            title="Quarantine / Block Asset permanently"
+                            title="Quarantine & Replace from Vault"
                             className="p-1.5 rounded-md border border-red-200 text-red-700 hover:bg-red-50 cursor-pointer disabled:opacity-50"
                           >
                             <ShieldBan className="w-3.5 h-3.5" />

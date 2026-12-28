@@ -26,6 +26,8 @@ import { ImageEditingOverlay } from './ImageEditingOverlay';
 import { MultiImageBatchUploader } from './MultiImageBatchUploader';
 import { WholeSiteImageStudio } from './WholeSiteImageStudio';
 import { MediaEngineStudioPanel } from './MediaEngineStudioPanel';
+import { VisualPhotoPickerModal } from './VisualPhotoPickerModal';
+import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
 import { ImageCdnAcceleratorWidget } from './ImageCdnAcceleratorWidget';
 import { autoSeoEngine, AutoSeoRecord } from '../../services/autoSeoEngine';
 import { compressAndOptimizeSiteImages } from '../../services/siteImageControlService';
@@ -2064,6 +2066,11 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
                         <p className="text-[11px] text-slate-500 truncate">
                           Supplier: <strong className="text-slate-700 font-semibold">{product.supplierName}</strong>
                         </p>
+                        {currentPrimary && (
+                          <div className="pt-1">
+                            <ReverseImageCheckLinks url={currentPrimary} compact />
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -2196,6 +2203,11 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
                           <td className="p-3.5 max-w-xs">
                             <div className="font-bold text-slate-900 line-clamp-1">{product.title}</div>
                             <div className="text-[11px] text-slate-500 font-mono">{product.id}</div>
+                            {currentPrimary && (
+                              <div className="mt-1">
+                                <ReverseImageCheckLinks url={currentPrimary} compact />
+                              </div>
+                            )}
                           </td>
                           <td className="p-3.5">
                             <div className="font-semibold text-slate-800">{product.category}</div>
@@ -3400,12 +3412,18 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
           MODAL 1: SINGLE PRODUCT IMAGE & GALLERY MANAGER MODAL
       ===================================================================== */}
       {activeProductForModal && (
-        <QuickProductImageModal
-          product={activeProductForModal}
+        <VisualPhotoPickerModal
+          target={{
+            id: activeProductForModal.id,
+            type: 'PRODUCT',
+            title: activeProductForModal.title,
+            category: activeProductForModal.category || 'General',
+            currentUrl: activeProductForModal.images?.[0] || '',
+          }}
           onClose={() => setActiveProductForModal(null)}
-          onSaved={async msg => {
+          onApplied={async () => {
             await refreshState();
-            showToast('success', msg);
+            showToast('success', `Updated photo for "${activeProductForModal.title.slice(0, 35)}..."!`);
           }}
         />
       )}

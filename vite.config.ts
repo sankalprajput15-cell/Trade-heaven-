@@ -121,6 +121,7 @@ export default defineConfig(({ isSsrBuild }) => {
       target: 'es2020',
       minify: 'esbuild',
       cssCodeSplit: true,
+      reportCompressedSize: false,
       assetsInlineLimit: 2048,
       sourcemap: false,
       chunkSizeWarningLimit: 1200,
