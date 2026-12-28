@@ -1309,6 +1309,17 @@ function th_resolve_public_data_state_file() {
     return $primary;
 }
 
+function th_resolve_public_snapshot_state_file() {
+    $primary = __DIR__ . '/data/productImagePublicState.json';
+    if (file_exists($primary) || is_dir(__DIR__ . '/data')) {
+        return $primary;
+    }
+    if (is_dir(__DIR__ . '/public/data')) {
+        return __DIR__ . '/public/data/productImagePublicState.json';
+    }
+    return $primary;
+}
+
 function th_load_merged_image_state($uploads_dir) {
     $overrides_file = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
     $public_data_file = th_resolve_public_data_state_file();
@@ -1459,12 +1470,50 @@ function th_sync_image_sitemap_php($uploads_dir, $state) {
     @file_put_contents($doc_root . '/image-sitemap.xml', $xml, LOCK_EX);
 }
 
+function th_build_public_snapshot_state($state) {
+    $raw_overrides = isset($state['overrides']) && is_array($state['overrides']) ? $state['overrides'] : [];
+    $slim_overrides = [];
+    foreach ($raw_overrides as $ov_pid => $ov_entry) {
+        if (!is_array($ov_entry) || empty($ov_entry['primary'])) continue;
+        $slim = ['primary' => $ov_entry['primary']];
+        if (!empty($ov_entry['gallery']) && is_array($ov_entry['gallery']) && count($ov_entry['gallery']) > 1) {
+            $slim['gallery'] = array_values(array_slice($ov_entry['gallery'], 0, 4));
+        }
+        if (!empty($ov_entry['locked']) || !empty($ov_entry['serverVerified'])) {
+            $slim['locked'] = true;
+        }
+        if (!empty($ov_entry['updatedBy'])) {
+            $slim['updatedBy'] = $ov_entry['updatedBy'];
+        }
+        if (!empty($ov_entry['imageUpdatedAt'])) {
+            $slim['imageUpdatedAt'] = $ov_entry['imageUpdatedAt'];
+        } elseif (!empty($ov_entry['updatedAt'])) {
+            $slim['updatedAt'] = $ov_entry['updatedAt'];
+        }
+        $slim_overrides[$ov_pid] = $slim;
+    }
+    return [
+        "success" => true,
+        "overrides" => $slim_overrides,
+        "categoryOverrides" => isset($state['categoryOverrides']) && is_array($state['categoryOverrides']) ? $state['categoryOverrides'] : new stdClass(),
+        "urlReplacements" => isset($state['urlReplacements']) && is_array($state['urlReplacements']) ? $state['urlReplacements'] : new stdClass(),
+        "deletedUrls" => isset($state['deletedUrls']) && is_array($state['deletedUrls']) ? array_values($state['deletedUrls']) : [],
+        "clearedImageIds" => isset($state['clearedImageIds']) && is_array($state['clearedImageIds']) ? array_values($state['clearedImageIds']) : [],
+        "globalDefaultImage" => $state['globalDefaultImage'] ?? null,
+        "updatedAt" => gmdate('Y-m-d\TH:i:s\Z')
+    ];
+}
+
 function th_save_image_state_atomic($uploads_dir, $state) {
     $overrides_file = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
     $public_data_file = th_resolve_public_data_state_file();
+    $public_snapshot_file = th_resolve_public_snapshot_state_file();
     $ok1 = th_write_json_atomic($overrides_file, $state);
     if (is_dir(dirname($public_data_file)) || @mkdir(dirname($public_data_file), 0775, true)) {
         th_write_json_atomic($public_data_file, $state);
+    }
+    if (is_dir(dirname($public_snapshot_file)) || @mkdir(dirname($public_snapshot_file), 0775, true)) {
+        th_write_json_atomic($public_snapshot_file, th_build_public_snapshot_state($state));
     }
     th_sync_image_sitemap_php($uploads_dir, $state);
     th_invalidate_public_image_cache($uploads_dir);
@@ -6578,17 +6627,13 @@ switch ($action) {
     case 'product_images':
         $req_include_media = !empty($_GET['includeMedia']) || (strpos((string)($_GET['__route'] ?? $_SERVER['REQUEST_URI'] ?? ''), 'admin/') !== false);
         $has_bust_ts = isset($_GET['_t']) || isset($_GET['t']);
-        if ($req_include_media || $has_bust_ts) {
-            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-            header("Pragma: no-cache");
-            header("Expires: 0");
-        } else {
-            if (function_exists('header_remove')) {
-                @header_remove("Pragma");
-                @header_remove("Expires");
-            }
-            header("Cache-Control: no-cache, must-revalidate");
+        if (function_exists('header_remove')) {
+            @header_remove("Pragma");
+            @header_remove("Expires");
         }
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+        header("Pragma: no-cache");
+        header("Expires: 0");
         header("Vary: Accept-Encoding");
         $uploads_dir = __DIR__ . '/assets/uploads';
         if (!is_dir($uploads_dir) && is_dir(__DIR__ . '/public/assets/uploads')) {
@@ -6602,10 +6647,24 @@ switch ($action) {
         $alias_candidates = [$uploads_dir . '/virtual-image-aliases.json', __DIR__ . '/data/virtual-image-aliases.json', __DIR__ . '/public/data/virtual-image-aliases.json'];
         $ov_file_src = rtrim($uploads_dir, '/') . '/product-image-overrides.json';
         $pub_data_src = th_resolve_public_data_state_file();
+        $mysql_ov_sig = 'nodb';
+        if (!empty($db_connected) && !empty($pdo)) {
+            try {
+                th_ensure_media_overrides_table($pdo);
+                $st_sig = $pdo->query("SELECT COUNT(*) AS c, COALESCE(MAX(updated_at), '') AS m FROM media_overrides");
+                if ($st_sig) {
+                    $row_sig = $st_sig->fetch(PDO::FETCH_ASSOC);
+                    $mysql_ov_sig = ((int)($row_sig['c'] ?? 0)) . ':' . ((string)($row_sig['m'] ?? ''));
+                }
+            } catch (Throwable $e) {
+                $mysql_ov_sig = 'err';
+            }
+        }
         $sig_parts = [
-            'v2',
+            'v3',
             @filemtime($ov_file_src) . ':' . @filesize($ov_file_src),
-            @filemtime($pub_data_src) . ':' . @filesize($pub_data_src)
+            @filemtime($pub_data_src) . ':' . @filesize($pub_data_src),
+            $mysql_ov_sig
         ];
         foreach ($alias_candidates as $af) {
             if (is_file($af)) {
@@ -6666,6 +6725,20 @@ switch ($action) {
             return '';
         };
         $state = th_load_merged_image_state($uploads_dir);
+        if (!empty($db_connected) && !empty($pdo)) {
+            $mysql_ov_all = th_load_media_overrides_map($pdo);
+            foreach ($mysql_ov_all as $mv_id => $mv_entry) {
+                if (!is_array($mv_entry) || empty($mv_entry['primary'])) continue;
+                $mv_ts = !empty($mv_entry['updatedAt']) ? (strtotime((string)$mv_entry['updatedAt']) * 1000) : 0;
+                $existing_ov = $state['overrides'][$mv_id] ?? null;
+                $existing_ts = is_array($existing_ov) ? (int)($existing_ov['imageUpdatedAt'] ?? (strtotime((string)($existing_ov['updatedAt'] ?? '')) * 1000)) : 0;
+                if (!is_array($existing_ov) || $mv_ts >= $existing_ts) {
+                    $mv_entry['updatedBy'] = 'admin-manual';
+                    if ($mv_ts > 0) $mv_entry['imageUpdatedAt'] = $mv_ts;
+                    $state['overrides'][$mv_id] = $mv_entry;
+                }
+            }
+        }
         $clean_overrides = [];
         foreach ($state['overrides'] as $ov_pid => $ov_entry) {
             if (!is_array($ov_entry) || empty($ov_entry['primary'])) continue;
@@ -6713,7 +6786,7 @@ switch ($action) {
                 if ($resolved_master_url !== '' && $resolved_master_url !== $ov_entry['primary']) {
                     $slim_entry['masterUrl'] = $resolved_master_url;
                 }
-                if (!empty($ov_entry['updatedBy']) && ($ov_entry['updatedBy'] === 'auto-site-upload' || !$is_protected)) {
+                if (!empty($ov_entry['updatedBy'])) {
                     $slim_entry['updatedBy'] = $ov_entry['updatedBy'];
                 }
                 if (!empty($ov_entry['imageUpdatedAt'])) {
@@ -6731,7 +6804,7 @@ switch ($action) {
         $state['deletedUrls'] = is_array($state['deletedUrls'] ?? null) ? array_values($state['deletedUrls']) : [];
         if (!$include_media) {
             $state['mediaLibrary'] = [];
-            $state['urlReplacements'] = [];
+            $state['urlReplacements'] = is_array($state['urlReplacements'] ?? null) ? $state['urlReplacements'] : [];
             $state['productActivityTimestamps'] = [];
             $encoded_json = json_encode([
                 "status" => "success",

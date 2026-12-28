@@ -19873,6 +19873,7 @@ const AISTUDIO_ASSETS_DIR = path.join(process.cwd(), 'public', 'assets', 'aistud
 const IMAGE_OVERRIDES_FILE = path.join(UPLOADS_DIR, 'product-image-overrides.json');
 const IMAGE_OVERRIDES_BACKUP_FILE = path.join(process.cwd(), 'src', 'data', 'productImageOverridesBackup.json');
 const PUBLIC_DATA_OVERRIDES_FILE = path.join(process.cwd(), 'public', 'data', 'productImageSystemState.json');
+const PUBLIC_SNAPSHOT_OVERRIDES_FILE = path.join(process.cwd(), 'public', 'data', 'productImagePublicState.json');
 
 const EXCLUDED_SCREENSHOT_FILES = new Set([
   'WhatsApp_Image_2026-11-02_at_5.43.28_PM_f16b3ccd.jpeg',
@@ -21326,16 +21327,22 @@ function saveServerProductImageState(): boolean {
       serverProductImageState = loadServerProductImageState(serverProductImageState, { forceReload: true });
     }
     const serialized = JSON.stringify(serverProductImageState);
+    const slimSnapshot = JSON.stringify({
+      success: true,
+      ...buildSlimPublicProductImageState(serverProductImageState)
+    });
     // Persist atomically inside public/assets/uploads and public/data (never write into src/ at runtime)
     atomicWriteTextFileSync(IMAGE_OVERRIDES_FILE, serialized);
     atomicWriteTextFileSync(PUBLIC_DATA_OVERRIDES_FILE, serialized);
+    atomicWriteTextFileSync(PUBLIC_SNAPSHOT_OVERRIDES_FILE, slimSnapshot);
     saveVirtualImageAliasesToDiskSync();
     // Mirror into dist/ asynchronously ONLY when a production build exists so dev mode never bloats dist/
     const distDir = path.join(process.cwd(), 'dist');
     if (fs.existsSync(path.join(distDir, 'index.html'))) {
       void Promise.allSettled([
         atomicWriteTextFileAsync(path.join(distDir, 'assets', 'uploads', 'product-image-overrides.json'), serialized),
-        atomicWriteTextFileAsync(path.join(distDir, 'data', 'productImageSystemState.json'), serialized)
+        atomicWriteTextFileAsync(path.join(distDir, 'data', 'productImageSystemState.json'), serialized),
+        atomicWriteTextFileAsync(path.join(distDir, 'data', 'productImagePublicState.json'), slimSnapshot)
       ]).catch(() => {});
     }
     lastLoadedProductImageDiskSig = computeProductImageDiskSignature(hasCompletedUploadsDirScan);
@@ -22790,6 +22797,9 @@ function buildSlimPublicProductImageState(state: ProductImageSystemState) {
     if ((ov as any).locked || (ov as any).serverVerified || isManualOverrideEntry(ov as any)) {
       entry.locked = true;
     }
+    if ((ov as any).updatedBy) {
+      entry.updatedBy = (ov as any).updatedBy;
+    }
     const masterResolved = normalizeAuditImageUrl((ov as any).primary);
     if (masterResolved && masterResolved !== resolvedPrimary) {
       entry.masterUrl = masterResolved;
@@ -22807,7 +22817,7 @@ function buildSlimPublicProductImageState(state: ProductImageSystemState) {
     productActivityTimestamps: {},
     globalDefaultImage: state?.globalDefaultImage ?? null,
     categoryOverrides: state?.categoryOverrides || {},
-    urlReplacements: {},
+    urlReplacements: state?.urlReplacements || {},
     clearedImageIds: clearedList,
     deletedUrls: Array.isArray((state as any)?.deletedUrls) ? (state as any).deletedUrls : [],
     mediaLibrary: [],
@@ -23700,16 +23710,11 @@ const handleGetProductImages = (req: express.Request, res: express.Response) => 
 
   if (!isAdminRoute) {
     const cached = getOrBuildPublicProductImagesCache();
-    const hasBustQuery = Boolean(req.query._t || req.query.t);
     res.setHeader('ETag', cached.etag);
-    res.setHeader(
-      'Cache-Control',
-      hasBustQuery ? 'no-store, no-cache, must-revalidate' : 'no-cache, must-revalidate'
-    );
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     res.setHeader('Vary', 'Accept-Encoding');
-    if (!hasBustQuery && req.headers['if-none-match'] === cached.etag) {
-      return res.status(304).end();
-    }
     const acceptEncoding = String(req.headers['accept-encoding'] || '');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     if (acceptEncoding.includes('br')) {

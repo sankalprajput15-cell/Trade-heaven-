@@ -803,7 +803,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
               </div>
 
               {previewUrl && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <div className="flex items-center gap-1.5">
                     <code className="flex-1 text-[10px] text-slate-500 truncate bg-slate-50 border border-slate-200 rounded px-2 py-1">
                       {previewUrl}
@@ -820,6 +820,36 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                       <Copy className="w-3.5 h-3.5" />
                     </button>
                   </div>
+
+                  {/* Ignition / Incognito Test & Live Share Link */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const liveUrl = `${window.location.origin}/?product=${encodeURIComponent(product.id)}&_t=${Date.now()}`;
+                        window.open(liveUrl, '_blank');
+                      }}
+                      className="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                      title="Open this product in a new tab with cache busting to test in Incognito mode"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Test Live (Incognito Mode)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const shareUrl = `${window.location.origin}/?product=${encodeURIComponent(product.id)}&_t=${Date.now()}`;
+                        void navigator.clipboard?.writeText(shareUrl);
+                        setNotice({ kind: 'ok', text: 'Copied live shareable Incognito link to clipboard!' });
+                      }}
+                      className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                      title="Copy direct shareable link for anyone to verify"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy Live Link
+                    </button>
+                  </div>
+
                   <ReverseImageCheckLinks
                     url={previewUrl}
                     title={product.title}

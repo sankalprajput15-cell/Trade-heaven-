@@ -1998,6 +1998,43 @@ if (!function_exists('th_media_assign_image')) {
             return ['ok' => false, 'httpStatus' => 500, 'error' => 'Database transaction failed while saving image.'];
         }
 
+        // Mirror immediately into universal JSON stores & bust public image cache so incognito reflects the change instantly
+        try {
+            $uploadsDirSync = __DIR__ . '/assets/uploads';
+            if (!is_dir($uploadsDirSync) && is_dir(__DIR__ . '/public/assets/uploads')) {
+                $uploadsDirSync = __DIR__ . '/public/assets/uploads';
+            }
+            if (function_exists('th_load_merged_image_state') && function_exists('th_save_image_state_atomic')) {
+                $syncState = th_load_merged_image_state($uploadsDirSync);
+                $nowMsSync = (int)round(microtime(true) * 1000);
+                $nowIsoSync = gmdate('Y-m-d\TH:i:s\Z');
+                $keysToSync = [(string)$entityId];
+                if ($entityType === 'product' && ctype_digit((string)$entityId)) {
+                    $keysToSync[] = 'prod-db-' . $entityId;
+                } elseif ($entityType === 'rfq' && ctype_digit((string)$entityId)) {
+                    $keysToSync[] = 'rfq-' . $entityId;
+                }
+                foreach ($keysToSync as $syncKey) {
+                    $syncState['overrides'][$syncKey] = [
+                        'primary' => $publicPath,
+                        'gallery' => [$publicPath],
+                        'format' => strtoupper(pathinfo(parse_url($publicPath, PHP_URL_PATH) ?: $publicPath, PATHINFO_EXTENSION) ?: 'WEBP'),
+                        'updatedAt' => $nowIsoSync,
+                        'imageUpdatedAt' => $nowMsSync,
+                        'updatedBy' => 'admin-manual',
+                        'locked' => $lockOnSave,
+                        'serverVerified' => true,
+                        'verifiedAt' => $nowIsoSync,
+                    ];
+                }
+                th_save_image_state_atomic($uploadsDirSync, $syncState);
+            } elseif (function_exists('th_invalidate_public_image_cache')) {
+                th_invalidate_public_image_cache($uploadsDirSync);
+            }
+        } catch (Throwable $syncErr) {
+            // Non-fatal: MySQL media_overrides already committed and get_product_images merges from it
+        }
+
         return [
             'ok' => true,
             'entityType' => $entityType,

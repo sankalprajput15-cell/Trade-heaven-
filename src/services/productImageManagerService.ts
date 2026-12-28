@@ -1277,7 +1277,7 @@ class ProductImageManagerService {
             { url: publicUrl, cacheMode: 'no-store' }
           ]
         : [
-            { url: publicUrl, cacheMode: shouldBust ? 'no-store' : 'default' },
+            { url: publicUrl, cacheMode: 'no-store' },
             { url: `/api/v1/admin/product-images?_t=${Date.now()}`, cacheMode: 'no-store' }
           ];
       for (const ep of endpoints) {
@@ -1364,8 +1364,7 @@ class ProductImageManagerService {
         }
 
         // Authoritative server sync: ONLY preserve a local override over server state if it was actively mutated
-        // in THIS tab within the last 30 seconds (prevents stale localStorage/IndexedDB in another Chrome window
-        // from ever hiding newly auto-fixed images saved on the server).
+        // in THIS tab within the last 30 seconds so Admin, Incognito, and all visitors always see the exact same image.
         const nowMsForMerge = Date.now();
         for (const [pid, localEntry] of Object.entries(localOverrides)) {
           if (!localEntry?.primary || this.locallyDeletedIds.has(pid) || clearedSet.has(pid)) continue;
@@ -2268,7 +2267,14 @@ class ProductImageManagerService {
       const normT = productTitle.trim().toLowerCase().replace(/\s+/g, ' ');
       if (!normT) return undefined;
       const rule = this.state.overrides[`title:${normT}`];
-      if (!rule || !rule.primary || rule.updatedBy !== 'admin-manual') return undefined;
+      const isAuthorizedRule =
+        rule &&
+        (rule.updatedBy === 'admin-manual' ||
+          rule.updatedBy === 'user-upload' ||
+          rule.updatedBy === 'admin-visual-picker' ||
+          rule.locked === true ||
+          rule.serverVerified === true);
+      if (!rule || !rule.primary || !isAuthorizedRule) return undefined;
       if (isUrlDeletedOrBlocked(rule.primary)) return undefined;
       return rule;
     };
@@ -2293,7 +2299,9 @@ class ProductImageManagerService {
             const isDirectAdminOverride =
               entry.updatedBy === 'admin-manual' ||
               entry.updatedBy === 'user-upload' ||
-              entry.updatedBy === 'admin-visual-picker';
+              entry.updatedBy === 'admin-visual-picker' ||
+              entry.locked === true ||
+              entry.serverVerified === true;
             if (explicitTitleRule && !isDirectAdminOverride) {
               return normalizeProductAssetUrl(explicitTitleRule.primary);
             }
