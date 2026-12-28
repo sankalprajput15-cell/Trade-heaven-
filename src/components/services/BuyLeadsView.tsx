@@ -68,6 +68,7 @@ import {
   sortRfqsRealFirst
 } from '../../services/rfqMarketDemandService';
 import { Product } from '../../types';
+import { sanitizeCommodityRfq } from '../../utils/commodityUnits';
 import { getSavedLeadIds, toggleSaveLead, subscribeToSavedLeads } from '../../services/savedLeadsService';
 import { CountryFlag } from '../common/CountryFlag';
 import { WORLD_COUNTRIES_LIST } from '../../data/worldCountriesAndBuyOrders';
@@ -217,11 +218,13 @@ export const BuyLeadsView: React.FC<Props> = ({
 
   useEffect(() => {
     if (Array.isArray(propRfqs) && propRfqs.length > 0) {
+      const sanitized = propRfqs.map(sanitizeCommodityRfq);
       setRfqs(prev => {
-        const merged = mergeRfqLists(prev, propRfqs);
+        const merged = mergeRfqLists(prev, sanitized);
         if (merged.length === prev.length) return prev;
         return sortRfqsRealFirst(merged);
       });
+      setIsLoading(false);
     }
   }, [propRfqs]);
 
@@ -377,9 +380,17 @@ export const BuyLeadsView: React.FC<Props> = ({
       setIsLoading(true);
     }
     try {
-      const data = await api.getRfqs(undefined, currentUser);
+      let data: RfqRequirement[] | null = null;
+      try {
+        data = await api.getRfqs(undefined, currentUser);
+      } catch {
+        // 1 automatic retry for transient network hiccups
+        await new Promise(r => setTimeout(r, 450));
+        data = await api.getRfqs(undefined, currentUser);
+      }
       if (data && Array.isArray(data) && data.length > 0) {
-        setRfqs(prev => sortRfqsRealFirst(mergeRfqLists(prev, data)));
+        const sanitized = data.map(sanitizeCommodityRfq);
+        setRfqs(prev => sortRfqsRealFirst(mergeRfqLists(prev, sanitized)));
       }
     } catch (err) {
       console.error('[BuyLeadsView error loading rfqs]:', err);

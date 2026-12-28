@@ -134,6 +134,9 @@ function initSafeImageGlobalHub() {
   };
 
   window.addEventListener(PRODUCT_IMAGE_SAVED_EVENT, notifyOverrides);
+  window.addEventListener('tradeheaven_product_images_updated', notifyOverrides);
+  window.addEventListener('tradeheaven_products_updated', notifyOverrides);
+  window.addEventListener('tradeheaven:image-saved-to-storage', notifyOverrides);
   window.addEventListener('storage', notifyAuthChanged);
   window.addEventListener('tradeheaven_live_edit_mode_changed', notifyLiveMode);
   window.addEventListener('tradeheaven_auth_changed', notifyAuthChanged);

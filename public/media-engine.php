@@ -241,6 +241,19 @@ if (!function_exists('th_media_ensure_schema')) {
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         } catch (Throwable $e) {}
 
+        try {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS media_overrides (
+                entity_type VARCHAR(32) NOT NULL,
+                entity_id VARCHAR(191) NOT NULL,
+                image_url TEXT NOT NULL,
+                sha256 CHAR(64) NOT NULL DEFAULT '',
+                dhash CHAR(16) NOT NULL DEFAULT '',
+                image_locked TINYINT(1) NOT NULL DEFAULT 1,
+                updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                PRIMARY KEY (entity_type, entity_id)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        } catch (Throwable $e) {}
+
         $targets = ['listings', 'products', 'rfqs'];
         foreach ($targets as $tbl) {
             if (!th_media_table_exists($pdo, $tbl)) continue;
@@ -1977,6 +1990,8 @@ if (!function_exists('th_media_assign_image')) {
                 $stMap = $pdo->prepare('INSERT INTO media_usage_map (entity_type, entity_id, asset_id) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE asset_id = VALUES(asset_id), updated_at = NOW()');
                 $stMap->execute([$entityType, $entityId, $assetId]);
             }
+            $stOv = $pdo->prepare('INSERT INTO media_overrides (entity_type, entity_id, image_url, sha256, dhash, image_locked, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE image_url = VALUES(image_url), sha256 = VALUES(sha256), dhash = VALUES(dhash), image_locked = VALUES(image_locked), updated_at = NOW()');
+            $stOv->execute([$entityType, (string)$entityId, $publicPath, $sha256, $dhash, $lockOnSave ? 1 : 0]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) $pdo->rollBack();
@@ -2252,6 +2267,9 @@ if (!function_exists('th_media_quarantine_asset')) {
                     if (th_media_column_exists($pdo, $tbl, 'image_asset_id')) $sets[] = 'image_asset_id = NULL';
                     if (th_media_column_exists($pdo, $tbl, 'image_updated_at')) $sets[] = 'image_updated_at = NOW()';
                     $pdo->prepare("UPDATE `{$tbl}` SET " . implode(', ', $sets) . ' WHERE id = ?')->execute([$r['id']]);
+                    try {
+                        $pdo->prepare('DELETE FROM media_overrides WHERE entity_type = ? AND entity_id = ?')->execute([$r['entityType'], (string)$r['id']]);
+                    } catch (Throwable $eOv) {}
                     $cleared++;
                 }
             }

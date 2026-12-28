@@ -23,6 +23,7 @@ import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
 import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndMetrics';
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
+import { getCompanyMonogram, normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
@@ -475,6 +476,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                 );
               }
 
+              const pageClaimedSupplierUrls = new Set<string>();
               return paginatedCompanies.map((company) => {
                 const isMelissaCompany = company.id === 'comp-melissa-mpcommodity' || (company.companyName || '').toLowerCase().includes('mp commodity');
                 const isReverseEnergy =
@@ -522,6 +524,15 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       ? 'Basic Plan'
                       : 'Verified Member';
 
+                const cleanResolvedBase = String(resolvedSupplierSrc || '').trim().split('?')[0].toLowerCase();
+                const showMonogramTile =
+                  !cleanResolvedBase ||
+                  /placeholder|default-avatar|unsplash\.com|picsum\.photos/i.test(cleanResolvedBase) ||
+                  pageClaimedSupplierUrls.has(cleanResolvedBase);
+                if (!showMonogramTile && cleanResolvedBase) {
+                  pageClaimedSupplierUrls.add(cleanResolvedBase);
+                }
+
               return (
                 <div
                   key={company.id}
@@ -553,7 +564,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       </div>
                     </div>
 
-                    {/* Supplier Product-of-Supply Thumbnail & Title + Country Flag */}
+                    {/* Supplier Product-of-Supply Thumbnail or Branded Company Monogram + Country Flag */}
                     <a
                       href={getCompanyPath(company)}
                       onClick={(e) => {
@@ -564,19 +575,33 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       }}
                       className="flex items-start gap-3.5 cursor-pointer"
                     >
-                      <SafeImage
-                        src={resolvedSupplierSrc}
-                        fallbackSrc={supplierMedia.productOfSupplyImage}
-                        alt={`${company.companyName} — ${supplierMedia.productOfSupplyTitle}`}
-                        supplierName={company.companyName}
-                        productId={supplierMedia.productOfSupplyId}
-                        productTitle={supplierMedia.productOfSupplyTitle || `${company.companyName} ${company.description || ''}`}
-                        category={isMelissaCompany ? 'CHEMICALS' : (supplierMedia.productOfSupplyCategory || company.businessType)}
-                        type="product"
-                        isThumbnail
-                        className="w-12 h-12 rounded-xl border border-slate-200/80 shrink-0 bg-slate-100"
-                        imgClassName="group-hover:scale-105 transition-transform duration-300"
-                      />
+                      {showMonogramTile ? (
+                        <div
+                          className="w-12 h-12 rounded-xl border border-slate-200/90 shrink-0 bg-gradient-to-br from-slate-900 to-blue-900 text-white flex flex-col items-center justify-center relative shadow-2xs"
+                          title={`${company.companyName} · ${countryDisplay}`}
+                        >
+                          <span className="font-black text-sm tracking-tight leading-none">
+                            {getCompanyMonogram(company.companyName)}
+                          </span>
+                          <span className="text-[10px] leading-none mt-0.5" aria-hidden="true">
+                            {flagEmoji}
+                          </span>
+                        </div>
+                      ) : (
+                        <SafeImage
+                          src={resolvedSupplierSrc}
+                          fallbackSrc={supplierMedia.productOfSupplyImage}
+                          alt={`${company.companyName} — ${supplierMedia.productOfSupplyTitle}`}
+                          supplierName={company.companyName}
+                          productId={supplierMedia.productOfSupplyId}
+                          productTitle={supplierMedia.productOfSupplyTitle || `${company.companyName} ${company.description || ''}`}
+                          category={isMelissaCompany ? 'CHEMICALS' : (supplierMedia.productOfSupplyCategory || company.businessType)}
+                          type="product"
+                          isThumbnail
+                          className="w-12 h-12 rounded-xl border border-slate-200/80 shrink-0 bg-slate-100"
+                          imgClassName="group-hover:scale-105 transition-transform duration-300"
+                        />
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <h3 className="font-bold text-[15px] text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-1 leading-snug">

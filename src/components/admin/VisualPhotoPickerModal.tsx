@@ -21,7 +21,7 @@ import {
   applyPickedVisualCandidate,
   replaceSiteImage,
 } from '../../services/siteImageControlService';
-import { productImageManagerService } from '../../services/productImageManagerService';
+import { productImageManagerService, PRODUCT_IMAGE_SAVED_EVENT } from '../../services/productImageManagerService';
 import {
   TH_MEDIA_COMMODITY_TAGS,
   ExternalStockPhoto,
@@ -150,6 +150,8 @@ function notifyGlobalImageUpdate(params: {
       })
     );
     window.dispatchEvent(new Event('tradeheaven_products_updated'));
+    window.dispatchEvent(new Event(PRODUCT_IMAGE_SAVED_EVENT));
+    window.dispatchEvent(new Event('tradeheaven:image-saved-to-storage'));
   }
 
   return bustedUrl;
@@ -364,7 +366,15 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         }
       }
 
-      // 3. Last resort: direct URL replacement + local override persistence
+      // 3. On live tradeheaven.net, NEVER silently fake-save to localStorage-only when PHP/MySQL fails
+      const isLiveTradeHeavenHost =
+        typeof window !== 'undefined' && /(?:^|\.)tradeheaven\.net$/i.test(window.location.hostname || '');
+      if (isLiveTradeHeavenHost && lastErr) {
+        const errDetail = lastErr instanceof Error ? lastErr.message : String(lastErr);
+        throw new Error(`Server save failed — changes NOT published to visitors (${errDetail})`);
+      }
+
+      // Preview / fallback path
       const fallbackUrl = photo.thumbUrl || photo.downloadUrl;
       const replaced = await replaceSiteImage({
         targetId: target.id,
@@ -383,9 +393,14 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
         });
         return;
       }
-      throw lastErr instanceof Error ? lastErr : new Error('Could not save this photograph.');
+      throw lastErr instanceof Error
+        ? new Error(`Server save failed — changes NOT published to visitors (${lastErr.message})`)
+        : new Error('Server save failed — changes NOT published to visitors');
     } catch (err: any) {
-      setNotice({ kind: 'error', text: err?.message || 'Could not download and save this photograph.' });
+      setNotice({
+        kind: 'error',
+        text: err?.message || 'Server save failed — changes NOT published to visitors',
+      });
     } finally {
       setBusyKey(null);
     }

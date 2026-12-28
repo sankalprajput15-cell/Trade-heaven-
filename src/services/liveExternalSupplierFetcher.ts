@@ -1,5 +1,10 @@
 import { CompanyProfile, Incoterm, Product, SupplierTier } from '../types';
 import { resolveRealisticB2bMoq } from '../utils/b2bTradeSanitizer';
+import {
+  classifyCommodityDomain,
+  INDUSTRY_SUPPLIER_SUFFIXES,
+  sanitizeCommodityListing,
+} from '../utils/commodityUnits';
 import { normalizeB2bCommodityQuery, stripSearchModifierWords } from './liveExternalRfqFetcher';
 
 export interface MultiPlatformSupplierSearchOptions {
@@ -783,7 +788,7 @@ export async function fetchMultiPlatformLiveSuppliersAndProducts(
         'Zenith Industrial', 'Crescent Maritime', 'Monarch Export', 'Boreal Logistics',
         'Magna Global', 'Fortress Supply', 'Solstice Trade', 'Citadel Exports',
         'Paramount Bulk', 'Helios Commerce', 'Orion Industrial', 'Stratos Export',
-        'Dominion Trade', 'Pinnacle Freight', 'Sovereign Mills', 'Vertex Commodities'
+        'Dominion Trade', 'Pinnacle Freight', 'Sovereign Exports', 'Vertex Commodities'
       ];
       const altTiers: SupplierTier[] = ['VIP', 'GOLD', 'PLATINUM', 'SILVER', 'GOLD', 'FREE', 'SILVER', 'GOLD', 'VIP', 'FREE'];
       const altBiz = [
@@ -835,7 +840,9 @@ export async function fetchMultiPlatformLiveSuppliersAndProducts(
 
     const prefixChoice = hub.corpPrefixes[(baseHash + globalIdx) % hub.corpPrefixes.length];
     const kwWord = titleKw.split(/\s+/).slice(0, 2).join(' ');
-    const corpSuffix = sectorInfo.isAgro ? hub.agroSuffix : hub.corpSuffix;
+    const domainKey = classifyCommodityDomain(titleKw, sectorInfo.category);
+    const domainSuffixPool = INDUSTRY_SUPPLIER_SUFFIXES[domainKey];
+    const corpSuffix = domainSuffixPool[(globalIdx + idx) % domainSuffixPool.length];
 
     let candidateCompany =
       signal?.companyName &&
@@ -1002,7 +1009,7 @@ export async function fetchMultiPlatformLiveSuppliersAndProducts(
     };
 
     suppliers.push(supplierProfile);
-    products.push(productItem);
+    products.push(sanitizeCommodityListing(productItem));
   }
 
   return {

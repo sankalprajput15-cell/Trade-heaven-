@@ -1,5 +1,10 @@
 import { CompanyProfile, Incoterm, Product, SupplierTier } from '../types';
 import { resolveRealisticB2bMoq } from '../utils/b2bTradeSanitizer';
+import {
+  classifyCommodityDomain,
+  INDUSTRY_SUPPLIER_SUFFIXES,
+  sanitizeCommodityListing,
+} from '../utils/commodityUnits';
 import { getCatalogProducts } from '../data/catalogLoader';
 import { productImageManagerService } from './productImageManagerService';
 import { isGenericOrPlaceholderImageUrl, isMismatchedProductImageUrl } from '../utils/imageUrlUtils';
@@ -484,7 +489,7 @@ const EXPORTER_HUB_TEMPLATES: ExporterHubTemplate[] = [
     city: 'Mumbai',
     port: 'Nhava Sheva (JNPT)',
     companyPrefix: 'Bharat Global',
-    companySuffix: 'Exporters & Agro Mills Pvt. Ltd.',
+    companySuffix: 'Exports & Supply Pvt. Ltd.',
     contactPerson: 'Rajesh Sharma',
     phonePrefix: '+91 22 4918',
     tier: 'FREE',
@@ -588,14 +593,19 @@ export function buildInstantSearchBundleForKeyword(
   const products: Product[] = [];
   const usedBundleImages = new Set<string>();
 
-  for (let i = 0; i < 6; i++) {
+  const domain = classifyCommodityDomain(cleanKw, category);
+  const industrySuffixPool = INDUSTRY_SUPPLIER_SUFFIXES[domain];
+  const fallbackCount = liveCandidates && liveCandidates.length > 0 ? Math.min(6, liveCandidates.length) : 3;
+
+  for (let i = 0; i < fallbackCount; i++) {
     const hub = EXPORTER_HUB_TEMPLATES[(parseInt(slug.slice(0, 3), 36) + i) % EXPORTER_HUB_TEMPLATES.length];
     const variant = PRODUCT_VARIANT_DESCRIPTORS[i % PRODUCT_VARIANT_DESCRIPTORS.length];
     const liveCand = liveCandidates && liveCandidates[i] ? liveCandidates[i] : undefined;
 
     const suppId = `comp-live-${slug}-${i + 1}`;
     const prodId = `prod-live-${slug}-${i + 1}`;
-    const companyName = `${hub.companyPrefix} ${displayKw} ${hub.companySuffix}`;
+    const industrySuffix = industrySuffixPool[i % industrySuffixPool.length];
+    const companyName = `${hub.companyPrefix} ${displayKw} ${industrySuffix}`;
     const domainSlug = `${hub.companyPrefix}${displayKw}`.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 22);
 
     const realisticSpec = resolveRealisticB2bMoq({
@@ -738,7 +748,7 @@ export function buildInstantSearchBundleForKeyword(
     };
 
     suppliers.push(supplierProfile);
-    products.push(productItem);
+    products.push(sanitizeCommodityListing(productItem));
   }
 
   return {

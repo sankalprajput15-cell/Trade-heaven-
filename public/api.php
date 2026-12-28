@@ -1486,6 +1486,80 @@ function th_verify_override_on_disk($uploads_dir, $record_id, $expected_primary)
     return ($disk_base === $expected_base);
 }
 
+function th_ensure_media_overrides_table($pdo) {
+    if (!$pdo) return;
+    static $ready = false;
+    if ($ready) return;
+    $ready = true;
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS media_overrides (
+            entity_type VARCHAR(32) NOT NULL,
+            entity_id VARCHAR(191) NOT NULL,
+            image_url TEXT NOT NULL,
+            sha256 CHAR(64) NOT NULL DEFAULT '',
+            dhash CHAR(16) NOT NULL DEFAULT '',
+            image_locked TINYINT(1) NOT NULL DEFAULT 1,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (entity_type, entity_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    } catch (Throwable $e) {}
+}
+
+function th_upsert_media_override($pdo, $entityType, $entityId, $imageUrl, $sha256 = '', $dhash = '', $locked = 1) {
+    if (!$pdo) return;
+    $et = strtolower(trim((string)$entityType)) ?: 'product';
+    $eid = trim((string)$entityId);
+    $url = trim((string)$imageUrl);
+    if ($eid === '' || $url === '') return;
+    th_ensure_media_overrides_table($pdo);
+    try {
+        $st = $pdo->prepare("INSERT INTO media_overrides (entity_type, entity_id, image_url, sha256, dhash, image_locked, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE image_url = VALUES(image_url), sha256 = IF(VALUES(sha256) <> '', VALUES(sha256), sha256), dhash = IF(VALUES(dhash) <> '', VALUES(dhash), dhash), image_locked = VALUES(image_locked), updated_at = NOW()");
+        $st->execute([$et, substr($eid, 0, 191), $url, substr((string)$sha256, 0, 64), substr((string)$dhash, 0, 16), $locked ? 1 : 0]);
+    } catch (Throwable $e) {}
+}
+
+function th_load_media_overrides_map($pdo, $filterTypes = []) {
+    $out = [];
+    if (!$pdo) return $out;
+    th_ensure_media_overrides_table($pdo);
+    try {
+        if (!empty($filterTypes) && is_array($filterTypes)) {
+            $ph = implode(',', array_fill(0, count($filterTypes), '?'));
+            $st = $pdo->prepare("SELECT entity_type, entity_id, image_url, sha256, dhash, image_locked, updated_at FROM media_overrides WHERE entity_type IN ({$ph})");
+            $st->execute(array_values($filterTypes));
+        } else {
+            $st = $pdo->query("SELECT entity_type, entity_id, image_url, sha256, dhash, image_locked, updated_at FROM media_overrides");
+        }
+        if ($st) {
+            while ($row = $st->fetch(PDO::FETCH_ASSOC)) {
+                $url = trim((string)($row['image_url'] ?? ''));
+                $eid = trim((string)($row['entity_id'] ?? ''));
+                $et = strtolower(trim((string)($row['entity_type'] ?? 'product')));
+                if ($eid === '' || $url === '') continue;
+                $entry = [
+                    'primary' => $url,
+                    'gallery' => [$url],
+                    'sha256' => (string)($row['sha256'] ?? ''),
+                    'dhash' => (string)($row['dhash'] ?? ''),
+                    'locked' => !empty($row['image_locked']),
+                    'updatedAt' => (string)($row['updated_at'] ?? ''),
+                    'serverVerified' => true,
+                    'entityType' => $et
+                ];
+                $out[$eid] = $entry;
+                $out[strtolower($eid)] = $entry;
+                if ($et === 'product' && ctype_digit($eid)) {
+                    $out['prod-db-' . $eid] = $entry;
+                }
+                if ($et === 'rfq' && ctype_digit($eid)) {
+                    $out['rfq-' . $eid] = $entry;
+                }
+            }
+        }
+    } catch (Throwable $e) {}
+    return $out;
+}
+
 function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $pdo, $db_connected) {
     $cleanPid = trim((string)$pid);
     $cleanUrl = trim((string)$primaryUrl);
@@ -1497,14 +1571,24 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
     $strippedProdNum = preg_replace('/^prod-db-/i', '', $cleanPid);
     $strippedRfqId = preg_replace('/^rfq-/i', '', $cleanPid);
 
-    // 1. Update MySQL listings or rfqs when connected (case-insensitive matching)
+    // 1. Update MySQL listings, rfqs, AND universal media_overrides table when connected
     if ($db_connected && $pdo) {
+        $inferredType = 'product';
+        if (stripos($cleanPid, 'rfq-') === 0 || stripos($cleanPid, 'rfq_') === 0 || stripos($cleanPid, 'auto_rfq') === 0) {
+            $inferredType = 'rfq';
+        } elseif (stripos($cleanPid, 'supp-') === 0 || stripos($cleanPid, 'reg-') === 0 || stripos($cleanPid, 'comp-') === 0) {
+            $inferredType = 'supplier';
+        } elseif (stripos($cleanPid, 'hero') === 0 || stripos($cleanPid, 'cat-') === 0) {
+            $inferredType = 'site';
+        }
+        th_upsert_media_override($pdo, $inferredType, $cleanPid, $cleanUrl, '', '', 1);
         try {
             if (stripos($cleanPid, 'prod-db-') === 0) {
                 $numId = intval(substr($cleanPid, 8));
                 if ($numId > 0) {
                     $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE id = ? OR LOWER(product_uid) = LOWER(?)")
                         ->execute([$cleanUrl, $galleryJson, $numId, $cleanPid]);
+                    th_upsert_media_override($pdo, 'product', (string)$numId, $cleanUrl, '', '', 1);
                 }
             } elseif (ctype_digit($cleanPid)) {
                 $numId = intval($cleanPid);
@@ -1521,6 +1605,9 @@ function th_sync_image_override_to_db_and_cms($pid, $primaryUrl, $galleryUrls, $
                         $strippedRfqId,
                         ctype_digit($strippedRfqId) ? intval($strippedRfqId) : -1
                     ]);
+                if (ctype_digit($strippedRfqId)) {
+                    th_upsert_media_override($pdo, 'rfq', $strippedRfqId, $cleanUrl, '', '', 1);
+                }
             } else {
                 $pdo->prepare("UPDATE listings SET image_url = ?, images = ? WHERE LOWER(product_uid) = LOWER(?)")
                     ->execute([$cleanUrl, $galleryJson, $cleanPid]);
@@ -3497,6 +3584,12 @@ switch ($action) {
         }
         $ov_state_rfq = th_load_merged_image_state($uploads_dir_rfq);
         $ov_map_rfq = (!empty($ov_state_rfq['overrides']) && is_array($ov_state_rfq['overrides'])) ? $ov_state_rfq['overrides'] : [];
+        if ($db_connected && $pdo) {
+            $mysql_ov_rfq = th_load_media_overrides_map($pdo, ['rfq']);
+            if (!empty($mysql_ov_rfq)) {
+                $ov_map_rfq = array_merge($ov_map_rfq, $mysql_ov_rfq);
+            }
+        }
         $ov_map_rfq_ci = [];
         foreach ($ov_map_rfq as $ok_r => $ov_r) {
             $lok_r = strtolower(trim((string)$ok_r));
@@ -3767,7 +3860,7 @@ switch ($action) {
                 foreach ($c_all as $c_key => $c_rec) {
                     if (strpos($c_key, substr($norm_t, 0, 12)) !== false && !empty($c_rec['images']) && is_array($c_rec['images'])) {
                         $pool_imgs = $c_rec['images'];
-                        shuffle($pool_imgs);
+                        // Deterministic selection (never random shuffle across requests)
                         foreach ($pool_imgs as $p_img) {
                             $cand_u = trim((string)($p_img['url'] ?? ''));
                             if ($cand_u !== '' && !isset($used_sub_urls[$cand_u])) {
@@ -4545,6 +4638,14 @@ switch ($action) {
             $uploads_dir_lst_get = is_dir(__DIR__ . '/assets/uploads') ? (__DIR__ . '/assets/uploads') : (__DIR__ . '/public/assets/uploads');
             $ov_state_lst_get = th_load_merged_image_state($uploads_dir_lst_get);
             $ov_map_lst_get = (!empty($ov_state_lst_get['overrides']) && is_array($ov_state_lst_get['overrides'])) ? $ov_state_lst_get['overrides'] : [];
+            if ($db_connected && $pdo) {
+                $mysql_ov_lst = th_load_media_overrides_map($pdo, ['product', 'site']);
+                if (!empty($mysql_ov_lst)) {
+                    $ov_map_lst_get = array_merge($ov_map_lst_get, $mysql_ov_lst);
+                }
+            }
+            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+            header("Pragma: no-cache");
             $ov_map_lst_ci = [];
             foreach ($ov_map_lst_get as $ok_l => $ov_l) {
                 $lok_l = strtolower(trim((string)$ok_l));
@@ -4677,7 +4778,7 @@ switch ($action) {
                     foreach ($c_all_l as $c_key_l => $c_rec_l) {
                         if ($norm_tl !== '' && strpos($c_key_l, substr($norm_tl, 0, 12)) !== false && !empty($c_rec_l['images']) && is_array($c_rec_l['images'])) {
                             $pool_imgs_l = $c_rec_l['images'];
-                            shuffle($pool_imgs_l);
+                            // Deterministic selection (never random shuffle across requests)
                             foreach ($pool_imgs_l as $p_img_l) {
                                 $cand_ul = trim((string)($p_img_l['url'] ?? ''));
                                 if ($cand_ul !== '' && !isset($used_lst_urls[$cand_ul])) {
@@ -12230,6 +12331,46 @@ switch ($action) {
                 $seed = abs(crc32($t ?: 'tradeheaven'));
                 $pick = function($arr) use ($seed) { return $arr[$seed % count($arr)]; };
 
+                // 0. Healthcare / Medical / Pharma (bulk APIs -> kg, consumables/devices -> Boxes)
+                if (preg_match('/\b(pharma(?:ceutical)?|paracetamol|ibuprofen|amoxicillin|active\s*ingredient|api\s*powder|vitamin\s*powder)\b/i', $t)) {
+                    $moq = $pick([25, 100, 250, 500]);
+                    $price = $pick([18, 42, 76, 128]);
+                    return ['moq' => $moq, 'unit' => 'kg', 'unitSingular' => 'kg', 'price' => $price, 'category' => 'Healthcare & Medical Supplies'];
+                }
+                if (preg_match('/\b(medical\s*device|surgical|syringes?|nitrile\s*gloves?|latex\s*gloves?|examination\s*gloves?|face\s*masks?|bandages?|gauze|catheter|oximeter|thermometer|healthcare)\b/i', $t)) {
+                    $moq = $pick([500, 1000, 2000, 5000]);
+                    $price = $pick([4.2, 7.5, 12.8, 19.5]);
+                    return ['moq' => $moq, 'unit' => 'Boxes', 'unitSingular' => 'Box', 'price' => $price, 'category' => 'Healthcare & Medical Supplies'];
+                }
+                // 0b. Seafood / Meat / Frozen Food -> kg or MT (NEVER Pieces!)
+                if (preg_match('/\b(shrimps?|prawns?|vannamei|black\s*tiger|lobster|crab|salmon|tuna|mackerel|sardines?|squid|octopus|tilapia|pangasius|fish\s*fillet|seafood)\b/i', $t)) {
+                    $moq = $pick([1000, 5000, 10000, 20000]);
+                    $price = $pick([4.8, 6.2, 7.9, 9.4]);
+                    return ['moq' => $moq, 'unit' => 'kg', 'unitSingular' => 'kg', 'price' => $price, 'category' => 'Seafood & Frozen Food'];
+                }
+                if (preg_match('/\b(frozen\s*chicken|chicken\s*breast|chicken\s*paws?|poultry|frozen\s*beef|beef\s*cuts?|lamb|mutton|pork|frozen\s*meat)\b/i', $t)) {
+                    $moq = $pick([5, 10, 20, 25]);
+                    $price = $pick([1480, 1750, 2050, 2320]);
+                    return ['moq' => $moq, 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $price, 'category' => 'Seafood & Frozen Food'];
+                }
+                // 0c. Battery minerals (Lithium Carbonate etc.) -> MT
+                if (preg_match('/\b(lithium\s*carbonate|lithium\s*hydroxide|cobalt\s*hydroxide|graphite\s*anode|battery\s*mineral)\b/i', $t)) {
+                    $moq = $pick([1, 5, 20, 50]);
+                    $price = $pick([9800, 11800, 13600, 15400]);
+                    return ['moq' => $moq, 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $price, 'category' => 'Chemicals, Resins & Fertilizers'];
+                }
+                // 0d. Leather belts & finished accessories -> Pieces
+                if (preg_match('/\b(leather\s*belts?|dress\s*belts?|belts?|handbags?|backpacks?|wallets?|bracelets?|jewell?ery)\b/i', $t) && !preg_match('/conveyor\s*belt|v-?belt|drive\s*belt/i', $t)) {
+                    $moq = $pick([200, 500, 1000, 2000]);
+                    $price = $pick([4.8, 7.5, 11.5, 16.8]);
+                    return ['moq' => $moq, 'unit' => 'Pieces', 'unitSingular' => 'Piece', 'price' => $price, 'category' => 'Textiles, Yarn & Apparel'];
+                }
+                // 0e. Tiles, marble, granite -> Sq. Meters
+                if (preg_match('/\b(tiles?|marble|granite|slate|flooring)\b/i', $t)) {
+                    $moq = $pick([250, 500, 1000, 2000]);
+                    $price = $pick([9.5, 16.0, 24.5, 36.0]);
+                    return ['moq' => $moq, 'unit' => 'Sq. Meters', 'unitSingular' => 'Sq. Meter', 'price' => $price, 'category' => 'Building & Construction Materials'];
+                }
                 // 1. Heavy machinery, industrial equipment, refinery/processing machines -> Units
                 if (preg_match('/\b(excavator|bulldozer|wheel\s*loader|backhoe|crane|forklift|tractor|harvester|generator|genset|cnc\s*machin|injection\s*molding|packaging\s*machin|printing\s*machin|refinery\s*machin|oil\s*press\s*machin|extraction\s*machin|processing\s*machin|making\s*machin|filling\s*machin|distillation\s*machin|crushing\s*machin|milling\s*machin|compressor|pump|boiler|chiller|elevator|transformer|switchgear|welder|turbine|production\s*line)\b/i', $t)) {
                     $moq = $pick([1, 2, 3, 5, 10]);
@@ -12254,22 +12395,27 @@ switch ($action) {
                     $price = $pick([12.5, 18.0, 24.5, 32.0]);
                     return ['moq' => $moq, 'unit' => 'Pairs', 'unitSingular' => 'Pair', 'price' => $price, 'category' => 'Textiles, Yarn & Apparel'];
                 }
-                // 5. Apparel, garments, textiles (finished) -> Pieces
-                if (preg_match('/\b(t-?shirts?|polo\s*shirts?|shirts?|jeans|denim|trousers?|pants?|jackets?|hoodies?|sweaters?|dresses?|suits?|uniforms?|workwear|sportswear|activewear|apparel|garments?|handbags?|backpacks?|wallets?|furniture|chairs?|tables?|sofas?|mattress|bedsheet|towels?|toys?|cookware)\b/i', $t)) {
+                // 5. Apparel, garments, textiles (finished) -> Pieces (fabrics/yarns -> Meters)
+                if (preg_match('/\b(fabric|yarn|textile\s*roll)\b/i', $t)) {
+                    $moq = $pick([500, 1000, 3000, 5000]);
+                    $price = $pick([2.2, 4.5, 7.8, 11.2]);
+                    return ['moq' => $moq, 'unit' => 'Meters', 'unitSingular' => 'Meter', 'price' => $price, 'category' => 'Textiles, Yarn & Apparel'];
+                }
+                if (preg_match('/\b(t-?shirts?|polo\s*shirts?|shirts?|jeans|denim|trousers?|pants?|jackets?|hoodies?|sweaters?|dresses?|suits?|uniforms?|workwear|sportswear|activewear|apparel|garments?|furniture|chairs?|tables?|sofas?|mattress|bedsheet|towels?|toys?|cookware)\b/i', $t)) {
                     $moq = $pick([500, 1000, 2000, 3000, 5000]);
                     $price = $pick([4.8, 8.5, 14.2, 22.0, 36.0]);
                     return ['moq' => $moq, 'unit' => 'Pieces', 'unitSingular' => 'Piece', 'price' => $price, 'category' => 'Textiles, Yarn & Apparel'];
                 }
-                // 6. Precious metals & high-value spices -> KG
+                // 6. Precious metals & high-value spices -> kg
                 if (preg_match('/\b(gold\s*(?:bar|bullion|dore|ingot)|silver\s*(?:bar|bullion)|saffron|vanilla\s*beans?|cardamom|truffle|essential\s*oil)\b/i', $t)) {
                     $moq = $pick([5, 10, 25, 50, 100]);
                     $price = preg_match('/gold/i', $t) ? 74500 : $pick([120, 280, 540, 1150]);
-                    return ['moq' => $moq, 'unit' => 'KG', 'unitSingular' => 'KG', 'price' => $price, 'category' => 'Precious Metals & Fine Commodities'];
+                    return ['moq' => $moq, 'unit' => 'kg', 'unitSingular' => 'kg', 'price' => $price, 'category' => 'Precious Metals & Fine Commodities'];
                 }
                 // 7. Crude oil, Jet A1, aviation fuel, gasoline -> Barrels
                 if (preg_match('/\b(crude\s*oil|brent\s*crude|wti\s*crude|espo\s*blend|bonny\s*light|jet\s*a1|jet\s*fuel|jp54|aviation\s*fuel|aviation\s*kerosene|gasoline|petrol|fuel\s*oil|mazut)\b/i', $t)) {
-                    $moq = $pick([50000, 100000, 250000, 500000, 1000000]);
-                    $price = $pick([74.5, 79.2, 84.8, 92.4]);
+                    $moq = $pick([50000, 100000, 250000, 500000]);
+                    $price = preg_match('/jet|jp54|aviation/i', $t) ? $pick([76, 84, 93, 102]) : $pick([68, 74, 81, 88]);
                     return ['moq' => $moq, 'unit' => 'Barrels', 'unitSingular' => 'Barrel', 'price' => $price, 'category' => 'Energy, Fuel & Petrochemicals'];
                 }
                 // 8. Engine oils, lubricants, hydraulic oils, beverages, liquid chemicals -> Liters
@@ -12278,41 +12424,49 @@ switch ($action) {
                     $price = $pick([1.45, 2.8, 4.2, 5.6, 7.9]);
                     return ['moq' => $moq, 'unit' => 'Liters', 'unitSingular' => 'Liter', 'price' => $price, 'category' => 'Energy, Fuel & Petrochemicals'];
                 }
-                // 9. Edible cooking oils (Liters unless explicitly flexitank/tanker/crude bulk MT)
+                // 9. Edible cooking oils -> MT
                 if (preg_match('/\b(sunflower\s*oil|palm\s*oil|olive\s*oil|soybean\s*oil|canola\s*oil|corn\s*oil|mustard\s*oil|coconut\s*oil|cooking\s*oil|edible\s*oil|vegetable\s*oil)\b/i', $t)) {
-                    if (preg_match('/\b(flexitank|tanker|crude\s*palm|bulk\s*vessel|mt\b|metric\s*ton)\b/i', $t)) {
-                        $moq = $pick([100, 250, 500, 1000]);
-                        $price = $pick([1020, 1140, 1280, 1450]);
-                        return ['moq' => $moq, 'unit' => 'Metric Tons', 'unitSingular' => 'Metric Ton', 'price' => $price, 'category' => 'Agriculture & Food Commodities'];
-                    }
-                    $moq = $pick([10000, 20000, 40000, 60000]);
-                    $price = preg_match('/olive/i', $t) ? $pick([5.4, 6.8, 8.2]) : $pick([1.25, 1.55, 1.85, 2.15]);
-                    return ['moq' => $moq, 'unit' => 'Liters', 'unitSingular' => 'Liter', 'price' => $price, 'category' => 'Agriculture & Food Commodities'];
+                    $moq = $pick([20, 50, 100, 250, 500]);
+                    $price = $pick([980, 1120, 1260, 1410]);
+                    return ['moq' => $moq, 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $price, 'category' => 'Agriculture & Food Commodities'];
                 }
-                // 10. Ferroalloys, metals, ores, minerals -> Metric Tons
+                // 10. Ferroalloys, metals, ores, minerals -> MT
                 if (preg_match('/\b(ferro[\s-]*silico|silico[\s-]*manganese|ferro[\s-]*manganese|ferro[\s-]*silicon|ferro[\s-]*chrome|ferro[\s-]*alloy|ferroalloy|manganese|chromite|bauxite|alumina|silicon\s*metal|copper|cathode|aluminum|aluminium|steel|rebar|billet|coil|iron\s*ore|zinc|nickel|lead\s*ingot|tin\s*ingot|titanium|scrap\s*metal|hms)\b/i', $t)) {
                     $moq = $pick([25, 50, 100, 250, 500, 1000]);
-                    $price = preg_match('/copper|cathode/i', $t) ? $pick([8600, 9150, 9480]) : (preg_match('/ferro|manganese|silico|chromite/i', $t) ? $pick([1080, 1240, 1390, 1520]) : $pick([620, 980, 1650, 2450]));
-                    return ['moq' => $moq, 'unit' => 'Metric Tons', 'unitSingular' => 'Metric Ton', 'price' => $price, 'category' => 'Metals, Minerals & Raw Materials'];
+                    $price = preg_match('/copper|cathode/i', $t) ? $pick([8450, 8950, 9480]) : (preg_match('/steel|rebar|billet|coil/i', $t) ? $pick([540, 620, 710, 760]) : $pick([920, 1180, 1390, 1520]));
+                    return ['moq' => $moq, 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $price, 'category' => 'Metals, Minerals & Raw Materials'];
                 }
-                // 11. Diesel EN590 / Bitumen / Coal / LNG / Urea / Polymers / Cement -> Metric Tons
+                // 11. Diesel EN590 / Bitumen / Coal / LNG / Urea / Polymers / Cement -> MT
                 if (preg_match('/\b(en590|en\s*590|diesel|bitumen|asphalt|coal|petcoke|lng|lpg|urea|fertilizer|dap|npk|hdpe|ldpe|lldpe|pvc|pp\s*resin|pet\s*resin|caustic\s*soda|soda\s*ash|cement|clinker|gypsum)\b/i', $t)) {
-                    $moq = $pick([100, 500, 1000, 5000, 10000]);
-                    $price = $pick([340, 480, 620, 780, 1120]);
-                    $cat = preg_match('/en590|diesel|bitumen|coal|petcoke|lng|lpg/i', $t) ? 'Energy, Fuel & Petrochemicals' : (preg_match('/cement|clinker|gypsum/i', $t) ? 'Building & Construction Materials' : 'Chemicals, Resins & Fertilizers');
-                    return ['moq' => $moq, 'unit' => 'Metric Tons', 'unitSingular' => 'Metric Ton', 'price' => $price, 'category' => $cat];
+                    if (preg_match('/en590|en\s*590|diesel/i', $t)) {
+                        return ['moq' => $pick([10000, 25000, 50000, 100000]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([540, 590, 635, 670]), 'category' => 'Energy, Fuel & Petrochemicals'];
+                    }
+                    if (preg_match('/bitumen|asphalt/i', $t)) {
+                        return ['moq' => $pick([1000, 5000, 10000, 25000]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([395, 440, 480, 510]), 'category' => 'Energy, Fuel & Petrochemicals'];
+                    }
+                    if (preg_match('/cement|clinker|gypsum/i', $t)) {
+                        return ['moq' => $pick([500, 2500, 10000, 25000]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([58, 68, 79, 92]), 'category' => 'Building & Construction Materials'];
+                    }
+                    if (preg_match('/urea|fertilizer|dap|npk/i', $t)) {
+                        return ['moq' => $pick([500, 1000, 5000, 10000]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([325, 360, 395, 420]), 'category' => 'Chemicals, Resins & Fertilizers'];
+                    }
+                    return ['moq' => $pick([25, 100, 250, 500]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([980, 1120, 1280, 1410]), 'category' => 'Chemicals, Resins & Fertilizers'];
                 }
-                // 12. Agriculture, fresh produce, fruits, vegetables, grains, spices, meat, seafood -> Metric Tons
-                if (preg_match('/\b(mango|mangoes|potato|potatoes|onion|tomato|garlic|ginger|banana|apple|orange|lemon|citrus|avocado|pineapple|grape|pomegranate|fruit|vegetable|produce|iqf|frozen|rice|basmati|wheat|corn|maize|soybean|sugar|icumsa|coffee|cocoa|tea|spice|pepper|turmeric|cumin|cashew|almond|peanut|walnut|pistachio|pulses|lentil|chickpea|bean|flour|starch|chicken|beef|poultry|meat|fish|shrimp|seafood|honey|pulp|puree|concentrate)\b/i', $t)) {
-                    $moq = $pick([20, 40, 50, 100, 200, 500]);
-                    $price = $pick([680, 920, 1180, 1450, 1890, 2450]);
-                    return ['moq' => $moq, 'unit' => 'Metric Tons', 'unitSingular' => 'Metric Ton', 'price' => $price, 'category' => 'Agriculture & Food Commodities'];
+                // 12. Agriculture, grains, sugar, spices, nuts, produce -> MT or kg
+                if (preg_match('/\b(spice|pepper|turmeric|cumin|cashew|almond|peanut|walnut|pistachio)\b/i', $t)) {
+                    return ['moq' => $pick([500, 1000, 5000, 10000]), 'unit' => 'kg', 'unitSingular' => 'kg', 'price' => $pick([3.4, 6.2, 11.5, 18.8]), 'category' => 'Agriculture & Food Commodities'];
                 }
-                // Default commercial bulk -> Metric Tons for raw/bulk keywords, Pieces for general manufactured goods
-                if (preg_match('/\b(bulk|raw|powder|granule|pellet|flake|sheet|roll|wire|pipe|bar|rod|grain|seed|oil|ore|mineral|chemical|resin)\b/i', $t)) {
-                    return ['moq' => $pick([25, 50, 100, 250]), 'unit' => 'Metric Tons', 'unitSingular' => 'Metric Ton', 'price' => $pick([750, 1120, 1480, 1950]), 'category' => 'Global Wholesale Commodities'];
+                if (preg_match('/\b(mango|mangoes|potato|potatoes|onion|tomato|garlic|ginger|banana|apple|orange|lemon|citrus|avocado|pineapple|grape|pomegranate|fruit|vegetable|produce|iqf|frozen|rice|basmati|wheat|corn|maize|soybean|sugar|icumsa|coffee|cocoa|tea|pulses|lentil|chickpea|bean|flour|starch|honey|pulp|puree|concentrate)\b/i', $t)) {
+                    if (preg_match('/sugar|icumsa/i', $t)) {
+                        return ['moq' => $pick([500, 1000, 2500, 5000]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([455, 490, 530, 570]), 'category' => 'Agriculture & Food Commodities'];
+                    }
+                    if (preg_match('/rice|basmati/i', $t)) {
+                        return ['moq' => $pick([25, 100, 500, 1000]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([520, 680, 860, 1040]), 'category' => 'Agriculture & Food Commodities'];
+                    }
+                    return ['moq' => $pick([20, 40, 100, 250]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([680, 920, 1180, 1450]), 'category' => 'Agriculture & Food Commodities'];
                 }
-                return ['moq' => $pick([500, 1000, 2000, 5000]), 'unit' => 'Pieces', 'unitSingular' => 'Piece', 'price' => $pick([9.5, 18.0, 34.0, 58.0]), 'category' => 'General Wholesale & B2B Trade'];
+                // Default commercial bulk -> MT for raw/bulk keywords, Units for general trade
+                return ['moq' => $pick([25, 50, 100, 250]), 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $pick([650, 920, 1240, 1680]), 'category' => 'Global Wholesale Commodities'];
             }
         }
 
@@ -12728,52 +12882,136 @@ switch ($action) {
 
         $spec = th_php_resolve_b2b_spec($rawKw);
         $titleKw = ucwords(strtolower($rawKw));
-        $tpls = [
-            ['suffix' => 'Global Export & Manufacturing Ltd.', 'country' => 'United Arab Emirates', 'city' => 'Dubai', 'port' => 'Jebel Ali Port, UAE', 'tier' => 'GOLD'],
-            ['suffix' => 'Prime Commodities & Refining Group', 'country' => 'Germany', 'city' => 'Hamburg', 'port' => 'Port of Hamburg, Germany', 'tier' => 'PLATINUM'],
-            ['suffix' => 'Direct Factory & Trading Corp.', 'country' => 'India', 'city' => 'Mumbai', 'port' => 'Nhava Sheva (JNPT), India', 'tier' => 'VERIFIED'],
-            ['suffix' => 'Pacific Bulk Logistics & Mills', 'country' => 'Vietnam', 'city' => 'Ho Chi Minh City', 'port' => 'Cat Lai Port, Vietnam', 'tier' => 'SILVER']
-        ];
         $prodsOut = [];
         $suppsOut = [];
-        foreach ($tpls as $idx => $tpl) {
-            $slug = substr(md5(strtolower($rawKw) . '|prod|' . $reqPage . '|' . $idx), 0, 10);
-            $moq = max(1, (int)round($spec['moq'] * [1, 1.5, 2, 0.5][$idx % 4]));
-            $price = round($spec['price'] * (0.94 + $idx * 0.04), $spec['price'] < 20 ? 2 : 0);
-            $suppName = $titleKw . ' ' . $tpl['suffix'];
-            $suppsOut[] = [
-                'id' => 'supp-th-' . $slug,
-                'companyName' => $suppName,
-                'country' => $tpl['country'],
-                'city' => $tpl['city'],
-                'tier' => $tpl['tier'],
-                'isVerifiedKYC' => true
-            ];
-            $prodsOut[] = [
-                'id' => 'prod-th-' . $slug,
-                'title' => $titleKw . ' — ' . ['Export Grade A Wholesale', 'ISO Certified Bulk Supply', 'Factory Direct Commercial Lot', 'Verified International Export'][$idx % 4],
-                'category' => $spec['category'],
-                'supplierId' => 'supp-th-' . $slug,
-                'supplierName' => $suppName,
-                'supplierCountry' => $tpl['country'],
-                'supplierTier' => $tpl['tier'],
-                'moq' => $moq,
-                'unit' => $spec['unit'],
-                'minOrderQuantity' => number_format($moq) . ' ' . $spec['unit'],
-                'fobPriceUsd' => $price,
-                'priceUnit' => $spec['unitSingular'],
-                'portOfDispatch' => $tpl['port'],
-                'supportedIncoterms' => ['FOB', 'CIF', 'CFR'],
-                'leadTimeDays' => 10 + $idx * 3,
-                'description' => 'Factory-direct wholesale supply of ' . $titleKw . ' (' . number_format($moq) . ' ' . $spec['unit'] . ' MOQ) from ' . $suppName . ' with COA and SGS pre-shipment inspection at ' . $tpl['port'] . '.'
-            ];
-        }
-        $cacheMap[$normKey] = ['keyword' => $rawKw, 'page' => $reqPage, 'products' => $prodsOut, 'suppliers' => $suppsOut, 'savedAt' => time() * 1000];
-        if (count($cacheMap) > 400) {
-            $cacheMap = array_slice($cacheMap, -400, null, true);
-        }
-        th_write_json_atomic($cacheFile, $cacheMap, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $seenSuppNames = [];
+        $normCompanyFn = function($n) {
+            $s = strtolower(trim((string)$n));
+            $s = preg_replace('/\b(pvt\.?|ltd\.?|llc|inc\.?|corp\.?|co\.?|gmbh|fze|b\.v\.?|a\.s\.?|jsc|llp|group|the)\b/i', ' ', $s);
+            return trim(preg_replace('/[^a-z0-9]+/', ' ', (string)$s));
+        };
 
+        // 1. Always query REAL MySQL suppliers & matching listings first (ORDER BY newest first)
+        if ($db_connected && $pdo) {
+            try {
+                $likeKw = '%' . $rawKw . '%';
+                $stRealSupps = $pdo->prepare("SELECT id, company_name, country, city, primary_category, avatar_url, is_verified, legal_reg_number FROM users WHERE company_name IS NOT NULL AND TRIM(company_name) <> '' AND UPPER(COALESCE(status, 'ACTIVE')) <> 'SUSPENDED' AND LOWER(COALESCE(role, '')) NOT IN ('admin', 'root_admin') AND (LOWER(company_name) LIKE LOWER(?) OR LOWER(COALESCE(primary_category, '')) LIKE LOWER(?)) ORDER BY created_at DESC, id DESC LIMIT 20");
+                $stRealSupps->execute([$likeKw, $likeKw]);
+                while ($sr = $stRealSupps->fetch(PDO::FETCH_ASSOC)) {
+                    $cName = trim((string)($sr['company_name'] ?? ''));
+                    $cKey = $normCompanyFn($cName);
+                    if ($cKey === '' || isset($seenSuppNames[$cKey])) continue;
+                    $seenSuppNames[$cKey] = true;
+                    $suppsOut[] = [
+                        'id' => 'REG-' . $sr['id'],
+                        'companyName' => $cName,
+                        'country' => trim((string)($sr['country'] ?? 'Global')) ?: 'Global',
+                        'city' => trim((string)($sr['city'] ?? '')),
+                        'tier' => !empty($sr['is_verified']) ? 'VERIFIED' : 'FREE',
+                        'isVerifiedKYC' => !empty($sr['is_verified']),
+                        'logoUrl' => trim((string)($sr['avatar_url'] ?? '')),
+                        'legalRegistrationNumber' => trim((string)($sr['legal_reg_number'] ?? ('REG-' . $sr['id'])))
+                    ];
+                }
+            } catch (Throwable $eRs) {}
+
+            try {
+                $likeKw = '%' . $rawKw . '%';
+                $stRealProds = $pdo->prepare("SELECT * FROM listings WHERE UPPER(COALESCE(status, 'ACTIVE')) <> 'DELETED' AND (LOWER(title) LIKE LOWER(?) OR LOWER(category) LIKE LOWER(?)) ORDER BY created_at DESC, id DESC LIMIT 20");
+                $stRealProds->execute([$likeKw, $likeKw]);
+                while ($pr = $stRealProds->fetch(PDO::FETCH_ASSOC)) {
+                    $pSpec = th_php_resolve_b2b_spec((string)($pr['title'] ?? $rawKw), (string)($pr['category'] ?? ''));
+                    $pMoq = max(1, (int)($pr['moq'] ?? $pSpec['moq']));
+                    $pUnit = trim((string)($pr['moq_unit'] ?? '')) ?: $pSpec['unit'];
+                    $prodsOut[] = [
+                        'id' => !empty($pr['product_uid']) ? (string)$pr['product_uid'] : ('prod-db-' . $pr['id']),
+                        'title' => (string)($pr['title'] ?? $titleKw),
+                        'category' => (string)($pr['category'] ?? $pSpec['category']),
+                        'supplierId' => (string)($pr['supplier_id'] ?? ''),
+                        'supplierName' => (string)($pr['supplier_name'] ?? 'Verified Supplier'),
+                        'supplierCountry' => (string)($pr['supplier_country'] ?? 'Global'),
+                        'supplierTier' => (string)($pr['supplier_tier'] ?? 'VERIFIED'),
+                        'moq' => $pMoq,
+                        'unit' => $pUnit,
+                        'minOrderQuantity' => number_format($pMoq) . ' ' . $pUnit,
+                        'fobPriceUsd' => (float)($pr['price'] ?? $pSpec['price']) ?: $pSpec['price'],
+                        'priceUnit' => $pSpec['unitSingular'],
+                        'image_url' => (string)($pr['image_url'] ?? ''),
+                        'supportedIncoterms' => ['FOB', 'CIF', 'CFR'],
+                        'leadTimeDays' => (int)($pr['lead_time_days'] ?? 14),
+                        'description' => (string)($pr['description'] ?? '')
+                    ];
+                }
+            } catch (Throwable $eRp) {}
+        }
+
+        // 2. Only when ZERO real suppliers match, emit strictly MAX 3 unique fallback entries with industry-accurate suffixes
+        if (empty($suppsOut)) {
+            $catLower = strtolower($spec['category'] . ' ' . $rawKw);
+            if (preg_match('/seafood|fish|shrimp|prawn|meat|poultry|chicken|beef|frozen/i', $catLower)) {
+                $industrySuffixes = ['Cold-Chain Seafood Exports Ltd.', 'Marine Harvest & Processing Co.', 'Frozen Foods International Corp.'];
+            } elseif (preg_match('/health|medical|pharma|surgical|glove|syringe|api\s*powder/i', $catLower)) {
+                $industrySuffixes = ['Medical Supplies & Diagnostics Ltd.', 'Healthcare Export Solutions Inc.', 'BioPharma Ingredients Group'];
+            } elseif (preg_match('/leather|belt|apparel|garment|shoe|footwear|textile|fabric|jewell?ery/i', $catLower)) {
+                $industrySuffixes = ['Leather Goods & Apparel Exports', 'Fashion & Textile Manufacturing Co.', 'Consumer Goods Direct Ltd.'];
+            } elseif (preg_match('/machin|solar|electronic|battery|inverter|generator|excavator/i', $catLower)) {
+                $industrySuffixes = ['Industrial Machinery & Systems Ltd.', 'Power & Electronics Engineering Co.', 'Precision Equipment Exports GmbH'];
+            } elseif (preg_match('/energy|fuel|diesel|jet|crude|bitumen|petroleum/i', $catLower)) {
+                $industrySuffixes = ['Energy Trading FZE', 'Petroleum & Bunkering Corp.', 'Refined Fuels Group LLC'];
+            } elseif (preg_match('/chemical|urea|fertilizer|polymer|resin|lithium/i', $catLower)) {
+                $industrySuffixes = ['Chemical & Industrial Supply GmbH', 'Specialty Polymers & Minerals Co.', 'Agrochem & Bulk Materials Ltd.'];
+            } elseif (preg_match('/metal|ore|steel|copper|cement|tile|marble|construction/i', $catLower)) {
+                $industrySuffixes = ['Metals & Building Materials Corp.', 'Industrial Alloys & Export Ltd.', 'Bulk Aggregates & Supply LLC'];
+            } else {
+                $industrySuffixes = ['Agri-Commodities Export Ltd.', 'Global Harvest Trading Co.', 'Foodstuffs & Grain Supply LLC'];
+            }
+
+            $tpls = [
+                ['suffix' => $industrySuffixes[0], 'country' => 'United Arab Emirates', 'city' => 'Dubai', 'port' => 'Jebel Ali Port, UAE', 'tier' => 'GOLD'],
+                ['suffix' => $industrySuffixes[1], 'country' => 'Germany', 'city' => 'Hamburg', 'port' => 'Port of Hamburg, Germany', 'tier' => 'PLATINUM'],
+                ['suffix' => $industrySuffixes[2], 'country' => 'Singapore', 'city' => 'Singapore', 'port' => 'Port of Singapore', 'tier' => 'VERIFIED']
+            ];
+            foreach ($tpls as $idx => $tpl) {
+                $slug = substr(md5(strtolower($rawKw) . '|prod|' . $reqPage . '|' . $idx), 0, 10);
+                $suppName = $titleKw . ' ' . $tpl['suffix'];
+                $sKey = $normCompanyFn($suppName);
+                if (isset($seenSuppNames[$sKey])) continue;
+                $seenSuppNames[$sKey] = true;
+                $suppsOut[] = [
+                    'id' => 'supp-th-' . $slug,
+                    'companyName' => $suppName,
+                    'country' => $tpl['country'],
+                    'city' => $tpl['city'],
+                    'tier' => $tpl['tier'],
+                    'isVerifiedKYC' => true,
+                    'isSyntheticFallback' => true
+                ];
+                if (empty($prodsOut) || count($prodsOut) < 3) {
+                    $moq = max(1, (int)round($spec['moq'] * [1, 1.5, 2][$idx % 3]));
+                    $price = round($spec['price'] * (0.95 + $idx * 0.04), $spec['price'] < 20 ? 2 : 0);
+                    $prodsOut[] = [
+                        'id' => 'prod-th-' . $slug,
+                        'title' => $titleKw . ' — ' . ['Export Grade A Wholesale', 'ISO Certified Bulk Supply', 'Verified International Export'][$idx % 3],
+                        'category' => $spec['category'],
+                        'supplierId' => 'supp-th-' . $slug,
+                        'supplierName' => $suppName,
+                        'supplierCountry' => $tpl['country'],
+                        'supplierTier' => $tpl['tier'],
+                        'moq' => $moq,
+                        'unit' => $spec['unit'],
+                        'minOrderQuantity' => number_format($moq) . ' ' . $spec['unit'],
+                        'fobPriceUsd' => $price,
+                        'priceUnit' => $spec['unitSingular'],
+                        'portOfDispatch' => $tpl['port'],
+                        'supportedIncoterms' => ['FOB', 'CIF', 'CFR'],
+                        'leadTimeDays' => 10 + $idx * 3,
+                        'description' => 'Wholesale supply of ' . $titleKw . ' (' . number_format($moq) . ' ' . $spec['unit'] . ' MOQ) from ' . $suppName . ' with COA and SGS pre-shipment inspection at ' . $tpl['port'] . '.'
+                    ];
+                }
+            }
+        }
+
+        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         echo json_encode([
             "success" => true,
             "fromCache" => false,

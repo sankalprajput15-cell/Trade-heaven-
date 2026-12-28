@@ -35,7 +35,7 @@ import {
   deleteSiteImageFile,
   fetchVisualPhotoCandidates,
 } from '../../services/siteImageControlService';
-import { productImageManagerService } from '../../services/productImageManagerService';
+import { productImageManagerService, PRODUCT_IMAGE_SAVED_EVENT } from '../../services/productImageManagerService';
 import {
   ReverseImageCheckLinks,
   InAppReverseImagePickPayload,
@@ -371,6 +371,8 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         })
       );
       window.dispatchEvent(new Event('tradeheaven_products_updated'));
+      window.dispatchEvent(new Event(PRODUCT_IMAGE_SAVED_EVENT));
+      window.dispatchEvent(new Event('tradeheaven:image-saved-to-storage'));
     }
 
     onImageUpdated(product.id, busted, Date.now(), {
@@ -438,7 +440,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         }
       }
 
-      // 3. Final resilient fallback via replaceSiteImage (honors applyToSameTitle & banOldUrl)
+      // 3. Final resilient path via replaceSiteImage (honors applyToSameTitle & banOldUrl)
       const replaced = await replaceSiteImage({
         targetId: product.id,
         targetType,
@@ -450,6 +452,9 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         applyToSameTitle,
         banOldUrl,
       });
+      if (!replaced?.success || !replaced.newUrl) {
+        throw new Error('Server save failed — changes NOT published to visitors');
+      }
       commitUpdate(replaced.newUrl, 'AUTO_FIX', {
         deletedOldUrls: replaced.deletedOldUrls,
         updatedAt: replaced.updatedAt,
@@ -457,7 +462,15 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       });
       setNotice({ kind: 'ok', text: `Saved new photo for "${product.title}"!` });
     } catch (err: any) {
-      setNotice({ kind: 'error', text: err?.message || 'Could not save this photo. Try Upload or another tile.' });
+      const msg = String(err?.message || '');
+      const isLiveHost =
+        typeof window !== 'undefined' && /(?:^|\.)tradeheaven\.net$/i.test(window.location.hostname || '');
+      setNotice({
+        kind: 'error',
+        text: isLiveHost && !/NOT published/i.test(msg)
+          ? `Server save failed — changes NOT published to visitors${msg ? ` (${msg})` : ''}`
+          : msg || 'Server save failed — changes NOT published to visitors',
+      });
     } finally {
       setBusyKey(null);
     }

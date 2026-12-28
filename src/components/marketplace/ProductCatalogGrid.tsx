@@ -3,6 +3,7 @@ import { cleanPortLabel, cleanRegionLabel } from '../../utils/socialLinks';
 import { Product, Currency, CompanyProfile } from '../../types';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { resolveRealisticB2bMoq, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
+import { resolveCommodityUnitSpec } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
 import {
   Building2,
@@ -73,21 +74,29 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
   getTierBadge,
   formatPrice
 }) => {
-  const realisticSpec = resolveRealisticB2bMoq(product);
+  const realisticSpec = resolveCommodityUnitSpec(product);
   const productUnit = realisticSpec.unit;
   const productUnitSingular = realisticSpec.unitSingular;
-  const productMoq = realisticSpec.moq;
+  const productMoq =
+    realisticSpec.neverPieces && /\b(pcs?|pieces?|piece)\b/i.test(String(product.moqUnit || product.unit || ''))
+      ? realisticSpec.moq
+      : Number(product.moq || 0) >= realisticSpec.moqMin && Number(product.moq || 0) <= realisticSpec.moqMax
+        ? Number(product.moq)
+        : realisticSpec.moq;
 
+  const rawFob = Number(product.fobPriceUsd || 0);
   const safeFob =
-    Number(product.fobPriceUsd || 0) > 0
-      ? Number(product.fobPriceUsd)
-      : realisticSpec.benchmarkUnitPriceUsd;
+    rawFob > 0 && rawFob >= realisticSpec.fobMinUsd * 0.35 && rawFob <= realisticSpec.fobMaxUsd * 3.5
+      ? rawFob
+      : realisticSpec.fobPriceUsd;
   const validRange =
-    product.priceRangeUsd && !/\$0\b/.test(product.priceRangeUsd)
+    product.priceRangeUsd &&
+    !/\$0\b/.test(product.priceRangeUsd) &&
+    !(realisticSpec.neverPieces && /\bpieces?\b/i.test(product.priceRangeUsd))
       ? product.priceRangeUsd
       : null;
   const validTiers = (product.priceTiers || []).filter(
-    t => Number(t?.priceUsd || 0) > 0
+    t => Number(t?.priceUsd || 0) > 0 && Number(t?.priceUsd || 0) >= realisticSpec.fobMinUsd * 0.35
   );
   const displayPrice = validRange
     ? validRange
@@ -304,6 +313,11 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
               <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                 {productMoq.toLocaleString()} {productUnit}
               </div>
+              {realisticSpec.packagingNote && (
+                <div className="text-[10px] text-slate-500 truncate mt-0.5" title={realisticSpec.packagingNote}>
+                  {realisticSpec.packagingNote}
+                </div>
+              )}
             </div>
           </div>
 
