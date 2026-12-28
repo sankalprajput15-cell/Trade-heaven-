@@ -38,7 +38,10 @@ import {
   withCacheBust,
   broadcastMediaSync,
 } from '../../services/mediaEngineService';
-import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
+import {
+  ReverseImageCheckLinks,
+  InAppReverseImagePickPayload,
+} from '../common/ReverseImageCheckLinks';
 
 export interface VisualPhotoPickerTarget {
   id: string;
@@ -634,7 +637,27 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
             {target.currentUrl && (
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <span className="text-[10px] text-slate-500">Current photo:</span>
-                <ReverseImageCheckLinks url={target.currentUrl} compact />
+                <ReverseImageCheckLinks
+                  url={target.currentUrl}
+                  title={target.title}
+                  category={target.category}
+                  entityId={target.id}
+                  onPickImage={async (picked: InAppReverseImagePickPayload) => {
+                    await handleApplyExternal({
+                      id: `lookup_${Date.now()}`,
+                      provider: picked.source === 'wikimedia' ? 'wikimedia' : 'pixabay',
+                      title: picked.title,
+                      thumbUrl: picked.thumbUrl || picked.url,
+                      downloadUrl: picked.url,
+                      pageUrl: picked.url,
+                      width: picked.width || 800,
+                      height: picked.height || 600,
+                      author: picked.source,
+                      licenseNote: picked.licenseNote || picked.source,
+                    });
+                  }}
+                  compact
+                />
               </div>
             )}
           </div>
@@ -849,7 +872,27 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                           <div className="text-[11px] font-medium text-slate-800 line-clamp-1" title={photo.title}>{photo.title}</div>
                           <div className="text-[10px] text-slate-500 line-clamp-1" title={photo.licenseNote}>{photo.licenseNote}</div>
                         </div>
-                        <ReverseImageCheckLinks url={photo.downloadUrl} compact />
+                        <ReverseImageCheckLinks
+                          url={photo.downloadUrl}
+                          title={target.title}
+                          category={target.category}
+                          entityId={target.id}
+                          onPickImage={async (picked: InAppReverseImagePickPayload) => {
+                            await handleApplyExternal({
+                              id: `lookup_${Date.now()}`,
+                              provider: picked.source === 'wikimedia' ? 'wikimedia' : 'pixabay',
+                              title: picked.title,
+                              thumbUrl: picked.thumbUrl || picked.url,
+                              downloadUrl: picked.url,
+                              pageUrl: picked.url,
+                              width: picked.width || 800,
+                              height: picked.height || 600,
+                              author: picked.source,
+                              licenseNote: picked.licenseNote || picked.source,
+                            });
+                          }}
+                          compact
+                        />
                         <div className="flex gap-1.5">
                           <button
                             type="button"
@@ -996,7 +1039,27 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                       </button>
                       <div className="p-2.5 flex flex-col gap-1.5">
                         <div className="text-[11px] font-medium text-slate-800 truncate">{asset.commodity_tag}</div>
-                        <ReverseImageCheckLinks url={asset.file_path} compact />
+                        <ReverseImageCheckLinks
+                          url={asset.file_path}
+                          title={target.title}
+                          category={target.category}
+                          entityId={target.id}
+                          onPickImage={async (picked: InAppReverseImagePickPayload) => {
+                            await handleApplyExternal({
+                              id: `lookup_${Date.now()}`,
+                              provider: picked.source === 'wikimedia' ? 'wikimedia' : 'pixabay',
+                              title: picked.title,
+                              thumbUrl: picked.thumbUrl || picked.url,
+                              downloadUrl: picked.url,
+                              pageUrl: picked.url,
+                              width: picked.width || 800,
+                              height: picked.height || 600,
+                              author: picked.source,
+                              licenseNote: picked.licenseNote || picked.source,
+                            });
+                          }}
+                          compact
+                        />
                         <div className="flex gap-1.5">
                           <button
                             type="button"

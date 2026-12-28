@@ -33,9 +33,13 @@ import {
   applyPickedVisualCandidate,
   replaceSiteImage,
   deleteSiteImageFile,
+  fetchVisualPhotoCandidates,
 } from '../../services/siteImageControlService';
 import { productImageManagerService } from '../../services/productImageManagerService';
-import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
+import {
+  ReverseImageCheckLinks,
+  InAppReverseImagePickPayload,
+} from '../common/ReverseImageCheckLinks';
 
 export interface SiteImageUsageCatalogItem {
   id: string;
@@ -134,7 +138,9 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   onImageUpdated,
 }) => {
   const [showFullStudioPicker, setShowFullStudioPicker] = useState(false);
+  const [previousUrl, setPreviousUrl] = useState(currentImageUrl || product.images?.[0] || '');
   const [previewUrl, setPreviewUrl] = useState(currentImageUrl || product.images?.[0] || '');
+  const [savedLive, setSavedLive] = useState(false);
   const [queryInput, setQueryInput] = useState(product.title || product.category || '');
   const [activeQuery, setActiveQuery] = useState(product.title || product.category || '');
   const [candidates, setCandidates] = useState<ExternalStockPhoto[]>([]);
@@ -150,6 +156,8 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
+  const [searchSource, setSearchSource] = useState<'all' | 'visual' | 'wikimedia'>('all');
+  const [showInAppLivePreview, setShowInAppLivePreview] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const entityId = parseNumericEntity(product.id);
@@ -159,7 +167,10 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   const commodityTag = guessCommodityTag(product.category, product.title);
 
   useEffect(() => {
-    setPreviewUrl(currentImageUrl || product.images?.[0] || '');
+    const initialImg = currentImageUrl || product.images?.[0] || '';
+    setPreviousUrl(initialImg);
+    setPreviewUrl(initialImg);
+    setSavedLive(false);
     const initialQ = (product.title || product.category || '').trim();
     setQueryInput(initialQ);
     setActiveQuery(initialQ);
@@ -217,24 +228,81 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   }, [allSiteItems, duplicatePeers, previewUrl, product.id]);
 
   const runSearch = useCallback(
-    async (qRaw: string, bypassCache = false) => {
+    async (
+      qRaw: string,
+      bypassCache = false,
+      sourceOverride?: 'all' | 'visual' | 'wikimedia'
+    ) => {
       const q = qRaw.trim();
       if (!q) return;
+      const src = sourceOverride || searchSource;
       setLoadingCandidates(true);
       setHiddenUrls({});
       try {
-        const res = await searchExternalStockPhotos({
-          query: q,
-          category: product.category,
-          page: 1,
-          perPage: 16,
-          bypassCache,
-          excludeAssigned: true,
-        });
-        setCandidates(res.results || []);
-        setSuggestedChips(Array.isArray(res.suggested_queries) ? res.suggested_queries : []);
-        setEffectiveQuery(res.effective_query || q);
-        setFallbackStep(Number(res.fallback_step || 0));
+        const merged: ExternalStockPhoto[] = [];
+        const seen = new Set<string>();
+        const pushUnique = (item: ExternalStockPhoto) => {
+          const k = (item.downloadUrl || item.thumbUrl || '').trim();
+          if (!k || seen.has(k)) return;
+          seen.add(k);
+          merged.push(item);
+        };
+
+        const wantVisual = src === 'all' || src === 'visual';
+        const wantWiki = src === 'all' || src === 'wikimedia';
+
+        const [visualSettled, wikiSettled] = await Promise.allSettled([
+          wantVisual
+            ? fetchVisualPhotoCandidates({
+                title: q,
+                category: product.category,
+                customQuery: q,
+                page: 1,
+                limit: src === 'visual' ? 18 : 12,
+              })
+            : Promise.resolve(null),
+          wantWiki
+            ? searchExternalStockPhotos({
+                query: q,
+                category: product.category,
+                page: 1,
+                perPage: src === 'wikimedia' ? 18 : 10,
+                bypassCache,
+                excludeAssigned: true,
+              })
+            : Promise.resolve(null),
+        ]);
+
+        if (visualSettled.status === 'fulfilled' && visualSettled.value?.candidates) {
+          visualSettled.value.candidates.forEach((c, idx) => {
+            const raw = c as typeof c & { thumbnailUrl?: string; sourceDomain?: string };
+            const url = String(raw.url || raw.thumbUrl || raw.thumbnailUrl || '').trim();
+            const thumb = String(raw.thumbUrl || raw.thumbnailUrl || raw.url || '').trim();
+            if (!url || !/^https?:\/\//i.test(url)) return;
+            pushUnique({
+              id: `vis_${idx}_${url.slice(-24)}`,
+              provider: raw.source === 'wikimedia' ? 'wikimedia' : 'pixabay',
+              title: String(raw.title || q),
+              thumbUrl: thumb || url,
+              downloadUrl: url,
+              pageUrl: url,
+              width: Number(raw.width || 800),
+              height: Number(raw.height || 600),
+              author: String(raw.sourceDomain || raw.source || 'web'),
+              licenseNote: String(raw.licenseNote || raw.sourceDomain || raw.source || 'Visual Search'),
+            });
+          });
+        }
+
+        if (wikiSettled.status === 'fulfilled' && wikiSettled.value) {
+          const w = wikiSettled.value;
+          setSuggestedChips(Array.isArray(w.suggested_queries) ? w.suggested_queries : []);
+          setEffectiveQuery(w.effective_query || q);
+          setFallbackStep(Number(w.fallback_step || 0));
+          (w.results || []).forEach(pushUnique);
+        }
+
+        setCandidates(merged);
         setActiveQuery(q);
       } catch (err: any) {
         setCandidates([]);
@@ -243,7 +311,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         setLoadingCandidates(false);
       }
     },
-    [product.category]
+    [product.category, searchSource]
   );
 
   useEffect(() => {
@@ -283,8 +351,13 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       // non-fatal
     }
 
+    const oldSnap = previewUrl || previousUrl;
+    if (oldSnap && cleanBase(oldSnap) !== cleanBase(storeUrl)) {
+      setPreviousUrl(oldSnap);
+    }
     const busted = withCacheBust(storeUrl);
     setPreviewUrl(busted);
+    setSavedLive(true);
     broadcastMediaSync({
       type: 'media_updated',
       entityType,
@@ -388,6 +461,21 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
     } finally {
       setBusyKey(null);
     }
+  };
+
+  const handlePickFromLookup = async (picked: InAppReverseImagePickPayload) => {
+    await handleApplyCandidate({
+      id: `lookup_${Date.now()}`,
+      provider: picked.source === 'wikimedia' ? 'wikimedia' : 'pixabay',
+      title: picked.title,
+      thumbUrl: picked.thumbUrl || picked.url,
+      downloadUrl: picked.url,
+      pageUrl: picked.url,
+      width: picked.width || 800,
+      height: picked.height || 600,
+      author: picked.source,
+      licenseNote: picked.licenseNote || picked.source,
+    });
   };
 
   const handleUploadFile = async (file: File | null) => {
@@ -593,21 +681,114 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
         )}
 
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4 bg-slate-50">
-          {/* Top Split: Current Photo + Direct Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-white border border-slate-200 rounded-xl p-3.5">
-            <div className="md:col-span-4 space-y-2">
-              <div className="aspect-[4/3] rounded-lg border border-slate-200 bg-slate-100 overflow-hidden flex items-center justify-center">
-                {previewUrl ? (
+          {/* RESTORED: DUAL / DUPLICATE IMAGES PANEL (Shown immediately at top so mobile users see duplicates without scrolling!) */}
+          {resolvedPeers.length > 0 && (
+            <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
+                  <ArrowRightLeft className="w-4 h-4 text-amber-700" />
+                  <span>Duplicate / Shared Image Detected Across {resolvedPeers.length + 1} Listings</span>
+                </div>
+                <span className="text-[11px] text-amber-800">Click any listing below to switch &amp; fix inside the studio</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {/* Current item highlighted */}
+                <div className="flex items-center gap-2.5 p-2 rounded-lg bg-white border-2 border-blue-600">
                   <img
                     src={previewUrl}
                     alt={product.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
+                    className="w-11 h-11 rounded object-cover border border-slate-200 shrink-0"
                   />
-                ) : (
-                  <span className="text-xs text-slate-400">No Image Assigned</span>
-                )}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[10px] font-bold text-blue-700 uppercase">Editing Now</div>
+                    <div className="text-xs font-semibold text-slate-900 line-clamp-1">{product.title}</div>
+                    <div className="text-[10px] font-mono text-slate-500 truncate">{product.id}</div>
+                  </div>
+                </div>
+
+                {/* Every duplicate peer — clickable! */}
+                {resolvedPeers.map(peer => (
+                  <button
+                    key={peer.id}
+                    type="button"
+                    onClick={() => onSwitchToEditItem?.(peer.id, peer)}
+                    className="flex items-center gap-2.5 p-2 rounded-lg bg-white border border-amber-300 hover:border-amber-600 hover:bg-amber-100/50 text-left cursor-pointer transition-colors"
+                  >
+                    <img
+                      src={peer.currentUrl || previewUrl}
+                      alt={peer.title}
+                      className="w-11 h-11 rounded object-cover border border-slate-200 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-bold text-amber-800 uppercase">{peer.type} · Click to Fix</div>
+                      <div className="text-xs font-semibold text-slate-900 line-clamp-1">{peer.title}</div>
+                      <div className="text-[10px] font-mono text-slate-500 truncate">{peer.id}</div>
+                    </div>
+                  </button>
+                ))}
               </div>
+            </div>
+          )}
+
+          {/* Top Split: Dual Previous vs Live Active Image Comparison + Direct Controls */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 bg-white border border-slate-200 rounded-xl p-3.5">
+            <div className="md:col-span-5 space-y-2.5">
+              {/* Dual Comparison Cards: PREVIOUS IMAGE & LIVE ACTIVE IMAGE */}
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 flex flex-col gap-1">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                    Previous Image
+                  </div>
+                  <div className="aspect-[4/3] rounded border border-slate-200 bg-white overflow-hidden flex items-center justify-center">
+                    {previousUrl ? (
+                      <img
+                        src={previousUrl}
+                        alt={`Previous ${product.title}`}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-slate-400">None</span>
+                    )}
+                  </div>
+                  <div className="text-[9px] font-mono text-slate-400 truncate" title={previousUrl}>
+                    {previousUrl || '—'}
+                  </div>
+                </div>
+
+                <div
+                  className={`rounded-lg border p-1.5 flex flex-col gap-1 ${
+                    savedLive ? 'border-emerald-400 bg-emerald-50/40' : 'border-blue-300 bg-blue-50/30'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-blue-700">
+                      Live Active
+                    </span>
+                    {savedLive && (
+                      <span className="px-1 py-0.5 rounded bg-emerald-600 text-white text-[8px] font-bold leading-none whitespace-nowrap">
+                        Saved Live
+                      </span>
+                    )}
+                  </div>
+                  <div className="aspect-[4/3] rounded border border-slate-200 bg-white overflow-hidden flex items-center justify-center">
+                    {previewUrl ? (
+                      <img
+                        src={previewUrl}
+                        alt={product.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-slate-400">No Image</span>
+                    )}
+                  </div>
+                  <div className="text-[9px] font-mono text-slate-500 truncate" title={previewUrl}>
+                    {previewUrl || '—'}
+                  </div>
+                </div>
+              </div>
+
               {previewUrl && (
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5">
@@ -626,12 +807,19 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                       <Copy className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <ReverseImageCheckLinks url={previewUrl} compact />
+                  <ReverseImageCheckLinks
+                    url={previewUrl}
+                    title={product.title}
+                    category={product.category}
+                    entityId={product.id}
+                    onPickImage={handlePickFromLookup}
+                    compact
+                  />
                 </div>
               )}
             </div>
 
-            <div className="md:col-span-8 flex flex-col justify-between gap-3">
+            <div className="md:col-span-7 flex flex-col justify-between gap-3">
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <input
@@ -667,15 +855,14 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                   )}
 
                   {liveHref && (
-                    <a
-                      href={liveHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1"
+                    <button
+                      type="button"
+                      onClick={() => setShowInAppLivePreview(true)}
+                      className="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <ExternalLink className="w-3 h-3" />
-                      New Tab
-                    </a>
+                      Preview Page
+                    </button>
                   )}
 
                   {!confirmDelete ? (
@@ -757,57 +944,31 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
             </div>
           </div>
 
-          {/* RESTORED: DUAL / DUPLICATE IMAGES PANEL (Click any peer to switch & fix immediately!) */}
-          {resolvedPeers.length > 0 && (
-            <div className="bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-amber-950">
-                  <ArrowRightLeft className="w-4 h-4 text-amber-700" />
-                  <span>Duplicate / Shared Image Detected Across {resolvedPeers.length + 1} Listings</span>
-                </div>
-                <span className="text-[11px] text-amber-800">Click any card below to switch &amp; assign its own unique photo</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                {/* Current item highlighted */}
-                <div className="flex items-center gap-2.5 p-2 rounded-lg bg-white border-2 border-blue-600">
-                  <img
-                    src={previewUrl}
-                    alt={product.title}
-                    className="w-12 h-12 rounded object-cover border border-slate-200 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-bold text-blue-700 uppercase">Editing Now</div>
-                    <div className="text-xs font-semibold text-slate-900 line-clamp-1">{product.title}</div>
-                    <div className="text-[10px] font-mono text-slate-500 truncate">{product.id}</div>
-                  </div>
-                </div>
-
-                {/* Every duplicate peer — clickable! */}
-                {resolvedPeers.map(peer => (
-                  <button
-                    key={peer.id}
-                    type="button"
-                    onClick={() => onSwitchToEditItem?.(peer.id, peer)}
-                    className="flex items-center gap-2.5 p-2 rounded-lg bg-white border border-amber-300 hover:border-amber-600 hover:bg-amber-100/50 text-left cursor-pointer transition-colors"
-                  >
-                    <img
-                      src={peer.currentUrl || previewUrl}
-                      alt={peer.title}
-                      className="w-12 h-12 rounded object-cover border border-slate-200 shrink-0"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[10px] font-bold text-amber-800 uppercase">{peer.type} · Click to Fix</div>
-                      <div className="text-xs font-semibold text-slate-900 line-clamp-1">{peer.title}</div>
-                      <div className="text-[10px] font-mono text-slate-500 truncate">{peer.id}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Direct-Click Live Candidate Photo Grid */}
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="px-3.5 pt-2.5 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+              {([
+                { id: 'all', label: 'All In-App Matches' },
+                { id: 'visual', label: 'Visual Web Search' },
+                { id: 'wikimedia', label: 'Open-License Stock' },
+              ] as const).map(tab => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => {
+                    setSearchSource(tab.id);
+                    void runSearch(queryInput || activeQuery, false, tab.id);
+                  }}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 cursor-pointer ${
+                    searchSource === tab.id
+                      ? 'bg-blue-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
             <form
               onSubmit={e => {
                 e.preventDefault();
@@ -905,8 +1066,8 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                           onError={() => setHiddenUrls(prev => ({ ...prev, [photo.downloadUrl]: true }))}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                         />
-                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-semibold capitalize">
-                          {photo.provider}
+                        <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-slate-900/75 text-white text-[9px] font-semibold truncate max-w-[65%]">
+                          {photo.licenseNote || photo.provider}
                         </span>
                         <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-white/90 text-slate-800 text-[9px] font-mono">
                           {photo.width}×{photo.height}
@@ -932,6 +1093,33 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
             </div>
           </div>
         </div>
+
+        {/* In-App Live Page Preview Overlay (keeps browsing inside AI Studio!) */}
+        {showInAppLivePreview && liveHref && (
+          <div className="fixed inset-0 z-[170] bg-slate-950/80 flex items-center justify-center p-2 sm:p-5">
+            <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
+              <div className="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="text-xs font-bold truncate">In-App Live Preview · {product.title}</div>
+                  <div className="text-[10px] font-mono text-slate-300 truncate">{liveHref}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowInAppLivePreview(false)}
+                  className="px-2.5 py-1 rounded bg-slate-700 hover:bg-slate-600 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Back to Editor
+                </button>
+              </div>
+              <iframe
+                src={liveHref}
+                title={`Live preview for ${product.title}`}
+                className="flex-1 w-full bg-white border-0"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

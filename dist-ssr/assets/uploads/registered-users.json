@@ -29,7 +29,10 @@
     "tier": "VIP",
     "avatarUrl": "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=400&auto=format&fit=crop&q=80",
     "login_otp_code": null,
-    "login_otp_expiry": null
+    "login_otp_expiry": null,
+    "login_otp_attempts": 0,
+    "reset_token": "852312",
+    "reset_token_expiry": "2026-12-28 13:08:14"
   },
   {
     "id": "user-admin-sankalp",
