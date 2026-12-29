@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { User, Building2, Package, Upload, X, CheckCircle2, Pencil } from 'lucide-react';
 import { getAutoAltText } from '../../utils/imageSeo';
 import {
+  isIncognitoCheckMode,
   isStrictAdminSessionActive,
   openAdminImageInspector
 } from '../../utils/adminImageInspectorEvent';
@@ -49,6 +50,7 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   enableAdminImageEdit?: boolean;
   onAdminOpenTarget?: () => void;
   siteLocationLabel?: string;
+  skipTitleRule?: boolean;
 }
 
 export const optimizeUnsplashUrl = (
@@ -64,6 +66,7 @@ const FAILED_IMAGE_URLS = new Set<string>();
 
 function checkIsAdminLiveEditActive(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isIncognitoCheckMode()) return false;
   try {
     const liveMode = localStorage.getItem('th_live_edit_mode') === 'true';
     if (!liveMode) return false;
@@ -165,6 +168,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   enableAdminImageEdit,
   onAdminOpenTarget,
   siteLocationLabel,
+  skipTitleRule = false,
   loading: callerLoading,
   decoding: callerDecoding,
   fetchPriority: callerFetchPriority,
@@ -228,7 +232,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       productId,
       productTitle: isLogoOrAvatar ? undefined : productTitle,
       category: isLogoOrAvatar ? undefined : category,
-      imageIndex
+      imageIndex,
+      skipTitleRule
     })
   );
 
@@ -241,7 +246,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         productId,
         productTitle: isLogoOrAvatar ? undefined : productTitle,
         category: isLogoOrAvatar ? undefined : category,
-        imageIndex
+        imageIndex,
+        skipTitleRule
       });
       if (nextEffective !== prevEffectiveSrcRef.current) {
         prevEffectiveSrcRef.current = nextEffective;
@@ -268,7 +274,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       liveModeSubscribers.delete(handleLive);
       adminAuthSubscribers.delete(handleAdminAuth);
     };
-  }, [src, productId, productTitle, category, imageIndex, isLogoOrAvatar]);
+  }, [src, productId, productTitle, category, imageIndex, isLogoOrAvatar, skipTitleRule]);
 
   const optimalWidth = useMemo(() => {
     if (targetWidth && targetWidth > 0) return targetWidth;
@@ -285,9 +291,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         productId,
         productTitle: isLogoOrAvatar ? undefined : productTitle,
         category: isLogoOrAvatar ? undefined : category,
-        imageIndex
+        imageIndex,
+        skipTitleRule
       }),
-    [src, productId, productTitle, category, imageIndex, isLogoOrAvatar, overrideVersion]
+    [src, productId, productTitle, category, imageIndex, isLogoOrAvatar, skipTitleRule, overrideVersion]
   );
 
   const hasManualOverride = useMemo(

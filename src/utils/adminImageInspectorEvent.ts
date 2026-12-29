@@ -21,8 +21,19 @@ export interface ImageStudioFocusTarget extends AdminImageInspectorRequest {
 const STRICT_ADMIN_SESSION_KEY = 'th_verified_otp_session_v5_strict_admin';
 const ROOT_ADMIN_EMAILS = new Set(['yr943334@gmail.com', 'sankalprajput15@gmail.com']);
 
+export function isIncognitoCheckMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('incognito_check') === '1' || params.get('incognito_check') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function isStrictAdminSessionActive(): boolean {
   if (typeof window === 'undefined') return false;
+  if (isIncognitoCheckMode()) return false;
   try {
     const rawUser = window.localStorage.getItem(STRICT_ADMIN_SESSION_KEY);
     if (!rawUser) return false;

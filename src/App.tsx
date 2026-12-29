@@ -893,68 +893,81 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const pendingDeepLinkProductIdRef = useRef<string | null>(
-    typeof window !== 'undefined'
-      ? (() => {
-          try {
-            const params = new URLSearchParams(window.location.search);
-            const viewParam = (params.get('view') || '').toUpperCase();
-            return (
-              params.get('product') ||
-              params.get('productId') ||
-              (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null)
-            );
-          } catch {
-            return null;
-          }
-        })()
-      : null
-  );
-
-  const pendingDeepLinkRfqIdRef = useRef<string | null>(
-    typeof window !== 'undefined'
-      ? (() => {
-          try {
-            const params = new URLSearchParams(window.location.search);
-            return params.get('rfq') || params.get('rfqId') || params.get('lead');
-          } catch {
-            return null;
-          }
-        })()
-      : null
-  );
-
-  // Modals & Deep-Linked Entities state initialized directly from URL
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(() => {
-    if (typeof window !== 'undefined') {
+  const getRouteProductTarget = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    try {
       const params = new URLSearchParams(window.location.search);
       const viewParam = (params.get('view') || '').toUpperCase();
-      const prodId =
+      const queryTarget =
         params.get('product') ||
         params.get('productId') ||
         (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null);
-      if (prodId) {
-        const matched = resolveProduct(prodId, getCatalogProducts());
-        if (matched) {
-          pendingDeepLinkProductIdRef.current = null;
-        }
-        return matched;
+      if (queryTarget) return queryTarget;
+      const ssrRoute = (window as any).__TH_SSR_ROUTE__ as {
+        routeType?: string;
+        productId?: string;
+        slug?: string;
+      } | null;
+      if (ssrRoute?.routeType === 'product' && (ssrRoute.productId || ssrRoute.slug)) {
+        return String(ssrRoute.productId || ssrRoute.slug);
       }
+      const pathMatch = window.location.pathname.match(/^\/product\/([^/]+)\/?$/i);
+      if (pathMatch?.[1]) {
+        return decodeURIComponent(pathMatch[1]);
+      }
+    } catch {}
+    return null;
+  };
+
+  const getRouteRfqTarget = (): string | null => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const queryTarget = params.get('rfq') || params.get('rfqId') || params.get('lead');
+      if (queryTarget) return queryTarget;
+      const ssrRoute = (window as any).__TH_SSR_ROUTE__ as {
+        routeType?: string;
+        rfqId?: string;
+        slug?: string;
+      } | null;
+      if (ssrRoute?.routeType === 'rfq' && (ssrRoute.rfqId || ssrRoute.slug)) {
+        return String(ssrRoute.rfqId || ssrRoute.slug);
+      }
+      const pathMatch = window.location.pathname.match(/^\/rfq\/([^/]+)\/?$/i);
+      if (pathMatch?.[1]) {
+        const seg = decodeURIComponent(pathMatch[1]);
+        const rfqMatch = resolveRfq(seg, getCatalogRfqs());
+        if (rfqMatch) return rfqMatch.id;
+      }
+    } catch {}
+    return null;
+  };
+
+  const pendingDeepLinkProductIdRef = useRef<string | null>(getRouteProductTarget());
+
+  const pendingDeepLinkRfqIdRef = useRef<string | null>(getRouteRfqTarget());
+
+  // Modals & Deep-Linked Entities state initialized directly from URL or SSR route payload
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(() => {
+    const prodTarget = getRouteProductTarget();
+    if (prodTarget) {
+      const matched = resolveProduct(prodTarget, getCatalogProducts());
+      if (matched) {
+        pendingDeepLinkProductIdRef.current = null;
+      }
+      return matched;
     }
     return null;
   });
 
   const [selectedRfqForModal, setSelectedRfqForModal] = useState<RfqRequirement | null>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      const rfqId = params.get('rfq') || params.get('rfqId') || params.get('lead');
-      if (rfqId) {
-        const matched = resolveRfq(rfqId, getCatalogRfqs());
-        if (matched) {
-          pendingDeepLinkRfqIdRef.current = null;
-        }
-        return matched;
+    const rfqTarget = getRouteRfqTarget();
+    if (rfqTarget) {
+      const matched = resolveRfq(rfqTarget, getCatalogRfqs());
+      if (matched) {
+        pendingDeepLinkRfqIdRef.current = null;
       }
+      return matched;
     }
     return null;
   });
@@ -1220,17 +1233,22 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         setStorefrontCompanyId(null);
       }
 
-      if (prodId && products.length > 0) {
-        const found = resolveProduct(prodId, products);
+      const pathProdMatch = window.location.pathname.match(/^\/product\/([^/]+)\/?$/i);
+      const pathRfqMatch = window.location.pathname.match(/^\/rfq\/([^/]+)\/?$/i);
+      const resolvedProdTarget = prodId || (pathProdMatch?.[1] ? decodeURIComponent(pathProdMatch[1]) : null);
+      const resolvedRfqTarget = rfqId || (pathRfqMatch?.[1] ? decodeURIComponent(pathRfqMatch[1]) : null);
+
+      if (resolvedProdTarget && products.length > 0) {
+        const found = resolveProduct(resolvedProdTarget, products);
         if (found) setSelectedProduct(found);
-      } else if (!prodId) {
+      } else if (!resolvedProdTarget) {
         setSelectedProduct(null);
       }
 
-      if (rfqId && rfqs.length > 0) {
-        const found = resolveRfq(rfqId, rfqs);
+      if (resolvedRfqTarget && rfqs.length > 0) {
+        const found = resolveRfq(resolvedRfqTarget, rfqs);
         if (found) setSelectedRfqForModal(found);
-      } else if (!rfqId) {
+      } else if (!resolvedRfqTarget) {
         setSelectedRfqForModal(null);
       }
 
@@ -1245,16 +1263,25 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [products, rfqs]);
 
-  // Sync selectedProduct & selectedRfqForModal with URL when products/rfqs update
+  // Sync selectedProduct & selectedRfqForModal with URL/SSR route when products/rfqs update
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const viewParam = (params.get('view') || '').toUpperCase();
+      const ssrRoute = (window as any).__TH_SSR_ROUTE__ as {
+        routeType?: string;
+        productId?: string;
+        rfqId?: string;
+        slug?: string;
+      } | null;
+      const pathProdMatch = window.location.pathname.match(/^\/product\/([^/]+)\/?$/i);
       const prodId =
         params.get('product') ||
         params.get('productId') ||
         (viewParam === 'PRODUCT_DETAIL' ? params.get('id') : null) ||
-        pendingDeepLinkProductIdRef.current;
+        pendingDeepLinkProductIdRef.current ||
+        (ssrRoute?.routeType === 'product' ? (ssrRoute.productId || ssrRoute.slug || null) : null) ||
+        (pathProdMatch?.[1] ? decodeURIComponent(pathProdMatch[1]) : null);
       if (prodId && products.length > 0) {
         const found = resolveProduct(prodId, products);
         if (found) {
@@ -1272,7 +1299,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         params.get('rfq') ||
         params.get('rfqId') ||
         params.get('lead') ||
-        pendingDeepLinkRfqIdRef.current;
+        pendingDeepLinkRfqIdRef.current ||
+        (ssrRoute?.routeType === 'rfq' ? (ssrRoute.rfqId || ssrRoute.slug || null) : null);
       if (rfqId && rfqs.length > 0) {
         const found = resolveRfq(rfqId, rfqs);
         if (found) {

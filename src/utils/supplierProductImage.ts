@@ -204,19 +204,24 @@ export function pickVerifiedSectorImage(
 
   const h = hashSeed(seed || subjectText || 'trade-heaven');
   if (usedImageUrls) {
+    const normalizeTrack = (u: string) => String(u || '').split('?')[0];
     // First search within the sector pool for an unused image
     for (let i = 0; i < pool.length; i++) {
       const candidate = pool[(h + i) % pool.length];
-      if (!usedImageUrls.has(candidate)) {
+      const base = normalizeTrack(candidate);
+      if (!usedImageUrls.has(candidate) && !usedImageUrls.has(base)) {
         usedImageUrls.add(candidate);
+        usedImageUrls.add(base);
         return candidate;
       }
     }
     // If all images in the specific sector pool are used on the page, pick a fresh image from the broader verified fallback pool
     for (let i = 0; i < ALL_VERIFIED_FALLBACK_IMAGES.length; i++) {
       const candidate = ALL_VERIFIED_FALLBACK_IMAGES[(h + i) % ALL_VERIFIED_FALLBACK_IMAGES.length];
-      if (!usedImageUrls.has(candidate)) {
+      const base = normalizeTrack(candidate);
+      if (!usedImageUrls.has(candidate) && !usedImageUrls.has(base)) {
         usedImageUrls.add(candidate);
+        usedImageUrls.add(base);
         return candidate;
       }
     }
@@ -265,7 +270,17 @@ export function getSupplierSupplyProducts(
   }
 
   // Sector keyword matching across catalog so suppliers without direct product rows show authentic products of supply
-  const haystack = `${supplier.companyName || ''} ${supplier.businessType || ''} ${supplier.tagline || ''} ${supplier.description || ''}`.toLowerCase();
+  const rawDesc = String(supplier.description || '').replace(
+    /\b(?:basic|silver|gold|platinum|vip)\s+plan\s+member\b[^.]*\.?/gi,
+    ' '
+  ).replace(
+    /\bverified\s+b2b\s+exporter\s+on\s+trade\s+heaven\b[^.]*\.?/gi,
+    ' '
+  );
+  const haystack = `${supplier.companyName || ''} ${supplier.businessType || ''} ${supplier.tagline || ''} ${rawDesc}`.toLowerCase();
+  const isElectricPowerCompany = /\b(switchgear|transformer|electric\s*power|substation|electrical|solar|photovoltaic|cable)\b/i.test(haystack) &&
+    !/diesel\s*generat|genset/i.test(haystack);
+  const isOilFuelCompany = /\b(oil\s*(?:llc|ltd|corp|co|inc)|petroleum|crude|en\s*590|diesel|bunker|fuel|gasoline)\b/i.test(haystack);
   const tokens = Array.from(
     new Set(
       haystack
@@ -275,11 +290,13 @@ export function getSupplierSupplyProducts(
           w =>
             w.length >= 4 &&
             ![
-              'company', 'trading', 'limited', 'export', 'exporter', 'supplier', 'verified',
-              'global', 'international', 'products', 'product', 'wholesale', 'direct',
-              'manufacturer', 'factory', 'industrial', 'solutions', 'group', 'enterprises',
-              'services', 'private', 'corp', 'holdings', 'trade', 'heaven', 'worldwide',
-              'agency', 'exports', 'industry', 'sialkot', 'punjab', 'pakistan', 'china',
+              'company', 'trading', 'limited', 'export', 'exporter', 'exporters', 'importer', 'importers',
+              'supplier', 'suppliers', 'verified', 'global', 'international', 'products', 'product',
+              'wholesale', 'direct', 'manufacturer', 'factory', 'industrial', 'solutions', 'group',
+              'enterprises', 'services', 'private', 'corp', 'holdings', 'trade', 'heaven', 'tradeheaven',
+              'worldwide', 'agency', 'exports', 'industry', 'business', 'newly', 'registered', 'basic',
+              'plan', 'member', 'members', 'silver', 'gold', 'platinum', 'partner', 'audited', 'power',
+              'supply', 'supplies', 'equipment', 'general', 'sialkot', 'punjab', 'pakistan', 'china',
               'states', 'united', 'india', 'germany', 'turkey'
             ].includes(w)
         )
@@ -292,6 +309,15 @@ export function getSupplierSupplyProducts(
     let score = 0;
     for (const tk of tokens) {
       if (prodHay.includes(tk)) score += tk.length >= 6 ? 3 : 2;
+    }
+    if (isElectricPowerCompany && /(solar|cable|switchgear|electrical|inverter|circuit|electronic)/i.test(prodHay)) {
+      score += 4;
+    }
+    if (isElectricPowerCompany && /(diesel\s*generat|genset|cat\s*3516|earth\s*moving|excavator)/i.test(prodHay)) {
+      score = Math.max(0, score - 5);
+    }
+    if (isOilFuelCompany && /(en590|diesel|crude|espo|jet\s*a1|petroleum|fuel)/i.test(prodHay)) {
+      score += 4;
     }
     if (score > 0) scored.push({ prod, score });
   }
@@ -364,15 +390,17 @@ export function resolveSupplierProductMedia(
   // First pass: prefer matched products whose resolved photo is NOT yet in usedImageUrls
   for (const prod of matchedProducts) {
     const url = resolveProductPrimaryPhoto(prod);
-    if (url && !galleryMap.has(url) && (!usedImageUrls || !usedImageUrls.has(url))) {
+    const urlBase = url ? url.split('?')[0] : '';
+    if (url && !galleryMap.has(url) && (!usedImageUrls || (!usedImageUrls.has(url) && !usedImageUrls.has(urlBase)))) {
       galleryMap.set(url, {
         url,
         title: prod.title,
         category: prod.category,
-        productId: prod.id
+        productId: directProducts.length > 0 ? prod.id : undefined
       });
       if (usedImageUrls && galleryMap.size === 1) {
         usedImageUrls.add(url);
+        usedImageUrls.add(urlBase);
       }
     }
     if (galleryMap.size >= 6) break;
@@ -390,7 +418,7 @@ export function resolveSupplierProductMedia(
       url: freshSectorUrl,
       title: refProd?.title || `${supplier.companyName || 'Verified Exporter'} Export Supply`,
       category: refProd?.category || supplier.businessType || 'B2B Export Supply',
-      productId: refProd?.id
+      productId: undefined
     });
   }
 

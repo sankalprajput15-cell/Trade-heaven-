@@ -237,6 +237,9 @@ function th_render_page(array $opts, array $ds): void {
         'canonical' => ($status !== 404 && !$hasSearchParam) ? $canonical : '',
         'robots' => $robots,
     ];
+    if (!empty($opts['productId'])) $ssrRoutePayload['productId'] = (string)$opts['productId'];
+    if (!empty($opts['rfqId'])) $ssrRoutePayload['rfqId'] = (string)$opts['rfqId'];
+    if (!empty($opts['supplierId'])) $ssrRoutePayload['supplierId'] = (string)$opts['supplierId'];
     $ssrRouteJson = json_encode($ssrRoutePayload, $jsonFlags);
     if (is_string($ssrRouteJson) && $ssrRouteJson !== '') {
         $headTags .= '  <script id="th-ssr-route-data">window.__TH_SSR_ROUTE__ = ' . $ssrRouteJson . ';</script>' . "\n";
@@ -368,8 +371,9 @@ $qRfq = trim((string)($_GET['rfq'] ?? ($_GET['rfqId'] ?? ($_GET['lead'] ?? '')))
 $qSup = trim((string)($_GET['supplier'] ?? ($_GET['supplierId'] ?? ($_GET['company'] ?? ($_GET['vendor'] ?? '')))));
 $qCat = trim((string)($_GET['category'] ?? ''));
 $isPaymentAction = (strtolower((string)($_GET['action'] ?? '')) === 'renew-membership' || ((string)($_GET['pay_zac'] ?? '') === '1'));
+$isIncognitoCheck = ((string)($_GET['incognito_check'] ?? '') === '1' || (string)($_GET['incognito_check'] ?? '') === 'true');
 
-if (!$isPaymentAction && ($lowerPath === '/' || $lowerPath === '/shop')) {
+if (!$isPaymentAction && !$isIncognitoCheck && ($lowerPath === '/' || $lowerPath === '/shop')) {
     if ($qSup !== '') {
         $supKey = strtolower($qSup);
         if (isset($ds['supById'][$supKey])) th_redirect_301($ds['suppliers'][$ds['supById'][$supKey]]['canonicalPath']);
@@ -1098,6 +1102,7 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'status' => 200,
             'routeType' => 'company',
             'slug' => $sup['slug'],
+            'supplierId' => $sup['id'],
             'h1' => $sup['name'] . ' — Verified Supplier in ' . $locLabel,
             'title' => $sup['name'] . ' — ' . $sup['countryLabel'],
             'description' => th_trunc($sup['publicDescription'], 160),
@@ -1206,6 +1211,7 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'status' => 200,
             'routeType' => 'product',
             'slug' => $prod['slug'],
+            'productId' => $prod['id'],
             'h1' => $prod['name'],
             'title' => th_trunc($prod['name'], 48) . ' | Trade Heaven',
             'description' => th_trunc($summary, 160),
@@ -1521,6 +1527,9 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'rfq',
+            'slug' => $rfq['slug'],
+            'rfqId' => $rfq['id'],
             'title' => th_trunc($rfq['title'], 48) . ' — Buyer RFQ | Trade Heaven',
             'description' => th_trunc($descText, 160),
             'canonical' => $canonical,

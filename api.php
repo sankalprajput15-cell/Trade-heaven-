@@ -1561,9 +1561,10 @@ function th_upsert_media_override($pdo, $entityType, $entityId, $imageUrl, $sha2
     $url = trim((string)$imageUrl);
     if ($eid === '' || $url === '') return;
     th_ensure_media_overrides_table($pdo);
+    $utcNow = gmdate('Y-m-d H:i:s');
     try {
-        $st = $pdo->prepare("INSERT INTO media_overrides (entity_type, entity_id, image_url, sha256, dhash, image_locked, updated_at) VALUES (?, ?, ?, ?, ?, ?, NOW()) ON DUPLICATE KEY UPDATE image_url = VALUES(image_url), sha256 = IF(VALUES(sha256) <> '', VALUES(sha256), sha256), dhash = IF(VALUES(dhash) <> '', VALUES(dhash), dhash), image_locked = VALUES(image_locked), updated_at = NOW()");
-        $st->execute([$et, substr($eid, 0, 191), $url, substr((string)$sha256, 0, 64), substr((string)$dhash, 0, 16), $locked ? 1 : 0]);
+        $st = $pdo->prepare("INSERT INTO media_overrides (entity_type, entity_id, image_url, sha256, dhash, image_locked, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE image_url = VALUES(image_url), sha256 = IF(VALUES(sha256) <> '', VALUES(sha256), sha256), dhash = IF(VALUES(dhash) <> '', VALUES(dhash), dhash), image_locked = VALUES(image_locked), updated_at = VALUES(updated_at)");
+        $st->execute([$et, substr($eid, 0, 191), $url, substr((string)$sha256, 0, 64), substr((string)$dhash, 0, 16), $locked ? 1 : 0, $utcNow]);
     } catch (Throwable $e) {}
 }
 
@@ -1585,13 +1586,17 @@ function th_load_media_overrides_map($pdo, $filterTypes = []) {
                 $eid = trim((string)($row['entity_id'] ?? ''));
                 $et = strtolower(trim((string)($row['entity_type'] ?? 'product')));
                 if ($eid === '' || $url === '') continue;
+                $rawUpdatedAt = trim((string)($row['updated_at'] ?? ''));
+                if ($rawUpdatedAt !== '' && preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $rawUpdatedAt)) {
+                    $rawUpdatedAt = str_replace(' ', 'T', $rawUpdatedAt) . 'Z';
+                }
                 $entry = [
                     'primary' => $url,
                     'gallery' => [$url],
                     'sha256' => (string)($row['sha256'] ?? ''),
                     'dhash' => (string)($row['dhash'] ?? ''),
                     'locked' => !empty($row['image_locked']),
-                    'updatedAt' => (string)($row['updated_at'] ?? ''),
+                    'updatedAt' => $rawUpdatedAt,
                     'serverVerified' => true,
                     'entityType' => $et
                 ];
@@ -6674,19 +6679,22 @@ switch ($action) {
         }
         $source_sig = implode('|', $sig_parts);
 
-        if (!$include_media) {
+        if (!$include_media && !$has_bust_ts) {
             list($cache_json_file, $cache_meta_file) = th_get_public_image_cache_paths($uploads_dir);
             $cached_meta = @file_get_contents($cache_meta_file);
             if ($cached_meta === $source_sig && is_file($cache_json_file) && @filesize($cache_json_file) > 32) {
                 $etag = '"th-pimg-' . substr(md5($source_sig . ':' . @filesize($cache_json_file)), 0, 16) . '"';
                 header("ETag: " . $etag);
-                if (!$has_bust_ts && isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+                if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
                     http_response_code(304);
                     exit;
                 }
                 readfile($cache_json_file);
                 break;
             }
+        } elseif ($has_bust_ts) {
+            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+            header("Pragma: no-cache");
         }
 
         $aliases = [];
@@ -6729,12 +6737,22 @@ switch ($action) {
             $mysql_ov_all = th_load_media_overrides_map($pdo);
             foreach ($mysql_ov_all as $mv_id => $mv_entry) {
                 if (!is_array($mv_entry) || empty($mv_entry['primary'])) continue;
-                $mv_ts = !empty($mv_entry['updatedAt']) ? (strtotime((string)$mv_entry['updatedAt']) * 1000) : 0;
+                $mv_raw_ua = trim((string)($mv_entry['updatedAt'] ?? ''));
+                $mv_parsed_sec = $mv_raw_ua !== '' ? strtotime($mv_raw_ua . (preg_match('/(Z|[+-]\d{2}:?\d{2})$/i', $mv_raw_ua) ? '' : ' UTC')) : 0;
+                $mv_ts = ($mv_parsed_sec !== false && $mv_parsed_sec > 0) ? ($mv_parsed_sec * 1000) : 0;
                 $existing_ov = $state['overrides'][$mv_id] ?? null;
-                $existing_ts = is_array($existing_ov) ? (int)($existing_ov['imageUpdatedAt'] ?? (strtotime((string)($existing_ov['updatedAt'] ?? '')) * 1000)) : 0;
-                if (!is_array($existing_ov) || $mv_ts >= $existing_ts) {
+                $ex_raw_ua = is_array($existing_ov) ? trim((string)($existing_ov['updatedAt'] ?? '')) : '';
+                $ex_parsed_sec = ($ex_raw_ua !== '') ? strtotime($ex_raw_ua . (preg_match('/(Z|[+-]\d{2}:?\d{2})$/i', $ex_raw_ua) ? '' : ' UTC')) : 0;
+                $existing_ts = is_array($existing_ov)
+                    ? (int)($existing_ov['imageUpdatedAt'] ?? (($ex_parsed_sec !== false && $ex_parsed_sec > 0) ? ($ex_parsed_sec * 1000) : 0))
+                    : 0;
+                if (!is_array($existing_ov) || ($mv_ts > ($existing_ts + 2000))) {
                     $mv_entry['updatedBy'] = 'admin-manual';
                     if ($mv_ts > 0) $mv_entry['imageUpdatedAt'] = $mv_ts;
+                    if (is_array($existing_ov) && th_strip_url_base($existing_ov['primary'] ?? '') === th_strip_url_base($mv_entry['primary'])) {
+                        if (!empty($existing_ov['gallery']) && is_array($existing_ov['gallery'])) $mv_entry['gallery'] = $existing_ov['gallery'];
+                        if (!empty($existing_ov['replacedOldUrls'])) $mv_entry['replacedOldUrls'] = $existing_ov['replacedOldUrls'];
+                    }
                     $state['overrides'][$mv_id] = $mv_entry;
                 }
             }

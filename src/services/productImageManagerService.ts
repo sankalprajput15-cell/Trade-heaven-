@@ -6,6 +6,7 @@ import {
   registerAttachedCatalogUrlsProvider
 } from '../utils/imageUrlUtils';
 import { CRITICAL_BUILTIN_IMAGE_OVERRIDES } from '../data/criticalImageSeed';
+import { isIncognitoCheckMode } from '../utils/adminImageInspectorEvent';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 
@@ -368,8 +369,15 @@ class ProductImageManagerService {
     this.rebuildUrlVersionMap();
     activeProductImageManagerInstance = this;
     if (typeof window !== 'undefined') {
-      this.hydrateFromIndexedDb();
-      this.hydrationPromise = this.syncFromServer(true);
+      const incognitoCheck = isIncognitoCheckMode();
+      if (!incognitoCheck) {
+        this.hydrateFromIndexedDb();
+      }
+      this.hydrationPromise = this.syncFromServer(
+        true,
+        false,
+        incognitoCheck ? { bypassCooldown: true, emitEvenIfUnchanged: true } : undefined
+      );
 
       if (typeof BroadcastChannel !== 'undefined') {
         try {
@@ -851,6 +859,7 @@ class ProductImageManagerService {
   private loadFromLocalStorage(): ProductImageSystemState {
     const base = this.getInitialEmptyState();
     if (typeof window === 'undefined') return base;
+    if (isIncognitoCheckMode()) return base;
 
     try {
       let raw = this.memoryStorage.get(STORAGE_KEY) || null;
@@ -1035,6 +1044,7 @@ class ProductImageManagerService {
 
   private flushPersistenceToStorage(): void {
     if (typeof window === 'undefined') return;
+    if (isIncognitoCheckMode()) return;
     const stateSnapshot = this.state;
     const currentHash = this.getCanonicalVisualHash(stateSnapshot);
     if (currentHash === this.lastPersistedVisualHash) return;
@@ -1262,27 +1272,33 @@ class ProductImageManagerService {
 
     try {
       let srv: ProductImageSystemState | null = null;
+      const incognitoCheck = isIncognitoCheckMode();
       // 1. Try public & admin Node/Express endpoints (use clean URL on normal boot so <link rel="preload"> & HTTP ETag 304 hit!)
-      const shouldBust = Boolean(opts?.bypassCooldown || includeFullMedia);
+      const shouldBust = Boolean(opts?.bypassCooldown || includeFullMedia || incognitoCheck);
       const publicQueryParts = [
-        includeFullMedia ? 'includeMedia=1' : '',
+        includeFullMedia && !incognitoCheck ? 'includeMedia=1' : '',
         shouldBust ? `_t=${Date.now()}` : ''
       ].filter(Boolean).join('&');
       const publicUrl = publicQueryParts
         ? `/api/v1/public/product-images?${publicQueryParts}`
         : '/api/v1/public/product-images';
-      const endpoints: Array<{ url: string; cacheMode: RequestCache }> = includeFullMedia
-        ? [
-            { url: `/api/v1/admin/product-images?_t=${Date.now()}`, cacheMode: 'no-store' },
-            { url: publicUrl, cacheMode: 'no-store' }
-          ]
-        : [
-            { url: publicUrl, cacheMode: 'no-store' },
-            { url: `/api/v1/admin/product-images?_t=${Date.now()}`, cacheMode: 'no-store' }
-          ];
+      const endpoints: Array<{ url: string; cacheMode: RequestCache }> = incognitoCheck
+        ? [{ url: publicUrl, cacheMode: 'no-store' }]
+        : includeFullMedia
+          ? [
+              { url: `/api/v1/admin/product-images?_t=${Date.now()}`, cacheMode: 'no-store' },
+              { url: publicUrl, cacheMode: 'no-store' }
+            ]
+          : [
+              { url: publicUrl, cacheMode: 'no-store' },
+              { url: `/api/v1/admin/product-images?_t=${Date.now()}`, cacheMode: 'no-store' }
+            ];
       for (const ep of endpoints) {
         try {
-          const res = await fetch(ep.url, { cache: ep.cacheMode });
+          const res = await fetch(ep.url, {
+            cache: ep.cacheMode,
+            ...(incognitoCheck ? { credentials: 'omit' as RequestCredentials } : {})
+          });
           if (res.ok) {
             const json = await res.json();
             if (json?.success && json?.data) {
@@ -1296,9 +1312,10 @@ class ProductImageManagerService {
       // 2. Fallback to PHP endpoint (for cPanel / BigRock deployment)
       if (!srv) {
         try {
-          const phpMediaFlag = includeFullMedia ? '&includeMedia=1' : '';
+          const phpMediaFlag = includeFullMedia && !incognitoCheck ? '&includeMedia=1' : '';
           const phpRes = await fetch(`/api.php?action=get_product_images${phpMediaFlag}&_t=${Date.now()}`, {
-            cache: 'no-store'
+            cache: 'no-store',
+            ...(incognitoCheck ? { credentials: 'omit' as RequestCredentials } : {})
           });
           if (phpRes.ok) {
             const phpJson = await phpRes.json();
@@ -1364,26 +1381,28 @@ class ProductImageManagerService {
         }
 
         // Authoritative server sync: ONLY preserve a local override over server state if it was actively mutated
-        // in THIS tab within the last 30 seconds so Admin, Incognito, and all visitors always see the exact same image.
+        // in THIS tab within the last 30 seconds (never in incognito_check mode) so Admin, Incognito, and all visitors stay synced.
         const nowMsForMerge = Date.now();
-        for (const [pid, localEntry] of Object.entries(localOverrides)) {
-          if (!localEntry?.primary || this.locallyDeletedIds.has(pid) || clearedSet.has(pid)) continue;
-          const mutatedAt = this.localMutationTimes.get(pid) || 0;
-          const recentlyMutatedInThisTab = mutatedAt > 0 && nowMsForMerge - mutatedAt < 30000;
-          if (!recentlyMutatedInThisTab) continue;
+        if (!incognitoCheck) {
+          for (const [pid, localEntry] of Object.entries(localOverrides)) {
+            if (!localEntry?.primary || this.locallyDeletedIds.has(pid) || clearedSet.has(pid)) continue;
+            const mutatedAt = this.localMutationTimes.get(pid) || 0;
+            const recentlyMutatedInThisTab = mutatedAt > 0 && nowMsForMerge - mutatedAt < 30000;
+            if (!recentlyMutatedInThisTab) continue;
 
-          const localTime = this.getEntryTimestampMs(localEntry);
-          const localIsProtected = this.isProtectedManualOrAuditEntry(localEntry);
-          const srvEntry = srvOverrides[pid];
-          const srvTime = this.getEntryTimestampMs(srvEntry);
-          const srvIsProtected = this.isProtectedManualOrAuditEntry(srvEntry);
+            const localTime = this.getEntryTimestampMs(localEntry);
+            const localIsProtected = this.isProtectedManualOrAuditEntry(localEntry);
+            const srvEntry = srvOverrides[pid];
+            const srvTime = this.getEntryTimestampMs(srvEntry);
+            const srvIsProtected = this.isProtectedManualOrAuditEntry(srvEntry);
 
-          if (!srvEntry) {
-            mergedOverrides[pid] = localEntry;
-          } else if (localTime > srvTime) {
-            mergedOverrides[pid] = localEntry;
-          } else if (localTime === srvTime && localIsProtected && !srvIsProtected) {
-            mergedOverrides[pid] = localEntry;
+            if (!srvEntry) {
+              mergedOverrides[pid] = localEntry;
+            } else if (localTime > srvTime) {
+              mergedOverrides[pid] = localEntry;
+            } else if (localTime === srvTime && localIsProtected && !srvIsProtected) {
+              mergedOverrides[pid] = localEntry;
+            }
           }
         }
 
@@ -2237,8 +2256,9 @@ class ProductImageManagerService {
     productTitle?: string;
     category?: string;
     imageIndex?: number;
+    skipTitleRule?: boolean;
   }): string | undefined {
-    const { src, productId, productTitle, category, imageIndex = 0 } = params;
+    const { src, productId, productTitle, category, imageIndex = 0, skipTitleRule = false } = params;
     const normalizedSrc = src ? normalizeProductAssetUrl(src) : undefined;
     const deletedList = Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : [];
     const isUrlDeletedOrBlocked = (u?: string): boolean => {
@@ -2263,7 +2283,7 @@ class ProductImageManagerService {
       return undefined;
     };
     const getExplicitTitleRule = (): ProductImageOverrideEntry | undefined => {
-      if (!productTitle) return undefined;
+      if (skipTitleRule || !productTitle) return undefined;
       const normT = productTitle.trim().toLowerCase().replace(/\s+/g, ' ');
       if (!normT) return undefined;
       const rule = this.state.overrides[`title:${normT}`];
@@ -2295,16 +2315,6 @@ class ProductImageManagerService {
             const rep = resolveReplacementForBlocked(candidateUrl);
             if (rep) return rep;
           } else {
-            const explicitTitleRule = getExplicitTitleRule();
-            const isDirectAdminOverride =
-              entry.updatedBy === 'admin-manual' ||
-              entry.updatedBy === 'user-upload' ||
-              entry.updatedBy === 'admin-visual-picker' ||
-              entry.locked === true ||
-              entry.serverVerified === true;
-            if (explicitTitleRule && !isDirectAdminOverride) {
-              return normalizeProductAssetUrl(explicitTitleRule.primary);
-            }
             if (this.isProtectedManualOrAuditEntry(entry)) {
               return candidateUrl;
             }
@@ -2324,9 +2334,15 @@ class ProductImageManagerService {
       }
     }
 
-    // 1b. Honor explicit admin title:<normalizedTitle> rule across duplicate/dynamic RFQ IDs
+    // 1b. Apply explicit title:<normalizedTitle> rule ONLY when there is no productId OR passed src is empty/blocked/placeholder/mismatched
+    const hasValidNormalizedSrc = Boolean(
+      normalizedSrc &&
+        !isUrlDeletedOrBlocked(normalizedSrc) &&
+        !isGenericOrPlaceholderImageUrl(normalizedSrc) &&
+        !isMismatchedProductImageUrl(normalizedSrc, productTitle, category)
+    );
     const explicitTitleRule = getExplicitTitleRule();
-    if (explicitTitleRule?.primary) {
+    if (explicitTitleRule?.primary && (!productId || !hasValidNormalizedSrc)) {
       return normalizeProductAssetUrl(explicitTitleRule.primary);
     }
 
@@ -2450,14 +2466,6 @@ class ProductImageManagerService {
       if (entry && entry.primary) {
         const cleanPrimary = normalizeProductAssetUrl(entry.primary);
         if (!isUrlDeletedOrBlocked(cleanPrimary)) {
-          const isDirectAdminOverride =
-            entry.updatedBy === 'admin-manual' ||
-            entry.updatedBy === 'user-upload' ||
-            entry.updatedBy === 'admin-visual-picker';
-          if (explicitTitleRule && !isDirectAdminOverride) {
-            const titlePrimary = normalizeProductAssetUrl(explicitTitleRule.primary);
-            return [titlePrimary];
-          }
           const entryAllowed =
             this.isProtectedManualOrAuditEntry(entry) ||
             (!isGenericOrPlaceholderImageUrl(cleanPrimary) &&
@@ -2480,7 +2488,13 @@ class ProductImageManagerService {
       }
     }
 
-    if (explicitTitleRule?.primary) {
+    const firstRawValid = Boolean(
+      rawImages[0] &&
+        !isUrlDeletedOrBlocked(rawImages[0]) &&
+        !isGenericOrPlaceholderImageUrl(rawImages[0]) &&
+        !isMismatchedProductImageUrl(rawImages[0], product.title, product.category)
+    );
+    if (explicitTitleRule?.primary && (!product.id || !firstRawValid)) {
       return [normalizeProductAssetUrl(explicitTitleRule.primary)];
     }
 

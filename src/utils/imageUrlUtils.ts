@@ -336,6 +336,18 @@ export function isMismatchedProductImageUrl(
   ) {
     return true;
   }
+  if (/(caustic[-_]?soda|soda[-_]?ash|sodium[-_]?hydroxide)/i.test(target) && /(diesel|en590|crude|fuel|petrol|tanker|drum)/i.test(lowerUrl)) {
+    return true;
+  }
+  if (/(lithium|lifepo4|battery|batteries|energy\s*storage|\bess\b)/i.test(target) && /(diesel|en590|crude|fuel[-_]?tank|oil[-_]?tanker|storage[-_]?tank)/i.test(lowerUrl)) {
+    return true;
+  }
+  if (/(coffee|arabica|robusta)/i.test(target) && !/vanilla/i.test(target) && /(vanilla|sidath-vimukthi)/i.test(lowerUrl)) {
+    return true;
+  }
+  if (/(corn|maize)/i.test(target) && !/(fish|tuna|shrimp|seafood|prawn)/i.test(target) && /(yellowfin|tuna|fish|shrimp|lobster|crab|seafood|salmon)/i.test(lowerUrl)) {
+    return true;
+  }
 
   const fileName = lowerUrl.split('/').pop() || '';
   const autoMatch =

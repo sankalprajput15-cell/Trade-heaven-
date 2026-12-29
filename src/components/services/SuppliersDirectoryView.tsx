@@ -593,10 +593,11 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                           fallbackSrc={supplierMedia.productOfSupplyImage}
                           alt={`${company.companyName} — ${supplierMedia.productOfSupplyTitle}`}
                           supplierName={company.companyName}
-                          productId={supplierMedia.productOfSupplyId}
+                          productId={supplierMedia.directProducts.length > 0 ? supplierMedia.productOfSupplyId : company.id}
                           productTitle={supplierMedia.productOfSupplyTitle || `${company.companyName} ${company.description || ''}`}
                           category={isMelissaCompany ? 'CHEMICALS' : (supplierMedia.productOfSupplyCategory || company.businessType)}
                           type="product"
+                          skipTitleRule={true}
                           isThumbnail
                           className="w-12 h-12 rounded-xl border border-slate-200/80 shrink-0 bg-slate-100"
                           imgClassName="group-hover:scale-105 transition-transform duration-300"

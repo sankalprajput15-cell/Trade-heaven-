@@ -158,6 +158,11 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   const [notice, setNotice] = useState<{ kind: 'error' | 'ok'; text: string } | null>(null);
   const [searchSource, setSearchSource] = useState<'all' | 'visual' | 'wikimedia'>('all');
   const [showInAppLivePreview, setShowInAppLivePreview] = useState(false);
+  const [guestSyncStatus, setGuestSyncStatus] = useState<{
+    state: 'idle' | 'checking' | 'synced' | 'mismatch' | 'error';
+    serverUrl?: string;
+    source?: string;
+  }>({ state: 'idle' });
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const entityId = parseNumericEntity(product.id);
@@ -165,6 +170,72 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
   const canUseMysqlMediaEngine =
     entityId > 0 && (targetType === 'PRODUCT' || targetType === 'RFQ');
   const commodityTag = guessCommodityTag(product.category, product.title);
+
+  const buildLiveVerifyUrl = useCallback(
+    (incognito = true, bustTs?: number) => {
+      if (typeof window === 'undefined') return '/';
+      const origin = window.location.origin;
+      let url: URL;
+      if (liveHref && liveHref.startsWith('/')) {
+        url = new URL(liveHref, origin);
+      } else if (targetType === 'RFQ') {
+        url = new URL(`${origin}/?view=BUY_LEADS&rfq=${encodeURIComponent(product.id)}`);
+      } else if (targetType === 'CATEGORY') {
+        url = new URL(
+          `${origin}/?view=PRODUCT_DIRECTORY&category=${encodeURIComponent(product.title || product.category || product.id)}`
+        );
+      } else if (targetType === 'HERO_SLIDE' || targetType === 'SITE_ASSET') {
+        url = new URL(`${origin}/`);
+      } else {
+        url = new URL(`${origin}/?product=${encodeURIComponent(product.id)}`);
+      }
+      if (incognito) {
+        url.searchParams.set('incognito_check', '1');
+      }
+      url.searchParams.set('_t', String(bustTs || Date.now()));
+      return url.toString();
+    },
+    [liveHref, targetType, product.id, product.title, product.category]
+  );
+
+  const verifyGuestServerSync = useCallback(
+    async (expectedUrl: string) => {
+      const expectedBase = cleanBase(expectedUrl);
+      if (!expectedBase) {
+        setGuestSyncStatus({ state: 'idle' });
+        return;
+      }
+      setGuestSyncStatus({ state: 'checking' });
+      const ts = Date.now();
+      const endpoints = [
+        `/api/v1/public/product-images?_t=${ts}`,
+        `/api.php?action=get_product_images&_t=${ts}`,
+      ];
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, { cache: 'no-store', credentials: 'omit' });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const ovMap = json?.data?.overrides;
+          if (!ovMap || typeof ovMap !== 'object') continue;
+          const entry = ovMap[product.id] || ovMap[product.id.toLowerCase()];
+          const srvUrl = typeof entry?.primary === 'string' ? entry.primary.trim() : '';
+          if (srvUrl && cleanBase(srvUrl) === expectedBase) {
+            setGuestSyncStatus({ state: 'synced', serverUrl: srvUrl, source: ep.includes('api.php') ? 'php' : 'api' });
+            return;
+          }
+          if (srvUrl) {
+            setGuestSyncStatus({ state: 'mismatch', serverUrl: srvUrl, source: ep.includes('api.php') ? 'php' : 'api' });
+            return;
+          }
+        } catch {
+          // try next endpoint
+        }
+      }
+      setGuestSyncStatus({ state: 'error' });
+    },
+    [product.id]
+  );
 
   useEffect(() => {
     const initialImg = currentImageUrl || product.images?.[0] || '';
@@ -176,7 +247,12 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
     setActiveQuery(initialQ);
     setConfirmDelete(false);
     setNotice(null);
-  }, [product.id, product.title, product.category, currentImageUrl, product.images]);
+    if (initialImg) {
+      void verifyGuestServerSync(initialImg);
+    } else {
+      setGuestSyncStatus({ state: 'idle' });
+    }
+  }, [product.id, product.title, product.category, currentImageUrl, product.images, verifyGuestServerSync]);
 
   // Resolve full duplicate / shared peer list with thumbnails & locations
   const resolvedPeers = useMemo<ResolvedUsageOwner[]>(() => {
@@ -381,6 +457,7 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
       updatedAt: nowIso,
       action,
     });
+    void verifyGuestServerSync(storeUrl);
   };
 
   const handleApplyCandidate = async (photo: ExternalStockPhoto) => {
@@ -821,26 +898,24 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                     </button>
                   </div>
 
-                  {/* Ignition / Incognito Test & Live Share Link */}
+                  {/* Incognito Test, Copy Live Link & Guest Server Sync Check */}
                   <div className="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const liveUrl = `${window.location.origin}/?product=${encodeURIComponent(product.id)}&_t=${Date.now()}`;
-                        window.open(liveUrl, '_blank');
-                      }}
+                    <a
+                      href={buildLiveVerifyUrl(true)}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="flex-1 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
-                      title="Open this product in a new tab with cache busting to test in Incognito mode"
+                      title="Open this item in clean guest/incognito simulation mode with cache busting"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
                       Test Live (Incognito Mode)
-                    </button>
+                    </a>
                     <button
                       type="button"
                       onClick={() => {
-                        const shareUrl = `${window.location.origin}/?product=${encodeURIComponent(product.id)}&_t=${Date.now()}`;
+                        const shareUrl = buildLiveVerifyUrl(true);
                         void navigator.clipboard?.writeText(shareUrl);
-                        setNotice({ kind: 'ok', text: 'Copied live shareable Incognito link to clipboard!' });
+                        setNotice({ kind: 'ok', text: 'Copied live shareable Incognito verification link to clipboard!' });
                       }}
                       className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       title="Copy direct shareable link for anyone to verify"
@@ -848,6 +923,73 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                       <Copy className="w-3.5 h-3.5" />
                       Copy Live Link
                     </button>
+                  </div>
+
+                  {/* Live unauthenticated Incognito/Guest Server Verification Status */}
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {guestSyncStatus.state === 'checking' && (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 shrink-0" />
+                          <span className="text-slate-600 truncate">Checking public Incognito server feed...</span>
+                        </>
+                      )}
+                      {guestSyncStatus.state === 'synced' && (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span className="text-emerald-700 font-semibold truncate">
+                            Guest / Incognito Server Verified (live across all browsers)
+                          </span>
+                        </>
+                      )}
+                      {guestSyncStatus.state === 'mismatch' && (
+                        <>
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                          <span className="text-amber-800 font-semibold truncate">
+                            Public feed shows different image — click Sync Now
+                          </span>
+                        </>
+                      )}
+                      {guestSyncStatus.state === 'error' && (
+                        <>
+                          <AlertTriangle className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                          <span className="text-slate-600 truncate">Not yet published in public guest overrides</span>
+                        </>
+                      )}
+                    </div>
+                    {(guestSyncStatus.state === 'mismatch' || guestSyncStatus.state === 'error') && previewUrl && (
+                      <button
+                        type="button"
+                        disabled={Boolean(busyKey)}
+                        onClick={async () => {
+                          setBusyKey('sync');
+                          try {
+                            const rep = await replaceSiteImage({
+                              targetId: product.id,
+                              targetType,
+                              fieldPath,
+                              title: product.title || product.id,
+                              category: product.category || 'General',
+                              oldImageUrl: previewUrl,
+                              imageUrl: previewUrl.split('?')[0],
+                              applyToSameTitle: false,
+                              banOldUrl: false,
+                            });
+                            if (rep?.success && rep.newUrl) {
+                              commitUpdate(rep.newUrl, 'URL', { updatedAt: rep.updatedAt });
+                              setNotice({ kind: 'ok', text: 'Force-synced image to public guest server!' });
+                            }
+                          } catch (err: any) {
+                            setNotice({ kind: 'error', text: err?.message || 'Failed to sync image to server.' });
+                          } finally {
+                            setBusyKey(null);
+                          }
+                        }}
+                        className="px-2 py-0.5 rounded bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                      >
+                        {busyKey === 'sync' ? 'Syncing...' : 'Sync Now'}
+                      </button>
+                    )}
                   </div>
 
                   <ReverseImageCheckLinks
@@ -897,16 +1039,14 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                     </button>
                   )}
 
-                  {liveHref && (
-                    <button
-                      type="button"
-                      onClick={() => setShowInAppLivePreview(true)}
-                      className="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                      Preview Page
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowInAppLivePreview(true)}
+                    className="px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                    Preview Incognito
+                  </button>
 
                   {!confirmDelete ? (
                     <button
@@ -1137,14 +1277,14 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
           </div>
         </div>
 
-        {/* In-App Live Page Preview Overlay (keeps browsing inside AI Studio!) */}
-        {showInAppLivePreview && liveHref && (
+        {/* In-App Live Guest/Incognito Preview Overlay */}
+        {showInAppLivePreview && (
           <div className="fixed inset-0 z-[170] bg-slate-950/80 flex items-center justify-center p-2 sm:p-5">
             <div className="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
               <div className="px-4 py-2.5 bg-slate-900 text-white flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="text-xs font-bold truncate">In-App Live Preview · {product.title}</div>
-                  <div className="text-[10px] font-mono text-slate-300 truncate">{liveHref}</div>
+                  <div className="text-xs font-bold truncate">Incognito / Guest Live Preview · {product.title}</div>
+                  <div className="text-[10px] font-mono text-slate-300 truncate">{buildLiveVerifyUrl(true)}</div>
                 </div>
                 <button
                   type="button"
@@ -1156,8 +1296,8 @@ export const AdminQuickImageInspectorModal: React.FC<AdminQuickImageInspectorMod
                 </button>
               </div>
               <iframe
-                src={liveHref}
-                title={`Live preview for ${product.title}`}
+                src={buildLiveVerifyUrl(true)}
+                title={`Incognito live preview for ${product.title}`}
                 className="flex-1 w-full bg-white border-0"
               />
             </div>

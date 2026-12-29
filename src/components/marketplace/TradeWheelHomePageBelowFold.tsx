@@ -25,7 +25,8 @@ import {
   clearClientLiveExternalRfqCache
 } from '../../services/liveExternalRfqFetcher';
 import { productImageManagerService } from '../../services/productImageManagerService';
-import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
+import { pickVerifiedSectorImage, resolveSupplierProductMedia } from '../../utils/supplierProductImage';
+import { isGenericOrPlaceholderImageUrl, isMismatchedProductImageUrl } from '../../utils/imageUrlUtils';
 import { getFreshRfqDate } from '../../utils/rfqDateUtils';
 import {
   belongsToPrimarySector,
@@ -293,16 +294,60 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const pinnedIds = displayCfg.pinnedRfqIds || [];
     const mode = displayCfg.featuredRfqsMode || 'PINNED_FIRST';
 
+    let selected: RfqRequirement[];
     if (mode !== 'AUTO_LATEST' && pinnedIds.length > 0) {
       const byId = new Map(sorted.map(r => [r.id, r]));
       const pinned = pinnedIds.map(id => byId.get(id)).filter(Boolean) as RfqRequirement[];
       if (mode === 'PINNED_ONLY' && pinned.length > 0) {
-        return pinned.slice(0, recentRfqsLimit);
+        selected = pinned.slice(0, recentRfqsLimit);
+      } else {
+        const pinnedSet = new Set(pinned.map(r => r.id));
+        selected = [...pinned, ...sorted.filter(r => !pinnedSet.has(r.id))].slice(0, recentRfqsLimit);
       }
-      const pinnedSet = new Set(pinned.map(r => r.id));
-      return [...pinned, ...sorted.filter(r => !pinnedSet.has(r.id))].slice(0, recentRfqsLimit);
+    } else {
+      selected = sorted.slice(0, recentRfqsLimit);
     }
-    return sorted.slice(0, recentRfqsLimit);
+
+    // Reserve explicit manual RFQ ID overrides first, then deduplicate & fix any repeated or mismatched photos across the visible grid
+    const usedRfqUrls = new Set<string>();
+    const normalizeImgKey = (u?: string) => String(u || '').trim().split('?')[0].toLowerCase();
+    for (const r of selected) {
+      const directOv = r?.id ? productImageManagerService.getProductImage(r.id) : undefined;
+      const k = normalizeImgKey(directOv);
+      if (k) usedRfqUrls.add(k);
+    }
+    return selected.map(r => {
+      const directOv = r?.id ? productImageManagerService.getProductImage(r.id) : undefined;
+      if (directOv) {
+        return {
+          ...r,
+          image: directOv,
+          image_url: directOv,
+          images: [directOv]
+        };
+      }
+      const subject = `${r.productName || r.title || ''} ${r.category || ''}`;
+      const rawUrl = String((r as any).image_url || (r as any).image || (r as any).images?.[0] || '').trim();
+      const rawKey = normalizeImgKey(rawUrl);
+      const needsFreshUnique =
+        !rawUrl ||
+        isGenericOrPlaceholderImageUrl(rawUrl) ||
+        isMismatchedProductImageUrl(rawUrl, r.productName || r.title, r.category) ||
+        usedRfqUrls.has(rawKey);
+      const chosenUrl = needsFreshUnique
+        ? pickVerifiedSectorImage(subject, r.id || r.productName || 'rfq', usedRfqUrls)
+        : rawUrl;
+      if (chosenUrl) {
+        usedRfqUrls.add(chosenUrl);
+        usedRfqUrls.add(normalizeImgKey(chosenUrl));
+      }
+      return {
+        ...r,
+        image: chosenUrl,
+        image_url: chosenUrl,
+        images: chosenUrl ? [chosenUrl] : []
+      };
+    });
   }, [
     rfqs,
     liveFeedRfqs,
@@ -551,6 +596,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         productTitle={rfq.productName || rfq.title}
                         category={rfq.category}
                         type="rfq"
+                        skipTitleRule={true}
                         isThumbnail={true}
                         enableAdminImageEdit={true}
                         siteLocationLabel="Homepage Recent RFQs"
@@ -1046,10 +1092,11 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                     <SafeImage
                       src={media.productOfSupplyImage}
                       alt={media.productOfSupplyTitle || comp.companyName}
-                      productId={media.productOfSupplyId || comp.id}
+                      productId={media.directProducts.length > 0 ? (media.productOfSupplyId || comp.id) : comp.id}
                       productTitle={media.productOfSupplyTitle || comp.companyName}
                       category={media.productOfSupplyCategory || comp.businessType}
                       type="product"
+                      skipTitleRule={true}
                       isThumbnail={true}
                       enableAdminImageEdit={true}
                       siteLocationLabel="Verified Suppliers Showcase"

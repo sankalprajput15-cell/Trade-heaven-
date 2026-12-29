@@ -31692,6 +31692,7 @@ function applyServerImageOverridesToRfqList(rfqs: any[]): any[] {
     const isOilGasMisroutedToSteel =
       /\b(?:oil\s*(?:&|and)\s*gas|crude|diesel|en\s*-?\s*590|fuel|petroleum|lpg|lng)\b/i.test(subjectLower) &&
       /stainless-steel|cnc-milling/i.test(cleanPath);
+    const isExtremeMismatch = cleanPath ? isExtremeCrossCategoryUploadUrl(cleanPath.toLowerCase(), subjectLower) : false;
     const isDuplicateFallback = Boolean(cleanPath && usedBasePaths.has(cleanPath));
     const isMissingLocal =
       cleanPath.startsWith('/assets/uploads/') && !isLocalUploadPresentOnDisk(cleanPath);
@@ -31702,6 +31703,7 @@ function applyServerImageOverridesToRfqList(rfqs: any[]): any[] {
       isDuplicateFallback ||
       isRiceMisroutedToCoffee ||
       isOilGasMisroutedToSteel ||
+      isExtremeMismatch ||
       isMissingLocal
     ) {
       const pool = getVisuallyVerifiedSectorFallbackUrls(subjectLower)
@@ -38240,6 +38242,10 @@ function isExtremeCrossCategoryUploadUrl(urlLower: string, targetJoinedLower: st
   if (/(ash-wood|wood-briquettes|biochar|timber|lumber|bamboo-toothpicks|baby-corn|broccoli|vanilla|acupressure)/i.test(urlLower) && /(baby\s*bootie|infant|toddler|booties|shoes|footwear|glass|ceramic|apparel|clothing|pet)/i.test(targetJoinedLower)) return true;
   if (/(steel-rails|r50-r65)/i.test(urlLower) && !/(rail|steel|iron|track|railway|metal|metallurgy|construction)/i.test(targetJoinedLower)) return true;
   if (/(soybean-oil)/i.test(urlLower) && /(petroleum|crude\s*oil|diesel|fuel|lubricant|bitumen)/i.test(targetJoinedLower)) return true;
+  if (/(caustic[-_]?soda|soda[-_]?ash|sodium[-_]?hydroxide)/i.test(targetJoinedLower) && /(diesel|en590|crude|fuel|petrol|tanker|drum)/i.test(urlLower)) return true;
+  if (/(lithium|lifepo4|battery|batteries|energy\s*storage|\bess\b)/i.test(targetJoinedLower) && /(diesel|en590|crude|fuel[-_]?tank|oil[-_]?tanker|storage[-_]?tank)/i.test(urlLower)) return true;
+  if (/(coffee|arabica|robusta)/i.test(targetJoinedLower) && !/vanilla/i.test(targetJoinedLower) && /(vanilla|sidath-vimukthi)/i.test(urlLower)) return true;
+  if (/(corn|maize)/i.test(targetJoinedLower) && !/(fish|tuna|shrimp|seafood|prawn)/i.test(targetJoinedLower) && /(yellowfin|tuna|fish|shrimp|lobster|crab|seafood|salmon)/i.test(urlLower)) return true;
   return false;
 }
 
