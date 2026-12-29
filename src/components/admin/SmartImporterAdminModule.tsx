@@ -360,7 +360,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           method: 'POST',
           body: fd,
         });
-        const dirData = await dirRes.json().catch(() => null);
+        const ct = (dirRes.headers.get('content-type') || '').toLowerCase();
+        const dirData = ct.includes('application/json') ? await dirRes.json().catch(() => null) : null;
         if (dirRes.ok && dirData?.success && Array.isArray(dirData.rows) && dirData.rows.length > 0) {
           const normalizedRows: ImportStagingRow[] = dirData.rows.map((r: any) =>
             cleanupStagingRow({
@@ -398,15 +399,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           });
           return;
         }
-        if (dirData?.message) {
-          setStatusBanner({ kind: 'info', text: `${dirData.message} Trying secondary parser...` });
-        }
       } catch {
-        // Fall through to client-side parser below
+        // Fall through to hardened Chrome PDF parser below
       } finally {
         setBusyMessage('');
       }
-      setBusyMessage(`Parsing ${file.name}...`);
+      setBusyMessage(`Reading PDF ${file.name}...`);
     } else {
       setBusyMessage(`Parsing ${file.name}...`);
     }

@@ -318,7 +318,77 @@ function th_render_page(array $opts, array $ds): void {
         $html = $headTags . $html;
     }
 
-    if ($bodyHtml !== '') {
+    $isPrerenderedHomepage = false;
+    if ($routeType === 'home') {
+        $rootOpenPos = stripos($html, '<div id="root">');
+        $bodyEndPos = stripos($html, '</body>');
+        if ($rootOpenPos !== false && $bodyEndPos !== false && ($bodyEndPos - $rootOpenPos) > 2000) {
+            if (stripos($html, 'th-ssr-shell') === false && stripos($html, '<!--ssr-outlet-->') === false) {
+                $isPrerenderedHomepage = true;
+            }
+        }
+    }
+
+    // For statically prerendered sub-routes (e.g. /shop, /suppliers, /about-us), load their real prerendered HTML if present
+    $prerenderedRouteFile = '';
+    if (!$isPrerenderedHomepage && $status === 200 && $routeType !== 'home') {
+        $reqPathClean = trim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '/');
+        if (
+            $reqPathClean !== ''
+            && strpos($reqPathClean, '..') === false
+            && preg_match('/^[a-z0-9\/-]+$/i', $reqPathClean)
+        ) {
+            $baseDirReal = realpath(__DIR__);
+            $candidateReal = realpath(__DIR__ . '/' . $reqPathClean . '/index.html');
+            if (
+                $baseDirReal !== false
+                && $candidateReal !== false
+                && strpos($candidateReal, $baseDirReal . DIRECTORY_SEPARATOR) === 0
+                && is_file($candidateReal)
+            ) {
+                $candSize = @filesize($candidateReal);
+                if (is_int($candSize) && $candSize > 6000) {
+                    $prerenderedRouteFile = $candidateReal;
+                }
+            }
+        }
+    }
+
+    if ($prerenderedRouteFile !== '') {
+        // Serve the real prerendered React page with authoritative SEO headers & CSS-first head ordering
+        $routeHtml = (string)@file_get_contents($prerenderedRouteFile);
+        if (stripos($routeHtml, 'th-ssr-shell') === false && stripos($routeHtml, 'id="root"') !== false) {
+            $routeHtml = (string)preg_replace('/<title[^>]*>.*?<\/title>/is', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<meta[^>]+name=["\'](?:description|robots|googlebot)["\'][^>]*>/i', '', $routeHtml);
+            $routeCssLinks = '';
+            if (preg_match_all('/<link\b[^>]*>/i', $routeHtml, $rLinks)) {
+                $rMatched = [];
+                foreach ($rLinks[0] as $rLinkTag) {
+                    if (
+                        preg_match('/\brel\s*=\s*["\']stylesheet["\']/i', $rLinkTag)
+                        && preg_match('/\bhref\s*=\s*["\'][^"\']*assets\/[^"\']+\.css[^"\']*["\']/i', $rLinkTag)
+                    ) {
+                        $rMatched[] = $rLinkTag;
+                        $routeHtml = str_replace($rLinkTag, '', $routeHtml);
+                    }
+                }
+                if (!empty($rMatched)) {
+                    $routeCssLinks = implode("\n  ", array_unique($rMatched));
+                }
+            }
+            if ($routeCssLinks !== '' && preg_match('/<script\b/i', $routeHtml)) {
+                $routeHtml = (string)preg_replace('/<script\b/i', "\n  " . $routeCssLinks . "\n<script", $routeHtml, 1);
+            }
+            if (stripos($routeHtml, '</head>') !== false) {
+                $routeHtml = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $routeHtml, 1);
+            }
+            echo $routeHtml;
+            exit();
+        }
+    }
+
+    if (!$isPrerenderedHomepage && $bodyHtml !== '') {
         $mesh = th_cornerstone_nav_html($ds);
         $topHeader = '<header class="th-ssr-hdr"><div class="th-ssr-in th-ssr-hdr-r">'
             . '<a href="/" class="th-ssr-br"><span class="th-ssr-mk">TH</span><span><span class="th-ssr-nm">TRADE HEAVEN</span><span class="th-ssr-sb">Global B2B Wholesale</span></span></a>'
@@ -332,7 +402,7 @@ function th_render_page(array $opts, array $ds): void {
             . '<a href="/?view=POST_BUY_REQUIREMENT" class="th-ssr-cta">Post Free RFQ</a>'
             . '</nav></div></header>';
         $ssrWrap = '<div id="root"><div class="th-ssr-shell">' . $topHeader . '<div class="th-ssr-in">' . $bodyHtml . $mesh . '</div></div></div>' . "\n";
-        // Replace empty OR pre-rendered homepage <div id="root">...</div> completely up to </body>
+        // Replace empty OR pre-rendered non-homepage <div id="root">...</div> completely up to </body>
         if (preg_match('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', $html)) {
             $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap) {
                 return $ssrWrap;

@@ -661,72 +661,310 @@ function parseVcfText(text: string): ImportStagingRow[] {
   return markStagingDuplicates(rows);
 }
 
+function decodePdfLiteralString(raw: string): string {
+  let out = '';
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '\\' && i + 1 < raw.length) {
+      const next = raw[++i];
+      if (next === 'n') out += '\n';
+      else if (next === 'r') out += '\r';
+      else if (next === 't') out += '\t';
+      else if (next === 'b') out += '\b';
+      else if (next === 'f') out += '\f';
+      else if (next >= '0' && next <= '7') {
+        let oct = next;
+        while (oct.length < 3 && i + 1 < raw.length && raw[i + 1] >= '0' && raw[i + 1] <= '7') {
+          oct += raw[++i];
+        }
+        out += String.fromCharCode(parseInt(oct, 8));
+      } else {
+        out += next;
+      }
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function decodePdfHexString(hexRaw: string): string {
+  const clean = hexRaw.replace(/[^0-9a-fA-F]/g, '');
+  if (!clean) return '';
+  const padded = clean.length % 2 === 1 ? clean + '0' : clean;
+  const bytes: number[] = [];
+  for (let i = 0; i < padded.length; i += 2) {
+    bytes.push(parseInt(padded.slice(i, i + 2), 16));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    let u = '';
+    for (let i = 2; i + 1 < bytes.length; i += 2) {
+      u += String.fromCharCode((bytes[i] << 8) | bytes[i + 1]);
+    }
+    return u;
+  }
+  return bytes.map((b) => (b >= 32 && b < 127 ? String.fromCharCode(b) : b === 10 || b === 13 || b === 9 ? ' ' : '')).join('');
+}
+
+function extractTextFromPdfContentStream(decoded: string): string {
+  const pieces: string[] = [];
+  const btBlocks = decoded.match(/BT[\s\S]*?ET/g) || [decoded];
+  for (const block of btBlocks) {
+    const tokenRe = /\((?:\\.|[^\\()])*\)|<[0-9a-fA-F\s]+>/g;
+    let m: RegExpExecArray | null;
+    const lineParts: string[] = [];
+    while ((m = tokenRe.exec(block)) !== null) {
+      const tok = m[0];
+      const str = tok.startsWith('(')
+        ? decodePdfLiteralString(tok.slice(1, -1))
+        : decodePdfHexString(tok.slice(1, -1));
+      const clean = str.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, ' ').trim();
+      if (clean) lineParts.push(clean);
+    }
+    if (lineParts.length > 0) pieces.push(lineParts.join(' '));
+  }
+  return pieces.join('\n').replace(/[ \t]{2,}/g, ' ').trim();
+}
+
+async function inflatePdfStreamBytes(bytes: Uint8Array): Promise<string | null> {
+  if (typeof DecompressionStream === 'undefined') return null;
+  for (const format of ['deflate', 'deflate-raw'] as const) {
+    try {
+      const ds = new DecompressionStream(format);
+      const writer = ds.writable.getWriter();
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      await writer.write(copy);
+      await writer.close();
+      const res = await new Response(ds.readable).arrayBuffer();
+      const out = new TextDecoder('latin1').decode(res);
+      if (out.length > 0) return out;
+    } catch {
+      // Try next deflate format
+    }
+  }
+  return null;
+}
+
+/**
+ * Pure in-browser fallback PDF text extractor using Chrome's native DecompressionStream.
+ * Requires zero external workers, zero .mjs modules, and zero network requests.
+ */
+async function extractPdfTextNative(buf: ArrayBuffer): Promise<string> {
+  const bytes = new Uint8Array(buf);
+  const latin = new TextDecoder('latin1').decode(bytes);
+  const chunks: string[] = [];
+  let pos = 0;
+  let scanned = 0;
+  while (pos < latin.length && scanned < 400) {
+    const startIdx = latin.indexOf('stream', pos);
+    if (startIdx === -1) break;
+    // Skip dict token matches like "endstream"
+    if (startIdx >= 3 && latin.slice(startIdx - 3, startIdx) === 'end') {
+      pos = startIdx + 6;
+      continue;
+    }
+    let dataStart = startIdx + 6;
+    if (latin[dataStart] === '\r' && latin[dataStart + 1] === '\n') dataStart += 2;
+    else if (latin[dataStart] === '\n' || latin[dataStart] === '\r') dataStart += 1;
+    else {
+      pos = startIdx + 6;
+      continue;
+    }
+    const endIdx = latin.indexOf('endstream', dataStart);
+    if (endIdx === -1) break;
+    let dataEnd = endIdx;
+    while (dataEnd > dataStart && (latin[dataEnd - 1] === '\n' || latin[dataEnd - 1] === '\r')) {
+      dataEnd--;
+    }
+    const dictSlice = latin.slice(Math.max(0, startIdx - 320), startIdx);
+    const isImageStream = /\/Subtype\s*\/Image\b/i.test(dictSlice);
+    const isFlate = /\/FlateDecode\b/i.test(dictSlice);
+    if (!isImageStream && dataEnd > dataStart && dataEnd - dataStart < 2_500_000) {
+      scanned++;
+      let decodedStream: string | null = null;
+      if (isFlate) {
+        decodedStream = await inflatePdfStreamBytes(bytes.subarray(dataStart, dataEnd));
+      } else {
+        decodedStream = latin.slice(dataStart, dataEnd);
+      }
+      if (decodedStream && (decodedStream.includes('Tj') || decodedStream.includes('TJ') || decodedStream.includes('BT'))) {
+        const extracted = extractTextFromPdfContentStream(decodedStream);
+        if (extracted.length > 2) chunks.push(extracted);
+      }
+    }
+    pos = endIdx + 9;
+  }
+  return chunks.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+async function fetchWorkerAsJsBlobUrl(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) return null;
+    const code = await res.text();
+    if (!code || code.trim().startsWith('<')) return null;
+    const blob = new Blob([code], { type: 'text/javascript' });
+    return URL.createObjectURL(blob);
+  } catch {
+    return null;
+  }
+}
+
 async function parsePdfFile(file: File): Promise<ParsedFileResult> {
   const buf = await file.arrayBuffer();
-  const pdfjs = await import('pdfjs-dist');
-  if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
+  const warnings: string[] = [];
+  let blobUrlToRevoke: string | null = null;
+
+  const tryPdfJs = async (): Promise<ParsedFileResult | null> => {
+    const pdfjs = await import('pdfjs-dist');
+    const version = pdfjs.version || '5.4.149';
+
+    // Candidate worker sources wrapped in a text/javascript Blob URL so Chrome never
+    // fails when Apache serves .mjs with an incorrect MIME type or stale asset hash.
+    const candidateWorkerUrls: string[] = [];
     try {
-      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      const localWorkerUrl = new URL(
         'pdfjs-dist/build/pdf.worker.min.mjs',
         import.meta.url
       ).toString();
+      candidateWorkerUrls.push(localWorkerUrl);
     } catch {
-      pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+      // ignore
     }
-  }
-  const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buf) });
-  const pdf = await loadingTask.promise;
-  const maxPages = Math.min(pdf.numPages, 25);
-  const pageTexts: string[] = [];
-  const images: ImportImageCandidate[] = [];
+    candidateWorkerUrls.push(
+      `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/build/pdf.worker.min.mjs`,
+      `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`
+    );
 
-  for (let p = 1; p <= maxPages; p++) {
-    const page = await pdf.getPage(p);
-    const tc = await page.getTextContent();
-    const text = tc.items
-      .map((it) => ('str' in it ? it.str : ''))
-      .join(' ')
-      .replace(/\s{2,}/g, ' ')
-      .trim();
-    pageTexts.push(`--- PAGE ${p} ---\n${text}`);
+    let lastErr: unknown = null;
+    for (const candidateUrl of candidateWorkerUrls) {
+      if (blobUrlToRevoke) {
+        try { URL.revokeObjectURL(blobUrlToRevoke); } catch {}
+        blobUrlToRevoke = null;
+      }
+      const isRemote = /^https?:\/\//i.test(candidateUrl) && !candidateUrl.startsWith(window.location.origin);
+      const blobUrl = isRemote
+        ? await fetch(candidateUrl)
+            .then(async (r) => {
+              if (!r.ok) return null;
+              const code = await r.text();
+              if (!code || code.trim().startsWith('<')) return null;
+              return URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+            })
+            .catch(() => null)
+        : await fetchWorkerAsJsBlobUrl(candidateUrl);
 
-    if (text.length < 80 && images.length < 4 && typeof document !== 'undefined') {
-      try {
-        const viewport = page.getViewport({ scale: 1.5 });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.min(1400, Math.round(viewport.width));
-        canvas.height = Math.min(1800, Math.round(viewport.height));
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          await page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
-          if (canvas.width >= 120 && canvas.height >= 120) {
-            images.push({
-              id: createLocalId('pdfpg'),
-              label: `Page ${p} render`,
-              dataUrl: canvas.toDataURL('image/png'),
-              source: `${file.name}#page=${p}`,
-            });
+      const workerAttempts = [blobUrl, !isRemote ? candidateUrl : null].filter(Boolean) as string[];
+      if (blobUrl) blobUrlToRevoke = blobUrl;
+
+      for (const workerSrc of workerAttempts) {
+        try {
+          if (pdfjs.GlobalWorkerOptions) {
+            pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+          }
+          const loadingTask = pdfjs.getDocument({
+            data: new Uint8Array(buf.slice(0)),
+            isEvalSupported: false,
+            useSystemFonts: true,
+          });
+          const pdf = await loadingTask.promise;
+          const maxPages = Math.min(pdf.numPages, 25);
+          const pageTexts: string[] = [];
+          const images: ImportImageCandidate[] = [];
+
+          for (let p = 1; p <= maxPages; p++) {
+            const page = await pdf.getPage(p);
+            const tc = await page.getTextContent();
+            const text = tc.items
+              .map((it) => ('str' in it ? it.str : ''))
+              .join(' ')
+              .replace(/\s{2,}/g, ' ')
+              .trim();
+            pageTexts.push(`--- PAGE ${p} ---\n${text}`);
+
+            if (text.length < 80 && images.length < 4 && typeof document !== 'undefined') {
+              try {
+                const viewport = page.getViewport({ scale: 1.5 });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.min(1400, Math.round(viewport.width));
+                canvas.height = Math.min(1800, Math.round(viewport.height));
+                const ctx = canvas.getContext('2d');
+                if (ctx) {
+                  await page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
+                  if (canvas.width >= 120 && canvas.height >= 120) {
+                    images.push({
+                      id: createLocalId('pdfpg'),
+                      label: `Page ${p} render`,
+                      dataUrl: canvas.toDataURL('image/png'),
+                      source: `${file.name}#page=${p}`,
+                    });
+                  }
+                }
+              } catch {
+                // Ignore canvas render errors
+              }
+            }
+          }
+
+          return {
+            kind: 'text',
+            fileName: file.name,
+            sourceType: 'pdf',
+            text: pageTexts.join('\n\n'),
+            rows: [],
+            imageCandidates: images,
+            imageDataUrl: images[0]?.dataUrl,
+            warnings:
+              pdf.numPages > maxPages
+                ? [`Processed first ${maxPages} of ${pdf.numPages} PDF pages.`]
+                : [],
+          };
+        } catch (err) {
+          lastErr = err;
+          if (pdfjs.GlobalWorkerOptions) {
+            pdfjs.GlobalWorkerOptions.workerSrc = '';
           }
         }
-      } catch {
-        // Ignore render errors
       }
+    }
+    if (lastErr) {
+      warnings.push('Used built-in PDF stream extractor fallback.');
+    }
+    return null;
+  };
+
+  try {
+    const pdfJsResult = await tryPdfJs();
+    if (pdfJsResult && (pdfJsResult.text.trim().length > 0 || pdfJsResult.imageCandidates.length > 0)) {
+      return pdfJsResult;
+    }
+  } catch {
+    warnings.push('Used built-in PDF stream extractor fallback.');
+  } finally {
+    if (blobUrlToRevoke) {
+      try { URL.revokeObjectURL(blobUrlToRevoke); } catch {}
     }
   }
 
-  return {
-    kind: 'text',
-    fileName: file.name,
-    sourceType: 'pdf',
-    text: pageTexts.join('\n\n'),
-    rows: [],
-    imageCandidates: images,
-    imageDataUrl: images[0]?.dataUrl,
-    warnings:
-      pdf.numPages > maxPages
-        ? [`Processed first ${maxPages} of ${pdf.numPages} PDF pages.`]
-        : [],
-  };
+  // Final zero-worker pure-browser fallback using native Chrome DecompressionStream
+  const nativeText = await extractPdfTextNative(buf);
+  const alphaWords = nativeText.match(/[A-Za-z]{3,}/g) || [];
+  if (nativeText.length > 20 && alphaWords.length >= 3) {
+    return {
+      kind: 'text',
+      fileName: file.name,
+      sourceType: 'pdf',
+      text: nativeText,
+      rows: [],
+      imageCandidates: [],
+      warnings,
+    };
+  }
+
+  throw new Error(
+    'Could not read text from this PDF in Chrome. Please hard-refresh (Ctrl+Shift+R) and try again, or upload screenshots (PNG/JPG) / CSV / XLSX.'
+  );
 }
 
 export async function runOfflineOcrFallback(dataUrl: string): Promise<string> {

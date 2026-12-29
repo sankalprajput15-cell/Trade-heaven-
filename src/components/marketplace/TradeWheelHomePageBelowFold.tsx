@@ -740,7 +740,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                   <img
                     src={sectorCityBg}
                     alt={`${sector.title} Global Trade Hub City`}
-                    loading="lazy"
+                    loading={sectorIdx < 2 ? 'eager' : 'lazy'}
                     decoding="async"
                     referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none"
@@ -816,7 +816,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                                 enableAdminImageEdit={true}
                                 siteLocationLabel="Homepage Sector Showcase"
                                 onAdminOpenTarget={() => onSelectProduct(prod)}
-                                loading="lazy"
+                                loading={sectorIdx < 2 ? 'eager' : 'lazy'}
                                 decoding="async"
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                               />
