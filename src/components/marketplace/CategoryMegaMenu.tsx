@@ -328,9 +328,9 @@ export const CategoryMegaMenu: React.FC<Props> = ({
           // Parse subcategories into array
           const rawSubcats = (cat as any).subcategories && Array.isArray((cat as any).subcategories) && (cat as any).subcategories.length > 0
             ? (cat as any).subcategories
-            : (cat.description || '').split(',').map((s: string) => s.trim()).filter(Boolean);
+            : (cat.description || '').split(',').map((s: string) => s.trim().replace(/[.;]+$/g, '')).filter(Boolean);
 
-          const subcategoriesList: string[] = rawSubcats.slice(0, 4);
+          const subcategoriesList: string[] = rawSubcats.slice(0, 4).map((s: string) => String(s || '').trim().replace(/[.;]+$/g, ''));
 
           return (
             <div
@@ -366,12 +366,12 @@ export const CategoryMegaMenu: React.FC<Props> = ({
                   {/* Category Info */}
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70 whitespace-nowrap">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200/70">
                         <span className="shrink-0">{getCategoryIcon(cat.iconName || 'Box')}</span>
-                        <span className="truncate">{cat.productCount}</span>
+                        <span>{cat.productCount}</span>
                       </span>
                       {cat.badge && (
-                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60 inline-flex items-center gap-0.5 whitespace-nowrap">
+                        <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200/60 inline-flex items-center gap-0.5">
                           <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
                           <span>{tText(cat.badge)}</span>
                         </span>
@@ -391,9 +391,8 @@ export const CategoryMegaMenu: React.FC<Props> = ({
                 {/* Clickable Subcategory Tags / Links */}
                 {subcategoriesList.length > 0 && (
                   <div className="pt-3 border-t border-slate-100">
-                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
                       <span>Top Subcategories</span>
-                      <span className="text-[10px] text-emerald-600 font-bold lowercase whitespace-nowrap">verified metrics</span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
                       {subcategoriesList.map((sub, idx) => {

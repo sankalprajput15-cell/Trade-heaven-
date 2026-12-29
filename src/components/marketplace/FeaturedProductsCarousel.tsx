@@ -55,51 +55,52 @@ export interface FeaturedProductsCarouselProps {
   onQuickCardFileChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
 }
 
-const TIER_BASE_RATING: Record<string, number> = {
-  VIP: 4.9,
-  PLATINUM: 4.9,
-  GOLD: 4.8,
-  SILVER: 4.7,
-  FREE: 4.5
+const TIER_RANK_WEIGHT: Record<string, number> = {
+  VIP: 4,
+  PLATINUM: 3,
+  GOLD: 2,
+  SILVER: 1,
+  FREE: 0
 };
 
 /**
- * Derives a consistent 1.0–5.0 rating score from the existing Product interface,
- * preferring explicit `rating` and falling back to verified supplier trust metrics.
+ * Returns a verified 1.0–5.0 review rating ONLY when the product has real verified reviews.
+ * Returns 0 when unreviewed so unreviewed B2B products never invent fake star scores.
  */
 export function getProductEffectiveRating(product: Product): number {
-  if (typeof product.rating === 'number' && Number.isFinite(product.rating) && product.rating > 0) {
+  const verifiedList = Array.isArray((product as any).verifiedReviews)
+    ? (product as any).verifiedReviews.filter(Boolean)
+    : [];
+  const hasVerified =
+    Boolean((product as any).hasVerifiedReviews) || verifiedList.length > 0;
+  if (
+    hasVerified &&
+    typeof product.rating === 'number' &&
+    Number.isFinite(product.rating) &&
+    product.rating > 0
+  ) {
     return Math.round(Math.min(5, Math.max(1, product.rating)) * 10) / 10;
   }
-
-  if (
-    typeof product.supplierTrustScore === 'number' &&
-    Number.isFinite(product.supplierTrustScore) &&
-    product.supplierTrustScore > 0
-  ) {
-    const normalized = 4.2 + ((Math.min(100, Math.max(70, product.supplierTrustScore)) - 70) / 30) * 0.75;
-    return Math.round(Math.min(4.9, Math.max(4.3, normalized)) * 10) / 10;
-  }
-
-  const tierScore = TIER_BASE_RATING[String(product.supplierTier || '').toUpperCase()] ?? 4.6;
-  const bonus = product.featured || product.isFeatured ? 0.1 : 0;
-  return Math.round(Math.min(4.9, tierScore + bonus) * 10) / 10;
+  return 0;
 }
 
 /**
- * Ranks a list of Product records by top rating, review volume, featured status, and trust score.
+ * Ranks a list of Product records by verified buyer rating (if any), featured status,
+ * supplier audit tier, and trust score.
  */
 export function sortTopRatedProducts(list: Product[]): Product[] {
   return [...list].sort((a, b) => {
     const ratingDiff = getProductEffectiveRating(b) - getProductEffectiveRating(a);
     if (Math.abs(ratingDiff) > 0.001) return ratingDiff;
 
-    const reviewDiff = (Number(b.reviewCount) || 0) - (Number(a.reviewCount) || 0);
-    if (reviewDiff !== 0) return reviewDiff;
-
     const featuredA = a.featured || a.isFeatured ? 1 : 0;
     const featuredB = b.featured || b.isFeatured ? 1 : 0;
     if (featuredB !== featuredA) return featuredB - featuredA;
+
+    const tierDiff =
+      (TIER_RANK_WEIGHT[String(b.supplierTier || '').toUpperCase()] ?? 0) -
+      (TIER_RANK_WEIGHT[String(a.supplierTier || '').toUpperCase()] ?? 0);
+    if (tierDiff !== 0) return tierDiff;
 
     const trustDiff = (Number(b.supplierTrustScore) || 0) - (Number(a.supplierTrustScore) || 0);
     if (trustDiff !== 0) return trustDiff;
@@ -414,14 +415,14 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
                   : maxPrice > 0
                   ? formatPrice(maxPrice)
                   : prod.priceRangeUsd || 'Request Quote'}
-                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500"> / {unitLabel}</span>
+                <span className="text-[10px] sm:text-[11px] font-medium text-slate-500"> / {realisticSpec.unitSingular}</span>
               </div>
 
               <div className="flex items-center gap-1 text-[10px] sm:text-[11px] text-slate-500 mt-0.5 tabular-nums truncate">
                 <span className="truncate">
                   MOQ:{' '}
                   <strong className="text-slate-800">
-                    {safeMoq.toLocaleString()} {unitLabel}
+                    {safeMoq.toLocaleString()} {safeMoq === 1 ? realisticSpec.unitSingular : unitLabel}
                   </strong>
                 </span>
                 {typeof prod.leadTimeDays === 'number' && prod.leadTimeDays > 0 && (
@@ -507,7 +508,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {customSubheading ||
-              'Smooth auto-sliding showcase of verified export listings ranked by buyer rating and supplier audit tier.'}
+              'Smooth auto-sliding showcase of verified export listings ranked by supplier verification and audit tier.'}
           </p>
         </div>
 

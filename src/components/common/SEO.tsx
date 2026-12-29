@@ -20,6 +20,8 @@ export interface ProductSeoData {
   moqUnit?: string;
   rating?: number;
   reviewCount?: number;
+  hasVerifiedReviews?: boolean;
+  verifiedReviewCount?: number;
   seller?: string;
   countryOfOrigin?: string;
 }
@@ -167,11 +169,14 @@ export const SEO: React.FC<SEOProps> = ({
               "name": productData.seller || "Trade Heaven Verified Supplier"
             }
           },
-          ...(productData.rating && Number(productData.rating) > 0 && productData.reviewCount && Number(productData.reviewCount) > 0 ? {
+          ...(productData.hasVerifiedReviews === true &&
+              Number(productData.verifiedReviewCount ?? productData.reviewCount ?? 0) > 0 &&
+              productData.rating &&
+              Number(productData.rating) > 0 ? {
             "aggregateRating": {
               "@type": "AggregateRating",
               "ratingValue": String(productData.rating),
-              "reviewCount": String(productData.reviewCount),
+              "reviewCount": String(Number(productData.verifiedReviewCount ?? productData.reviewCount)),
               "bestRating": "5",
               "worstRating": "1"
             }

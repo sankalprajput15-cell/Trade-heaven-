@@ -270,8 +270,8 @@ class AutoSeoEngineService {
     businessName: 'Trade Heaven',
     legalName: 'TradeHeaven Ecom Solution LLP',
     categoryLabel: 'Business to business service in New Delhi',
-    ratingValue: '4.9',
-    reviewCount: '1,940',
+    ratingValue: '',
+    reviewCount: '',
     streetAddress: '52B, 1st Floor, Corporate Trade Hub, Connaught Place',
     locality: 'New Delhi',
     region: 'Delhi',
@@ -1014,8 +1014,15 @@ class AutoSeoEngineService {
     const parsedPrice = parseFloat(price.replace(/[^0-9.]/g, ''));
     const hasRealPrice = Number.isFinite(parsedPrice) && parsedPrice > 0;
     const parsedMoq = parseFloat(String(product.moq || '').replace(/[^0-9.]/g, ''));
-    const realRating = Number(product.rating || product.supplierRating || 0);
-    const realReviewCount = Number(product.reviewCount || 0);
+    const verifiedReviewsArr = Array.isArray((product as any).verifiedReviews)
+      ? (product as any).verifiedReviews.filter(Boolean)
+      : [];
+    const hasVerifiedReviews =
+      Boolean((product as any).hasVerifiedReviews) || verifiedReviewsArr.length > 0;
+    const realRating = hasVerifiedReviews ? Number(product.rating || 0) : 0;
+    const realReviewCount = hasVerifiedReviews
+      ? Number(verifiedReviewsArr.length || product.reviewCount || 0)
+      : 0;
     const priceValidUntil = `${new Date().getFullYear() + 1}-12-31`;
 
     const jsonLd: Record<string, any> = {
@@ -1074,7 +1081,7 @@ class AutoSeoEngineService {
           name: supplier
         }
       },
-      ...(realRating > 0 && realReviewCount > 0
+      ...(hasVerifiedReviews && realRating > 0 && realReviewCount > 0
         ? {
             aggregateRating: {
               '@type': 'AggregateRating',
@@ -1607,7 +1614,6 @@ class AutoSeoEngineService {
 
   public buildKnowledgePanelJsonLd(): Record<string, any> {
     const cfg = this.knowledgePanelConfig;
-    const numericReviews = String(cfg.reviewCount || '1940').replace(/[^0-9]/g, '') || '1940';
     return {
       '@context': 'https://schema.org',
       '@type': ['Organization', 'LocalBusiness', 'ProfessionalService'],

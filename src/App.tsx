@@ -65,7 +65,6 @@ import { SEOManager } from './components/common/SEOManager';
 import { BreadcrumbNavigation } from './components/common/BreadcrumbNavigation';
 import { FestiveOfferPopupModal } from './components/modals/FestiveOfferPopupModal';
 import { MapsQuotaBanner } from './components/common/MapsQuotaBanner';
-import { CustomerReviews } from './components/marketplace/CustomerReviews';
 import { TradeHeavenDataLoader } from './components/common/TradeHeavenDataLoader';
 // Non-homepage high-traffic views are lazy-loaded via lazyWithRetry below to keep initial homepage load instant
 
@@ -4976,7 +4975,6 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
             />
           </React.Suspense>
           <CmsDynamicZone pageKey="home" zoneKey="main" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-8" />
-          <CustomerReviews />
         </div>
       )}
 

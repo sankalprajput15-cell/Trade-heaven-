@@ -255,16 +255,28 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const pinnedIds = displayCfg.pinnedProductIds || [];
     const mode = displayCfg.featuredProductsMode || 'PINNED_FIRST';
 
+    const dedupeByVisualSignature = (list: Product[]): Product[] => {
+      const seen = new Set<string>();
+      return list.filter(p => {
+        const normTitle = String(p.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 48);
+        const normImg = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim();
+        const sig = normTitle && normImg ? `${normTitle}|${normImg}` : normTitle || p.id;
+        if (seen.has(sig)) return false;
+        seen.add(sig);
+        return true;
+      });
+    };
+
     if (mode !== 'AUTO_LATEST' && pinnedIds.length > 0) {
       const byId = new Map(ranked.map(p => [p.id, p]));
       const pinned = pinnedIds.map(id => byId.get(id)).filter(Boolean) as Product[];
       if (mode === 'PINNED_ONLY' && pinned.length > 0) {
-        return pinned.slice(0, featuredProductsLimit);
+        return dedupeByVisualSignature(pinned).slice(0, featuredProductsLimit);
       }
       const pinnedSet = new Set(pinned.map(p => p.id));
-      return [...pinned, ...ranked.filter(p => !pinnedSet.has(p.id))].slice(0, featuredProductsLimit);
+      return dedupeByVisualSignature([...pinned, ...ranked.filter(p => !pinnedSet.has(p.id))]).slice(0, featuredProductsLimit);
     }
-    return ranked.slice(0, featuredProductsLimit);
+    return dedupeByVisualSignature(ranked).slice(0, featuredProductsLimit);
   }, [
     sanitizedProductsPool,
     displayCfg.pinnedProductIds,
@@ -477,7 +489,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         products: chosenProds,
         suppliers: chosenSups
       };
-    }).filter(sec => sec.products.length > 0);
+    }).filter(sec => sec.products.length >= 2);
   }, [sanitizedProductsPool, allVisibleSuppliers, displayCfg.sectorShowcasesConfig]);
 
   const faqItems = useMemo(() => {
@@ -776,9 +788,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                   </button>
                 </div>
 
-                {/* Right Compact 4-Column Product Grid */}
+                {/* Right Adaptive Product Grid (prevents empty half-row gaps when a sector has 1–3 products) */}
                 <div className="lg:col-span-9 p-3.5 sm:p-5">
-                  <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className={`grid gap-3 ${sector.products.length <= 2 ? 'grid-cols-1 sm:grid-cols-2' : sector.products.length === 3 ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 sm:grid-cols-2 md:grid-cols-4'}`}>
                     {sector.products.map(prod => {
                       const spec = resolveRealisticB2bMoq(prod);
                       const unitPrice =
@@ -815,10 +827,10 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                               </h4>
                               <div className="text-xs font-black text-[#0F294D] tabular-nums truncate">
                                 {formatPrice(unitPrice)}
-                                <span className="text-[10px] font-medium text-slate-500"> / {spec.unit}</span>
+                                <span className="text-[10px] font-medium text-slate-500"> / {spec.unitSingular}</span>
                               </div>
                               <div className="text-[10px] text-slate-500 truncate">
-                                MOQ: <strong className="text-slate-700">{spec.moq.toLocaleString()} {spec.unit}</strong>
+                                MOQ: <strong className="text-slate-700">{spec.moq.toLocaleString()} {spec.moq === 1 ? spec.unitSingular : spec.unit}</strong>
                               </div>
                             </div>
                           </div>

@@ -281,8 +281,29 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
           condition: 'new',
           moq: targetProduct.moq || targetProduct.minOrderQuantity || 1,
           moqUnit: targetProduct.moqUnit || 'units',
-          rating: targetProduct.rating,
-          reviewCount: targetProduct.reviewCount,
+          hasVerifiedReviews:
+            Boolean((targetProduct as any).hasVerifiedReviews) ||
+            (Array.isArray((targetProduct as any).verifiedReviews) &&
+              (targetProduct as any).verifiedReviews.length > 0),
+          verifiedReviewCount:
+            Array.isArray((targetProduct as any).verifiedReviews) &&
+            (targetProduct as any).verifiedReviews.length > 0
+              ? (targetProduct as any).verifiedReviews.length
+              : Boolean((targetProduct as any).hasVerifiedReviews) && Number(targetProduct.reviewCount || 0) > 0
+                ? Number(targetProduct.reviewCount)
+                : 0,
+          rating:
+            Boolean((targetProduct as any).hasVerifiedReviews) ||
+            (Array.isArray((targetProduct as any).verifiedReviews) &&
+              (targetProduct as any).verifiedReviews.length > 0)
+              ? targetProduct.rating
+              : undefined,
+          reviewCount:
+            Boolean((targetProduct as any).hasVerifiedReviews) ||
+            (Array.isArray((targetProduct as any).verifiedReviews) &&
+              (targetProduct as any).verifiedReviews.length > 0)
+              ? targetProduct.reviewCount
+              : undefined,
           countryOfOrigin: targetProduct.supplierCountry
         }}
       />

@@ -9,6 +9,7 @@ import type {
 } from '../types';
 import type { B2BTradeMetric } from './b2bTradeMetrics';
 import { sanitizeProductForB2B, sanitizeRfqForB2B, sanitizeCompanyForB2B } from '../utils/b2bTradeSanitizer';
+import { isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
 
 import {
   HOMEPAGE_SEED_PRODUCTS,
@@ -43,10 +44,10 @@ interface FullCatalogStore {
 
 const store: FullCatalogStore = {
   loaded: false,
-  products: HOMEPAGE_SEED_PRODUCTS.map(p => sanitizeProductForB2B(p)),
-  rfqs: HOMEPAGE_SEED_RFQS.map(r => sanitizeRfqForB2B(r)),
-  companies: HOMEPAGE_SEED_COMPANIES.map(c => sanitizeCompanyForB2B(c)),
-  buyers: HOMEPAGE_SEED_BUYERS,
+  products: HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(p => sanitizeProductForB2B(p)),
+  rfqs: HOMEPAGE_SEED_RFQS.filter(r => !isSyntheticOrMismatchedCatalogEntry(r)).map(r => sanitizeRfqForB2B(r)),
+  companies: HOMEPAGE_SEED_COMPANIES.filter(c => !isSyntheticOrMismatchedCatalogEntry(c)).map(c => sanitizeCompanyForB2B(c)),
+  buyers: HOMEPAGE_SEED_BUYERS.filter(b => !isSyntheticOrMismatchedCatalogEntry(b)),
   quotes: HOMEPAGE_SEED_QUOTES,
   bankAccounts: HOMEPAGE_SEED_BANK_ACCOUNTS,
   tradeMetrics: HOMEPAGE_SEED_TRADE_METRICS,
@@ -194,10 +195,16 @@ export async function loadFullCatalogData(): Promise<FullCatalogStore> {
       const extraCompanies = store.companies.filter(
         c => !mockMod.MOCK_COMPANIES.some(mc => mc.id === c.id)
       );
-      store.products = mockMod.MOCK_PRODUCTS.map(p => sanitizeProductForB2B(p));
-      store.rfqs = mockMod.MOCK_RFQS.map(r => sanitizeRfqForB2B(r));
-      store.companies = [...extraCompanies, ...mockMod.MOCK_COMPANIES].map(c => sanitizeCompanyForB2B(c));
-      store.buyers = mockMod.MOCK_BUYER_PROFILES;
+      store.products = mockMod.MOCK_PRODUCTS
+        .filter(p => !isSyntheticOrMismatchedCatalogEntry(p))
+        .map(p => sanitizeProductForB2B(p));
+      store.rfqs = mockMod.MOCK_RFQS
+        .filter(r => !isSyntheticOrMismatchedCatalogEntry(r))
+        .map(r => sanitizeRfqForB2B(r));
+      store.companies = [...extraCompanies, ...mockMod.MOCK_COMPANIES]
+        .filter(c => !isSyntheticOrMismatchedCatalogEntry(c))
+        .map(c => sanitizeCompanyForB2B(c));
+      store.buyers = mockMod.MOCK_BUYER_PROFILES.filter(b => !isSyntheticOrMismatchedCatalogEntry(b));
       store.quotes = mockMod.MOCK_QUOTES;
       store.bankAccounts = mockMod.MOCK_BANK_ACCOUNTS;
       store.tradeMetrics = mockMod.GLOBAL_B2B_TRADE_METRICS || [];

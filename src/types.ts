@@ -272,6 +272,14 @@ export interface Product {
   inStock?: boolean;
   rating?: number;
   reviewCount?: number;
+  hasVerifiedReviews?: boolean;
+  verifiedReviews?: Array<{
+    id?: string;
+    author: string;
+    rating: number;
+    comment?: string;
+    createdAt?: string;
+  }>;
   createdDate?: string;
   createdAt?: number | string;
   updatedAt?: number | string;

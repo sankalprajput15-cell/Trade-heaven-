@@ -319,8 +319,32 @@ export function belongsToPrimarySector(
   return false;
 }
 
+const NON_B2B_LOCAL_CONSUMER_RX =
+  /\b(beauty\s*(?:salon|boutique)|threading\s*(?:beauty\s*)?salon|eyebrow\s*threading|med\s*spa|medical\s*weight\s*loss|lip\s*filler|dermal\s*filler|laser\s*hair\s*removal|sleep\s*apnea\s*center|dentist\s*studio|cosmetic\s*dentistry|invisalign|counseling|trauma\s*counseling|behavioral\s*healthcare|pool\s*builders?|pool\s*contractors?|pool\s*construction|home\s*improvement\s*&?\s*renovation|kitchen[- ]remodel(?:l?ing)?|bathroom\s*remodel(?:l?ing)?|painting\s*(?:and\s*wallpaper|contractors?)|lawn\s*care|landscaping\s*&?\s*lawn|movers\b|paintless\s*dent\s*repair|detailing\s*&?\s*ceramic\s*coating|collision\s*center|floral\s*design|sewer\s*repair|sewer\s*kings)\b/i;
+
 /**
- * Detects synthetic/corrupted placeholder entries that should never reach public feeds.
+ * Returns true if an entry represents a local consumer/retail/contractor service
+ * rather than a wholesale B2B supplier, manufacturer, exporter, or commercial buyer.
+ */
+export function isNonB2bLocalServiceEntity(item: any): boolean {
+  if (!item || typeof item !== 'object') return false;
+  const text = [
+    item.title,
+    item.productName,
+    item.companyName,
+    item.supplierName,
+    item.buyerCompany,
+    item.category,
+    item.subCategory,
+    item.description
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return NON_B2B_LOCAL_CONSUMER_RX.test(text);
+}
+
+/**
+ * Detects synthetic/corrupted placeholder or non-B2B local consumer entries that should never reach public feeds.
  */
 export function isSyntheticOrMismatchedCatalogEntry(item: any): boolean {
   if (!item || typeof item !== 'object') return true;
@@ -330,6 +354,9 @@ export function isSyntheticOrMismatchedCatalogEntry(item: any): boolean {
     return true;
   }
   if (/top\s+chinese\s+wholesale|wholesale\s+websites/i.test(text)) {
+    return true;
+  }
+  if (isNonB2bLocalServiceEntity(item)) {
     return true;
   }
   return false;

@@ -742,8 +742,7 @@ export function buildInstantSearchBundleForKeyword(
       hsCode,
       inStock: true,
       featured: i < 2,
-      rating: 4.7 + (i % 3) * 0.1,
-      reviewCount: 18 + i * 9,
+      hasVerifiedReviews: false,
       createdDate: new Date().toISOString().split('T')[0]
     };
 

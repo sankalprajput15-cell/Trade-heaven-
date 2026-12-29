@@ -1003,8 +1003,7 @@ export async function fetchMultiPlatformLiveSuppliersAndProducts(
       hsCode: sectorInfo.hsCode,
       inStock: true,
       featured: idx < 3,
-      rating: Number((4.6 + (idx % 4) * 0.1).toFixed(1)),
-      reviewCount: 24 + idx * 11,
+      hasVerifiedReviews: false,
       createdDate: new Date().toISOString().split('T')[0]
     };
 

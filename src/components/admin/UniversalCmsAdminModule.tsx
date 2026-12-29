@@ -1,9 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
+  Eye,
+  EyeOff,
   FileText,
   Globe,
   History,
   Layers,
+  MessageSquare,
+  Pencil,
   PlayCircle,
   Plus,
   RefreshCw,
@@ -14,7 +20,10 @@ import {
 } from 'lucide-react';
 import { useSiteCms } from '../../context/SiteCmsContext';
 import {
+  CLIENT_REVIEWS_CMS_KEY,
+  ClientReviewRecord,
   CmsBlockType,
+  DEFAULT_CLIENT_REVIEWS,
   DEFAULT_PREMIUM_METRICS,
   DEFAULT_PREMIUM_PLANS,
   DEFAULT_SOCIAL_SAME_AS,
@@ -25,7 +34,7 @@ import {
   uploadCmsAssetFile,
 } from '../../services/cmsService';
 
-type AdminSubTab = 'PAGES' | 'VIDEOS' | 'PREMIUM' | 'REVISIONS';
+type AdminSubTab = 'PAGES' | 'CLIENT_REVIEWS' | 'VIDEOS' | 'PREMIUM' | 'REVISIONS';
 
 export const UniversalCmsAdminModule: React.FC = () => {
   const {
@@ -86,6 +95,18 @@ export const UniversalCmsAdminModule: React.FC = () => {
   const [metricsJson, setMetricsJson] = useState('');
   const [plansJson, setPlansJson] = useState('');
   const [socialJson, setSocialJson] = useState('');
+
+  // Client reviews editor state
+  const [revEditingId, setRevEditingId] = useState('');
+  const [revName, setRevName] = useState('');
+  const [revCompany, setRevCompany] = useState('');
+  const [revCountry, setRevCountry] = useState('');
+  const [revRegion, setRevRegion] = useState<'ALL' | 'IN' | 'US' | 'OTHER'>('OTHER');
+  const [revDateLabel, setRevDateLabel] = useState('Oct 2026');
+  const [revQuote, setRevQuote] = useState('');
+  const [revUrl, setRevUrl] = useState('https://share.google/qxbpaPySH7JnLryA5');
+
+  const clientReviewsList = getJson<ClientReviewRecord[]>(CLIENT_REVIEWS_CMS_KEY, DEFAULT_CLIENT_REVIEWS);
 
   useEffect(() => {
     setMetricsJson(JSON.stringify(getJson<PremiumMetricItem[]>('premium.metrics', DEFAULT_PREMIUM_METRICS), null, 2));
@@ -224,6 +245,45 @@ export const UniversalCmsAdminModule: React.FC = () => {
     setStatusMsg(res.success ? `Updated ${key} live.` : `Failed to save ${key}.`);
   };
 
+  const persistClientReviews = async (next: ClientReviewRecord[], msg: string) => {
+    const res = await saveOverride({
+      element_key: CLIENT_REVIEWS_CMS_KEY,
+      page_key: 'home',
+      element_type: 'json',
+      content_value: JSON.stringify(next),
+      href_value: '',
+      media_alt: 'Homepage Client Reviews',
+      is_hidden: 0,
+    });
+    setStatusMsg(res.success ? msg : 'Failed to save client reviews.');
+  };
+
+  const handleSaveClientReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!revName.trim() || !revQuote.trim()) return;
+    const item: ClientReviewRecord = {
+      id: revEditingId || `rev-${Date.now()}`,
+      name: revName.trim(),
+      company: revCompany.trim() || 'Verified Trade Member',
+      country: revCountry.trim() || 'Global',
+      region: revRegion,
+      text: revQuote.trim(),
+      dateLabel: revDateLabel.trim() || 'Oct 2026',
+      reviewUrl: sanitizeCmsUrl(revUrl) || 'https://share.google/qxbpaPySH7JnLryA5',
+    };
+    const next = revEditingId
+      ? clientReviewsList.map(r => (r.id === revEditingId ? { ...r, ...item } : r))
+      : [item, ...clientReviewsList];
+    await persistClientReviews(next, revEditingId ? 'Updated client review.' : 'Added client review.');
+    setRevEditingId('');
+    setRevName('');
+    setRevCompany('');
+    setRevCountry('');
+    setRevRegion('OTHER');
+    setRevDateLabel('Oct 2026');
+    setRevQuote('');
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-slate-900 text-white p-5">
@@ -263,6 +323,7 @@ export const UniversalCmsAdminModule: React.FC = () => {
         {(
           [
             { id: 'PAGES', label: 'Pages & Sections', icon: Globe },
+            { id: 'CLIENT_REVIEWS', label: 'Client Reviews', icon: MessageSquare },
             { id: 'VIDEOS', label: 'Video Testimonials', icon: PlayCircle },
             { id: 'PREMIUM', label: 'Premium Plans & Metrics', icon: FileText },
             { id: 'REVISIONS', label: 'Overrides & Revisions', icon: History },
@@ -634,6 +695,201 @@ export const UniversalCmsAdminModule: React.FC = () => {
                       className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'CLIENT_REVIEWS' && (
+        <div className="grid lg:grid-cols-2 gap-6">
+          <form onSubmit={handleSaveClientReview} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900">
+                {revEditingId ? 'Edit Client Review' : 'Add Homepage Client Review'}
+              </h3>
+              <button
+                type="button"
+                onClick={async () => {
+                  await resetOverride(CLIENT_REVIEWS_CMS_KEY);
+                  setStatusMsg('Reset client reviews to verified defaults.');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>Reset Defaults</span>
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                value={revName}
+                onChange={e => setRevName(e.target.value)}
+                placeholder="Client Name *"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={revCompany}
+                onChange={e => setRevCompany(e.target.value)}
+                placeholder="Company Name"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="text"
+                value={revCountry}
+                onChange={e => setRevCountry(e.target.value)}
+                placeholder="Country (e.g. India, USA)"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <select
+                value={revRegion}
+                onChange={e => setRevRegion(e.target.value as 'ALL' | 'IN' | 'US' | 'OTHER')}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
+              >
+                <option value="OTHER">Global / Other</option>
+                <option value="IN">Google India Tab</option>
+                <option value="US">Google US Tab</option>
+              </select>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                value={revDateLabel}
+                onChange={e => setRevDateLabel(e.target.value)}
+                placeholder="Static Date (e.g. Oct 2026)"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+              <input
+                type="url"
+                value={revUrl}
+                onChange={e => setRevUrl(e.target.value)}
+                placeholder="Google Review Link (optional)"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+            <textarea
+              required
+              rows={3}
+              value={revQuote}
+              onChange={e => setRevQuote(e.target.value)}
+              placeholder="Verified client quote *"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            <div className="flex justify-end gap-2">
+              {revEditingId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRevEditingId('');
+                    setRevName('');
+                    setRevCompany('');
+                    setRevCountry('');
+                    setRevQuote('');
+                  }}
+                  className="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+              )}
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{revEditingId ? 'Update Review' : 'Save Review'}</span>
+              </button>
+            </div>
+          </form>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+            <h3 className="text-sm font-bold text-slate-900">Homepage Client Reviews ({clientReviewsList.length})</h3>
+            <div className="space-y-2 max-h-[460px] overflow-y-auto">
+              {clientReviewsList.map((rev, idx) => (
+                <div
+                  key={rev.id}
+                  className={`rounded-lg border border-slate-200 p-3 flex items-start justify-between gap-3 ${
+                    rev.isHidden ? 'opacity-60 bg-slate-50' : ''
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-slate-900 truncate">
+                      {rev.name} — {rev.company}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {rev.country} • {rev.dateLabel} • Filter: {rev.region}
+                    </div>
+                    <div className="text-xs text-slate-700 mt-1 line-clamp-2">{rev.text}</div>
+                  </div>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => {
+                        const next = [...clientReviewsList];
+                        [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                        void persistClientReviews(next, 'Moved review up.');
+                      }}
+                      className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                      title="Move Up"
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === clientReviewsList.length - 1}
+                      onClick={() => {
+                        const next = [...clientReviewsList];
+                        [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                        void persistClientReviews(next, 'Moved review down.');
+                      }}
+                      className="p-1 rounded hover:bg-slate-100 disabled:opacity-30 cursor-pointer"
+                      title="Move Down"
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRevEditingId(rev.id);
+                        setRevName(rev.name);
+                        setRevCompany(rev.company || '');
+                        setRevCountry(rev.country || '');
+                        setRevRegion(rev.region || 'OTHER');
+                        setRevDateLabel(rev.dateLabel || 'Oct 2026');
+                        setRevQuote(rev.text);
+                        setRevUrl(rev.reviewUrl || 'https://share.google/qxbpaPySH7JnLryA5');
+                      }}
+                      className="p-1 rounded text-blue-700 hover:bg-blue-50 cursor-pointer"
+                      title="Edit"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = clientReviewsList.map(r => (r.id === rev.id ? { ...r, isHidden: !r.isHidden } : r));
+                        void persistClientReviews(next, 'Updated review visibility.');
+                      }}
+                      className="p-1 rounded text-slate-600 hover:bg-slate-100 cursor-pointer"
+                      title={rev.isHidden ? 'Show' : 'Hide'}
+                    >
+                      {rev.isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = clientReviewsList.filter(r => r.id !== rev.id);
+                        void persistClientReviews(next, 'Deleted client review.');
+                      }}
+                      className="p-1 rounded text-red-600 hover:bg-red-50 cursor-pointer"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>

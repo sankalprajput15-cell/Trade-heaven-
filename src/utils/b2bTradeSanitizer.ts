@@ -86,6 +86,7 @@ const ADVISORY_SERVICE_REGEX = /\b(legal\s*&\s*trade|escrow\s*advisory|consultin
 const GOLD_BULLION_REGEX = /\b(gold\s*(?:bar|bullion|dore|dust|nugget|ingot)|alluvial\s*(?:raw\s*)?gold|au\s*metal|physical\s*gold)\b/i;
 const SILVER_PLATINUM_REGEX = /\b(silver\s*(?:bar|bullion|ingot)|platinum\s*(?:bar|bullion|ingot)|palladium\s*(?:bar|ingot))\b/i;
 const GERMANIUM_WAFER_REGEX = /\bgermanium\s*wafers?\b/i;
+const GERMANIUM_CONSUMER_OR_OPTIC_REGEX = /\b(mattress|heating\s*pad|massage|therapy|thermal\s*mat|car\s*seat|pillow|cushion|bracelet|necklace|ring|jewelry|pendant|lenses?|lens|optic(?:s|al)?)\b/i;
 const GERMANIUM_METAL_REGEX = /\bgermanium\b/i;
 const COPPER_POWDER_REGEX = /\b(copper|bronze)\b.*\bpowder\b|\bpowder\b.*\bcopper\b/i;
 const EWASTE_CPU_SCRAP_REGEX = /\b(cpu|processor|pcb|motherboard|ram\s*stick|ic\s*chip)\b.*\bscrap\b|\bgold\s*recovery\b/i;
@@ -148,7 +149,7 @@ const PPE_GLOVES_REGEX = /\b(nitrile.*gloves?|latex.*gloves?|examination\s*glove
 const COPY_PAPER_REGEX = /\b(a4\s*cop(?:y|ier)\s*paper|copy\s*paper|thermal\s*paper\s*roll)\b/i;
 const STATIONERY_PEN_REGEX = /\b(ballpoint\s*pens?|gel\s*pens?|medim\s*pens?|\bpens?\b|pencils?|notebooks?|markers?|stationery)\b/i;
 const COMMERCIAL_FIXTURE_REGEX = /\b(garage\s*doors?|vinyl.*windows?|replacement\s*windows?|kitchen\s*faucets?|faucets?|luggage\s*carts?|mop\s*buckets?|steam\s*table\s*pans?|dispenser\s*bottles?|office\s*chairs?|dining\s*chairs?|sofas?|couches?|mattress(?:es)?|desks?|wardrobes?|cabinets?|conference\s*tables?|storage\s*racks?|podiums?|dermal\s*fillers?|cosmetics?|skincare|cookware|frying\s*pan|thermos|water\s*flask|mugs?|cutlery|knives|hand\s*tools?|power\s*drill|padlock|door\s*lock|hinges?|bolts?|screws?|fasteners?|wheelchair|hospital\s*bed|thermometer|oximeter|toys?|football|basketball|dumbbell|treadmill|helmet)\b/i;
-const APPAREL_LEATHER_TEXTILE_REGEX = /\b(leather\s*belts?|dress\s*belts?|casual\s*belts?|jeans\s*belts?|tool\s*belts?|scaffolding\s*belts?|bridle\s*belts?|cowhide|backpacks?|handbags?|wallets?|suitcases?|luggage|jackets?|coats?|hoodies?|sweatshirts?|sweaters?|t-?shirts?|polo\s*shirts?|shirts?|dresses?|trousers?|pants?|shorts?|skirts?|suits?|uniforms?|sportswear|jerseys?|jeans|denim|garments?|apparel|hotel\s*towels?|bath\s*towels?|bedsheets?|bed\s*linen|blankets?|pillows?|shoes?|sneakers?|boots?|sandals?|slippers?|socks?|gloves?|caps?|hats?|scarves?|sunglasses|eyewear|wristwatches?|watches?|jewelry|necklaces?|rings?|bracelets?|fabric\s*rolls?|yarn|curtains?)\b/i;
+const APPAREL_LEATHER_TEXTILE_REGEX = /\b(leather\s*belts?|belt\s*collection|dress\s*belts?|casual\s*belts?|fashion\s*belts?|reversible\s*belts?|men'?s\s*belts?|women'?s\s*belts?|jeans\s*belts?|tool\s*belts?|scaffolding\s*belts?|bridle\s*belts?|cowhide|(?:full|top)-?grain\s+leather|backpacks?|handbags?|wallets?|suitcases?|luggage|jackets?|coats?|hoodies?|sweatshirts?|sweaters?|t-?shirts?|polo\s*shirts?|shirts?|dresses?|trousers?|pants?|shorts?|skirts?|suits?|uniforms?|sportswear|jerseys?|jeans|denim|garments?|apparel|hotel\s*towels?|bath\s*towels?|bedsheets?|bed\s*linen|blankets?|pillows?|shoes?|sneakers?|boots?|sandals?|slippers?|socks?|gloves?|caps?|hats?|scarves?|sunglasses|eyewear|wristwatches?|watches?|jewelry|necklaces?|rings?|bracelets?|fabric\s*rolls?|yarn|curtains?)\b/i;
 
 export function singularizeUnit(unit: string): string {
   const u = String(unit || 'Units').trim();
@@ -358,7 +359,7 @@ export function resolveRealisticB2bMoq(item: {
     unit = 'Pieces';
     moq = clampOrPickQty(existingQty, 100, 3000, [250, 500, 1000, 1500], seed);
     price = clampOrPickPrice(rawPrice, 75, 240, seed);
-  } else if (GERMANIUM_METAL_REGEX.test(titleText)) {
+  } else if (GERMANIUM_METAL_REGEX.test(titleText) && !GERMANIUM_CONSUMER_OR_OPTIC_REGEX.test(titleText)) {
     unit = 'KG';
     moq = clampOrPickQty(existingQty, 50, 1000, [100, 250, 500], seed);
     price = clampOrPickPrice(rawPrice, 1350, 2450, seed);
@@ -855,7 +856,7 @@ export function resolveRealisticB2bMoq(item: {
     if (unit === 'Rolls') {
       moq = clampOrPickQty(existingQty, 50, 2000, [100, 250, 500], seed);
       price = clampOrPickPrice(rawPrice, 28, 165, seed);
-    } else if (/leather\s*belt|cowhide|buffalo\s*grain|bridle\s*belt/i.test(titleText)) {
+    } else if (/leather\s*belt|belt\s*collection|reversible\s*belt|dress\s*belt|cowhide|buffalo\s*grain|bridle\s*belt/i.test(titleText)) {
       moq = clampOrPickQty(existingQty, 200, 15000, [500, 1000, 2500, 5000], seed);
       price = clampOrPickPrice(rawPrice, 4.2, 14.5, seed);
     } else {
@@ -872,7 +873,8 @@ export function resolveRealisticB2bMoq(item: {
       if (/\b(liquid|beverage|drink|juice|water|milk|wine|beer|oil|lubricant|perfume|shampoo|detergent|paint|solvent|acid|syrup|cleaner|coolant)\b/i.test(fullText) && !/machine|pump|bottle|jar|filter|press|mill/i.test(titleText)) {
         return 'Liters';
       }
-      if (/\b(ferro|alloy|manganese|silicon|chrome|ore|mineral|metal|steel|copper|alumin|iron|zinc|nickel|coal|cement|grain|agri|crop|seed|pulse|bean|flour|feed|fertilizer|resin|polymer|granule|pellet|sand|gravel|scrap|powder|commodity|commodities)\b/i.test(fullText) && !/machine|cooker|pan|pot|bottle|chair|table|tool|parts?|watch|jewelry|ring|chain|frame/i.test(titleText)) {
+      const bulkSafeText = fullText.replace(/\b(?:full|top|corrected)[-\s]*grain\b/gi, 'leather');
+      if (/\b(ferro|alloy|manganese|silicon|chrome|ore|mineral|metal|steel|copper|alumin|iron|zinc|nickel|coal|cement|grain|agri|crop|seed|pulse|bean|flour|feed|fertilizer|resin|polymer|granule|pellet|sand|gravel|scrap|powder|commodity|commodities)\b/i.test(bulkSafeText) && !/machine|cooker|pan|pot|bottle|chair|table|tool|parts?|watch|jewelry|ring|chain|frame|leather|belt|apparel|garment|shoe|handbag|wallet|mattress|heating\s*pad|massage|therapy/i.test(titleText)) {
         return 'Metric Tons';
       }
       if (/\b(machin|equipment|vehicle|truck|tractor|generator|compressor|pump|turbine|boiler|chiller|crane|forklift|appliance|inverter|battery|device|instrument)\b/i.test(fullText)) {
@@ -985,15 +987,23 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       ? product.leadTimeDays
       : pickFrom(seed, [7, 10, 14, 15, 21]);
 
+  const verifiedReviewsList = Array.isArray((product as any).verifiedReviews)
+    ? (product as any).verifiedReviews.filter(Boolean)
+    : [];
+  const hasVerifiedReviews =
+    Boolean((product as any).hasVerifiedReviews) || verifiedReviewsList.length > 0;
+
   const reviewCount =
-    typeof product.reviewCount === 'number' && product.reviewCount > 0
-      ? product.reviewCount
-      : (hashSeed(`${seed}-rev`) % 96) + 18;
+    hasVerifiedReviews && typeof product.reviewCount === 'number' && product.reviewCount > 0
+      ? Math.round(product.reviewCount)
+      : verifiedReviewsList.length > 0
+        ? verifiedReviewsList.length
+        : undefined;
 
   const rating =
-    typeof product.rating === 'number' && product.rating >= 3.5
-      ? product.rating
-      : Number((4.6 + ((hashSeed(`${seed}-rat`) % 4) * 0.1)).toFixed(1));
+    hasVerifiedReviews && typeof product.rating === 'number' && Number.isFinite(product.rating) && product.rating >= 1 && product.rating <= 5
+      ? Number(product.rating.toFixed(1))
+      : undefined;
 
   const supplierTrustScore =
     typeof product.supplierTrustScore === 'number' && product.supplierTrustScore >= 70
@@ -1024,6 +1034,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     priceRangeUsd,
     priceTiers,
     leadTimeDays,
+    hasVerifiedReviews,
     reviewCount,
     rating,
     supplierTrustScore

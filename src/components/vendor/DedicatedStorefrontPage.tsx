@@ -219,6 +219,7 @@ export const DedicatedStorefrontPage: React.FC<Props> = ({
               {filteredProducts.map(prod => {
                 const img = prod.image || (prod.images && prod.images[0]) || '';
                 const rating = getProductEffectiveRating(prod);
+                const hasVerifiedReviews = rating > 0 && typeof prod.reviewCount === 'number' && prod.reviewCount > 0;
                 return (
                   <div
                     key={prod.id}
@@ -241,13 +242,20 @@ export const DedicatedStorefrontPage: React.FC<Props> = ({
                     <div className="p-4 flex-1 flex flex-col justify-between">
                       <div>
                         <h3 className="text-sm font-bold text-white line-clamp-2 mb-2 group-hover:text-emerald-400 transition">{prod.title}</h3>
-                        <div className="flex items-center gap-1.5 text-xs text-amber-400 mb-3">
-                          <Star className="w-3.5 h-3.5 fill-current" />
-                          <span className="font-bold">{rating.toFixed(1)}</span>
-                          {typeof prod.reviewCount === 'number' && prod.reviewCount > 0 && (
+                        {hasVerifiedReviews ? (
+                          <div className="flex items-center gap-1.5 text-xs text-amber-400 mb-3">
+                            <Star className="w-3.5 h-3.5 fill-current" />
+                            <span className="font-bold">{rating.toFixed(1)}</span>
                             <span className="text-slate-500">({prod.reviewCount})</span>
-                          )}
-                        </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5 text-xs text-emerald-400 mb-3">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            <span className="font-semibold">
+                              {prod.moq ? `MOQ: ${prod.moq} ${prod.moqUnit || 'units'}` : 'Verified Exporter'}
+                            </span>
+                          </div>
+                        )}
                       </div>
                       <div className="flex items-center justify-between pt-3 border-t border-slate-800">
                         <div>

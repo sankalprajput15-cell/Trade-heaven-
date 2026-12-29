@@ -882,6 +882,7 @@ export const VendorProfilePage: React.FC<Props> = ({
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {companyProducts.slice(0, 4).map((prod) => {
                       const prodRating = getProductEffectiveRating(prod);
+                      const hasVerifiedReviews = prodRating > 0 && typeof prod.reviewCount === 'number' && prod.reviewCount > 0;
                       const prodTier = prod.supplierTier || profile.tier;
                       const prodTierCode =
                         prodTier === 'VIP' ? 'VIP' : prodTier === 'PLATINUM' ? 'GA' : 'G';
@@ -919,10 +920,17 @@ export const VendorProfilePage: React.FC<Props> = ({
                         <div className="p-2.5 space-y-1">
                           <div className="flex items-center justify-between gap-1 text-[10px]">
                             <span className="text-blue-700 font-semibold truncate">{prod.category}</span>
-                            <span className="inline-flex items-center gap-0.5 font-bold text-slate-900 tabular-nums shrink-0">
-                              <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-400 shrink-0" />
-                              <span>{prodRating.toFixed(1)}</span>
-                            </span>
+                            {hasVerifiedReviews ? (
+                              <span className="inline-flex items-center gap-0.5 font-bold text-slate-900 tabular-nums shrink-0">
+                                <Star className="w-2.5 h-2.5 text-amber-500 fill-amber-400 shrink-0" />
+                                <span>{prodRating.toFixed(1)}</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-0.5 font-bold text-emerald-700 shrink-0">
+                                <ShieldCheck className="w-2.5 h-2.5 text-emerald-600 shrink-0" />
+                                <span>Verified</span>
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs font-bold text-slate-900 group-hover:text-blue-600 line-clamp-2 leading-snug">
                             {prod.title}
@@ -1088,7 +1096,7 @@ export const VendorProfilePage: React.FC<Props> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {filteredProducts.map(prod => {
                   const prodRating = getProductEffectiveRating(prod);
-                  const hasVerifiedReviews = typeof prod.reviewCount === 'number' && prod.reviewCount > 0;
+                  const hasVerifiedReviews = prodRating > 0 && typeof prod.reviewCount === 'number' && prod.reviewCount > 0;
                   const prodTier = prod.supplierTier || profile.tier;
                   const prodTierCode =
                     prodTier === 'VIP' ? 'VIP' : prodTier === 'PLATINUM' ? 'GA' : 'G';
@@ -1144,16 +1152,21 @@ export const VendorProfilePage: React.FC<Props> = ({
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span className="text-[11px] font-semibold text-blue-700 truncate">{prod.category}</span>
-                          <span
-                            className="inline-flex items-center gap-0.5 shrink-0 font-bold text-slate-900 text-[11px] tabular-nums"
-                            aria-label={`Rated ${prodRating.toFixed(1)} out of 5`}
-                          >
-                            <Star className="w-3 h-3 text-amber-500 fill-amber-400 shrink-0" />
-                            <span>{prodRating.toFixed(1)}</span>
-                            {hasVerifiedReviews && (
+                          {hasVerifiedReviews ? (
+                            <span
+                              className="inline-flex items-center gap-0.5 shrink-0 font-bold text-slate-900 text-[11px] tabular-nums"
+                              aria-label={`Rated ${prodRating.toFixed(1)} out of 5`}
+                            >
+                              <Star className="w-3 h-3 text-amber-500 fill-amber-400 shrink-0" />
+                              <span>{prodRating.toFixed(1)}</span>
                               <span className="text-slate-400 font-medium">({prod.reviewCount})</span>
-                            )}
-                          </span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 shrink-0 font-bold text-emerald-700 text-[11px]">
+                              <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
+                              <span>Direct Trade Desk</span>
+                            </span>
+                          )}
                         </div>
                         <h4 
                           onClick={() => onSelectProduct(prod)}

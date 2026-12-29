@@ -146,6 +146,19 @@ export interface PremiumBrochureItem {
   sizeLabel: string;
 }
 
+export interface ClientReviewRecord {
+  id: string;
+  name: string;
+  company: string;
+  country: string;
+  region: 'ALL' | 'IN' | 'US' | 'OTHER';
+  text: string;
+  dateLabel: string;
+  reviewUrl?: string;
+  avatarUrl?: string;
+  isHidden?: boolean;
+}
+
 export const CMS_LOCAL_BUNDLE_KEY = 'th_universal_cms_bundle_v1';
 export const CMS_LOCAL_TESTIMONIALS_KEY = 'th_video_testimonials_v1';
 export const CMS_LOCAL_REVISIONS_KEY = 'th_universal_cms_revisions_v1';
@@ -400,6 +413,121 @@ export const DEFAULT_PREMIUM_BROCHURES: PremiumBrochureItem[] = [
 
 export const DEFAULT_SOCIAL_SAME_AS: string[] = [
   'https://tradeheaven.net',
+];
+
+export const CLIENT_REVIEWS_CMS_KEY = 'home.clientReviews';
+
+export const DEFAULT_CLIENT_REVIEWS: ClientReviewRecord[] = [
+  {
+    id: 'rev-preeti-01',
+    name: 'M. Preeti Rapheal',
+    company: 'Global Export Member',
+    country: 'India',
+    region: 'IN',
+    text: 'M. Preeti is the Relationship Manager for our account. We had a detailed onboarding session covering our full export catalog and buyer lead routing.',
+    dateLabel: 'Oct 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-aravind-02',
+    name: 'Aravind AK',
+    company: 'Verified Supplier Partner',
+    country: 'India',
+    region: 'IN',
+    text: 'We upgraded our company profile to the Premium Partner Plan on Trade Heaven. The RFQ matching system delivers genuine wholesale buyer leads consistently.',
+    dateLabel: 'Oct 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
+  },
+  {
+    id: 'rev-rifqi-03',
+    name: 'Rifqi Ihza Mahendra',
+    company: 'Cross-Border Commodity Buyer',
+    country: 'Indonesia',
+    region: 'OTHER',
+    text: 'Very reliable platform for direct cross-border trade. Verified exporter credentials and structured trade workflows make international bulk deals straightforward.',
+    dateLabel: 'Sep 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-william-04',
+    name: 'William FamazeHK',
+    company: 'European Agro Importer',
+    country: 'Hong Kong',
+    region: 'OTHER',
+    text: 'Excellent B2B platform with prompt professional support. Connected with verified European agricultural buyers within our first two weeks on Trade Heaven.',
+    dateLabel: 'Sep 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-kamaljeet-05',
+    name: 'Kamaljeet Singh',
+    company: 'Logistics & Export Client',
+    country: 'India',
+    region: 'IN',
+    text: 'Dedicated logistics and account guidance from the Trade Heaven team helps resolve export documentation questions promptly.',
+    dateLabel: 'Aug 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-sarah-06',
+    name: 'Sarah Jenkins',
+    company: 'North American Wholesale Imports',
+    country: 'United States',
+    region: 'US',
+    text: 'Strong sourcing network. We procured two 40ft containers of textiles directly from certified Indian manufacturers at factory-direct pricing.',
+    dateLabel: 'Aug 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-david-07',
+    name: 'David Chen',
+    company: 'Pacific Supply Chain Group',
+    country: 'United States',
+    region: 'US',
+    text: 'Trade Heaven simplified our international supply chain. The verified seller directory and fast RFQ turnaround save our procurement team days of vetting.',
+    dateLabel: 'Jul 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1616401784845-180882ba9ba8?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-tariq-08',
+    name: 'Tariq Al-Mansoor',
+    company: 'Gulf Commodity Imports LLC',
+    country: 'UAE',
+    region: 'OTHER',
+    text: 'As a GCC importer, authenticity is essential. Verification-Backed Trade Assurance gives us clarity on product grades, lab certificates, and dispatch timelines.',
+    dateLabel: 'Jul 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-priya-09',
+    name: 'Priya Sharma',
+    company: 'Indo-Export Manufacturing',
+    country: 'India',
+    region: 'IN',
+    text: 'Within 48 hours of posting our sourcing requirements on Trade Heaven, we received direct quotes from three audited manufacturers.',
+    dateLabel: 'Jun 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=160&q=75',
+  },
+  {
+    id: 'rev-thomas-10',
+    name: 'Thomas Wilson',
+    company: 'Midwest Industrial Procurement',
+    country: 'United States',
+    region: 'US',
+    text: 'Robust B2B marketplace. We sourced industrial machinery components through Trade Heaven with clear inspection and freight milestones.',
+    dateLabel: 'Jun 2026',
+    reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
+    avatarUrl: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=160&q=75',
+  },
 ];
 
 export const DEFAULT_VIDEO_TESTIMONIALS: VideoTestimonialRecord[] = [
