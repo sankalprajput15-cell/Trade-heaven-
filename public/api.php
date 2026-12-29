@@ -2451,6 +2451,8 @@ if (empty($raw_action) && !empty($route_param)) {
         $raw_action = 'seo_tracker_update_blog';
     } elseif (strpos($clean_route, 'deployment/health') !== false) {
         $raw_action = 'health';
+    } elseif (strpos($clean_route, 'admin/google-contact-fetch') !== false) {
+        $raw_action = 'import_google_verify';
     } else {
         $parts = explode('/', $clean_route);
         $raw_action = end($parts);
@@ -2591,6 +2593,8 @@ if (empty($raw_action)) {
         } elseif (preg_match('#(?:^|/)seo-tracker/blogs/([^/?]+)$#', $sub, $bm)) {
             $route_blog_slug = urldecode(trim((string)$bm[1]));
             $raw_action = 'seo_tracker_update_blog';
+        } elseif (strpos($sub, 'admin/google-contact-fetch') !== false) {
+            $raw_action = 'import_google_verify';
         } else {
             $parts = explode('/', $sub);
             $raw_action = end($parts);
@@ -15771,6 +15775,7 @@ HTML;
     case 'import_set_daily_cap':
     case 'import_batch_list':
     case 'import_batch_create':
+    case 'import_save_draft':
     case 'import_batch_rows':
     case 'import_fetch_url':
     case 'import_enrich_websites':
@@ -15822,6 +15827,49 @@ HTML;
                 } catch (Throwable $e) {}
             }
             echo json_encode(['status' => 'success', 'success' => true, 'batchId' => $batchId], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'import_save_draft') {
+            $draftRows = is_array($input['rows'] ?? null) ? array_slice($input['rows'], 0, 500) : [];
+            $sourceType = substr(trim((string)($input['sourceType'] ?? 'pdf_directory')), 0, 60);
+            $sourceLabel = substr(trim((string)($input['sourceLabel'] ?? 'Staged Draft')), 0, 250);
+            $batchId = max(0, intval($input['batchId'] ?? 0));
+            $savedCount = 0;
+            if ($db_connected && $pdo && !empty($draftRows)) {
+                try {
+                    if ($batchId === 0) {
+                        $stInsB = $pdo->prepare("INSERT INTO import_batches (admin_id, source_type, source_label, total_rows, approved_rows, skipped_rows, google_checks_run) VALUES (?, ?, ?, ?, 0, 0, 0)");
+                        $stInsB->execute([(string)($admClaims['email'] ?? 'admin'), $sourceType, $sourceLabel . ' [Draft]', count($draftRows)]);
+                        $batchId = (int)$pdo->lastInsertId();
+                    }
+                    if ($batchId > 0) {
+                        $stRow = $pdo->prepare("INSERT INTO import_staging_rows (batch_id, entity_type, payload_json, raw_excerpt, contact_visibility, verification_status, duplicate_of_type, duplicate_of_id, warnings_json, compliance_flag, google_check_status, google_checked_at, image_candidates_json, selected_image_url, status, published_entity_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '')");
+                        foreach ($draftRows as $dr) {
+                            if (!is_array($dr)) continue;
+                            $et = in_array(strtolower((string)($dr['entityType'] ?? 'supplier')), ['supplier', 'buyer', 'product', 'rfq'], true) ? strtolower((string)$dr['entityType']) : 'supplier';
+                            $cv = in_array(strtolower((string)($dr['contactVisibility'] ?? 'admin_only')), ['admin_only', 'registered_members', 'public'], true) ? strtolower((string)$dr['contactVisibility']) : 'admin_only';
+                            $stRow->execute([
+                                $batchId,
+                                $et,
+                                json_encode($dr, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                                substr(trim((string)($dr['rawExcerpt'] ?? '')), 0, 500),
+                                $cv,
+                                substr(trim((string)($dr['verificationStatus'] ?? 'imported_unverified')), 0, 40),
+                                substr(trim((string)($dr['duplicateOfType'] ?? '')), 0, 30),
+                                substr(trim((string)($dr['duplicateOfId'] ?? '')), 0, 120),
+                                json_encode(is_array($dr['warnings'] ?? null) ? $dr['warnings'] : [], JSON_UNESCAPED_UNICODE),
+                                substr(trim((string)($dr['complianceFlag'] ?? '')), 0, 60),
+                                substr(trim((string)($dr['googleCheckStatus'] ?? 'unchecked')), 0, 40),
+                                !empty($dr['googleCheckedAt']) ? substr(trim((string)$dr['googleCheckedAt']), 0, 19) : null,
+                                json_encode(is_array($dr['imageCandidates'] ?? null) ? array_slice($dr['imageCandidates'], 0, 4) : [], JSON_UNESCAPED_SLASHES),
+                                substr(trim((string)($dr['selectedImageUrl'] ?? '')), 0, 500),
+                            ]);
+                            $savedCount++;
+                        }
+                    }
+                } catch (Throwable $e) {}
+            }
+            echo json_encode(['status' => 'success', 'success' => true, 'batchId' => $batchId, 'savedCount' => $savedCount], JSON_UNESCAPED_SLASHES);
             exit;
         }
         if ($action === 'import_batch_rows') {

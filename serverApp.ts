@@ -33213,15 +33213,51 @@ function cleanPdfPhoneVerbatim(raw: string, country: string): { phone: string; r
 }
 
 function isNoiseDirectoryName(raw: string): boolean {
-  const low = String(raw || '').trim().toLowerCase();
+  const clean = String(raw || '').trim();
+  const low = clean.toLowerCase();
   if (low.length < 2) return true;
-  if (/^(none|n\/?a|null|undefined|unknown|sign in|join free|trade alert|inquiry basket|ec21|ec21 inc\.?|premium suppliers|site map|basic services|trade pro|trade ok)$/.test(low)) {
+  if (/^[-—–=\s]*page\s+\d+(?:\s*(?:of|\/)\s*\d+)?[-—–=\s]*$/i.test(clean)) {
     return true;
   }
-  if (low.includes('copyright') || low.includes('all rights reserved') || low.includes('ec21.com')) {
+  if (/^(none|n\/?a|null|undefined|unknown|sign in|join free|trade alert|inquiry basket|my recent history|search options|ec21|ec21 inc\.?|alibaba|indiamart|tradeindia|global sources|globalsources|made-in-china|tradekey|exportersindia|go4worldbusiness|premium suppliers|site map|basic services|trade pro|trade ok)$/.test(low)) {
+    return true;
+  }
+  if (
+    low.includes('copyright') ||
+    low.includes('all rights reserved') ||
+    /(ec21\.com|alibaba\.com|indiamart\.com|tradeindia\.com|globalsources\.com|made-in-china\.com|tradekey\.com)/i.test(low)
+  ) {
     return true;
   }
   return false;
+}
+
+function scrubThirdPartyMentionsServer(raw: string): string {
+  return String(raw || '')
+    .replace(/https?:\/\/(?:www\.)?(?:ec21|alibaba|1688|aliexpress|indiamart|tradeindia|globalsources|made-in-china|dhgate|tradekey|exportersindia|go4worldbusiness|kompass|europages|thomasnet|yellowpages|dnb|zoominfo|panjiva|importgenius|volza)\.[a-z0-9.-]+(?:\/[^\s,;)]*)?/gi, '')
+    .replace(/\b[-—–=\s]*PAGE\s+\d+(?:\s*(?:OF|\/)\s*\d+)?[-—–=\s]*\b/gi, ' ')
+    .replace(/\b(?:ec21\.com|ec21\s+inc\.?|ec21|alibaba\.com|indiamart\.com|tradeindia\.com|globalsources\.com|made-in-china\.com|tradekey\.com|exportersindia\.com|go4worldbusiness\.com)\b/gi, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s+([,.;•])/g, '$1')
+    .replace(/^[,.;•\s-]+|[,.;•\s-]+$/g, '')
+    .trim();
+}
+
+function sanitizeOfficialWebsiteServer(raw: string): string {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  if (s.startsWith('/company/')) return s;
+  const withProto = /^https?:\/\//i.test(s) ? s : `https://${s.replace(/^\/+/, '')}`;
+  try {
+    const parsed = new URL(withProto);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return '';
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (host === 'tradeheaven.net' || host.endsWith('.tradeheaven.net')) return parsed.href;
+    if (isParkedOrDirectoryHost(host) || /example\.com|placeholder/i.test(host)) return '';
+    return parsed.href;
+  } catch {
+    return '';
+  }
 }
 
 app.post('/api/v1/admin/pdf-directory/extract', pdfLeadUpload.single('file'), async (req, res) => {
@@ -33408,7 +33444,7 @@ Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
     };
 
     const pushCompany = (item: any, role: 'supplier' | 'buyer', idx: number) => {
-      const companyName = String(item?.companyName || item?.company || '').trim();
+      const companyName = scrubThirdPartyMentionsServer(String(item?.companyName || item?.company || ''));
       if (isNoiseDirectoryName(companyName)) return;
       const dedupeKey = `${role}:${companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
       if (seenCompanyKeys.has(dedupeKey)) return;
@@ -33417,7 +33453,7 @@ Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
       const country = String(item?.country || 'International').trim();
       const city = String(item?.city || '').trim();
       const productsList = normalizeProductsList(item?.products);
-      const description = String(item?.description || '').trim();
+      const description = scrubThirdPartyMentionsServer(String(item?.description || ''));
       const establishedYear = String(item?.establishedYear || '').trim();
       const employees = String(item?.employees || '').trim();
       const sector = inferTradeHeavenSectorFromText(`${companyName} ${productsList.join(' ')} ${description}`);
@@ -33430,7 +33466,7 @@ Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
         warnings.push(`Raw phone in PDF needs manual review: ${rawPhoneNote}`);
       }
       if (!email) {
-        warnings.push('No email printed in PDF — Admin fallback active for inquiries');
+        warnings.push('No email in PDF — contact via Trade Heaven Help Desk if unverified');
       }
 
       const imgMatch = matchRealTradeImage(
@@ -33447,6 +33483,8 @@ Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
         description
       ].filter(Boolean);
 
+      const cleanWebsite = sanitizeOfficialWebsiteServer(item?.website || '');
+
       rows.push({
         localId: `pdf-${role}-${nowTs}-${idx + 1}`,
         entityType: role,
@@ -33456,7 +33494,7 @@ Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
         email,
         phone,
         rawPhoneNote,
-        website: String(item?.website || '').trim(),
+        website: cleanWebsite,
         country,
         city,
         address: [city, country].filter(Boolean).join(', '),
@@ -33522,7 +33560,7 @@ Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
             email,
             phone,
             rawPhoneNote,
-            website: String(item?.website || '').trim(),
+            website: cleanWebsite,
             country,
             city,
             address: [city, country].filter(Boolean).join(', '),
@@ -33721,6 +33759,25 @@ app.post('/api/v1/admin/pdf-directory/publish', (req, res) => {
       if (candidate.startsWith('/assets/uploads/') && !candidate.includes('..')) {
         return candidate;
       }
+      if (candidate.startsWith('/uploads/imported/') && !candidate.includes('..')) {
+        return candidate;
+      }
+      const dataMatch = candidate.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/i);
+      if (dataMatch) {
+        try {
+          const ext = dataMatch[1].toLowerCase() === 'png' ? 'png' : dataMatch[1].toLowerCase() === 'webp' ? 'webp' : 'jpg';
+          const buf = Buffer.from(dataMatch[2].replace(/\s+/g, ''), 'base64');
+          if (buf.length > 200 && buf.length <= 2 * 1024 * 1024) {
+            const importDir = path.join(process.cwd(), 'public', 'assets', 'uploads', 'imported');
+            fs.mkdirSync(importDir, { recursive: true });
+            const fileName = `pdf_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+            fs.writeFileSync(path.join(importDir, fileName), buf);
+            return `/assets/uploads/imported/${fileName}`;
+          }
+        } catch {
+          // Fall through to stock matcher
+        }
+      }
       if (/^https?:\/\//i.test(candidate)) {
         return candidate;
       }
@@ -33730,8 +33787,9 @@ app.post('/api/v1/admin/pdf-directory/publish', (req, res) => {
     incoming.forEach((row: any, idx: number) => {
       if (!row || row.status === 'rejected') return;
       const entityType = String(row.entityType || 'supplier').toLowerCase();
-      const companyName = String(row.companyName || '').trim();
-      const title = String(row.title || '').trim();
+      const companyName = scrubThirdPartyMentionsServer(String(row.companyName || '').trim());
+      const title = scrubThirdPartyMentionsServer(String(row.title || '').trim());
+      if (isNoiseDirectoryName(companyName) && isNoiseDirectoryName(title)) return;
       if (!companyName && !title) return;
 
       const country = String(row.country || 'International').trim();
@@ -33741,6 +33799,7 @@ app.post('/api/v1/admin/pdf-directory/publish', (req, res) => {
       const validEmail = sanitizeRealContactEmail(row.email);
       const validPhone = sanitizeRealContactPhone(row.phone, country);
       const safeCompanyName = companyName || title || 'Verified Trade Entity';
+      const safeSite = sanitizeOfficialWebsiteServer(row.website || '');
 
       if (entityType === 'supplier' || entityType === 'buyer') {
         const compId = String(row.publishedEntityId || `${entityType === 'buyer' ? 'buy' : 'sup'}-pdf-${slugifyCompanyNameServer(safeCompanyName).slice(0, 24)}-${idx + 1}`).trim();
@@ -33771,12 +33830,12 @@ app.post('/api/v1/admin/pdf-directory/publish', (req, res) => {
           logoUrl: imgUrl,
           bannerUrl: imgUrl,
           imageUrl: imgUrl,
-          description: String(row.description || `${safeCompanyName} — ${title || sector} (${country}).`).trim(),
+          description: scrubThirdPartyMentionsServer(String(row.description || `${safeCompanyName} — ${title || sector} (${country}).`).trim()),
           contactPerson: String(row.contactName || safeCompanyName).trim(),
           contactEmail: validEmail,
           contactPhone: validPhone,
           whatsapp: validPhone,
-          website: String(row.website || '').trim(),
+          website: safeSite,
           isContactMasked: row.contactVisibility !== 'public',
           products: Array.isArray(row.products) ? row.products : title ? title.split(/,\s*/).filter(Boolean) : [],
           certifications: ['Directory Imported', `Source: ${sourceLabel.slice(0, 40)}`],
@@ -33967,7 +34026,8 @@ function isSafeContactCrawlUrl(rawUrl: string): boolean {
 
 function isParkedOrDirectoryHost(host: string): boolean {
   const h = host.toLowerCase().replace(/^www\./, '');
-  return /(^|\.)(ec21|alibaba|indiamart|tradeindia|globalsources|made-in-china|linkedin|facebook|twitter|x|instagram|youtube|wikipedia|bloomberg|opencorporates|dnb|zoominfo|kompass|example|sedoparking|godaddy|hugedomains|dan|afternic|wixsite)\./i.test(h);
+  if (h === 'tradeheaven.net' || h.endsWith('.tradeheaven.net')) return false;
+  return /(^|\.)(ec21|alibaba|1688|aliexpress|indiamart|tradeindia|globalsources|made-in-china|dhgate|tradekey|exportersindia|go4worldbusiness|kompass|europages|thomasnet|yellowpages|dnb|zoominfo|panjiva|importgenius|volza|amazon|ebay|linkedin|facebook|twitter|x|instagram|youtube|wikipedia|bloomberg|opencorporates|example|sedoparking|godaddy|hugedomains|dan|afternic|wixsite)\./i.test(h);
 }
 
 function stripHtmlForContactExtract(html: string): string {
@@ -34100,23 +34160,30 @@ app.post('/api/v1/admin/google-contact-fetch', async (req, res) => {
     const addCitation = (cTitle: string, url: string) => {
       const u = String(url || '').trim();
       if (!u || !/^https?:\/\//i.test(u) || seenUrls.has(u)) return;
+      try {
+        const parsedU = new URL(u);
+        if (isParkedOrDirectoryHost(parsedU.hostname)) return;
+      } catch {
+        return;
+      }
       seenUrls.add(u);
-      citations.push({ title: String(cTitle || u).trim().slice(0, 80), url: u });
+      citations.push({ title: scrubThirdPartyMentionsServer(String(cTitle || u)).slice(0, 80) || 'Official Source', url: u });
     };
 
     // 1. Try Gemini Google Search Grounding first (auto-activates when quota allows)
     let groundedSucceeded = false;
     if (ai) {
       try {
-        const gPrompt = `Search Google for the REAL, publicly published business contact details of this company:
+        const gPrompt = `Search Google for the REAL, publicly published official company website and direct business contact details of this company:
 Company: ${companyName || title}
 Country / City hint: ${[city, country].filter(Boolean).join(', ') || 'Unknown'}
-Known website hint: ${existingWebsite || 'None'}
+Known website hint: ${sanitizeOfficialWebsiteServer(existingWebsite) || 'None'}
 Product/Sector hint: ${title || 'B2B Trade'}
 
-STRICT ZERO-FABRICATION RULES:
-1. Return ONLY values actually found in live search results. Never invent emails or phones.
-2. Return ONLY valid JSON (no markdown):
+STRICT ZERO-FABRICATION & OFFICIAL SITE RULES:
+1. ONLY return the company's OWN official corporate website URL in "website". NEVER return third-party B2B portals or directories (such as ec21.com, alibaba.com, tradeindia.com, indiamart.com, globalsources.com, made-in-china.com, tradekey.com, exportersindia.com, go4worldbusiness.com, linkedin.com, facebook.com). If the official corporate site is unavailable, leave "website" as "".
+2. Return ONLY values actually verified on the company's official website or public records. Never invent emails or phones.
+3. Return ONLY valid JSON (no markdown):
 {"website":"","email":"","phone":"","contactName":"","city":"","country":"","address":"","description":"","riskNote":"","confidence":"high"}`;
 
         let gTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -34323,11 +34390,7 @@ ${allText}`,
       }
     }
 
-    const safeWebsiteRaw = String(parsed?.website || '').trim();
-    const safeWebsite =
-      safeWebsiteRaw && /^https?:\/\//i.test(safeWebsiteRaw) && !/example\.com|placeholder/i.test(safeWebsiteRaw)
-        ? safeWebsiteRaw
-        : '';
+    const safeWebsite = sanitizeOfficialWebsiteServer(String(parsed?.website || '').trim());
 
     const rawEmail = String(parsed?.email || '').trim();
     const safeEmail = sanitizeRealContactEmail(rawEmail);
@@ -34342,11 +34405,11 @@ ${allText}`,
       email: safeEmail,
       phone: safePhone,
       rawPhoneNote,
-      contactName: String(parsed?.contactName || '').trim(),
-      city: String(parsed?.city || '').trim(),
-      country: String(parsed?.country || '').trim(),
-      address: String(parsed?.address || '').trim(),
-      description: String(parsed?.description || '').trim().slice(0, 600),
+      contactName: scrubThirdPartyMentionsServer(String(parsed?.contactName || '').trim()),
+      city: scrubThirdPartyMentionsServer(String(parsed?.city || '').trim()),
+      country: scrubThirdPartyMentionsServer(String(parsed?.country || '').trim()),
+      address: scrubThirdPartyMentionsServer(String(parsed?.address || '').trim()),
+      description: scrubThirdPartyMentionsServer(String(parsed?.description || '').trim()).slice(0, 600),
     };
 
     const proposedDiff: Record<string, { current: string; suggested: string }> = {};
@@ -34355,7 +34418,7 @@ ${allText}`,
         proposedDiff[key] = { current: String(currentVal || '').trim(), suggested: foundVal };
       }
     };
-    maybeAddDiff('website', existingWebsite, foundFields.website);
+    maybeAddDiff('website', sanitizeOfficialWebsiteServer(existingWebsite), foundFields.website);
     maybeAddDiff('email', existingEmail, foundFields.email);
     maybeAddDiff('phone', existingPhone, foundFields.phone);
     maybeAddDiff('contactName', existingContact, foundFields.contactName);
@@ -34372,7 +34435,7 @@ ${allText}`,
         foundFields.address ||
         foundFields.description
     );
-    const riskNote = String(parsed?.riskNote || '').trim();
+    const riskNote = scrubThirdPartyMentionsServer(String(parsed?.riskNote || '').trim());
     const verifyStatus = riskNote && /scam|fraud|sanction|blacklist|dissolved/i.test(riskNote)
       ? 'risk_flagged'
       : hasAnyFound || citations.length > 0
@@ -34390,10 +34453,11 @@ ${allText}`,
       proposedDiff,
       citations,
       riskNote,
+      helpDeskUrl: 'https://tradeheaven.net/contact',
       checkedAt: new Date().toISOString(),
       message: hasAnyFound
         ? `Fetched live public details for ${companyName || title}${foundFields.website ? ` from ${new URL(foundFields.website).hostname}` : ''}.`
-        : `No public website matched automatically for ${companyName || title}. Use the Manual Google Search button or paste their website URL.`
+        : `No official corporate website matched for ${companyName || title}. Website kept blank — contact Trade Heaven Help Desk (/contact) or enter the company's official website URL manually.`
     });
   } catch (err: any) {
     console.error('[google-contact-fetch] Error:', err);

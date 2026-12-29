@@ -24,6 +24,10 @@ import {
   ChevronUp,
   RefreshCw,
   Trash2,
+  Save,
+  ShieldCheck,
+  CheckSquare,
+  StopCircle,
 } from 'lucide-react';
 import { GoogleVerifyButtonsBar } from '../../utils/googleVerify';
 import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
@@ -40,10 +44,15 @@ import {
   matrixToStagingRows,
   cleanupStagingRow,
   markStagingDuplicates,
+  isBlockedDirectoryHostOrUrl,
+  isStagingNoiseRow,
+  scrubThirdPartyDirectoryText,
   runOfflineOcrFallback,
   downloadStarterTemplate,
   exportStagingRowsCsv,
 } from '../../utils/importParsers';
+
+const STAGING_DRAFT_STORAGE_KEY = 'th_smart_importer_draft_v1';
 
 interface UsageSummary {
   periodKey: string;
@@ -137,6 +146,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const [batchImagePool, setBatchImagePool] = useState<ImportImageCandidate[]>([]);
 
   const [rows, setRows] = useState<ImportStagingRow[]>([]);
+  const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(() => new Set());
   const [filterMode, setFilterMode] = useState<FilterMode>('all');
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
   const [expandedMode, setExpandedMode] = useState<'verify' | 'images' | 'diff' | null>(null);
@@ -146,6 +156,23 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const [verifyingRowId, setVerifyingRowId] = useState<string | null>(null);
   const [uploadingImageRowId, setUploadingImageRowId] = useState<string | null>(null);
   const [publishingProgress, setPublishingProgress] = useState<{ done: number; total: number } | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [bulkVerifyProgress, setBulkVerifyProgress] = useState<{
+    done: number;
+    total: number;
+    verified: number;
+    filled: number;
+    flagged: number;
+  } | null>(null);
+  const [bulkSummary, setBulkSummary] = useState<{
+    checked: number;
+    verified: number;
+    autoFilled: number;
+    diffRows: number;
+    duplicates: number;
+    sanctions: number;
+    capReached: number;
+  } | null>(null);
 
   const [batches, setBatches] = useState<BatchRecord[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -163,6 +190,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastUploadedFileRef = useRef<File | null>(null);
+  const bulkCancelRef = useRef<boolean>(false);
+  const directGoogleRouteUnavailableRef = useRef<boolean>(false);
+  const draftRestoredRef = useRef<boolean>(false);
 
   const apiCall = useCallback(
     async (
@@ -213,6 +243,78 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   useEffect(() => {
     void loadUsageAndBatches();
   }, [loadUsageAndBatches]);
+
+  useEffect(() => {
+    if (draftRestoredRef.current) return;
+    draftRestoredRef.current = true;
+    try {
+      const raw = localStorage.getItem(STAGING_DRAFT_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.rows) && parsed.rows.length > 0) {
+        const cleanRestored = parsed.rows
+          .slice(0, MAX_IMPORT_ROWS)
+          .map((r: Partial<ImportStagingRow>) => cleanupStagingRow(r))
+          .filter((r: ImportStagingRow) => !isStagingNoiseRow(r));
+        if (cleanRestored.length > 0) {
+          setRows(cleanRestored);
+          if (parsed.sourceLabel) setSourceLabel(String(parsed.sourceLabel));
+          if (parsed.sourceType) setSourceType(String(parsed.sourceType));
+          setStatusBanner({
+            kind: 'info',
+            text: `Restored ${cleanRestored.length} saved staging row(s) from previous draft.`,
+          });
+        }
+      }
+    } catch {
+      // Ignore corrupt local draft
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!draftRestoredRef.current) return;
+    try {
+      if (rows.length === 0) {
+        localStorage.removeItem(STAGING_DRAFT_STORAGE_KEY);
+        return;
+      }
+      const slimRows = rows.map((r) => ({
+        ...r,
+        selectedImageUrl:
+          r.selectedImageUrl && r.selectedImageUrl.startsWith('data:') && r.selectedImageUrl.length > 28000
+            ? ''
+            : r.selectedImageUrl,
+        imageCandidates: (r.imageCandidates || []).slice(0, 2).map((ic) => ({
+          ...ic,
+          dataUrl: ic.dataUrl.startsWith('data:') && ic.dataUrl.length > 18000 ? '' : ic.dataUrl,
+        })),
+      }));
+      localStorage.setItem(
+        STAGING_DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          sourceLabel,
+          sourceType,
+          savedAt: new Date().toISOString(),
+          rows: slimRows,
+        })
+      );
+    } catch {
+      // Fallback: save text fields only if quota exceeded with thumbnails
+      try {
+        const textOnlyRows = rows.map((r) => ({
+          ...r,
+          selectedImageUrl: r.selectedImageUrl?.startsWith('data:') ? '' : r.selectedImageUrl,
+          imageCandidates: [],
+        }));
+        localStorage.setItem(
+          STAGING_DRAFT_STORAGE_KEY,
+          JSON.stringify({ sourceLabel, sourceType, savedAt: new Date().toISOString(), rows: textOnlyRows })
+        );
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
+  }, [rows, sourceLabel, sourceType]);
 
   const handleSaveCap = async () => {
     const parsed = parseInt(capInput, 10);
@@ -269,7 +371,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                 imageCandidates: extraImages.slice(0, 6),
                 status: 'pending',
               });
-              collected.push(cleaned);
+              if (!isStagingNoiseRow(cleaned)) {
+                collected.push(cleaned);
+              }
             }
           }
         } catch {
@@ -352,7 +456,42 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     const isPdfFile = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
 
     if (isPdfFile) {
-      setBusyMessage(`Extracting Suppliers, Buyers, Products & RFQs with real matching images from ${file.name}...`);
+      setBusyMessage(`Extracting companies, contacts, descriptions & real images from ${file.name}...`);
+      let localParsed: Awaited<ReturnType<typeof parseUploadedFile>> | null = null;
+      try {
+        localParsed = await parseUploadedFile(file);
+      } catch {
+        localParsed = null;
+      }
+
+      // If client-side layout-aware parser extracted full B2B directory cards with contact details & images, load immediately!
+      if (localParsed && localParsed.kind === 'rows' && localParsed.rows.length > 0) {
+        const cleanLocal = markStagingDuplicates(
+          localParsed.rows.filter((r) => !isStagingNoiseRow(r))
+        ).slice(0, MAX_IMPORT_ROWS);
+        setExcelWorkbook(null);
+        setSheetNames([]);
+        setSelectedSheet('');
+        setSourceLabel(file.name);
+        setSourceType('pdf_directory');
+        setBatchImagePool(localParsed.imageCandidates);
+        setFilterMode('all');
+        setSelectedRowIds(new Set());
+        setBulkSummary(null);
+        setRows(cleanLocal);
+        setBusyMessage('');
+        const supC = cleanLocal.filter((r) => r.entityType === 'supplier').length;
+        const buyC = cleanLocal.filter((r) => r.entityType === 'buyer').length;
+        const imgC = cleanLocal.filter((r) => Boolean(r.selectedImageUrl)).length;
+        const contactC = cleanLocal.filter((r) => Boolean(r.contactName)).length;
+        setStatusBanner({
+          kind: 'success',
+          text: `Extracted ${cleanLocal.length} real record(s) from ${file.name}: ${supC} Supplier(s), ${buyC} Buyer(s), ${contactC} with contact person, ${imgC} with real PDF image(s). Use Select All + Google Fetch to add missing official websites & emails.`,
+        });
+        return;
+      }
+
+      // Try Express server-side PDF directory extractor if client parser returned plain text or failed
       try {
         const fd = new FormData();
         fd.append('file', file);
@@ -363,46 +502,78 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         const ct = (dirRes.headers.get('content-type') || '').toLowerCase();
         const dirData = ct.includes('application/json') ? await dirRes.json().catch(() => null) : null;
         if (dirRes.ok && dirData?.success && Array.isArray(dirData.rows) && dirData.rows.length > 0) {
-          const normalizedRows: ImportStagingRow[] = dirData.rows.map((r: any) =>
-            cleanupStagingRow({
-              ...r,
-              imageCandidates: Array.isArray(r.imageCandidates) ? r.imageCandidates : [],
-              selectedImageUrl: String(r.selectedImageUrl || ''),
-              warnings: Array.isArray(r.warnings) ? r.warnings : [],
+          const mergedRows: ImportStagingRow[] = [];
+          for (const orig of dirData.rows) {
+            const nr = cleanupStagingRow({
+              ...orig,
+              imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : [],
+              selectedImageUrl: String(orig?.selectedImageUrl || ''),
+              warnings: Array.isArray(orig?.warnings) ? orig.warnings : [],
               status: 'pending',
-            })
-          );
-          // Preserve exact localId & server-assigned warnings/imageCandidates/selectedImageUrl
-          const mergedRows: ImportStagingRow[] = normalizedRows.map((nr, i) => {
-            const orig = dirData.rows[i];
-            return {
+            });
+            if (isStagingNoiseRow(nr)) continue;
+            mergedRows.push({
               ...nr,
               localId: String(orig?.localId || nr.localId),
               selectedImageUrl: String(orig?.selectedImageUrl || nr.selectedImageUrl || ''),
               imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : nr.imageCandidates,
-              warnings: Array.from(new Set([...(Array.isArray(orig?.warnings) ? orig.warnings : []), ...nr.warnings])),
-              rawExcerpt: String(orig?.rawExcerpt || nr.rawExcerpt || ''),
+              warnings: Array.from(
+                new Set([
+                  ...(Array.isArray(orig?.warnings) ? orig.warnings.map((w: unknown) => scrubThirdPartyDirectoryText(String(w || ''))).filter(Boolean) : []),
+                  ...nr.warnings,
+                ])
+              ),
+              rawExcerpt: scrubThirdPartyDirectoryText(String(orig?.rawExcerpt || nr.rawExcerpt || '')),
               complianceFlag: orig?.complianceFlag === 'review_sanctions' ? 'review_sanctions' : nr.complianceFlag,
-            };
-          });
+            });
+          }
+          const finalRows = markStagingDuplicates(mergedRows).slice(0, MAX_IMPORT_ROWS);
           setExcelWorkbook(null);
           setSheetNames([]);
           setSelectedSheet('');
           setSourceLabel(file.name);
           setSourceType('pdf_directory');
           setFilterMode('all');
-          setRows(mergedRows.slice(0, MAX_IMPORT_ROWS));
-          const c = dirData.counts || {};
+          setSelectedRowIds(new Set());
+          setBulkSummary(null);
+          setRows(finalRows);
+          setBusyMessage('');
+          const supC = finalRows.filter((r) => r.entityType === 'supplier').length;
+          const buyC = finalRows.filter((r) => r.entityType === 'buyer').length;
+          const prodC = finalRows.filter((r) => r.entityType === 'product').length;
+          const rfqC = finalRows.filter((r) => r.entityType === 'rfq').length;
           setStatusBanner({
             kind: 'success',
-            text: `Extracted ${c.suppliers || 0} Supplier(s), ${c.buyers || 0} Buyer(s), ${c.products || 0} Product(s), and ${c.rfqs || 0} RFQ(s) from ${file.name} with real matching images.${dirData.rejectedPhoneCount ? ` (${dirData.rejectedPhoneCount} raw phone note(s) flagged for review.)` : ''} Review tabs below and click Publish Approved.`,
+            text: `Extracted ${supC} Supplier(s), ${buyC} Buyer(s), ${prodC} Product(s), and ${rfqC} RFQ(s) from ${file.name} with real matching images.${dirData.rejectedPhoneCount ? ` (${dirData.rejectedPhoneCount} raw phone note(s) flagged for review.)` : ''} Use Select All + Bulk Google Fetch to cross-check & upload.`,
           });
           return;
         }
       } catch {
-        // Fall through to hardened Chrome PDF parser below
-      } finally {
-        setBusyMessage('');
+        // Fall through to localParsed text extraction below
+      }
+
+      if (localParsed) {
+        try {
+          setSourceLabel(localParsed.fileName);
+          setSourceType(localParsed.sourceType);
+          setBatchImagePool(localParsed.imageCandidates);
+          await runAiExtraction(
+            localParsed.text,
+            localParsed.fileName,
+            localParsed.sourceType,
+            localParsed.imageDataUrl,
+            localParsed.imageCandidates
+          );
+          return;
+        } catch (err) {
+          setStatusBanner({
+            kind: 'error',
+            text: err instanceof Error ? err.message : 'Failed to extract PDF.',
+          });
+          return;
+        } finally {
+          setBusyMessage('');
+        }
       }
       setBusyMessage(`Reading PDF ${file.name}...`);
     } else {
@@ -420,6 +591,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         setSheetNames(parsed.sheetNames || []);
         setSelectedSheet(parsed.selectedSheet || '');
         setRows(parsed.rows);
+        setSelectedRowIds(new Set());
+        setBulkSummary(null);
         setStatusBanner({
           kind: 'success',
           text: `Loaded ${parsed.rows.length} row(s) from "${parsed.selectedSheet}" (${parsed.sheetNames?.length || 1} sheet(s)).`,
@@ -432,10 +605,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       setSelectedSheet('');
 
       if (parsed.kind === 'rows' && parsed.rows.length > 0) {
-        setRows((prev) => markStagingDuplicates([...prev, ...parsed.rows]).slice(0, MAX_IMPORT_ROWS));
+        const cleanParsed = parsed.rows.filter((r) => !isStagingNoiseRow(r));
+        setRows((prev) => markStagingDuplicates([...prev, ...cleanParsed]).slice(0, MAX_IMPORT_ROWS));
+        setSelectedRowIds(new Set());
         setStatusBanner({
           kind: 'success',
-          text: `Parsed ${parsed.rows.length} row(s) from ${parsed.fileName}. Contacts default to Admin Only.`,
+          text: `Parsed ${cleanParsed.length} row(s) from ${parsed.fileName}. Contacts default to Admin Only.`,
         });
         return;
       }
@@ -565,69 +740,130 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     setRows((prev) => prev.map((r) => (r.localId === localId ? { ...r, ...patch } : r)));
   };
 
-  const handleGoogleVerifyRow = async (row: ImportStagingRow, overrideCap = false) => {
-    setVerifyingRowId(row.localId);
-    setStatusBanner(null);
-    try {
-      // Primary: Direct live Google Search grounding fetcher that auto-fills public contact details
-      let data: any = null;
-      let usedDirectGoogle = false;
-      try {
-        const directRes = await fetch('/api/v1/admin/google-contact-fetch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            companyName: row.companyName,
-            title: row.title,
-            country: row.country,
-            city: row.city,
-            address: row.address,
-            website: row.website,
-            email: row.email,
-            phone: row.phone,
-            contactName: row.contactName,
-            description: row.description,
-            entityType: row.entityType,
-          }),
-        });
-        const directJson = await directRes.json().catch(() => null);
-        if (directRes.ok && directJson?.success) {
-          data = directJson;
-          usedDirectGoogle = true;
+  const fetchGoogleVerifyPayload = useCallback(
+    async (row: ImportStagingRow, overrideCap = false): Promise<{ data: any; usedDirectGoogle: boolean }> => {
+      if (!directGoogleRouteUnavailableRef.current) {
+        try {
+          const directRes = await fetch('/api/v1/admin/google-contact-fetch', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              companyName: row.companyName,
+              title: row.title,
+              country: row.country,
+              city: row.city,
+              address: row.address,
+              website: isBlockedDirectoryHostOrUrl(row.website) ? '' : row.website,
+              email: row.email,
+              phone: row.phone,
+              contactName: row.contactName,
+              description: row.description,
+              entityType: row.entityType,
+            }),
+          });
+          if (directRes.status === 404) {
+            directGoogleRouteUnavailableRef.current = true;
+          } else {
+            const directJson = await directRes.json().catch(() => null);
+            if (directRes.ok && directJson?.success) {
+              return { data: directJson, usedDirectGoogle: true };
+            }
+          }
+        } catch {
+          // Fall through to PHP apiCall
         }
-      } catch {
-        // Fall through to legacy PHP endpoint
       }
 
-      if (!data) {
-        data = await apiCall('import_google_verify', { row, overrideCap });
-      }
-      if (data?.usage) setUsage(data.usage);
+      const phpData = await apiCall('import_google_verify', {
+        row: {
+          ...row,
+          website: isBlockedDirectoryHostOrUrl(row.website) ? '' : row.website,
+        },
+        overrideCap,
+        allRows: rows.slice(0, 200).map((r) => ({
+          localId: r.localId,
+          companyName: r.companyName,
+          email: r.email,
+          entityType: r.entityType,
+        })),
+      });
+      return { data: phpData, usedDirectGoogle: false };
+    },
+    [apiCall, rows]
+  );
 
+  const buildGooglePatchForRow = useCallback(
+    (
+      row: ImportStagingRow,
+      data: any,
+      usedDirectGoogle: boolean
+    ): {
+      patch: Partial<ImportStagingRow>;
+      autoFilledLabels: string[];
+      duplicateFound: boolean;
+      sanctionsFound: boolean;
+    } => {
       const found = data?.foundFields && typeof data.foundFields === 'object' ? data.foundFields : {};
       const autoFilledLabels: string[] = [];
+
+      const rawCitations: Array<{ title: string; url: string; snippet?: string }> = Array.isArray(data?.citations)
+        ? data.citations
+        : [];
+      const cleanCitations = rawCitations
+        .filter((c) => c && c.url && !isBlockedDirectoryHostOrUrl(c.url))
+        .map((c) => ({
+          ...c,
+          title: scrubThirdPartyDirectoryText(c.title || c.url) || 'Official Source',
+        }));
+
+      const rawDiff =
+        data?.proposedDiff && typeof data.proposedDiff === 'object'
+          ? { ...(data.proposedDiff as Record<string, { current: string; suggested: string }>) }
+          : {};
+      if (rawDiff.website && isBlockedDirectoryHostOrUrl(rawDiff.website.suggested)) {
+        delete rawDiff.website;
+      }
+      if (rawDiff.description?.suggested) {
+        rawDiff.description = {
+          ...rawDiff.description,
+          suggested: scrubThirdPartyDirectoryText(rawDiff.description.suggested),
+        };
+        if (!rawDiff.description.suggested) delete rawDiff.description;
+      }
+
       const nextPatch: Partial<ImportStagingRow> = {
         googleCheckStatus: data?.verifyStatus || 'needs_manual_google',
         googleCheckedAt: data?.checkedAt || new Date().toISOString(),
-        googleCitations: Array.isArray(data?.citations) ? data.citations : [],
-        googleProposedDiff:
-          data?.proposedDiff && typeof data.proposedDiff === 'object' ? { ...data.proposedDiff } : {},
-        googleRiskNote: data?.riskNote || '',
+        googleCitations: cleanCitations,
+        googleProposedDiff: rawDiff,
+        googleRiskNote: scrubThirdPartyDirectoryText(data?.riskNote || ''),
         searchSuggestionsHtml: data?.searchSuggestionsHtml || '',
         verificationStatus:
           data?.verifyStatus === 'google_grounded' ? 'google_grounded' : row.verificationStatus,
       };
 
-      // Auto-fill missing / empty fields immediately from verified Google data
+      // Clear any blocked third-party directory URL currently sitting in row.website
+      const currentCleanWebsite = isBlockedDirectoryHostOrUrl(row.website) ? '' : String(row.website || '').trim();
+      if (isBlockedDirectoryHostOrUrl(row.website)) {
+        nextPatch.website = '';
+      }
+
+      const safeFoundWebsite = isBlockedDirectoryHostOrUrl(String(found.website || ''))
+        ? ''
+        : String(found.website || '').trim();
+
       const maybeAutoFill = (
         field: keyof ImportStagingRow,
         label: string,
         foundValue: unknown,
         treatInternationalEmpty = false
       ) => {
-        const cleanFound = String(foundValue || '').trim();
+        const cleanFound =
+          field === 'description'
+            ? scrubThirdPartyDirectoryText(String(foundValue || ''))
+            : String(foundValue || '').trim();
         if (!cleanFound) return;
-        const currentVal = String(row[field] || '').trim();
+        const currentVal = field === 'website' ? currentCleanWebsite : String(row[field] || '').trim();
         const isEmpty =
           !currentVal || (treatInternationalEmpty && /^international$/i.test(currentVal));
         if (isEmpty) {
@@ -639,8 +875,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         }
       };
 
-      if (usedDirectGoogle) {
-        maybeAutoFill('website', 'Website', found.website);
+      if (usedDirectGoogle || data?.autoFillEnabled !== false) {
+        maybeAutoFill('website', 'Website', safeFoundWebsite);
         maybeAutoFill('email', 'Email', found.email);
         maybeAutoFill('phone', 'Phone', found.phone);
         maybeAutoFill('contactName', 'Contact', found.contactName);
@@ -648,19 +884,54 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         maybeAutoFill('country', 'Country', found.country, true);
         maybeAutoFill('address', 'Address', found.address);
         maybeAutoFill('description', 'Description', found.description);
-
-        let nextWarnings = Array.isArray(row.warnings) ? [...row.warnings] : [];
-        if (nextPatch.email) {
-          nextWarnings = nextWarnings.filter((w) => !/No email printed in PDF/i.test(w));
-        }
-        if (found.rawPhoneNote && !nextPatch.phone && !row.phone) {
-          const note = `Google phone needs review: ${found.rawPhoneNote}`;
-          if (!nextWarnings.includes(note)) nextWarnings.push(note);
-        }
-        nextPatch.warnings = nextWarnings;
       }
 
-      updateRow(row.localId, nextPatch);
+      let nextWarnings = (Array.isArray(row.warnings) ? row.warnings : [])
+        .map((w) => scrubThirdPartyDirectoryText(w))
+        .filter(Boolean);
+      if (nextPatch.email) {
+        nextWarnings = nextWarnings.filter((w) => !/No email (?:printed )?in PDF/i.test(w));
+      }
+      if (found.rawPhoneNote && !nextPatch.phone && !row.phone) {
+        const note = `Google phone needs review: ${found.rawPhoneNote}`;
+        if (!nextWarnings.includes(note)) nextWarnings.push(note);
+      }
+
+      let duplicateFound = Boolean(row.duplicateOfId);
+      let sanctionsFound = row.complianceFlag === 'review_sanctions';
+      const cc = data?.crossCheck;
+      if (cc && typeof cc === 'object') {
+        if (cc.duplicateOfId && !row.duplicateOfId) {
+          nextPatch.duplicateOfType = String(cc.duplicateOfType || 'database_match');
+          nextPatch.duplicateOfId = String(cc.duplicateOfId);
+          duplicateFound = true;
+          const dupNote = `Cross-check match: already exists (${nextPatch.duplicateOfType} #${nextPatch.duplicateOfId})`;
+          if (!nextWarnings.includes(dupNote)) nextWarnings.push(dupNote);
+        }
+        if (cc.sanctionsFlag) {
+          nextPatch.complianceFlag = 'review_sanctions';
+          sanctionsFound = true;
+          if (!nextWarnings.some((w) => /sanction/i.test(w))) {
+            nextWarnings.push('Flagged for sanctions/compliance review by cross-check.');
+          }
+        }
+      }
+
+      nextPatch.warnings = Array.from(new Set(nextWarnings));
+      return { patch: nextPatch, autoFilledLabels, duplicateFound, sanctionsFound };
+    },
+    []
+  );
+
+  const handleGoogleVerifyRow = async (row: ImportStagingRow, overrideCap = false) => {
+    setVerifyingRowId(row.localId);
+    setStatusBanner(null);
+    try {
+      const { data, usedDirectGoogle } = await fetchGoogleVerifyPayload(row, overrideCap);
+      if (data?.usage) setUsage(data.usage);
+
+      const { patch, autoFilledLabels } = buildGooglePatchForRow(row, data, usedDirectGoogle);
+      updateRow(row.localId, patch);
 
       setExpandedRowId(row.localId);
       setExpandedMode(
@@ -677,7 +948,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       } else if (data?.message) {
         setStatusBanner({
           kind: data.verifyStatus === 'cap_reached' ? 'error' : 'info',
-          text: String(data.message),
+          text: scrubThirdPartyDirectoryText(String(data.message)),
         });
       }
     } catch (err) {
@@ -690,7 +961,182 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     }
   };
 
+  const handleBulkGoogleVerifyAndCrossCheck = async (
+    targetList?: ImportStagingRow[],
+    overrideCap = false
+  ) => {
+    const selectedTargets =
+      targetList ||
+      (selectedRowIds.size > 0
+        ? rows.filter((r) => selectedRowIds.has(r.localId) && r.status !== 'rejected')
+        : filteredRows.filter((r) => r.status !== 'rejected'));
+
+    if (selectedTargets.length === 0) {
+      setStatusBanner({
+        kind: 'info',
+        text: 'Select one or more rows (or click Select All PDF Rows) before running Bulk Google Fetch.',
+      });
+      return;
+    }
+
+    bulkCancelRef.current = false;
+    setStatusBanner(null);
+    setBulkSummary(null);
+    setBulkVerifyProgress({
+      done: 0,
+      total: selectedTargets.length,
+      verified: 0,
+      filled: 0,
+      flagged: 0,
+    });
+
+    const patchById = new Map<string, Partial<ImportStagingRow>>();
+    let done = 0;
+    let verified = 0;
+    let autoFilledRows = 0;
+    let diffRows = 0;
+    let duplicates = 0;
+    let sanctions = 0;
+    let capReached = 0;
+    let cursor = 0;
+    const workerCount = Math.min(3, selectedTargets.length);
+
+    const worker = async () => {
+      while (cursor < selectedTargets.length && !bulkCancelRef.current) {
+        const current = selectedTargets[cursor++];
+        if (!current) break;
+        try {
+          const { data, usedDirectGoogle } = await fetchGoogleVerifyPayload(current, overrideCap);
+          if (data?.usage) setUsage(data.usage);
+          const { patch, autoFilledLabels, duplicateFound, sanctionsFound } = buildGooglePatchForRow(
+            current,
+            data,
+            usedDirectGoogle
+          );
+          patchById.set(current.localId, patch);
+          updateRow(current.localId, patch);
+
+          if (patch.googleCheckStatus === 'google_grounded') verified++;
+          if (patch.googleCheckStatus === 'cap_reached') capReached++;
+          if (autoFilledLabels.length > 0) autoFilledRows++;
+          if (Object.keys(patch.googleProposedDiff || {}).length > 0) diffRows++;
+          if (duplicateFound) duplicates++;
+          if (sanctionsFound || patch.googleCheckStatus === 'risk_flagged') sanctions++;
+        } catch {
+          // Continue remaining queue items
+        } finally {
+          done++;
+          setBulkVerifyProgress({
+            done,
+            total: selectedTargets.length,
+            verified,
+            filled: autoFilledRows,
+            flagged: duplicates + sanctions,
+          });
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+
+    // Final duplicate/cross-check pass across updated batch
+    setRows((prev) =>
+      markStagingDuplicates(
+        prev.map((r) => {
+          const p = patchById.get(r.localId);
+          return p ? { ...r, ...p } : r;
+        })
+      )
+    );
+
+    setBulkVerifyProgress(null);
+    setBulkSummary({
+      checked: done,
+      verified,
+      autoFilled: autoFilledRows,
+      diffRows,
+      duplicates,
+      sanctions,
+      capReached,
+    });
+    setStatusBanner({
+      kind: verified > 0 || autoFilledRows > 0 ? 'success' : 'info',
+      text: bulkCancelRef.current
+        ? `Stopped bulk Google fetch at ${done}/${selectedTargets.length} rows (${autoFilledRows} auto-filled).`
+        : `Google live check complete for ${done} row(s): ${verified} matched, ${autoFilledRows} auto-filled, ${diffRows} diff(s), ${duplicates} duplicate(s).`,
+    });
+  };
+
+  const handleApplyBulkDiffs = () => {
+    const scopeIds =
+      selectedRowIds.size > 0
+        ? selectedRowIds
+        : new Set(rows.map((r) => r.localId));
+    let appliedCount = 0;
+    setRows((prev) =>
+      prev.map((row) => {
+        if (!scopeIds.has(row.localId)) return row;
+        const diff = row.googleProposedDiff || {};
+        if (Object.keys(diff).length === 0) return row;
+        appliedCount++;
+        const next: Partial<ImportStagingRow> = { googleProposedDiff: {} };
+        if (diff.website?.suggested && !isBlockedDirectoryHostOrUrl(diff.website.suggested)) {
+          next.website = diff.website.suggested;
+        }
+        if (diff.email?.suggested) next.email = diff.email.suggested;
+        if (diff.phone?.suggested) next.phone = diff.phone.suggested;
+        if (diff.contactName?.suggested) next.contactName = diff.contactName.suggested;
+        if (diff.address?.suggested) next.address = diff.address.suggested;
+        if (diff.country?.suggested) next.country = diff.country.suggested;
+        if (diff.city?.suggested) next.city = diff.city.suggested;
+        if (diff.description?.suggested) {
+          next.description = scrubThirdPartyDirectoryText(diff.description.suggested);
+        }
+        return { ...row, ...next };
+      })
+    );
+    setStatusBanner({
+      kind: appliedCount > 0 ? 'success' : 'info',
+      text:
+        appliedCount > 0
+          ? `Applied live Google-fetched diffs across ${appliedCount} row(s).`
+          : 'No pending Google proposed diffs to apply.',
+    });
+  };
+
+  const handleSaveStagingDraft = async () => {
+    if (rows.length === 0) return;
+    setSavingDraft(true);
+    setStatusBanner(null);
+    try {
+      try {
+        const res = await apiCall('import_save_draft', {
+          sourceType,
+          sourceLabel,
+          rows,
+        });
+        if (res?.success) {
+          void loadUsageAndBatches();
+          setStatusBanner({
+            kind: 'success',
+            text: `Saved staging draft (#${res.batchId || 'local'}) with ${rows.length} row(s) — contacts stored as Admin Only.`,
+          });
+          return;
+        }
+      } catch {
+        // Fallback to localStorage draft already synced
+      }
+      setStatusBanner({
+        kind: 'success',
+        text: `Saved ${rows.length} staging row(s) in browser draft storage for resume & publishing.`,
+      });
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
   const handleApplyDiffField = (row: ImportStagingRow, field: string, value: string) => {
+    if (field === 'website' && isBlockedDirectoryHostOrUrl(value)) return;
     const patch: Partial<ImportStagingRow> = {};
     if (field === 'website') patch.website = value;
     else if (field === 'email') patch.email = value;
@@ -699,7 +1145,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     else if (field === 'address') patch.address = value;
     else if (field === 'country') patch.country = value;
     else if (field === 'city') patch.city = value;
-    else if (field === 'description') patch.description = value;
+    else if (field === 'description') patch.description = scrubThirdPartyDirectoryText(value);
     const nextDiff = { ...(row.googleProposedDiff || {}) };
     delete nextDiff[field];
     patch.googleProposedDiff = nextDiff;
@@ -709,14 +1155,18 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const handleApplyAllDiffs = (row: ImportStagingRow) => {
     const diff = row.googleProposedDiff || {};
     const patch: Partial<ImportStagingRow> = { googleProposedDiff: {} };
-    if (diff.website?.suggested) patch.website = diff.website.suggested;
+    if (diff.website?.suggested && !isBlockedDirectoryHostOrUrl(diff.website.suggested)) {
+      patch.website = diff.website.suggested;
+    }
     if (diff.email?.suggested) patch.email = diff.email.suggested;
     if (diff.phone?.suggested) patch.phone = diff.phone.suggested;
     if (diff.contactName?.suggested) patch.contactName = diff.contactName.suggested;
     if (diff.address?.suggested) patch.address = diff.address.suggested;
     if (diff.country?.suggested) patch.country = diff.country.suggested;
     if (diff.city?.suggested) patch.city = diff.city.suggested;
-    if (diff.description?.suggested) patch.description = diff.description.suggested;
+    if (diff.description?.suggested) {
+      patch.description = scrubThirdPartyDirectoryText(diff.description.suggested);
+    }
     updateRow(row.localId, patch);
     setStatusBanner({ kind: 'success', text: 'Applied all Google-fetched contact fields.' });
   };
@@ -777,18 +1227,41 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       if (data?.url) {
         updateRow(rowId, { selectedImageUrl: data.url });
         setStatusBanner({ kind: 'success', text: 'Saved sanitized image to /uploads/imported/.' });
+        return;
       }
-    } catch (err) {
-      setStatusBanner({ kind: 'error', text: err instanceof Error ? err.message : 'Image save failed.' });
+      updateRow(rowId, { selectedImageUrl: dataUrl });
+      setStatusBanner({ kind: 'success', text: 'Selected extracted PDF image for this listing.' });
+    } catch {
+      updateRow(rowId, { selectedImageUrl: dataUrl });
+      setStatusBanner({ kind: 'info', text: 'Selected extracted PDF image (will be saved on Publish).' });
     } finally {
       setUploadingImageRowId(null);
     }
   };
 
-  const handlePublishApproved = async () => {
-    const queue = rows.filter((r) => r.status === 'pending' || r.status === 'approved');
+  const handlePublishApproved = async (onlySelected = false) => {
+    const rawQueue = rows.filter((r) => {
+      if (r.status !== 'pending' && r.status !== 'approved') return false;
+      if (onlySelected && !selectedRowIds.has(r.localId)) return false;
+      return !isStagingNoiseRow(cleanupStagingRow(r));
+    });
+    const queue = rawQueue.map((r) => ({
+      ...r,
+      website: isBlockedDirectoryHostOrUrl(r.website) ? '' : r.website,
+      description: scrubThirdPartyDirectoryText(r.description),
+      // Keep selectedImageUrl (saved server-side) and drop extra heavy data URLs from upload payload
+      imageCandidates: (r.imageCandidates || []).slice(0, 2).map((ic) => ({
+        ...ic,
+        dataUrl: ic.dataUrl.startsWith('data:') ? '' : ic.dataUrl,
+      })),
+    }));
     if (queue.length === 0) {
-      setStatusBanner({ kind: 'info', text: 'No pending or approved rows to publish.' });
+      setStatusBanner({
+        kind: 'info',
+        text: onlySelected
+          ? 'No selected pending/approved rows to upload.'
+          : 'No pending or approved rows to publish.',
+      });
       return;
     }
 
@@ -796,8 +1269,6 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     setPublishedSummary(null);
     setPublishingProgress({ done: 0, total: queue.length });
 
-    // Primary multi-section publish route: routes Suppliers -> /suppliers & /company/{slug},
-    // Buyers -> /buyers & /company/{slug}, Products -> /shop, RFQs -> /buy-leads with real images.
     try {
       const dirPubRes = await fetch('/api/v1/admin/pdf-directory/publish', {
         method: 'POST',
@@ -823,7 +1294,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               ...row,
               status: matched.status === 'published' ? 'published' : row.status,
               publishedEntityId: matched.entityId || row.publishedEntityId,
-              website: row.website || (matched.url?.startsWith('/company/') ? matched.url : row.website),
+              website:
+                row.website && !isBlockedDirectoryHostOrUrl(row.website)
+                  ? row.website
+                  : matched.url?.startsWith('/company/')
+                    ? matched.url
+                    : '',
             };
           })
         );
@@ -842,7 +1318,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         }
         setStatusBanner({
           kind: 'success',
-          text: `Published live across Trade Heaven: ${c.suppliers || 0} Supplier(s), ${c.buyers || 0} Buyer(s), ${c.products || 0} Product(s), and ${c.rfqs || 0} RFQ(s) with real matching images.`,
+          text: `Uploaded & published across Trade Heaven: ${c.suppliers || 0} Supplier(s), ${c.buyers || 0} Buyer(s), ${c.products || 0} Product(s), and ${c.rfqs || 0} RFQ(s) with real matching images.`,
         });
         if (Number(c.total || 0) > 0 && onPublishedSuccess) {
           onPublishedSuccess(Number(c.total || 0));
@@ -850,7 +1326,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         return;
       }
     } catch {
-      // Fall through to legacy /api.php path below
+      // Fall through to PHP /api.php path below
     }
 
     let batchId = 0;
@@ -867,6 +1343,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
     let totalPublished = 0;
     let totalSkipped = 0;
+    const sectionCounts = { suppliers: 0, buyers: 0, products: 0, rfqs: 0 };
     const chunkSize = 10;
 
     for (let i = 0; i < queue.length; i += chunkSize) {
@@ -881,6 +1358,15 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         totalPublished += Number(res?.published || 0);
         totalSkipped += Number(res?.skipped || 0);
         const results = Array.isArray(res?.results) ? res.results : [];
+        for (const rItem of results) {
+          if (rItem?.status === 'published') {
+            const matchedRow = chunk[Number(rItem.index)];
+            if (matchedRow?.entityType === 'supplier') sectionCounts.suppliers++;
+            else if (matchedRow?.entityType === 'buyer') sectionCounts.buyers++;
+            else if (matchedRow?.entityType === 'product') sectionCounts.products++;
+            else if (matchedRow?.entityType === 'rfq') sectionCounts.rfqs++;
+          }
+        }
         setRows((prev) =>
           prev.map((row) => {
             const cIdx = chunk.findIndex((c) => c.localId === row.localId);
@@ -903,12 +1389,18 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     }
 
     setPublishingProgress(null);
+    if (totalPublished > 0) {
+      setPublishedSummary({
+        ...sectionCounts,
+        total: totalPublished,
+      });
+    }
     void loadUsageAndBatches();
     setStatusBanner({
       kind: totalPublished > 0 ? 'success' : 'error',
       text:
         totalPublished > 0
-          ? `Published ${totalPublished} record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}.`
+          ? `Uploaded & published ${totalPublished} record(s) across sections (${sectionCounts.suppliers} Sup, ${sectionCounts.buyers} Buy, ${sectionCounts.products} Prod, ${sectionCounts.rfqs} RFQ)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}.`
           : `Published 0 record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. Verify admin login and server connection.`,
     });
     if (totalPublished > 0 && onPublishedSuccess) {
@@ -947,11 +1439,68 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       products: rows.filter((r) => r.entityType === 'product').length,
       rfqs: rows.filter((r) => r.entityType === 'rfq').length,
       ready: rows.filter((r) => r.status === 'pending' || r.status === 'approved').length,
+      selectedReady: rows.filter(
+        (r) => selectedRowIds.has(r.localId) && (r.status === 'pending' || r.status === 'approved')
+      ).length,
+      missingContacts: rows.filter((r) => r.status !== 'rejected' && (!r.email || !r.phone || !r.website)).length,
+      uncheckedGoogle: rows.filter((r) => r.status !== 'rejected' && r.googleCheckStatus === 'unchecked').length,
       warnings: rows.filter((r) => r.warnings.length > 0 || Boolean(r.duplicateOfId)).length,
       sanctions: rows.filter((r) => r.complianceFlag === 'review_sanctions').length,
       published: rows.filter((r) => r.status === 'published').length,
     };
-  }, [rows]);
+  }, [rows, selectedRowIds]);
+
+  const allVisibleSelected =
+    filteredRows.length > 0 && filteredRows.every((r) => selectedRowIds.has(r.localId));
+
+  const toggleSelectRow = (localId: string) => {
+    setSelectedRowIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(localId)) next.delete(localId);
+      else next.add(localId);
+      return next;
+    });
+  };
+
+  const selectAllVisible = () => {
+    setSelectedRowIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        filteredRows.forEach((r) => next.delete(r.localId));
+      } else {
+        filteredRows.forEach((r) => next.add(r.localId));
+      }
+      return next;
+    });
+  };
+
+  const selectAllPdfRows = () => {
+    setSelectedRowIds(new Set(rows.filter((r) => r.status !== 'rejected').map((r) => r.localId)));
+  };
+
+  const deselectAllRows = () => {
+    setSelectedRowIds(new Set());
+  };
+
+  const selectMissingContactRows = () => {
+    setSelectedRowIds(
+      new Set(
+        rows
+          .filter((r) => r.status !== 'rejected' && (!r.email || !r.phone || !r.website))
+          .map((r) => r.localId)
+      )
+    );
+  };
+
+  const selectUncheckedRows = () => {
+    setSelectedRowIds(
+      new Set(
+        rows
+          .filter((r) => r.status !== 'rejected' && r.googleCheckStatus === 'unchecked')
+          .map((r) => r.localId)
+      )
+    );
+  };
 
   const usagePercent = Math.min(100, Math.round((usage.googleChecksUsedToday / Math.max(1, usage.dailyCap)) * 100));
 
@@ -965,9 +1514,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               <span>Multi-Section PDF &amp; Sheet Smart Importer</span>
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Upload B2B directory PDFs (EC21, TradeIndia, IndiaMART, GlobalSources, supplier lists) to automatically extract
-              <strong> Suppliers, Buyers, Products &amp; RFQs</strong> with <strong>real matching product images</strong>, then publish to live sections in one click.
-              All imported contacts default to <strong>Admin Only</strong>.
+              Upload B2B trade PDFs or spreadsheets to extract
+              <strong> Suppliers, Buyers, Products &amp; RFQs</strong> with <strong>real matching product images</strong>, run bulk Google official-site &amp; contact cross-checks, save drafts, or publish directly to Trade Heaven sections. Only company official sites or Trade Heaven Help Desk are referenced (third-party portals removed).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -1325,6 +1873,36 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={() => void handleSaveStagingDraft()}
+                disabled={savingDraft || rows.length === 0}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
+                title="Save staged PDF & contact edits to draft storage"
+              >
+                {savingDraft ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleBulkGoogleVerifyAndCrossCheck()}
+                disabled={Boolean(bulkVerifyProgress) || rows.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-40 cursor-pointer"
+                title="Fetch live Google official websites & contact details and cross-check all selected/visible rows"
+              >
+                {bulkVerifyProgress ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {bulkVerifyProgress
+                    ? `Checking ${bulkVerifyProgress.done}/${bulkVerifyProgress.total}...`
+                    : selectedRowIds.size > 0
+                      ? `Google Fetch & Cross-Check (${selectedRowIds.size})`
+                      : `Google Fetch & Cross-Check (${filteredRows.length})`}
+                </span>
+              </button>
+              <button
+                type="button"
                 onClick={() => exportStagingRowsCsv(rows)}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
@@ -1333,17 +1911,33 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               </button>
               <button
                 type="button"
-                onClick={() => setRows([])}
+                onClick={() => {
+                  setRows([]);
+                  setSelectedRowIds(new Set());
+                  setBulkSummary(null);
+                  try { localStorage.removeItem(STAGING_DRAFT_STORAGE_KEY); } catch {}
+                }}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-600 hover:text-red-700"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Clear</span>
               </button>
+              {counts.selectedReady > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void handlePublishApproved(true)}
+                  disabled={Boolean(publishingProgress)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Upload Selected ({counts.selectedReady})</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => void handlePublishApproved()}
+                onClick={() => void handlePublishApproved(false)}
                 disabled={counts.ready === 0 || Boolean(publishingProgress)}
-                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-md bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-40 cursor-pointer"
               >
                 {publishingProgress ? (
                   <>
@@ -1362,26 +1956,169 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             </div>
           </div>
 
+          <div className="px-4 py-2.5 bg-slate-100/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 font-semibold text-slate-700 mr-1">
+                <CheckSquare className="w-3.5 h-3.5 text-blue-600" />
+                <span>{selectedRowIds.size} selected:</span>
+              </span>
+              <button
+                type="button"
+                onClick={selectAllVisible}
+                className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {allVisibleSelected ? 'Deselect Visible' : `Select All (${filteredRows.length})`}
+              </button>
+              <button
+                type="button"
+                onClick={selectAllPdfRows}
+                className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Select All PDF Rows ({counts.total})
+              </button>
+              {counts.missingContacts > 0 && (
+                <button
+                  type="button"
+                  onClick={selectMissingContactRows}
+                  className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Select Missing Contacts ({counts.missingContacts})
+                </button>
+              )}
+              {counts.uncheckedGoogle > 0 && (
+                <button
+                  type="button"
+                  onClick={selectUncheckedRows}
+                  className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Select Unchecked ({counts.uncheckedGoogle})
+                </button>
+              )}
+              {selectedRowIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={deselectAllRows}
+                  className="px-2 py-0.5 rounded bg-white border border-slate-200 text-[11px] text-slate-600 hover:bg-slate-50 cursor-pointer"
+                >
+                  Deselect All
+                </button>
+              )}
+            </div>
+
+            <div className="text-[11px] text-slate-500">
+              Official corporate domains only • Missing sites left blank with{' '}
+              <a href="/contact" className="text-blue-700 underline font-medium">
+                Trade Heaven Help Desk
+              </a>
+            </div>
+          </div>
+
+          {bulkVerifyProgress && (
+            <div className="px-4 py-2.5 bg-blue-50 border-b border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-900">
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                <span>
+                  Live Google fetch &amp; cross-check: <strong>{bulkVerifyProgress.done}/{bulkVerifyProgress.total}</strong> •{' '}
+                  {bulkVerifyProgress.verified} matched • {bulkVerifyProgress.filled} auto-filled •{' '}
+                  {bulkVerifyProgress.flagged} flagged
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  bulkCancelRef.current = true;
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-blue-300 text-blue-800 font-semibold hover:bg-blue-100 cursor-pointer"
+              >
+                <StopCircle className="w-3.5 h-3.5" />
+                <span>Stop</span>
+              </button>
+            </div>
+          )}
+
+          {bulkSummary && !bulkVerifyProgress && (
+            <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+              <div>
+                <strong>Cross-Check Summary:</strong> {bulkSummary.checked} checked •{' '}
+                {bulkSummary.verified} grounded • {bulkSummary.autoFilled} auto-filled •{' '}
+                {bulkSummary.diffRows} pending diff(s) • {bulkSummary.duplicates} duplicate(s) •{' '}
+                {bulkSummary.sanctions} risk flag(s)
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {bulkSummary.diffRows > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleApplyBulkDiffs}
+                    className="px-2.5 py-1 rounded bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-700 cursor-pointer"
+                  >
+                    Apply All Suggested Diffs
+                  </button>
+                )}
+                {bulkSummary.capReached > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void handleBulkGoogleVerifyAndCrossCheck(
+                        rows.filter((r) => r.googleCheckStatus === 'cap_reached'),
+                        true
+                      )
+                    }
+                    className="px-2.5 py-1 rounded bg-amber-600 text-white text-[11px] font-semibold hover:bg-amber-700 cursor-pointer"
+                  >
+                    Resume {bulkSummary.capReached} (Bypass Cap)
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-white text-[11px] font-bold uppercase text-slate-500">
-                  <th className="py-2.5 px-3">Type</th>
-                  <th className="py-2.5 px-3 min-w-[210px]">Company / Listing</th>
-                  <th className="py-2.5 px-3 min-w-[190px]">Contact (Visibility)</th>
-                  <th className="py-2.5 px-3 min-w-[180px]">Sector &amp; Location</th>
-                  <th className="py-2.5 px-3 min-w-[150px]">Flags / Google</th>
-                  <th className="py-2.5 px-3 text-right min-w-[220px]">Actions</th>
+                  <th className="py-2.5 px-2 w-8 text-center">
+                    <input
+                      type="checkbox"
+                      aria-label="Select all visible rows"
+                      checked={allVisibleSelected}
+                      onChange={selectAllVisible}
+                      className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    />
+                  </th>
+                  <th className="py-2.5 px-2">Type</th>
+                  <th className="py-2.5 px-2 min-w-[170px]">Company / Listing</th>
+                  <th className="py-2.5 px-2 min-w-[155px]">Contact (Visibility)</th>
+                  <th className="py-2.5 px-2 min-w-[150px]">Sector &amp; Location</th>
+                  <th className="py-2.5 px-2 min-w-[130px]">Flags / Google</th>
+                  <th className="py-2.5 px-2 text-right min-w-[185px]">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 text-xs">
                 {filteredRows.map((row) => {
                   const isExpanded = expandedRowId === row.localId;
                   const diffKeys = Object.keys(row.googleProposedDiff || {});
+                  const isSelected = selectedRowIds.has(row.localId);
                   return (
                     <React.Fragment key={row.localId}>
-                      <tr className={row.status === 'rejected' ? 'bg-slate-50/70 opacity-60' : 'hover:bg-slate-50/50'}>
-                        <td className="py-2.5 px-3 align-top">
+                      <tr
+                        className={
+                          row.status === 'rejected'
+                            ? 'bg-slate-50/70 opacity-60'
+                            : isSelected
+                              ? 'bg-blue-50/40'
+                              : 'hover:bg-slate-50/50'
+                        }
+                      >
+                        <td className="py-2.5 px-2 align-top text-center">
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${row.companyName || row.title || row.localId}`}
+                            checked={isSelected}
+                            onChange={() => toggleSelectRow(row.localId)}
+                            className="mt-1 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                          />
+                        </td>
+                        <td className="py-2.5 px-2 align-top">
                           <select
                             id={`row-${row.localId}-entity-type`}
                             name={`entityType-${row.localId}`}
@@ -1414,23 +2151,44 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3 align-top space-y-1">
+                        <td className="py-2.5 px-2 align-top space-y-1">
                           <div className="flex items-start gap-2">
-                            {row.selectedImageUrl && (
+                            {row.selectedImageUrl ? (
                               <button
                                 type="button"
                                 onClick={() => {
                                   setExpandedRowId(row.localId);
                                   setExpandedMode('images');
                                 }}
-                                title="Click to switch matched image"
-                                className="w-11 h-11 rounded-md border border-slate-200 overflow-hidden shrink-0 bg-slate-100 hover:border-blue-500 cursor-pointer"
+                                title={
+                                  row.imageCandidates.length > 1
+                                    ? `${row.imageCandidates.length} PDF image(s) — click to switch`
+                                    : 'Click to change image'
+                                }
+                                className="relative w-12 h-12 rounded-md border border-slate-200 overflow-hidden shrink-0 bg-white hover:border-blue-500 cursor-pointer"
                               >
                                 <img
                                   src={row.selectedImageUrl}
                                   alt={row.title || row.companyName}
-                                  className="w-full h-full object-cover"
+                                  className="w-full h-full object-contain"
                                 />
+                                {row.imageCandidates.length > 1 && (
+                                  <span className="absolute bottom-0 right-0 bg-slate-900/80 text-white text-[9px] font-bold px-1 rounded-tl">
+                                    +{row.imageCandidates.length - 1}
+                                  </span>
+                                )}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setExpandedRowId(row.localId);
+                                  setExpandedMode('images');
+                                }}
+                                title="No image extracted — click to upload"
+                                className="w-12 h-12 rounded-md border border-dashed border-slate-300 shrink-0 bg-slate-50 flex items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-600 cursor-pointer"
+                              >
+                                <ImageIcon className="w-4 h-4" />
                               </button>
                             )}
                             <div className="min-w-0 flex-1 space-y-1">
@@ -1444,33 +2202,73 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                                 placeholder="Company name"
                                 className="w-full px-2 py-1 rounded border border-slate-200 font-semibold text-slate-900"
                               />
-                              {(row.entityType === 'product' || row.entityType === 'rfq' || row.title) && (
-                                <input
-                                  id={`row-${row.localId}-title`}
-                                  name={`title-${row.localId}`}
-                                  aria-label="Product or RFQ title"
-                                  type="text"
-                                  value={row.title}
-                                  onChange={(e) => updateRow(row.localId, { title: e.target.value })}
-                                  placeholder="Product / RFQ title"
-                                  className="w-full px-2 py-1 rounded border border-slate-200 text-slate-700"
-                                />
-                              )}
+                              <input
+                                id={`row-${row.localId}-title`}
+                                name={`title-${row.localId}`}
+                                aria-label="Product or RFQ title"
+                                type="text"
+                                value={row.title}
+                                onChange={(e) => updateRow(row.localId, { title: e.target.value })}
+                                placeholder="Products / RFQ title"
+                                className="w-full px-2 py-0.5 rounded border border-slate-200 text-[11px] text-slate-700"
+                              />
                             </div>
                           </div>
-                          <input
-                            id={`row-${row.localId}-website`}
-                            name={`website-${row.localId}`}
-                            aria-label="Company website URL"
-                            type="text"
-                            value={row.website}
-                            onChange={(e) => updateRow(row.localId, { website: e.target.value })}
-                            placeholder="https://website.com"
-                            className="w-full px-2 py-0.5 rounded border border-slate-100 text-[11px] text-blue-700"
+                          <div className="flex gap-1">
+                            <input
+                              id={`row-${row.localId}-established`}
+                              name={`establishedYear-${row.localId}`}
+                              aria-label="Established year"
+                              type="text"
+                              value={row.establishedYear || ''}
+                              onChange={(e) => updateRow(row.localId, { establishedYear: e.target.value })}
+                              placeholder="Est. year"
+                              className="w-20 px-1.5 py-0.5 rounded border border-slate-100 text-[10px] text-slate-600 bg-slate-50"
+                            />
+                            <input
+                              id={`row-${row.localId}-employees`}
+                              name={`employees-${row.localId}`}
+                              aria-label="Employees total"
+                              type="text"
+                              value={row.employees || ''}
+                              onChange={(e) => updateRow(row.localId, { employees: e.target.value })}
+                              placeholder="Employees"
+                              className="w-24 px-1.5 py-0.5 rounded border border-slate-100 text-[10px] text-slate-600 bg-slate-50"
+                            />
+                            <input
+                              id={`row-${row.localId}-website`}
+                              name={`website-${row.localId}`}
+                              aria-label="Company website URL"
+                              type="text"
+                              value={row.website}
+                              onChange={(e) => updateRow(row.localId, { website: e.target.value })}
+                              placeholder="Official website (blank if none)"
+                              className="flex-1 min-w-0 px-2 py-0.5 rounded border border-slate-100 text-[11px] text-blue-700"
+                            />
+                          </div>
+                          <textarea
+                            id={`row-${row.localId}-description`}
+                            name={`description-${row.localId}`}
+                            aria-label="Company or listing description"
+                            rows={2}
+                            value={row.description}
+                            onChange={(e) => updateRow(row.localId, { description: e.target.value })}
+                            placeholder="Company / product description"
+                            className="w-full px-2 py-1 rounded border border-slate-100 text-[10px] leading-snug text-slate-600 resize-y"
                           />
                         </td>
 
-                        <td className="py-2.5 px-3 align-top space-y-1">
+                        <td className="py-2.5 px-2 align-top space-y-1">
+                          <input
+                            id={`row-${row.localId}-contact-name`}
+                            name={`contactName-${row.localId}`}
+                            aria-label="Contact person name"
+                            type="text"
+                            value={row.contactName}
+                            onChange={(e) => updateRow(row.localId, { contactName: e.target.value })}
+                            placeholder="Contact person"
+                            className="w-full px-2 py-1 rounded border border-slate-200 font-medium text-slate-900"
+                          />
                           <input
                             id={`row-${row.localId}-email`}
                             name={`email-${row.localId}`}
@@ -1507,7 +2305,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                           </select>
                         </td>
 
-                        <td className="py-2.5 px-3 align-top space-y-1">
+                        <td className="py-2.5 px-2 align-top space-y-1">
                           <select
                             id={`row-${row.localId}-sector`}
                             name={`sector-${row.localId}`}
@@ -1550,7 +2348,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                           </div>
                         </td>
 
-                        <td className="py-2.5 px-3 align-top space-y-1">
+                        <td className="py-2.5 px-2 align-top space-y-1">
                           {row.complianceFlag === 'review_sanctions' && (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-100 text-red-800 text-[10px] font-bold">
                               <ShieldAlert className="w-3 h-3" /> review_sanctions
@@ -1584,7 +2382,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                           )}
                         </td>
 
-                        <td className="py-2.5 px-3 align-top text-right space-y-1.5">
+                        <td className="py-2.5 px-2 align-top text-right space-y-1.5">
                           <div className="flex flex-wrap justify-end gap-1">
                             <button
                               type="button"
@@ -1657,7 +2455,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
                       {isExpanded && expandedMode === 'verify' && (
                         <tr>
-                          <td colSpan={6} className="p-3 bg-slate-50 border-b border-slate-200">
+                          <td colSpan={7} className="p-3 bg-slate-50 border-b border-slate-200">
                             <GoogleVerifyButtonsBar
                               companyName={row.companyName || row.title}
                               country={row.country}
@@ -1666,6 +2464,15 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                               website={row.website}
                               onApplyWebsite={(url) => void handleApplyManualWebsite(row, url)}
                             />
+                            {!row.website && (
+                              <div className="mt-2 text-[11px] text-slate-600">
+                                Official website unavailable — leave blank or contact{' '}
+                                <a href="/contact" className="text-blue-700 underline font-semibold">
+                                  Trade Heaven Help Desk
+                                </a>
+                                .
+                              </div>
+                            )}
                             {row.googleCheckStatus === 'cap_reached' && (
                               <div className="mt-2 flex items-center gap-2 text-xs text-amber-800">
                                 <span>Daily soft cap hit.</span>
@@ -1684,7 +2491,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
                       {isExpanded && expandedMode === 'diff' && (
                         <tr>
-                          <td colSpan={6} className="p-4 bg-blue-50/40 border-b border-slate-200 space-y-3">
+                          <td colSpan={7} className="p-4 bg-blue-50/40 border-b border-slate-200 space-y-3">
                             <div className="flex items-center justify-between">
                               <h4 className="text-xs font-bold text-slate-900">
                                 Google Grounding Results &amp; Proposed Public Field Diffs
@@ -1744,7 +2551,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
                             {row.googleCitations && row.googleCitations.length > 0 && (
                               <div className="space-y-1">
-                                <span className="text-[10px] font-bold uppercase text-slate-500">Sources:</span>
+                                <span className="text-[10px] font-bold uppercase text-slate-500">Official Sources:</span>
                                 <div className="flex flex-wrap gap-2">
                                   {row.googleCitations.map((cit) => (
                                     <a
@@ -1775,7 +2582,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
                       {isExpanded && expandedMode === 'images' && (
                         <tr>
-                          <td colSpan={6} className="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+                          <td colSpan={7} className="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-xs font-bold text-slate-800">
                                 Image Studio Picker (JPEG/PNG/WebP • EXIF stripped • ≤1600px)
