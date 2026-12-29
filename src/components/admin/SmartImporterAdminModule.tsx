@@ -154,10 +154,21 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const apiCall = useCallback(
-    async (action: string, payload?: Record<string, unknown>, method: 'GET' | 'POST' = 'POST') => {
+    async (
+      action: string,
+      payload?: Record<string, unknown>,
+      method: 'GET' | 'POST' = 'POST',
+      queryParams?: Record<string, string | number>
+    ) => {
       const headers: Record<string, string> = {};
       if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-      const url = `/api.php?action=${encodeURIComponent(action)}`;
+      const qs = new URLSearchParams({ action });
+      if (queryParams) {
+        for (const [k, v] of Object.entries(queryParams)) {
+          qs.set(k, String(v));
+        }
+      }
+      const url = `/api.php?${qs.toString()}`;
       const init: RequestInit = { method, headers };
       if (method === 'POST') {
         headers['Content-Type'] = 'application/json';
@@ -524,17 +535,14 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const handleUploadImageFile = async (rowId: string, file: File) => {
     setUploadingImageRowId(rowId);
     try {
-      const formData = new FormData();
-      formData.append('image', file);
-      const headers: Record<string, string> = {};
-      if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
-      const res = await fetch('/api.php?action=import_upload_image', {
-        method: 'POST',
-        headers,
-        body: formData,
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read selected image file.'));
+        reader.readAsDataURL(file);
       });
-      const data = await res.json();
-      if (!res.ok || !data?.url) {
+      const data = await apiCall('import_upload_image', { dataUrl });
+      if (!data?.url) {
         throw new Error(data?.message || 'Image upload failed.');
       }
       updateRow(rowId, { selectedImageUrl: data.url });
@@ -624,7 +632,10 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     void loadUsageAndBatches();
     setStatusBanner({
       kind: totalPublished > 0 ? 'success' : 'error',
-      text: `Published ${totalPublished} record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. Single IndexNow ping dispatched.`,
+      text:
+        totalPublished > 0
+          ? `Published ${totalPublished} record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. Single IndexNow ping dispatched.`
+          : `Published 0 record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. No IndexNow ping sent — verify admin login and server connection.`,
     });
     if (totalPublished > 0 && onPublishedSuccess) {
       onPublishedSuccess(totalPublished);
@@ -635,7 +646,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     setInspectedBatchId(batchId);
     setLoadingHistory(true);
     try {
-      const data = await apiCall(`import_batch_rows&batchId=${batchId}`, undefined, 'GET');
+      const data = await apiCall('import_batch_rows', undefined, 'GET', { batchId });
       setInspectedBatchRows(Array.isArray(data?.rows) ? data.rows : []);
     } catch {
       setInspectedBatchRows([]);

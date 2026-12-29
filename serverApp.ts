@@ -13168,7 +13168,20 @@ const LIVE_UPSTREAM_PROXY_ACTIONS = new Set<string>([
   'stats',
   'get_stats',
   'commodity_indices',
-  'flash_deals'
+  'flash_deals',
+  // Smart Importer & Direct Google Verification (Strict Admin JWT enforced by live PHP gateway)
+  'import_usage_summary',
+  'import_set_daily_cap',
+  'import_batch_list',
+  'import_batch_create',
+  'import_batch_rows',
+  'import_fetch_url',
+  'import_enrich_websites',
+  'import_extract_ai',
+  'import_google_verify',
+  'import_free_verify',
+  'import_upload_image',
+  'import_publish_batch'
 ]);
 
 function emitLocalChatEventFromUpstream(action: string, parsed: any, input: Record<string, any>) {
