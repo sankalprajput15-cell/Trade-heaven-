@@ -57,6 +57,7 @@ const SmartImporterAdminModule = React.lazy(() => import('./SmartImporterAdminMo
 const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule').then(m => ({ default: m.SiteBackupsAdminModule })));
 const DirectInquiriesAdminModule = React.lazy(() => import('./DirectInquiriesAdminModule').then(m => ({ default: m.DirectInquiriesAdminModule })));
 const UniversalCmsAdminModule = React.lazy(() => import('./UniversalCmsAdminModule').then(m => ({ default: m.UniversalCmsAdminModule })));
+const AutoBuyerDiscoveryModule = React.lazy(() => import('./AutoBuyerDiscoveryModule').then(m => ({ default: m.AutoBuyerDiscoveryModule })));
 import { 
   Layout, 
   Database, 
@@ -140,7 +141,8 @@ export type AdminDashboardTabId =
   | 'SOCIAL_AUTO_FETCH'
   | 'SMART_IMPORTER'
   | 'DIRECT_INQUIRIES'
-  | 'UNIVERSAL_CMS';
+  | 'UNIVERSAL_CMS'
+  | 'AUTO_BUYERS_ENGINE';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -188,12 +190,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE'
         ];
 
         // Direct match
         if (validTabs.includes(normalized)) {
           return normalized as AdminDashboardTabId;
+        }
+        if (
+          normalized === 'AUTO_BUYERS' ||
+          normalized === 'AUTO_BUYER' ||
+          normalized === 'UNLIMITED_BUYERS'
+        ) {
+          return 'AUTO_BUYERS_ENGINE';
         }
         if (
           normalized === 'CUSTOM_PAGE' ||
@@ -342,11 +351,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE'
         ];
 
         if (validTabs.includes(normalized)) {
           setActiveTab(normalized as AdminDashboardTabId);
+          return;
+        }
+        if (
+          normalized === 'AUTO_BUYERS' ||
+          normalized === 'AUTO_BUYER' ||
+          normalized === 'UNLIMITED_BUYERS'
+        ) {
+          setActiveTab('AUTO_BUYERS_ENGINE');
           return;
         }
 
@@ -805,6 +822,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'ACTIVE_USERS', label: '🟢 Active Users', icon: Users },
     { id: 'WALLET_MANAGER', label: '💰 Financial Management', icon: Wallet },
     { id: 'BUYER_RADAR', label: '📡 Buyer Radar (Maps & Google)', icon: Radar },
+    { id: 'AUTO_BUYERS_ENGINE', label: 'Auto Buyer Fetch & Google Verify', icon: Globe },
     { id: 'DIRECT_INQUIRIES', label: 'Direct Inquiries & Catalogues Desk', icon: MessagesSquare },
     { id: 'UNIVERSAL_CMS', label: 'Universal CMS & Video Stories', icon: Layers },
     { id: 'BUYER_CHAT_DESK', label: '💬 Buyer Identities & Live Chat Desk', icon: MessagesSquare },
@@ -1712,6 +1730,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               authToken={effectiveAdminUser?.token || ''}
               onPublishedSuccess={(count) =>
                 triggerToast('success', `Published ${count} verified record(s) to Trade Heaven!`)
+              }
+            />
+          </div>
+        )}
+
+        {activeTab === 'AUTO_BUYERS_ENGINE' && (
+          <div className="space-y-4" data-testid="admin-auto-buyers-engine-section">
+            <AutoBuyerDiscoveryModule
+              authToken={effectiveAdminUser?.token || ''}
+              onBuyersSaved={(count) =>
+                triggerToast('success', `Verified & saved ${count} buyer(s) live to /buyers!`)
               }
             />
           </div>

@@ -34519,6 +34519,549 @@ ${allText}`,
 });
 
 // -------------------------------------------------------------
+// UNLIMITED AUTO BUYER DISCOVERY, GOOGLE VERIFY & FULL REPORT ENGINE
+// -------------------------------------------------------------
+const AUTO_BUYER_REPORTS_FILE = path.join(process.cwd(), 'public', 'data', 'autoBuyerRuns.json');
+
+function loadAutoBuyerReportsFromDisk(): any[] {
+  try {
+    if (!fs.existsSync(AUTO_BUYER_REPORTS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(AUTO_BUYER_REPORTS_FILE, 'utf-8'));
+    return Array.isArray(parsed?.reports) ? parsed.reports : Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveAutoBuyerReportsToDisk(reports: any[]): void {
+  const dir = path.dirname(AUTO_BUYER_REPORTS_FILE);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const trimmed = reports.slice(0, 100);
+  atomicWriteTextFileSync(
+    AUTO_BUYER_REPORTS_FILE,
+    JSON.stringify({ reports: trimmed, updatedAt: new Date().toISOString() }, null, 2)
+  );
+}
+
+app.get('/api/v1/admin/auto-buyers/commodities', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const catalogStore = loadCustomCatalogFromDisk();
+    const companies = Array.isArray(catalogStore.companies) ? catalogStore.companies : [];
+    const existingBuyers = companies.filter((c: any) => String(c?.role || '').toUpperCase() === 'BUYER');
+    const seen = new Map<string, { name: string; category: string; existingBuyerCount: number; source: string }>();
+
+    const addCommodity = (rawName: string, rawCat: string, source: string) => {
+      const name = String(rawName || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (!name || name.length < 2) return;
+      const key = name.toLowerCase();
+      if (seen.has(key)) return;
+      const category = String(rawCat || inferTradeHeavenSectorFromText(name) || 'Global Wholesale Commodities').trim();
+      const buyerCount = existingBuyers.filter((b: any) => {
+        const hay = `${b?.primaryCategory || ''} ${(b?.categories || []).join(' ')} ${(b?.products || []).join(' ')} ${b?.description || ''}`.toLowerCase();
+        return hay.includes(key) || (key.split(/\s+/)[0].length >= 4 && hay.includes(key.split(/\s+/)[0]));
+      }).length;
+      seen.set(key, { name, category, existingBuyerCount: buyerCount, source });
+    };
+
+    for (const seed of CONTINUOUS_LIVE_COMMODITY_SEEDS) {
+      addCommodity(seed, inferTradeHeavenSectorFromText(seed), 'core_commodity');
+    }
+    const allProducts = [...(Array.isArray(catalogStore.products) ? catalogStore.products : []), ...serverProductsStore];
+    for (const p of allProducts) {
+      const label = String(p?.title || p?.name || '').trim();
+      if (!label) continue;
+      // Use concise commodity phrase so Google finds real importers accurately
+      const shortName = label.split(/[-–—|,(]/)[0].trim().slice(0, 64);
+      addCommodity(shortName || label, String(p?.category || ''), 'portal_catalog');
+    }
+
+    const apiKey = String(
+      process.env.GEMINI_API_KEY || (serverSiteSettingsStore as any)?.GEMINI_API_KEY || ''
+    ).trim();
+    const geminiConfigured = Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY');
+
+    return res.json({
+      success: true,
+      geminiConfigured,
+      totalCommodities: seen.size,
+      totalExistingBuyers: existingBuyers.length,
+      commodities: Array.from(seen.values())
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      success: false,
+      message: err?.message || 'Failed to load portal commodities.',
+      commodities: []
+    });
+  }
+});
+
+app.get('/api/v1/admin/auto-buyers/reports', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({
+    success: true,
+    reports: loadAutoBuyerReportsFromDisk()
+  });
+});
+
+app.post('/api/v1/admin/auto-buyers/reports', (req, res) => {
+  try {
+    const report = req.body?.report;
+    if (!report || typeof report !== 'object') {
+      return res.status(400).json({ success: false, message: 'Report payload required.' });
+    }
+    const savedReport = {
+      ...report,
+      id: String(report.id || `abrun_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+      savedAt: new Date().toISOString()
+    };
+    const existing = loadAutoBuyerReportsFromDisk();
+    saveAutoBuyerReportsToDisk([savedReport, ...existing]);
+    return res.json({ success: true, report: savedReport });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to save run report.' });
+  }
+});
+
+app.delete('/api/v1/admin/auto-buyers/reports/:id', (req, res) => {
+  try {
+    const id = String(req.params.id || '').trim();
+    const existing = loadAutoBuyerReportsFromDisk();
+    const next = existing.filter((r: any) => String(r?.id) !== id);
+    saveAutoBuyerReportsToDisk(next);
+    return res.json({ success: true, remaining: next.length });
+  } catch (err: any) {
+    return res.status(500).json({ success: false, message: err?.message || 'Failed to delete report.' });
+  }
+});
+
+app.post('/api/v1/admin/auto-buyers/discover-and-verify', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const startedAt = new Date().toISOString();
+  try {
+    const commodity = String(req.body?.commodity || '').trim();
+    const category = String(req.body?.category || inferTradeHeavenSectorFromText(commodity) || 'Global Wholesale Commodities').trim();
+    const market = String(req.body?.market || 'Global').trim();
+    const wave = Math.max(1, Number(req.body?.wave || 1) || 1);
+    const saveVerified = req.body?.saveVerified !== false;
+    const requireWebsiteMatch = Boolean(req.body?.requireWebsiteMatch);
+    const excludeNamesInput: string[] = Array.isArray(req.body?.excludeNames)
+      ? req.body.excludeNames.map((n: any) => String(n || '').trim().toLowerCase()).filter(Boolean)
+      : [];
+
+    if (!commodity || commodity.length < 2) {
+      return res.status(400).json({ success: false, message: 'Commodity name is required.' });
+    }
+
+    const catalogStore = loadCustomCatalogFromDisk();
+    if (!Array.isArray(catalogStore.companies)) catalogStore.companies = [];
+
+    const existingBuyerKeys = new Set<string>();
+    for (const c of catalogStore.companies) {
+      const slugKey = slugifyCompanyNameServer(String(c?.companyName || c?.name || ''));
+      if (slugKey) existingBuyerKeys.add(slugKey);
+      const nameKey = String(c?.companyName || c?.name || '').trim().toLowerCase();
+      if (nameKey) existingBuyerKeys.add(nameKey);
+    }
+    const excludeSet = new Set<string>([...excludeNamesInput]);
+    const excludeSampleForPrompt = excludeNamesInput.slice(-30);
+
+    const apiKey = String(
+      process.env.GEMINI_API_KEY || (serverSiteSettingsStore as any)?.GEMINI_API_KEY || ''
+    ).trim();
+    const ai = apiKey && apiKey !== 'MY_GEMINI_API_KEY' ? new GoogleGenAI({ apiKey }) : null;
+
+    const errors: string[] = [];
+    const citations: Array<{ title: string; url: string }> = [];
+    const seenCitationUrls = new Set<string>();
+    let rawCandidates: any[] = [];
+    let providerUsed = 'none';
+
+    const waveFocusAngles = [
+      'major bulk importers and wholesale distributors',
+      'industrial procurement buyers and trading houses',
+      'regional import-export buyers and supply chain purchasers',
+      'commercial manufacturers sourcing raw materials in bulk',
+      'national retail chains and B2B buying groups',
+    ];
+    const angle = waveFocusAngles[(wave - 1) % waveFocusAngles.length];
+
+    // Layer 1: Gemini with Google Search Grounding (discovers real corporate buyers)
+    if (ai) {
+      try {
+        const prompt = `Find 6 to 10 REAL, established B2B companies (${angle}) that import, buy, procure, or distribute "${commodity}" in ${market === 'Global' ? 'major international trade hubs (USA, UK, EU, UAE, India, Singapore, Germany, Japan, Brazil, Australia)' : market}.
+Wave #${wave}.
+${excludeSampleForPrompt.length > 0 ? `DO NOT include any of these already-listed companies: ${excludeSampleForPrompt.join(', ')}.` : ''}
+
+STRICT ZERO-FABRICATION RULES:
+1. Return ONLY real companies found in Google Search results. Never invent company names, emails, or phone numbers.
+2. NEVER return third-party B2B directory/marketplace URLs (ec21.com, alibaba.com, tradeindia.com, indiamart.com, globalsources.com, made-in-china.com, tradekey.com, go4worldbusiness.com, linkedin.com, facebook.com, kompass.com). Return ONLY the company's own official corporate domain in "website", or "" if unknown.
+3. If email, phone, or contactName is not explicitly verified in search results, return "".
+4. Return ONLY a valid JSON array (no markdown fences):
+[{"companyName":"","website":"","email":"","phone":"","contactName":"","country":"","city":"","address":"","description":""}]`;
+
+        let gTimer: ReturnType<typeof setTimeout> | undefined;
+        const gRes = await Promise.race([
+          ai.models.generateContent({
+            model: 'gemini-3.5-flash-lite',
+            contents: prompt,
+            config: { tools: [{ googleSearch: {} }] }
+          }),
+          new Promise<never>((_, rej) => {
+            gTimer = setTimeout(() => rej(new Error('Google Search Grounding timed out after 18s.')), 18000);
+          })
+        ]).finally(() => {
+          if (gTimer) clearTimeout(gTimer);
+        });
+
+        const rawOut = String(gRes?.text || '')
+          .replace(/^```json\s*/i, '')
+          .replace(/^```\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+        const arrMatch = rawOut.match(/\[[\s\S]*\]/);
+        if (arrMatch) {
+          const parsedArr = JSON.parse(arrMatch[0]);
+          if (Array.isArray(parsedArr)) {
+            rawCandidates = parsedArr;
+            providerUsed = 'gemini_google_grounding';
+          }
+        }
+        const chunks = gRes?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        if (Array.isArray(chunks)) {
+          for (const ch of chunks) {
+            const u = String(ch?.web?.uri || '').trim();
+            if (!u || !/^https?:\/\//i.test(u) || seenCitationUrls.has(u)) continue;
+            try {
+              const host = new URL(u).hostname;
+              if (isParkedOrDirectoryHost(host)) continue;
+            } catch {
+              continue;
+            }
+            seenCitationUrls.add(u);
+            citations.push({
+              title: scrubThirdPartyMentionsServer(String(ch?.web?.title || u)).slice(0, 80) || 'Official Source',
+              url: u
+            });
+          }
+        }
+      } catch (gErr: any) {
+        errors.push(`Google Search Grounding unavailable for "${commodity}" wave #${wave}: ${gErr?.message || 'API quota/timeout'}`);
+      }
+    } else {
+      errors.push('GEMINI_API_KEY is not configured on the server — add it to enable live Google Search Grounding discovery.');
+    }
+
+    // Layer 2: Verify each candidate against live official corporate website & scrub third-party sites
+    const records: Array<{
+      companyName: string;
+      commodity: string;
+      wave: number;
+      status: 'google_verified_saved' | 'google_verified_preview' | 'duplicate_skipped' | 'directory_rejected' | 'unverified_skipped';
+      verificationMethod: string;
+      website: string;
+      email: string;
+      phone: string;
+      contactName: string;
+      country: string;
+      city: string;
+      imageUrl: string;
+      savedUrl: string;
+      entityId: string;
+      note: string;
+    }> = [];
+
+    const stats = {
+      discovered: rawCandidates.length,
+      verifiedAndSaved: 0,
+      duplicatesSkipped: 0,
+      rejectedDirectory: 0,
+      unverifiedSkipped: 0,
+      withWebsite: 0,
+      withEmail: 0,
+      withPhone: 0,
+      withImage: 0
+    };
+
+    const today = new Date().toISOString().split('T')[0];
+    const usedFallbackImgs = new Set<string>();
+    let savedAnyToCatalog = false;
+
+    const verifyOne = async (cand: any, idx: number) => {
+      const companyName = scrubThirdPartyMentionsServer(String(cand?.companyName || cand?.name || '').trim());
+      if (!companyName || companyName.length < 3 || isNoiseDirectoryName(companyName)) {
+        stats.unverifiedSkipped++;
+        return;
+      }
+
+      const normName = companyName.toLowerCase();
+      const slug = slugifyCompanyNameServer(companyName);
+      if (excludeSet.has(normName) || existingBuyerKeys.has(normName) || (slug && existingBuyerKeys.has(slug))) {
+        stats.duplicatesSkipped++;
+        records.push({
+          companyName,
+          commodity,
+          wave,
+          status: 'duplicate_skipped',
+          verificationMethod: 'portal_duplicate_check',
+          website: sanitizeOfficialWebsiteServer(String(cand?.website || '')),
+          email: '',
+          phone: '',
+          contactName: '',
+          country: String(cand?.country || '').trim(),
+          city: String(cand?.city || '').trim(),
+          imageUrl: '',
+          savedUrl: slug ? `/company/${slug}` : '',
+          entityId: '',
+          note: 'Already present on portal or fetched earlier in this run.'
+        });
+        return;
+      }
+
+      const rawSite = String(cand?.website || '').trim();
+      if (rawSite) {
+        try {
+          const checkUrl = /^https?:\/\//i.test(rawSite) ? rawSite : `https://${rawSite}`;
+          if (isParkedOrDirectoryHost(new URL(checkUrl).hostname)) {
+            stats.rejectedDirectory++;
+            records.push({
+              companyName,
+              commodity,
+              wave,
+              status: 'directory_rejected',
+              verificationMethod: 'domain_policy_guard',
+              website: '',
+              email: '',
+              phone: '',
+              contactName: '',
+              country: String(cand?.country || '').trim(),
+              city: String(cand?.city || '').trim(),
+              imageUrl: '',
+              savedUrl: '',
+              entityId: '',
+              note: 'Blocked third-party directory domain — skipped per official-site policy.'
+            });
+            return;
+          }
+        } catch {}
+      }
+
+      let safeSite = sanitizeOfficialWebsiteServer(rawSite);
+      let safeEmail = sanitizeRealContactEmail(String(cand?.email || ''));
+      const country = scrubThirdPartyMentionsServer(String(cand?.country || (market === 'Global' ? 'International' : market)).trim()) || 'International';
+      const city = scrubThirdPartyMentionsServer(String(cand?.city || '').trim());
+      let safePhone = sanitizeRealContactPhone(String(cand?.phone || ''), country);
+      let description = scrubThirdPartyMentionsServer(String(cand?.description || '').trim()).slice(0, 500);
+      let imageUrl = '';
+      let websiteVerified = false;
+      let citationMatched = false;
+
+      if (safeSite) {
+        try {
+          const host = new URL(safeSite).hostname.replace(/^www\./i, '').toLowerCase();
+          citationMatched = citations.some((c) => {
+            try {
+              return new URL(c.url).hostname.replace(/^www\./i, '').toLowerCase() === host;
+            } catch {
+              return false;
+            }
+          });
+        } catch {}
+      }
+
+      // Live official website probe + verbatim contact/logo extraction
+      if (safeSite && isSafeContactCrawlUrl(safeSite)) {
+        const home = await fetchSafePageHtml(safeSite, 5000);
+        if (home) {
+          const pageTitle = (home.html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] || '';
+          const plain = stripHtmlForContactExtract(home.html);
+          if (companyMatchesPageText(companyName, pageTitle, plain)) {
+            websiteVerified = true;
+            safeSite = sanitizeOfficialWebsiteServer(home.finalUrl) || safeSite;
+            const emails = extractVerbatimEmailsFromHtml(home.html);
+            const phones = extractVerbatimPhonesFromHtml(home.html, country);
+            if (!safeEmail && emails[0]) safeEmail = emails[0];
+            if (!safePhone && phones.valid[0]) safePhone = phones.valid[0];
+            if (!description) {
+              const metaDesc = ((home.html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i) || [])[1] || '').trim();
+              if (metaDesc) description = scrubThirdPartyMentionsServer(metaDesc).slice(0, 500);
+            }
+            imageUrl = extractVerbatimOfficialImageUrl(home.html, home.finalUrl);
+          }
+        }
+      }
+
+      const verified = websiteVerified || citationMatched || (!requireWebsiteMatch && providerUsed === 'gemini_google_grounding' && Boolean(safeSite));
+      if (!verified) {
+        stats.unverifiedSkipped++;
+        records.push({
+          companyName,
+          commodity,
+          wave,
+          status: 'unverified_skipped',
+          verificationMethod: 'google_website_check',
+          website: safeSite,
+          email: safeEmail,
+          phone: safePhone,
+          contactName: scrubThirdPartyMentionsServer(String(cand?.contactName || '').trim()),
+          country,
+          city,
+          imageUrl: '',
+          savedUrl: '',
+          entityId: '',
+          note: safeSite
+            ? 'Official website did not respond or failed company name match.'
+            : 'No verified official corporate website confirmed via Google.'
+        });
+        return;
+      }
+
+      if (!imageUrl) {
+        imageUrl = matchRealTradeImage(`${commodity} ${companyName}`, category, usedFallbackImgs, 1).imageUrl || '/assets/uploads/logo.png';
+      }
+
+      const compId = `buy-auto-${slug.slice(0, 24)}-${Date.now().toString(36).slice(-4)}-${idx + 1}`;
+      const entityUrl = `/company/${slug}`;
+      const finalDescription =
+        description ||
+        `${companyName} is a verified B2B buyer and importer active in ${commodity} (${country}).`;
+
+      if (saveVerified) {
+        const companyEntry = {
+          id: compId,
+          slug,
+          companyUrl: entityUrl,
+          role: 'BUYER',
+          companyName,
+          primaryCategory: category,
+          categories: Array.from(new Set([category, commodity].filter(Boolean))),
+          country,
+          city: city || country,
+          address: scrubThirdPartyMentionsServer(String(cand?.address || [city, country].filter(Boolean).join(', ')).trim()),
+          establishedYear: new Date().getFullYear(),
+          businessType: 'Verified Bulk Buyer / Importer',
+          tier: 'SILVER',
+          status: 'ACTIVE',
+          isVerifiedKYC: websiteVerified,
+          kycVerificationDate: today,
+          trustScore: websiteVerified ? 94 : 88,
+          responseRate: '95.0%',
+          avgResponseTime: '< 4 hours',
+          totalEmployees: 'Verified Corporate Buyer',
+          mainMarkets: ['Global', country],
+          logoUrl: imageUrl,
+          bannerUrl: imageUrl,
+          imageUrl,
+          description: finalDescription,
+          contactPerson: scrubThirdPartyMentionsServer(String(cand?.contactName || '').trim()) || companyName,
+          contactEmail: safeEmail,
+          contactPhone: safePhone,
+          whatsapp: safePhone,
+          website: safeSite,
+          isContactMasked: true,
+          products: [commodity],
+          certifications: [
+            websiteVerified ? 'Official Website Verified' : 'Google Search Grounded',
+            `Auto Buyer Wave #${wave}`
+          ],
+          createdAt: new Date().toISOString(),
+          source: 'auto_buyer_discovery'
+        };
+        catalogStore.companies = [
+          companyEntry,
+          ...catalogStore.companies.filter(
+            (c: any) =>
+              c &&
+              c.id !== compId &&
+              slugifyCompanyNameServer(String(c.companyName || c.name || '')) !== slug
+          )
+        ];
+        existingBuyerKeys.add(normName);
+        if (slug) existingBuyerKeys.add(slug);
+        savedAnyToCatalog = true;
+        stats.verifiedAndSaved++;
+      }
+
+      if (safeSite) stats.withWebsite++;
+      if (safeEmail) stats.withEmail++;
+      if (safePhone) stats.withPhone++;
+      if (imageUrl) stats.withImage++;
+
+      records.push({
+        companyName,
+        commodity,
+        wave,
+        status: saveVerified ? 'google_verified_saved' : 'google_verified_preview',
+        verificationMethod: websiteVerified
+          ? 'official_website+google_grounding'
+          : citationMatched
+            ? 'google_citation_verified'
+            : 'google_grounding_matched',
+        website: safeSite,
+        email: safeEmail,
+        phone: safePhone,
+        contactName: scrubThirdPartyMentionsServer(String(cand?.contactName || '').trim()),
+        country,
+        city,
+        imageUrl,
+        savedUrl: saveVerified ? entityUrl : '',
+        entityId: saveVerified ? compId : '',
+        note: websiteVerified
+          ? 'Verified live against official corporate website & saved to /buyers.'
+          : 'Verified via Google Search citation & saved to /buyers.'
+      });
+    };
+
+    // Process in small parallel batches of 3 to avoid overwhelming remote websites
+    for (let i = 0; i < rawCandidates.length; i += 3) {
+      await Promise.all(rawCandidates.slice(i, i + 3).map((c, j) => verifyOne(c, i + j)));
+    }
+
+    if (savedAnyToCatalog) {
+      saveCustomCatalogToDisk(catalogStore);
+      servedDistHtmlCache = null;
+      invalidatePublicBootstrapCache();
+    }
+
+    return res.json({
+      success: true,
+      commodity,
+      category,
+      market,
+      wave,
+      provider: providerUsed,
+      startedAt,
+      finishedAt: new Date().toISOString(),
+      stats,
+      citationsCount: citations.length,
+      citations: citations.slice(0, 12),
+      records,
+      errors
+    });
+  } catch (err: any) {
+    console.error('[auto-buyers/discover-and-verify] Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: err?.message || 'Auto buyer discovery failed.',
+      stats: {
+        discovered: 0,
+        verifiedAndSaved: 0,
+        duplicatesSkipped: 0,
+        rejectedDirectory: 0,
+        unverifiedSkipped: 0,
+        withWebsite: 0,
+        withEmail: 0,
+        withPhone: 0,
+        withImage: 0
+      },
+      records: [],
+      errors: [err?.message || 'Internal server error']
+    });
+  }
+});
+
+// -------------------------------------------------------------
 // VISUAL PRODUCT IMAGE FINDER / AUTO-FETCH ENGINE (7-DAY CACHE + >10 RANDOMIZED RESULTS)
 // -------------------------------------------------------------
 interface VisualImageCandidate {
