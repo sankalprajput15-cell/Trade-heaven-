@@ -518,10 +518,14 @@ export const HeroSection: React.FC<Props> = ({
 
               {/* 2. Omnibar Search Input (Direct Submit — No Auto-Suggest) */}
               <div className="relative flex-1 min-w-0 flex items-center">
+                <label htmlFor="hero-search-input" className="sr-only">
+                  Search wholesale products, suppliers, buyers, or RFQs
+                </label>
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   id="hero-search-input"
+                  name="q"
                   type="text"
                   value={searchQuery}
                   onFocus={() => setIsCategoryMenuOpen(false)}
@@ -535,6 +539,7 @@ export const HeroSection: React.FC<Props> = ({
                       ? 'Search verified global buyers, importers, or countries...'
                       : t('searchOmniPlaceholder')
                   }
+                  aria-label="Search wholesale products, suppliers, buyers, or RFQs"
                   className="w-full h-10 sm:h-11 bg-transparent pl-9 pr-9 text-xs sm:text-sm text-slate-900 font-medium placeholder:text-slate-400 focus:outline-none"
                   autoComplete="off"
                 />
@@ -830,7 +835,10 @@ export const HeroSection: React.FC<Props> = ({
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       decoding={idx === 0 ? 'sync' : 'async'}
                       fetchPriority={idx === 0 ? 'high' : 'low'}
-                      onError={() => {
+                      onError={(e) => {
+                        const imgEl = e.currentTarget;
+                        if (imgEl.dataset.fallbackApplied === '1') return;
+                        imgEl.dataset.fallbackApplied = '1';
                         if (rawSrc && rawSrc !== bundledFallback && !failedHeroSlideSrcs[rawSrc]) {
                           setFailedHeroSlideSrcs(prev => ({ ...prev, [rawSrc]: true }));
                         }
@@ -1043,6 +1051,7 @@ export const HeroSection: React.FC<Props> = ({
                 </label>
                 <input
                   id="quick-rfq-product-input"
+                  name="quickRfqProduct"
                   type="text"
                   value={quickRfqProduct}
                   onChange={e => setQuickRfqProduct(e.target.value)}
@@ -1061,6 +1070,7 @@ export const HeroSection: React.FC<Props> = ({
                   </label>
                   <input
                     id="quick-rfq-qty-input"
+                    name="quickRfqQty"
                     type="number"
                     min="1"
                     value={quickRfqQty}
@@ -1077,6 +1087,7 @@ export const HeroSection: React.FC<Props> = ({
                   </label>
                   <select
                     id="quick-rfq-unit-select"
+                    name="quickRfqUnit"
                     value={quickRfqUnit}
                     onChange={e => setQuickRfqUnit(e.target.value)}
                     className="w-full px-2 py-2 rounded-lg bg-slate-50 border border-slate-200 focus:bg-white focus:border-[#0F294D] text-xs text-slate-900 focus:outline-none cursor-pointer"

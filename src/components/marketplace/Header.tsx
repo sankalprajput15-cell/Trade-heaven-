@@ -965,9 +965,13 @@ export const Header: React.FC<Props> = ({
 
             {/* Search Query Input (No Auto-Suggest — Instant Typing) */}
             <div className="relative flex-1 min-w-0 h-full flex items-center">
+              <label htmlFor="header-global-search-input" className="sr-only">
+                Search marketplace products, suppliers, and buy leads
+              </label>
               <input
                 ref={searchInputElRef}
                 id="header-global-search-input"
+                name="q"
                 type="text"
                 value={searchTerm}
                 onFocus={() => {
@@ -979,6 +983,7 @@ export const Header: React.FC<Props> = ({
                 }}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder={activeScopeConfig.placeholder}
+                aria-label={activeScopeConfig.placeholder}
                 className="w-full h-full min-w-0 bg-transparent pl-2.5 sm:pl-3 pr-7 text-[11px] sm:text-xs text-slate-900 placeholder-slate-400 font-medium focus:outline-none"
                 autoComplete="off"
               />
@@ -1370,6 +1375,8 @@ export const Header: React.FC<Props> = ({
                   <div className="flex items-center gap-1.5">
                     <LanguageRegionSelector variant="compact" />
                     <select
+                      id="header-currency-select"
+                      name="currency"
                       aria-label="Select Currency"
                       value={selectedCurrency}
                       onChange={e => handleCurrencySelect(e.target.value as Currency)}

@@ -306,8 +306,17 @@ if (!empty($faqs)) {
 $jsonLd = json_encode(['@context' => 'https://schema.org', '@graph' => $graph], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
 $publishedDisplay = gmdate('F j, Y', (int)strtotime($publishedIso));
 
+$assetCssLinks = '';
+$indexFile = __DIR__ . '/index.html';
+if (@is_file($indexFile)) {
+    $idxHtml = (string)@file_get_contents($indexFile);
+    if (preg_match_all('/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\'][^"\']*\/assets\/[^"\']+["\'][^>]*>/i', $idxHtml, $cssMatches)) {
+        $assetCssLinks = implode("\n  ", array_unique($cssMatches[0]));
+    }
+}
+
 header('Content-Type: text/html; charset=utf-8');
-header('Cache-Control: public, max-age=300, s-maxage=900, stale-while-revalidate=3600');
+header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
 header('X-Robots-Tag: index, follow, max-image-preview:large');
 ?><!doctype html>
 <html lang="en">
@@ -337,8 +346,7 @@ header('X-Robots-Tag: index, follow, max-image-preview:large');
   <meta name="twitter:title" content="<?php echo th_br_esc($title); ?>" />
   <meta name="twitter:description" content="<?php echo th_br_esc($metaDesc); ?>" />
   <meta name="twitter:image" content="<?php echo th_br_esc($coverImage); ?>" />
-  <script type="application/ld+json"><?php echo $jsonLd; ?></script>
-  <style>
+  <?php if ($assetCssLinks !== '') echo $assetCssLinks . "\n  "; ?><style>
     *,*::before,*::after{box-sizing:border-box}
     body{margin:0;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.68;-webkit-font-smoothing:antialiased}
     a{color:#1d4ed8;text-decoration:none}a:hover{text-decoration:underline}
@@ -384,6 +392,7 @@ header('X-Robots-Tag: index, follow, max-image-preview:large');
     .cta-btn:hover{text-decoration:none;opacity:.95}
     footer{border-top:1px solid #e2e8f0;background:#fff;padding:24px 20px;font-size:13px;color:#64748b;text-align:center}
   </style>
+  <script type="application/ld+json"><?php echo $jsonLd; ?></script>
 </head>
 <body>
   <header class="topbar">

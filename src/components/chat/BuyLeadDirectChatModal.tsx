@@ -234,53 +234,50 @@ export const BuyLeadDirectChatModal: React.FC<BuyLeadDirectChatModalProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
-  // Subscribe to real-time incoming messages (from Real Buyer or Buyer Desk)
+  // Subscribe to cross-tab BroadcastChannel + bounded HTTP thread polling only while modal is open
   useEffect(() => {
     if (!isOpen || !isSignedIn || !conversation?.id) return;
     const activeConvId = conversation.id;
 
-    const unsub = subscribeMultiIdentityChatEvents(evt => {
-      if (evt.type === 'chat:connected') {
-        void loadThreadMessages(activeConvId);
-      } else if (evt.type === 'chat:new_message') {
-        const msg: MultiChatMessage | undefined = evt.payload?.message;
-        const evtConvId = String(evt.payload?.conversationId || msg?.conversationId || '');
-        if (evtConvId === activeConvId && msg) {
-          const isIncoming = msg.senderRole === 'buyer_identity' && document.visibilityState === 'visible';
-          const normalized = isIncoming
-            ? { ...msg, isRead: true, readAt: new Date().toISOString() }
-            : msg;
-          setMessages(prev => (prev.some(m => m.id === normalized.id) ? prev : [...prev, normalized]));
-          if (isIncoming && authToken) {
-            void markChatMessagesRead(activeConvId, 'supplier', authToken).catch(() => {});
+    return subscribeMultiIdentityChatEvents(
+      evt => {
+        if (evt.type === 'chat:connected') {
+          void loadThreadMessages(activeConvId);
+        } else if (evt.type === 'chat:new_message') {
+          const msg: MultiChatMessage | undefined = evt.payload?.message;
+          const evtConvId = String(evt.payload?.conversationId || msg?.conversationId || '');
+          if (evtConvId === activeConvId && msg) {
+            const isIncoming = msg.senderRole === 'buyer_identity' && document.visibilityState === 'visible';
+            const normalized = isIncoming
+              ? { ...msg, isRead: true, readAt: new Date().toISOString() }
+              : msg;
+            setMessages(prev => (prev.some(m => m.id === normalized.id) ? prev : [...prev, normalized]));
+            if (isIncoming && authToken) {
+              void markChatMessagesRead(activeConvId, 'supplier', authToken).catch(() => {});
+            }
+          }
+        } else if (evt.type === 'chat:messages_read') {
+          const evtConvId = String(evt.payload?.conversationId || '');
+          if (evtConvId === activeConvId) {
+            const readAt = evt.payload?.readAt ? String(evt.payload.readAt) : new Date().toISOString();
+            const targetRole =
+              String(evt.payload?.readSenderRole || '') ||
+              (evt.payload?.readerRole === 'buyer_identity' ? 'supplier' : 'buyer_identity');
+            setMessages(prev =>
+              prev.map(m =>
+                m.senderRole === targetRole && !m.isRead ? { ...m, isRead: true, readAt: m.readAt || readAt } : m
+              )
+            );
           }
         }
-      } else if (evt.type === 'chat:messages_read') {
-        const evtConvId = String(evt.payload?.conversationId || '');
-        if (evtConvId === activeConvId) {
-          const readAt = evt.payload?.readAt ? String(evt.payload.readAt) : new Date().toISOString();
-          const targetRole =
-            String(evt.payload?.readSenderRole || '') ||
-            (evt.payload?.readerRole === 'buyer_identity' ? 'supplier' : 'buyer_identity');
-          setMessages(prev =>
-            prev.map(m =>
-              m.senderRole === targetRole && !m.isRead ? { ...m, isRead: true, readAt: m.readAt || readAt } : m
-            )
-          );
-        }
+      },
+      {
+        isActive: () => Boolean(isOpen && isSignedIn && convIdRef.current),
+        pollFn: () => (convIdRef.current ? loadThreadMessages(convIdRef.current) : Promise.resolve()),
+        pollIntervalMs: 10000,
+        maxConsecutiveFailures: 2
       }
-    });
-
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && convIdRef.current) {
-        void loadThreadMessages(convIdRef.current);
-      }
-    }, 8000);
-
-    return () => {
-      unsub();
-      window.clearInterval(intervalId);
-    };
+    );
   }, [isOpen, isSignedIn, conversation?.id, authToken, loadThreadMessages]);
 
   // Viewport read observer for incoming buyer replies

@@ -3650,6 +3650,7 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                             decoding="async"
                             onError={e => {
                               const imgEl = e.currentTarget;
+                              if (imgEl.dataset.fallbackApplied === '1') return;
                               const fallbackDirect = item.currentUrl.split('?')[0];
                               if (
                                 fallbackDirect &&
@@ -3660,6 +3661,7 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
                                 imgEl.src = fallbackDirect;
                                 return;
                               }
+                              imgEl.dataset.fallbackApplied = '1';
                               setBrokenThumbUrls(prev =>
                                 prev[item.id] === item.currentUrl
                                   ? prev

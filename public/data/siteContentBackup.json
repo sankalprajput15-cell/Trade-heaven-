@@ -3,7 +3,7 @@
     "headerEscrowNotice": "100% trade protection & Trade Assurance Protected",
     "headerCountriesNotice": "180+ Countries Sourcing",
     "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
-    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection.",
+    "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
     "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
     "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
     "footerSupportEmail": "support@tradeheaven.net",
@@ -16,8 +16,8 @@
   "homepage": {
     "heroBgImage": "/assets/uploads/category-machinery-industrial.jpg",
     "onboardingBannerImage": "/assets/uploads/category-medical-diagnostics.jpg",
-    "bannerImageCol1": "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
-    "bannerImageCol2": "/assets/uploads/trade-heaven-verified-suppliers-header-banner-173c-1795615114431.webp",
+    "bannerImageCol1": "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp",
+    "bannerImageCol2": "/assets/uploads/category-machinery-industrial.jpg",
     "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     "heroHeadline": "Close Trade Deals With",
     "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
@@ -309,7 +309,7 @@
     "vipConsultingButtonText": "Schedule VIP Consultation"
   },
   "escrowPolicy": {
-    "title": "100% Trade Assurance & Custodial Trade Protection",
+    "title": "100% Trade Assurance & Custodial trade protection Protection",
     "subtitle": "Every cross-border transaction is safeguarded by strict multi-stage custodial protocols, third-party SGS factory inspections, and ocean Bill of Lading verification.",
     "bankRailNotice": "Funds deposited in segregated institutional custodial bank accounts cleared by State Bank Of India.",
     "guaranteeNotice": "100% Refund Guarantee if products fail verified third-party laboratory specifications or if shipping containers fail to dispatch by agreed contractual deadline.",
@@ -533,9 +533,9 @@
       }
     }
   },
-  "siteContentUpdatedAt": 1798106607868,
+  "siteContentUpdatedAt": 1798475394881,
   "postSellOffer": {
-    "bannerImage": "/assets/uploads/trade-heaven-post-sell-offer-banner-1798098392847.jpg"
+    "bannerImage": "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp"
   },
   "customPages": []
 }

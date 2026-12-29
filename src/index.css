@@ -276,7 +276,7 @@
   display: none !important;
 }
 body {
-  top: 0px !important;
+  top: 0 !important;
 }
 #google_translate_element {
   position: absolute;

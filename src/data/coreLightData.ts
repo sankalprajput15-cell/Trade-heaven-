@@ -811,7 +811,7 @@ export const CATEGORIES_TREE = [
     "id": "cat-metal-products",
     "name": "Metal & Metal Products",
     "icon": "Shield",
-    "image": "/assets/uploads/trade-heaven-australian-high-cv-thermal-export-co-b89b4f47f6f8.webp",
+    "image": "/assets/uploads/trade-heaven-grade-316-stainless-steel-coils-689828e2be64.webp",
     "subcategories": [
       "Aluminium Alloy",
       "Aluminium Ash",
@@ -875,7 +875,7 @@ export const CATEGORIES_TREE = [
     "id": "cat-paper-products",
     "name": "Paper & Paper Products",
     "icon": "FileText",
-    "image": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg",
+    "image": "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp",
     "subcategories": [
       "ATM Paper Rolls",
       "Absorbent Paper",

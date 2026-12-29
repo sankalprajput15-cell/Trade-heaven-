@@ -138,7 +138,7 @@ interface SiteContentContextType {
 const LOCAL_STORAGE_KEY = 'trade_heaven_site_content_v2';
 export const SITE_CONTENT_DRAFT_STORAGE_KEY = 'trade_heaven_site_content_draft_v1';
 const RBAC_STORAGE_KEY = 'trade_heaven_rbac_matrix_v1';
-const HERO_TANKER_IMAGE = 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg';
+const HERO_TANKER_IMAGE = '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp';
 
 function readSiteContentDraftFromStorage(): SiteContentDraftRecord | null {
   try {

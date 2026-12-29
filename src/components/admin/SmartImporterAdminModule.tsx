@@ -1038,8 +1038,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <label className="text-xs font-medium text-slate-600">Soft Cap:</label>
+            <label htmlFor="smart-importer-soft-cap" className="text-xs font-medium text-slate-600">
+              Soft Cap:
+            </label>
             <input
+              id="smart-importer-soft-cap"
+              name="softCap"
               type="number"
               min={1}
               max={5000}
@@ -1136,8 +1140,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           ))}
 
           <div className="ml-auto flex items-center gap-2 pb-2 pr-1">
-            <span className="text-[11px] font-medium text-slate-500">Type Hint:</span>
+            <label htmlFor="smart-importer-type-hint" className="text-[11px] font-medium text-slate-500">
+              Type Hint:
+            </label>
             <select
+              id="smart-importer-type-hint"
+              name="defaultEntityHint"
               value={defaultEntityHint}
               onChange={(e) => setDefaultEntityHint(e.target.value as 'auto' | ImportEntityType)}
               className="px-2 py-1 text-xs rounded-md border border-slate-300 bg-white text-slate-800"
@@ -1167,6 +1175,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                 </p>
                 <input
                   ref={fileInputRef}
+                  id="smart-importer-file-upload"
+                  name="importFile"
+                  aria-label="Upload import file"
                   type="file"
                   accept=".pdf,.xlsx,.xls,.xlsb,.ods,.csv,.tsv,.docx,.txt,.md,.rtf,.html,.htm,.json,.xml,.vcf,.eml,.png,.jpg,.jpeg,.webp"
                   onChange={handleFileChange}
@@ -1176,8 +1187,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
               {sheetNames.length > 1 && (
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-semibold text-slate-700">Excel Sheet:</span>
+                  <label htmlFor="smart-importer-excel-sheet" className="font-semibold text-slate-700">
+                    Excel Sheet:
+                  </label>
                   <select
+                    id="smart-importer-excel-sheet"
+                    name="selectedSheet"
                     value={selectedSheet}
                     onChange={(e) => handleSheetChange(e.target.value)}
                     className="px-2.5 py-1.5 rounded-md border border-slate-300 bg-white text-slate-800"
@@ -1195,7 +1210,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
           {inputMode === 'paste' && (
             <div className="space-y-3">
+              <label htmlFor="smart-importer-paste-textarea" className="sr-only">
+                Paste supplier directories, buyer emails, RFQ inquiries, or tables
+              </label>
               <textarea
+                id="smart-importer-paste-textarea"
+                name="pasteText"
                 rows={7}
                 value={pasteText}
                 onChange={(e) => setPasteText(e.target.value)}
@@ -1217,7 +1237,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           {inputMode === 'url' && (
             <div className="space-y-3">
               <div className="flex flex-col sm:flex-row gap-2">
+                <label htmlFor="smart-importer-url-input" className="sr-only">
+                  Google Sheets or public directory URL
+                </label>
                 <input
+                  id="smart-importer-url-input"
+                  name="importUrl"
                   type="url"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
@@ -1242,7 +1267,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
           {inputMode === 'websites' && (
             <div className="space-y-3">
+              <label htmlFor="smart-importer-websites-textarea" className="sr-only">
+                Public company website URLs for bulk enrichment
+              </label>
               <textarea
+                id="smart-importer-websites-textarea"
+                name="websitesInput"
                 rows={5}
                 value={websitesInput}
                 onChange={(e) => setWebsitesInput(e.target.value)}
@@ -1355,6 +1385,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                       <tr className={row.status === 'rejected' ? 'bg-slate-50/70 opacity-60' : 'hover:bg-slate-50/50'}>
                         <td className="py-2.5 px-3 align-top">
                           <select
+                            id={`row-${row.localId}-entity-type`}
+                            name={`entityType-${row.localId}`}
+                            aria-label="Entity type"
                             value={row.entityType}
                             onChange={(e) => updateRow(row.localId, { entityType: e.target.value as ImportEntityType })}
                             className="px-1.5 py-1 rounded border border-slate-200 bg-white text-[11px] font-semibold text-slate-800"
@@ -1404,6 +1437,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                             )}
                             <div className="min-w-0 flex-1 space-y-1">
                               <input
+                                id={`row-${row.localId}-company-name`}
+                                name={`companyName-${row.localId}`}
+                                aria-label="Company name"
                                 type="text"
                                 value={row.companyName}
                                 onChange={(e) => updateRow(row.localId, { companyName: e.target.value })}
@@ -1412,6 +1448,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                               />
                               {(row.entityType === 'product' || row.entityType === 'rfq' || row.title) && (
                                 <input
+                                  id={`row-${row.localId}-title`}
+                                  name={`title-${row.localId}`}
+                                  aria-label="Product or RFQ title"
                                   type="text"
                                   value={row.title}
                                   onChange={(e) => updateRow(row.localId, { title: e.target.value })}
@@ -1422,6 +1461,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                             </div>
                           </div>
                           <input
+                            id={`row-${row.localId}-website`}
+                            name={`website-${row.localId}`}
+                            aria-label="Company website URL"
                             type="text"
                             value={row.website}
                             onChange={(e) => updateRow(row.localId, { website: e.target.value })}
@@ -1432,6 +1474,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
                         <td className="py-2.5 px-3 align-top space-y-1">
                           <input
+                            id={`row-${row.localId}-email`}
+                            name={`email-${row.localId}`}
+                            aria-label="Contact email"
                             type="text"
                             value={row.email}
                             onChange={(e) => updateRow(row.localId, { email: e.target.value })}
@@ -1439,6 +1484,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                             className="w-full px-2 py-1 rounded border border-slate-200 text-slate-800"
                           />
                           <input
+                            id={`row-${row.localId}-phone`}
+                            name={`phone-${row.localId}`}
+                            aria-label="Contact phone"
                             type="text"
                             value={row.phone}
                             onChange={(e) => updateRow(row.localId, { phone: e.target.value })}
@@ -1446,6 +1494,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                             className="w-full px-2 py-1 rounded border border-slate-200 text-slate-800"
                           />
                           <select
+                            id={`row-${row.localId}-contact-visibility`}
+                            name={`contactVisibility-${row.localId}`}
+                            aria-label="Contact visibility"
                             value={row.contactVisibility}
                             onChange={(e) =>
                               updateRow(row.localId, { contactVisibility: e.target.value as ContactVisibility })
@@ -1460,6 +1511,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
                         <td className="py-2.5 px-3 align-top space-y-1">
                           <select
+                            id={`row-${row.localId}-sector`}
+                            name={`sector-${row.localId}`}
+                            aria-label="Industry sector"
                             value={row.sector}
                             onChange={(e) =>
                               updateRow(row.localId, {
@@ -1476,6 +1530,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                           </select>
                           <div className="flex gap-1">
                             <input
+                              id={`row-${row.localId}-city`}
+                              name={`city-${row.localId}`}
+                              aria-label="City"
                               type="text"
                               value={row.city}
                               onChange={(e) => updateRow(row.localId, { city: e.target.value })}
@@ -1483,6 +1540,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                               className="w-1/2 px-2 py-1 rounded border border-slate-200 text-[11px]"
                             />
                             <input
+                              id={`row-${row.localId}-country`}
+                              name={`country-${row.localId}`}
+                              aria-label="Country"
                               type="text"
                               value={row.country}
                               onChange={(e) => updateRow(row.localId, { country: e.target.value })}
@@ -1730,6 +1790,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                                 )}
                                 <span>Upload File</span>
                                 <input
+                                  id={`row-${row.localId}-image-upload`}
+                                  name={`imageUpload-${row.localId}`}
+                                  aria-label="Upload custom listing image"
                                   type="file"
                                   accept="image/jpeg,image/png,image/webp"
                                   className="hidden"

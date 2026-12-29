@@ -51,7 +51,7 @@ const BUYER_TESTIMONIALS = [
     role: "Procurement Director",
     company: "Global Retail Partners",
     rating: 5,
-    image: "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg"
+    image: "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp"
   },
   {
     id: 3,

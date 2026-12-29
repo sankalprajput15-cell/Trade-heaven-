@@ -432,7 +432,7 @@ export const SiteContentCmsEditor: React.FC<{ currentUser?: any }> = ({ currentU
       company: 'Pacific Trade Dynamics Corp.',
       country: 'United States',
       countryFlag: '🇺🇸',
-      avatar: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
+      avatar: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
       quote: 'Seamless FOB cargo dispatch with reliable trade protection release. Trade Heaven solved our tier-1 supplier discovery bottleneck.',
       rating: 5,
       verifiedDealSize: '$550,000 CIF Long Beach',

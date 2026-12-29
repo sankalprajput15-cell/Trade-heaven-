@@ -161,11 +161,7 @@ function th_render_page(array $opts, array $ds): void {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('X-Robots-Tag: ' . $robots);
-    if ($status === 404 || $hasSearchParam) {
-        header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
-    } else {
-        header('Cache-Control: public, max-age=300, s-maxage=900');
-    }
+    header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
 
     $indexFile = __DIR__ . '/index.html';
     $html = is_file($indexFile)
@@ -180,6 +176,13 @@ function th_render_page(array $opts, array $ds): void {
     $html = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image|image:alt)["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-[a-z-]+jsonld["\'][^>]*>.*?<\/script>/is', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-jsonld-breadcrumb["\'][^>]*>.*?<\/script>/is', '', $html);
+
+    // Extract built stylesheet <link> tags from index.html so CSS always precedes <script> tags in <head>
+    $extractedAssetLinks = '';
+    if (preg_match_all('/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\'][^"\']*\/assets\/[^"\']+["\'][^>]*>/i', $html, $cssMatches)) {
+        $extractedAssetLinks = implode("\n  ", array_unique($cssMatches[0]));
+        $html = (string)preg_replace('/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\'][^"\']*\/assets\/[^"\']+["\'][^>]*>\s*/i', '', $html);
+    }
 
     $headTags = "\n"
         . '  <title>' . th_html_esc($title) . '</title>' . "\n"
@@ -283,7 +286,19 @@ function th_render_page(array $opts, array $ds): void {
         . '.th-ssr-footer{margin:28px 0 24px;padding:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px}'
         . '.th-ssr-ft-t{font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px}'
         . '</style>';
-    $headTags .= '  ' . $ssrCriticalCss . "\n";
+
+    $stylesFirstBlock = "\n"
+        . ($extractedAssetLinks !== '' ? '  ' . $extractedAssetLinks . "\n" : '')
+        . '  ' . $ssrCriticalCss . "\n";
+
+    // Place stylesheets and critical CSS in <head> strictly before the first <script> tag
+    if (preg_match('/<script\b/i', $html)) {
+        $html = (string)preg_replace('/<script\b/i', $stylesFirstBlock . '<script', $html, 1);
+    } elseif (stripos($html, '</head>') !== false) {
+        $html = (string)preg_replace('/<\/head>/i', $stylesFirstBlock . '</head>', $html, 1);
+    } else {
+        $html = $stylesFirstBlock . $html;
+    }
 
     if (stripos($html, '</head>') !== false) {
         $html = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $html, 1);
@@ -1595,6 +1610,8 @@ $staticPages = [
     '/verification-standards' => ['title' => 'Supplier Verification Standards | Trade Heaven', 'h1' => 'Supplier Verification Standards', 'desc' => 'Review Trade Heaven onboarding verification steps, product specification checks, and inspection best practices for global trade.'],
     '/corridors' => ['title' => 'Global Trade Corridors | Trade Heaven', 'h1' => 'Global B2B Trade Corridors', 'desc' => 'Explore major wholesale sourcing and export corridors linking the United States, Europe, Middle East, Asia, Africa, and South America.'],
     '/us-wholesale' => ['title' => 'US Wholesale Suppliers & Importers Hub | Trade Heaven', 'h1' => 'US Wholesale Suppliers & Importers Hub', 'desc' => 'Source verified United States wholesale exporters, distributors, and active US buyer RFQs on Trade Heaven.'],
+    '/premium-services' => ['title' => 'Premium Services & Supplier Membership Plans | Trade Heaven', 'h1' => 'Premium B2B Services & Membership Plans', 'desc' => 'Compare Trade Heaven Verified Supplier, Gold, and Corporate membership plans, export brochures, trade desk support, and verified client video stories.'],
+    '/success-stories' => ['title' => 'Client Video Success Stories & Testimonials | Trade Heaven', 'h1' => 'Client Video Success Stories', 'desc' => 'Watch real exporters, manufacturers, and global buyers share verified sourcing and export growth stories with Trade Heaven.'],
     '/blog' => ['title' => 'Trade Heaven Blog — B2B Sourcing & Import Compliance Guides', 'h1' => 'Trade Heaven B2B Sourcing & Compliance Blog', 'desc' => 'Practical import clearance guides, customs compliance checklists, commodity specifications, and global B2B trade insights from Trade Heaven.'],
 ];
 

@@ -661,7 +661,10 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
                   alt={`${profile.name} national flag`}
                   className="w-full h-full object-cover rounded-full"
                   onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = profile.flagUrl;
+                    const imgEl = e.currentTarget;
+                    if (imgEl.dataset.fallbackApplied === '1') return;
+                    imgEl.dataset.fallbackApplied = '1';
+                    imgEl.src = profile.flagUrl;
                   }}
                 />
               </div>

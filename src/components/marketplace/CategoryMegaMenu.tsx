@@ -156,7 +156,7 @@ export const CategoryMegaMenu: React.FC<Props> = ({
         description: (c.subcategories || []).join(', '),
         subcategories: c.subcategories || [],
         iconName: c.icon,
-        image: (c as any).image || '/assets/uploads/trade-heaven-boton-publicly-listed-ultra-high-str-0737e8c37acc.webp',
+        image: (c as any).image || '/assets/uploads/category-machinery-industrial.jpg',
         badge: 'Verified',
         productCount: c.count || '25,000+ Items'
       }));

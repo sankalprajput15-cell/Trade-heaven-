@@ -141,87 +141,87 @@ interface ViewHeroConfig {
 
 const VIEW_HERO_CATALOG: Record<string, ViewHeroConfig> = {
   HOMEPAGE: {
-    baseImage: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
+    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
     alt: 'Global B2B Logistics and Maritime Container Port Hub',
     themeColor: '#0f172a'
   },
   LANDING_PAGE: {
-    baseImage: '/assets/uploads/b2b_bulk_trade_hero_1795156798871.jpg',
+    baseImage: '/assets/uploads/category-agriculture-agro.jpg',
     alt: 'International Corporate Trade and Cross-Border B2B Negotiation',
     themeColor: '#0f172a'
   },
   PRODUCT_DIRECTORY: {
-    baseImage: 'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
+    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
     alt: 'Modern Automated Industrial Warehouse and Global Distribution Center',
     themeColor: '#1e293b'
   },
   RFQ_HUB: {
-    baseImage: '/assets/uploads/b2b_global_logistics_hero_1795156803921.jpg',
+    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
     alt: 'Global Procurement Contracts and Live Sourcing Tenders',
     themeColor: '#091e3a'
   },
   SUPPLIERS_DIRECTORY: {
-    baseImage: '/assets/uploads/b2b_factory_machinery_hero_1795156798466.jpg',
+    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
     alt: 'Verified Advanced Manufacturing Facility and OEM Production Line',
     themeColor: '#111827'
   },
   BUYERS_DIRECTORY: {
-    baseImage: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
+    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
     alt: 'Verified International Importers and Procurement Directors',
     themeColor: '#0f172a'
   },
   BUY_LEADS: {
-    baseImage: '/assets/uploads/country_hero_americas_trade_1795254805062.jpg',
+    baseImage: '/assets/uploads/category-building-construction.jpg',
     alt: 'High Volume Commercial Buy Leads and Export Demand Analytics',
     themeColor: '#1e1b4b'
   },
   TRUST_SAFETY: {
-    baseImage: '/assets/uploads/country_hero_europe_trade_1795254805670.jpg',
+    baseImage: '/assets/uploads/category-chemicals-polymers.jpg',
     alt: 'Verification-Backed Trade Assurance and Verified Supplier Due Diligence',
     themeColor: '#064e3b'
   },
   INSIGHTS: {
-    baseImage: '/assets/uploads/country_hero_asia_pacific_trade_1795254797932.jpg',
+    baseImage: '/assets/uploads/category-electronics-semiconductors.jpg',
     alt: 'Global Commodity Trade Intelligence and Export Market Analysis',
     themeColor: '#0f172a'
   },
   PREMIUM_MEMBERSHIP: {
-    baseImage: '/assets/uploads/country_hero_mena_trade_1795254794155.jpg',
+    baseImage: '/assets/uploads/category-renewable-solar.jpg',
     alt: 'Premium Gold Exporter Membership Tier and Sourcing Acceleration',
     themeColor: '#1e293b'
   },
   INCOTERMS_CALCULATOR: {
-    baseImage: '/assets/uploads/b2b_global_logistics_hero_1795156803921.jpg',
+    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
     alt: 'Incoterms 2020 Freight Shipping and Customs Risk Assessment',
     themeColor: '#0f172a'
   },
   ABOUT_US: {
-    baseImage: '/assets/uploads/b2b_bulk_trade_hero_1795156798871.jpg',
+    baseImage: '/assets/uploads/category-agriculture-agro.jpg',
     alt: 'Global Trade Heaven Operations Team and International Trade Network',
     themeColor: '#0f172a'
   },
   PRODUCT_LISTING_POLICY: {
-    baseImage: 'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
+    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
     alt: 'International Trade Regulations and Export Compliance Framework',
     themeColor: '#0f172a'
   },
   PRIVACY_POLICY: {
-    baseImage: '/assets/uploads/b2b_factory_machinery_hero_1795156798466.jpg',
+    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
     alt: 'Enterprise Data Protection and Privacy Compliance',
     themeColor: '#0f172a'
   },
   TERMS_OF_USE: {
-    baseImage: '/assets/uploads/country_hero_europe_trade_1795254805670.jpg',
+    baseImage: '/assets/uploads/category-chemicals-polymers.jpg',
     alt: 'Trade Heaven Enterprise User Agreement and Legal Terms',
     themeColor: '#0f172a'
   },
   VENDOR_PROFILE: {
-    baseImage: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
+    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
     alt: 'Verified Manufacturer Corporate Headquarters and Storefront',
     themeColor: '#0f172a'
   },
   DEFAULT: {
-    baseImage: '/assets/uploads/b2b_global_logistics_hero_1795156803921.jpg',
+    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
     alt: 'Trade Heaven Global B2B Wholesale Marketplace',
     themeColor: '#0f172a'
   }
@@ -246,8 +246,11 @@ export const getDynamicHeroImageForView = (
   let rawBaseUrl = '';
   if ((view === 'HOMEPAGE' || view === 'LANDING_PAGE') && siteContent?.homepage?.heroBgImage?.trim()) {
     rawBaseUrl = siteContent.homepage.heroBgImage.trim();
-    if (rawBaseUrl === 'vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034.jpg') {
-      rawBaseUrl = 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg';
+    if (
+      rawBaseUrl === 'vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034.jpg' ||
+      rawBaseUrl.includes('vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034')
+    ) {
+      rawBaseUrl = '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp';
     }
   }
 

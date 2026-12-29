@@ -626,105 +626,95 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
     };
   }, [messages]);
 
-  // Real-time multi-transport subscription (SSE + WebSocket + BroadcastChannel)
+  // Cross-tab BroadcastChannel + bounded HTTP fallback sync (pauses when hidden, hard stops after 2 failures)
   useEffect(() => {
-    const unsub = subscribeMultiIdentityChatEvents(evt => {
-      if (evt.type === 'chat:connected') {
-        void refreshDeskData(true);
-      } else if (evt.type === 'chat:new_message') {
-        const msg: MultiChatMessage | undefined = evt.payload?.message;
-        const convId = String(evt.payload?.conversationId || msg?.conversationId || '');
-        if (convId && !selectedConvIdRef.current) {
-          setSelectedConvId(convId);
-        }
-        if (convId && convId === selectedConvIdRef.current && msg) {
-          const isIncomingAndVisible =
-            msg.senderRole === 'supplier' && document.visibilityState === 'visible';
-          const normalizedMsg: MultiChatMessage = isIncomingAndVisible
-            ? { ...msg, isRead: true, readAt: new Date().toISOString() }
-            : msg;
-          setMessages(prev =>
-            prev.some(m => m.id === normalizedMsg.id) ? prev : [...prev, normalizedMsg]
-          );
-          if (isIncomingAndVisible) {
-            void markChatMessagesRead(convId, 'buyer_identity').catch(() => {});
+    const unsub = subscribeMultiIdentityChatEvents(
+      evt => {
+        if (evt.type === 'chat:connected') {
+          void refreshDeskData(true);
+        } else if (evt.type === 'chat:new_message') {
+          const msg: MultiChatMessage | undefined = evt.payload?.message;
+          const convId = String(evt.payload?.conversationId || msg?.conversationId || '');
+          if (convId && !selectedConvIdRef.current) {
+            setSelectedConvId(convId);
+          }
+          if (convId && convId === selectedConvIdRef.current && msg) {
+            const isIncomingAndVisible =
+              msg.senderRole === 'supplier' && document.visibilityState === 'visible';
+            const normalizedMsg: MultiChatMessage = isIncomingAndVisible
+              ? { ...msg, isRead: true, readAt: new Date().toISOString() }
+              : msg;
+            setMessages(prev =>
+              prev.some(m => m.id === normalizedMsg.id) ? prev : [...prev, normalizedMsg]
+            );
+            if (isIncomingAndVisible) {
+              void markChatMessagesRead(convId, 'buyer_identity').catch(() => {});
+            }
+          }
+          void fetchChatConversations({ viewMode: 'admin' })
+            .then(list => {
+              setConversations(list);
+              if (!selectedConvIdRef.current && list.length > 0) {
+                setSelectedConvId(list[0].id);
+              }
+            })
+            .catch(() => {});
+        } else if (
+          evt.type === 'chat:visibility_updated' ||
+          evt.type === 'chat:conversation_created' ||
+          evt.type === 'chat:identity_updated' ||
+          evt.type === 'chat:identity_deleted'
+        ) {
+          void refreshDeskData(true);
+        } else if (evt.type === 'chat:messages_read') {
+          const convId = String(evt.payload?.conversationId || '');
+          const readSenderRole = String(evt.payload?.readSenderRole || '');
+          const readAt = evt.payload?.readAt ? String(evt.payload.readAt) : new Date().toISOString();
+          const targetSenderRole =
+            readSenderRole ||
+            (evt.payload?.readerRole === 'supplier' ? 'buyer_identity' : 'supplier');
+
+          if (convId && convId === selectedConvIdRef.current) {
+            setMessages(prev =>
+              prev.map(m =>
+                m.senderRole === targetSenderRole && !m.isRead
+                  ? { ...m, isRead: true, readAt: m.readAt || readAt }
+                  : m
+              )
+            );
+          }
+          if (convId) {
+            setConversations(prev =>
+              prev.map(c => {
+                if (c.id !== convId) return c;
+                const updateLast =
+                  c.lastMessageSenderRole === targetSenderRole ? { lastMessageIsRead: true } : {};
+                if (evt.payload?.readerRole === 'buyer_identity') {
+                  return { ...c, ...updateLast, unreadForAdmin: 0, unreadCount: 0 };
+                }
+                return { ...c, ...updateLast, unreadForSupplier: 0 };
+              })
+            );
+          }
+        } else if (evt.type === 'chat:alerts_processed') {
+          const ids = Array.isArray(evt.payload?.messageIds) ? new Set<string>(evt.payload.messageIds.map(String)) : null;
+          const sentAt = evt.payload?.emailAlertSentAt ? String(evt.payload.emailAlertSentAt) : new Date().toISOString();
+          if (ids && ids.size > 0) {
+            setMessages(prev =>
+              prev.map(m =>
+                ids.has(m.id) ? { ...m, emailAlertSent: true, emailAlertSentAt: m.emailAlertSentAt || sentAt } : m
+              )
+            );
           }
         }
-        void fetchChatConversations({ viewMode: 'admin' })
-          .then(list => {
-            setConversations(list);
-            if (!selectedConvIdRef.current && list.length > 0) {
-              setSelectedConvId(list[0].id);
-            }
-          })
-          .catch(() => {});
-      } else if (
-        evt.type === 'chat:visibility_updated' ||
-        evt.type === 'chat:conversation_created' ||
-        evt.type === 'chat:identity_updated' ||
-        evt.type === 'chat:identity_deleted'
-      ) {
-        void refreshDeskData(true);
-      } else if (evt.type === 'chat:messages_read') {
-        const convId = String(evt.payload?.conversationId || '');
-        const readSenderRole = String(evt.payload?.readSenderRole || '');
-        const readAt = evt.payload?.readAt ? String(evt.payload.readAt) : new Date().toISOString();
-        const targetSenderRole =
-          readSenderRole ||
-          (evt.payload?.readerRole === 'supplier' ? 'buyer_identity' : 'supplier');
-
-        if (convId && convId === selectedConvIdRef.current) {
-          setMessages(prev =>
-            prev.map(m =>
-              m.senderRole === targetSenderRole && !m.isRead
-                ? { ...m, isRead: true, readAt: m.readAt || readAt }
-                : m
-            )
-          );
-        }
-        if (convId) {
-          setConversations(prev =>
-            prev.map(c => {
-              if (c.id !== convId) return c;
-              const updateLast =
-                c.lastMessageSenderRole === targetSenderRole ? { lastMessageIsRead: true } : {};
-              if (evt.payload?.readerRole === 'buyer_identity') {
-                return { ...c, ...updateLast, unreadForAdmin: 0, unreadCount: 0 };
-              }
-              return { ...c, ...updateLast, unreadForSupplier: 0 };
-            })
-          );
-        }
-      } else if (evt.type === 'chat:alerts_processed') {
-        const ids = Array.isArray(evt.payload?.messageIds) ? new Set<string>(evt.payload.messageIds.map(String)) : null;
-        const sentAt = evt.payload?.emailAlertSentAt ? String(evt.payload.emailAlertSentAt) : new Date().toISOString();
-        if (ids && ids.size > 0) {
-          setMessages(prev =>
-            prev.map(m =>
-              ids.has(m.id) ? { ...m, emailAlertSent: true, emailAlertSentAt: m.emailAlertSentAt || sentAt } : m
-            )
-          );
-        }
+      },
+      {
+        pollFn: () => refreshDeskData(true),
+        pollIntervalMs: 20000,
+        maxConsecutiveFailures: 2
       }
-    });
+    );
     return unsub;
-  }, [refreshDeskData]);
-
-  // Guaranteed periodic & focus fallback sync so cross-browser Chrome messages always appear within seconds
-  useEffect(() => {
-    const syncNow = () => {
-      if (document.visibilityState === 'visible') {
-        void refreshDeskData(true);
-      }
-    };
-    const intervalId = window.setInterval(syncNow, 20000);
-    window.addEventListener('focus', syncNow);
-    document.addEventListener('visibilitychange', syncNow);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', syncNow);
-      document.removeEventListener('visibilitychange', syncNow);
-    };
   }, [refreshDeskData]);
 
   const activeConversation = useMemo(

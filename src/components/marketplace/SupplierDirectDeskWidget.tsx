@@ -111,7 +111,7 @@ export const SupplierDirectDeskWidget: React.FC<SupplierDirectDeskWidgetProps> =
   const commoditySpec = useMemo(() => {
     const title = activeProduct?.title || selectedProductTitle || company.primaryCategory || company.companyName;
     const cat = activeProduct?.category || company.primaryCategory || '';
-    return resolveCommodityUnitSpec(title, cat);
+    return resolveCommodityUnitSpec({ title, category: cat });
   }, [activeProduct, selectedProductTitle, company.primaryCategory, company.companyName]);
 
   const [quantity, setQuantity] = useState<string>(() => {

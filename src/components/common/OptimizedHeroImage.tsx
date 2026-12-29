@@ -16,7 +16,7 @@ interface OptimizedHeroImageProps extends React.ImgHTMLAttributes<HTMLImageEleme
   children?: React.ReactNode;
 }
 
-const DEFAULT_HERO_IMAGE = 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg';
+const DEFAULT_HERO_IMAGE = '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp';
 
 export const OptimizedHeroImage: React.FC<OptimizedHeroImageProps> = ({
   imageData,
@@ -67,10 +67,16 @@ export const OptimizedHeroImage: React.FC<OptimizedHeroImageProps> = ({
         ? rawUnparameterizedSrc
         : DEFAULT_HERO_IMAGE;
 
-  const handleHeroError = () => {
+  const handleHeroError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const imgEl = e.currentTarget;
+    if (fallbackStage === 2 && imgEl.dataset.fallbackApplied === '1') return;
     setFallbackStage((prev) => {
       if (prev === 0 && rawUnparameterizedSrc && rawUnparameterizedSrc !== finalSrc) return 1;
-      if (prev < 2) return 2;
+      if (prev < 2) {
+        imgEl.dataset.fallbackApplied = '1';
+        return 2;
+      }
+      imgEl.dataset.fallbackApplied = '1';
       return 2;
     });
   };

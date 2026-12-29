@@ -366,7 +366,10 @@ export const EditableImage: React.FC<EditableImageProps> = ({
                 alt="Preview"
                 className="w-full h-full object-cover"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = currentSrc;
+                  const imgEl = e.currentTarget;
+                  if (imgEl.dataset.fallbackApplied === '1') return;
+                  imgEl.dataset.fallbackApplied = '1';
+                  imgEl.src = currentSrc;
                 }}
               />
               <div className="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[10px] font-mono px-2 py-0.5 rounded-md backdrop-blur-xs">

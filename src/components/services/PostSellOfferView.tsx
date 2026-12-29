@@ -44,7 +44,7 @@ export const PostSellOfferView: React.FC<Props> = ({
   const [productImages, setProductImages] = useState<ImagePreviewItem[]>([
     {
       id: 'default-img-1',
-      url: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
+      url: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
       name: 'Primary_Machinery.jpg',
       formattedSize: '1.2 MB'
     }

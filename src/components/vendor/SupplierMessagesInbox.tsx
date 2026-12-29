@@ -380,92 +380,81 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
     };
   }, [messages, userAuthToken, doesUserMatchConv]);
 
-  // Real-time subscription (WS + SSE + BroadcastChannel)
+  // Cross-tab BroadcastChannel + bounded HTTP fallback sync (pauses when hidden, hard stops after 2 failures)
   useEffect(() => {
     if (!isAuthenticatedUser) return;
-    const unsub = subscribeMultiIdentityChatEvents(evt => {
-      if (evt.type === 'chat:connected') {
-        void loadConversations(true);
-      } else if (evt.type === 'chat:new_message') {
-        const msg: MultiChatMessage | undefined = evt.payload?.message;
-        const convId = String(evt.payload?.conversationId || msg?.conversationId || '');
-        if (convId && convId === selectedConvIdRef.current && msg) {
-          const matchedConv = conversationsRef.current.find(c => c.id === convId);
-          const isBuyerPerspective = matchedConv?.myPerspective === 'buyer';
-          const readerRole = isBuyerPerspective ? 'buyer_identity' : 'supplier';
-          const incomingSenderRole = isBuyerPerspective ? 'supplier' : 'buyer_identity';
-          const canMarkRead = Boolean((isBuyerPerspective || userAuthToken) && doesUserMatchConv(matchedConv));
-          const isIncomingAndVisible =
-            canMarkRead && msg.senderRole === incomingSenderRole && document.visibilityState === 'visible';
-          const normalizedMsg: MultiChatMessage = isIncomingAndVisible
-            ? { ...msg, isRead: true, readAt: new Date().toISOString() }
-            : msg;
-          setMessages(prev =>
-            prev.some(m => m.id === normalizedMsg.id) ? prev : [...prev, normalizedMsg]
-          );
-          if (isIncomingAndVisible) {
-            void markChatMessagesRead(convId, readerRole, userAuthToken).catch(() => {});
+    return subscribeMultiIdentityChatEvents(
+      evt => {
+        if (evt.type === 'chat:connected') {
+          void loadConversations(true);
+        } else if (evt.type === 'chat:new_message') {
+          const msg: MultiChatMessage | undefined = evt.payload?.message;
+          const convId = String(evt.payload?.conversationId || msg?.conversationId || '');
+          if (convId && convId === selectedConvIdRef.current && msg) {
+            const matchedConv = conversationsRef.current.find(c => c.id === convId);
+            const isBuyerPerspective = matchedConv?.myPerspective === 'buyer';
+            const readerRole = isBuyerPerspective ? 'buyer_identity' : 'supplier';
+            const incomingSenderRole = isBuyerPerspective ? 'supplier' : 'buyer_identity';
+            const canMarkRead = Boolean((isBuyerPerspective || userAuthToken) && doesUserMatchConv(matchedConv));
+            const isIncomingAndVisible =
+              canMarkRead && msg.senderRole === incomingSenderRole && document.visibilityState === 'visible';
+            const normalizedMsg: MultiChatMessage = isIncomingAndVisible
+              ? { ...msg, isRead: true, readAt: new Date().toISOString() }
+              : msg;
+            setMessages(prev =>
+              prev.some(m => m.id === normalizedMsg.id) ? prev : [...prev, normalizedMsg]
+            );
+            if (isIncomingAndVisible) {
+              void markChatMessagesRead(convId, readerRole, userAuthToken).catch(() => {});
+            }
+          }
+          void loadConversations();
+        } else if (
+          evt.type === 'chat:visibility_updated' ||
+          evt.type === 'chat:conversation_created' ||
+          evt.type === 'chat:identity_updated'
+        ) {
+          void loadConversations(true);
+        } else if (evt.type === 'chat:messages_read') {
+          const convId = String(evt.payload?.conversationId || '');
+          const readSenderRole = String(evt.payload?.readSenderRole || '');
+          const readAt = evt.payload?.readAt ? String(evt.payload.readAt) : new Date().toISOString();
+          const targetSenderRole =
+            readSenderRole ||
+            (evt.payload?.readerRole === 'buyer_identity' ? 'supplier' : 'buyer_identity');
+
+          if (convId && convId === selectedConvIdRef.current) {
+            setMessages(prev =>
+              prev.map(m =>
+                m.senderRole === targetSenderRole && !m.isRead
+                  ? { ...m, isRead: true, readAt: m.readAt || readAt }
+                  : m
+              )
+            );
+          }
+          if (convId) {
+            setConversations(prev =>
+              prev.map(c => {
+                if (c.id !== convId) return c;
+                const updateLast =
+                  c.lastMessageSenderRole === targetSenderRole ? { lastMessageIsRead: true } : {};
+                if (evt.payload?.readerRole === 'supplier') {
+                  return { ...c, ...updateLast, unreadForSupplier: 0 };
+                }
+                return { ...c, ...updateLast, unreadForAdmin: 0 };
+              })
+            );
           }
         }
-        void loadConversations();
-      } else if (
-        evt.type === 'chat:visibility_updated' ||
-        evt.type === 'chat:conversation_created' ||
-        evt.type === 'chat:identity_updated'
-      ) {
-        void loadConversations(true);
-      } else if (evt.type === 'chat:messages_read') {
-        const convId = String(evt.payload?.conversationId || '');
-        const readSenderRole = String(evt.payload?.readSenderRole || '');
-        const readAt = evt.payload?.readAt ? String(evt.payload.readAt) : new Date().toISOString();
-        const targetSenderRole =
-          readSenderRole ||
-          (evt.payload?.readerRole === 'buyer_identity' ? 'supplier' : 'buyer_identity');
-
-        if (convId && convId === selectedConvIdRef.current) {
-          setMessages(prev =>
-            prev.map(m =>
-              m.senderRole === targetSenderRole && !m.isRead
-                ? { ...m, isRead: true, readAt: m.readAt || readAt }
-                : m
-            )
-          );
-        }
-        if (convId) {
-          setConversations(prev =>
-            prev.map(c => {
-              if (c.id !== convId) return c;
-              const updateLast =
-                c.lastMessageSenderRole === targetSenderRole ? { lastMessageIsRead: true } : {};
-              if (evt.payload?.readerRole === 'supplier') {
-                return { ...c, ...updateLast, unreadForSupplier: 0 };
-              }
-              return { ...c, ...updateLast, unreadForAdmin: 0 };
-            })
-          );
-        }
+      },
+      {
+        isActive: () => Boolean(isAuthenticatedUser),
+        pollFn: () => loadConversations(true),
+        pollIntervalMs: 12000,
+        maxConsecutiveFailures: 2
       }
-    });
-    return unsub;
+    );
   }, [isAuthenticatedUser, userAuthToken, doesUserMatchConv, loadConversations]);
-
-  // Periodic & focus fallback sync
-  useEffect(() => {
-    if (!isAuthenticatedUser) return;
-    const syncNow = () => {
-      if (document.visibilityState === 'visible') {
-        void loadConversations(true);
-      }
-    };
-    const intervalId = window.setInterval(syncNow, 10000);
-    window.addEventListener('focus', syncNow);
-    document.addEventListener('visibilitychange', syncNow);
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener('focus', syncNow);
-      document.removeEventListener('visibilitychange', syncNow);
-    };
-  }, [isAuthenticatedUser, loadConversations]);
 
   const buyerThreadCount = useMemo(
     () => conversations.filter(c => c.myPerspective === 'buyer').length,

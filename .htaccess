@@ -62,10 +62,10 @@ DirectoryIndex index.php index.html
   RewriteCond %{REQUEST_URI} ^/api [NC]
   RewriteRule ^ - [R=404,L]
 
-  # Route virtual alias image requests in /assets/uploads/* missing on disk to api.php
+  # Route missing /assets/uploads/* alias requests directly to ultra-lightweight serve-upload-alias.php
   RewriteCond %{REQUEST_URI} ^/assets/uploads/([^/?]+)$ [NC]
   RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteRule ^assets/uploads/([^/?]+)$ /api.php?action=serve_image&file=$1 [QSA,L,NC]
+  RewriteRule ^assets/uploads/([^/?]+)$ /serve-upload-alias.php?f=$1 [QSA,L,NC]
 
   # Flag raw internal search URLs (?q=, ?search=, /search*) for strict X-Robots-Tag: noindex, follow
   RewriteCond %{QUERY_STRING} (?:^|&)(?:q|search)= [NC]
@@ -161,12 +161,12 @@ DirectoryIndex index.php index.html
   </FilesMatch>
 
   <FilesMatch "^(sw\.js|site\.webmanifest)$">
-    Header set Cache-Control "no-cache, must-revalidate, max-age=0"
+    Header set Cache-Control "no-cache, no-store, must-revalidate, max-age=0"
     Header set Pragma "no-cache"
     Header set Expires "0"
   </FilesMatch>
 
-  <FilesMatch "^(api|media-engine|import-engine|cms-engine|testimonials-engine|inquiry-engine|admin-backups)\.php$">
+  <FilesMatch "\.php$">
     Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
     Header set Pragma "no-cache"
     Header set Expires "0"

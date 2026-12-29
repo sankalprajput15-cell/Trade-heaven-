@@ -162,6 +162,30 @@ $ssrPayload = [
 
 $esc = static fn(string $v): string => htmlspecialchars($v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 
+$ssrCriticalCss = '<style id="th-ssr-critical">'
+    . '.th-ssr-shell{min-height:100vh;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}'
+    . '.th-ssr-in{max-width:1160px;margin:0 auto;padding:0 16px}'
+    . '.th-ssr-hdr{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e2e8f0}'
+    . '.th-ssr-hdr-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap;padding:8px 0}'
+    . '.th-ssr-br{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#0f172a}'
+    . '.th-ssr-mk{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;font-size:14px;letter-spacing:.03em}'
+    . '.th-ssr-nm{display:block;font-size:15px;font-weight:800;letter-spacing:.02em;color:#0f172a;line-height:1.1}'
+    . '.th-ssr-sb{display:block;font-size:11px;color:#64748b;font-weight:600}'
+    . '.th-ssr-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}'
+    . '.th-ssr-nav a{font-size:13px;font-weight:600;color:#334155;text-decoration:none}'
+    . '.th-ssr-nav a.th-ssr-cta{background:#1d4ed8;color:#fff;padding:7px 14px;border-radius:8px;font-weight:700}'
+    . '.th-ssr-shell main{padding:18px 0 36px}'
+    . '.th-ssr-bc{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 14px;margin:0 0 16px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#475569}'
+    . '.th-ssr-bc a{color:#1d4ed8;text-decoration:none;font-weight:600}'
+    . '.th-ssr-banner{background:#0f294d;color:#fff;padding:24px;border-radius:16px;margin-bottom:20px}'
+    . '.th-ssr-banner h1{margin:0 0 8px 0;font-size:26px;line-height:1.25;font-weight:800}'
+    . '.th-ssr-banner p{margin:0;color:#cbd5e1;font-size:14px}'
+    . '.th-ssr-card-box{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;margin-bottom:20px}'
+    . '.th-ssr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:12px}'
+    . '.th-ssr-card{display:flex;flex-direction:column;gap:4px;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a;font-size:14px;font-weight:700}'
+    . '.th-ssr-card:hover{border-color:#93c5fd}'
+    . '</style>';
+
 $headInjection = "\n"
     . '<title>' . $esc($pageTitle) . "</title>\n"
     . '<meta name="description" content="' . $esc($metaDesc) . '" />' . "\n"
@@ -179,23 +203,33 @@ $headInjection = "\n"
     . '<script>window.__TH_SSR_ROUTE__=' . json_encode($ssrPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ';'
     . 'window.__TH_SSR_COMPANY_ASSETS__=' . json_encode($companyAssets, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . ';</script>' . "\n";
 
-$ssrBody = '<div id="root"><main style="max-width:1120px;margin:0 auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;color:#0f172a;">'
-    . '<nav aria-label="Breadcrumb" style="font-size:13px;color:#475569;margin-bottom:12px;"><a href="/">Home</a> &rsaquo; <a href="/suppliers">Verified Suppliers</a> &rsaquo; <span>' . $esc($supName) . '</span></nav>'
-    . '<header style="background:#0f294d;color:#fff;padding:24px;border-radius:16px;margin-bottom:20px;">'
-    . '<h1 style="margin:0 0 8px 0;font-size:26px;">' . $esc($supName) . '</h1>'
-    . '<p style="margin:0;color:#cbd5e1;font-size:14px;">' . $esc(trim(($supCity ? $supCity . ', ' : '') . $supCountry)) . ' &middot; ' . $esc($supCategory) . '</p>'
-    . '</header>'
-    . '<section style="margin-bottom:20px;"><p style="line-height:1.6;">' . $esc($supDesc) . '</p></section>';
+$ssrBody = '<div id="root"><div class="th-ssr-shell">'
+    . '<header class="th-ssr-hdr"><div class="th-ssr-in th-ssr-hdr-r">'
+    . '<a href="/" class="th-ssr-br"><span class="th-ssr-mk">TH</span><span><span class="th-ssr-nm">TRADE HEAVEN</span><span class="th-ssr-sb">Global B2B Wholesale</span></span></a>'
+    . '<nav class="th-ssr-nav" aria-label="Primary Navigation">'
+    . '<a href="/shop">Products</a><a href="/suppliers">Suppliers</a><a href="/rfq">Buyer RFQs</a>'
+    . '<a href="/?view=POST_BUY_REQUIREMENT" class="th-ssr-cta">Post Free RFQ</a>'
+    . '</nav></div></header>'
+    . '<div class="th-ssr-in"><main>'
+    . '<nav aria-label="Breadcrumb" class="th-ssr-bc"><a href="/">Home</a><span>&rsaquo;</span><a href="/suppliers">Verified Suppliers</a><span>&rsaquo;</span><span>' . $esc($supName) . '</span></nav>'
+    . '<section class="th-ssr-banner">'
+    . '<h1>' . $esc($supName) . '</h1>'
+    . '<p>' . $esc(trim(($supCity ? $supCity . ', ' : '') . $supCountry)) . ' &middot; ' . $esc($supCategory) . '</p>'
+    . '</section>'
+    . '<section class="th-ssr-card-box"><p style="margin:0;color:#334155">' . $esc($supDesc) . '</p></section>';
 
 if (!empty($linkedProducts)) {
-    $ssrBody .= '<section><h2>Verified Wholesale Supply Catalog (' . count($linkedProducts) . ')</h2><ul>';
+    $ssrBody .= '<section class="th-ssr-card-box"><h2 style="margin:0;font-size:18px;font-weight:700">Verified Wholesale Supply Catalog (' . count($linkedProducts) . ')</h2><div class="th-ssr-grid">';
     foreach (array_slice($linkedProducts, 0, 20) as $lp) {
         $pUrl = '/product/' . $esc((string)($lp['slug'] ?? $lp['id'] ?? ''));
-        $ssrBody .= '<li><a href="' . $pUrl . '">' . $esc((string)($lp['title'] ?? 'Product')) . '</a></li>';
+        $ssrBody .= '<a class="th-ssr-card" href="' . $pUrl . '">' . $esc((string)($lp['title'] ?? 'Product')) . '</a>';
     }
-    $ssrBody .= '</ul></section>';
+    $ssrBody .= '</div></section>';
 }
-$ssrBody .= '</main></div>';
+$ssrBody .= '</main></div></div></div>';
+
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
 
 $indexFile = __DIR__ . '/index.html';
 if (@is_file($indexFile)) {
@@ -203,12 +237,24 @@ if (@is_file($indexFile)) {
     $html = (string)preg_replace('/<title>.*?<\/title>/is', '', $html, 1);
     $html = (string)preg_replace('/<meta\s+name=["\']description["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<link\s+rel=["\']canonical["\'][^>]*>/i', '', $html);
+
+    $extractedAssetLinks = '';
+    if (preg_match_all('/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\'][^"\']*\/assets\/[^"\']+["\'][^>]*>/i', $html, $cssMatches)) {
+        $extractedAssetLinks = implode("\n  ", array_unique($cssMatches[0]));
+        $html = (string)preg_replace('/<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\'][^"\']*\/assets\/[^"\']+["\'][^>]*>\s*/i', '', $html);
+    }
+
+    $stylesFirstBlock = "\n  " . ($extractedAssetLinks !== '' ? $extractedAssetLinks . "\n  " : '') . $ssrCriticalCss . "\n";
+    if (preg_match('/<script\b/i', $html)) {
+        $html = (string)preg_replace('/<script\b/i', $stylesFirstBlock . '<script', $html, 1);
+    } else {
+        $html = str_replace('</head>', $stylesFirstBlock . '</head>', $html);
+    }
+
     $html = str_replace('</head>', $headInjection . '</head>', $html);
-    $html = (string)preg_replace('/<div\s+id=["\']root["\']>\s*<\/div>/i', $ssrBody, $html, 1);
-    header('Content-Type: text/html; charset=utf-8');
+    $html = (string)preg_replace('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', $ssrBody . "\n", $html, 1);
     echo $html;
     exit;
 }
 
-header('Content-Type: text/html; charset=utf-8');
-echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' . $headInjection . '</head><body>' . $ssrBody . '</body></html>';
+echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' . $ssrCriticalCss . $headInjection . '</head><body>' . $ssrBody . '</body></html>';

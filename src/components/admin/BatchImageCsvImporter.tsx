@@ -436,8 +436,10 @@ export const BatchImageCsvImporter: React.FC<{
                           alt="New CSV Image"
                           className="w-full h-full object-cover"
                           onError={e => {
-                            (e.target as HTMLImageElement).src =
-                              'https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=800';
+                            const imgEl = e.currentTarget;
+                            if (imgEl.dataset.fallbackApplied === '1') return;
+                            imgEl.dataset.fallbackApplied = '1';
+                            imgEl.src = '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp';
                           }}
                         />
                         <span className="absolute bottom-1.5 right-1.5 bg-teal-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">
@@ -500,7 +502,12 @@ export const BatchImageCsvImporter: React.FC<{
                           src={row.primaryImageUrl} 
                           alt="preview" 
                           className="w-10 h-10 rounded-lg object-cover border border-slate-200 bg-slate-100"
-                          onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=800'; }}
+                          onError={(e) => {
+                            const imgEl = e.currentTarget;
+                            if (imgEl.dataset.fallbackApplied === '1') return;
+                            imgEl.dataset.fallbackApplied = '1';
+                            imgEl.src = '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp';
+                          }}
                         />
                         <span className="text-[11px] text-slate-500 truncate max-w-[200px] font-mono">{row.primaryImageUrl}</span>
                       </div>

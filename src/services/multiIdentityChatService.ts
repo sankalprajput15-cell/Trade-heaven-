@@ -976,6 +976,7 @@ export async function fetchPersistentChatNotifications(params: {
   companyName?: string;
   authToken?: string;
   limit?: number;
+  throwOnError?: boolean;
 }): Promise<ServerChatNotification[]> {
   const qs = new URLSearchParams({
     role: String(params.role || '').toUpperCase(),
@@ -995,10 +996,18 @@ export async function fetchPersistentChatNotifications(params: {
       cache: 'no-store',
       headers
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      if (params.throwOnError) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return [];
+    }
     const json = await res.json().catch(() => ({}));
     return Array.isArray(json?.data) ? json.data : [];
-  } catch {
+  } catch (err) {
+    if (params.throwOnError) {
+      throw err;
+    }
     return [];
   }
 }
@@ -1321,8 +1330,24 @@ export interface ChatSocketEvent {
   timestamp?: string;
 }
 
+export interface ChatSubscriptionOptions {
+  /** Optional bounded HTTP poll function used when WebSockets are disabled (e.g. PHP shared hosting) */
+  pollFn?: () => Promise<unknown>;
+  /** Returns true only when the chat drawer/inbox is actively open and user is authenticated */
+  isActive?: () => boolean;
+  /** Base polling interval in ms (defaults to 15000ms) */
+  pollIntervalMs?: number;
+  /** Hard-stop polling after N consecutive failures (defaults to 2) */
+  maxConsecutiveFailures?: number;
+}
+
+const IS_REALTIME_SOCKET_ENABLED =
+  typeof import.meta !== 'undefined' &&
+  String((import.meta as any).env?.VITE_ENABLE_WEBSOCKET || '').toLowerCase() === 'true';
+
 export function subscribeMultiIdentityChatEvents(
-  onEvent: (evt: ChatSocketEvent) => void
+  onEvent: (evt: ChatSocketEvent) => void,
+  options?: ChatSubscriptionOptions
 ): () => void {
   if (typeof window === 'undefined') return () => {};
 
@@ -1333,9 +1358,17 @@ export function subscribeMultiIdentityChatEvents(
   let reconnectTimer: number | null = null;
   let sseReconnectTimer: number | null = null;
   let pingTimer: number | null = null;
-  let attempt = 0;
+  let pollTimer: number | null = null;
+  let wsFailures = 0;
+  let sseFailures = 0;
+  let pollFailures = 0;
+  let pollStopped = false;
+  let pollInFlight = false;
 
-  // Deduplicate identical events delivered simultaneously by WS, SSE, and BroadcastChannel
+  const maxPollFailures = Math.max(1, options?.maxConsecutiveFailures ?? 2);
+  const basePollInterval = Math.max(5000, options?.pollIntervalMs ?? 15000);
+
+  // Deduplicate identical events delivered simultaneously by BroadcastChannel or optional transports
   const recentKeys = new Map<string, number>();
   const dispatch = (evt: ChatSocketEvent) => {
     if (!evt || !evt.type || evt.type === 'pong') return;
@@ -1354,7 +1387,7 @@ export function subscribeMultiIdentityChatEvents(
     onEvent(evt);
   };
 
-  // 1. Cross-tab BroadcastChannel for instant multi-tab Chrome updates
+  // 1. Cross-tab BroadcastChannel for instant multi-tab Chrome updates (zero network cost)
   if (typeof BroadcastChannel !== 'undefined') {
     try {
       bc = new BroadcastChannel(CHAT_BROADCAST_CHANNEL);
@@ -1367,11 +1400,70 @@ export function subscribeMultiIdentityChatEvents(
     } catch {}
   }
 
-  // 2. Server-Sent Events (/api/v1/chat/stream) — works reliably through HTTPS/HTTP2 proxies
+  // 2. Bounded HTTP polling via api.php (only when caller supplies pollFn for an open chat/inbox view)
+  const scheduleNextPoll = () => {
+    if (closedByCaller || pollStopped || !options?.pollFn) return;
+    if (pollTimer) {
+      window.clearTimeout(pollTimer);
+      pollTimer = null;
+    }
+    const backoffFactor = pollFailures > 0 ? Math.pow(2, pollFailures) : 1;
+    const delay = Math.min(60000, basePollInterval * backoffFactor);
+    pollTimer = window.setTimeout(() => {
+      void runPollCycle();
+    }, delay);
+  };
+
+  const runPollCycle = async () => {
+    if (closedByCaller || pollStopped || !options?.pollFn || pollInFlight) return;
+    if (document.hidden || document.visibilityState === 'hidden') {
+      scheduleNextPoll();
+      return;
+    }
+    if (options.isActive && !options.isActive()) {
+      scheduleNextPoll();
+      return;
+    }
+    pollInFlight = true;
+    try {
+      await options.pollFn();
+      pollFailures = 0;
+    } catch {
+      pollFailures += 1;
+      if (pollFailures >= maxPollFailures) {
+        pollStopped = true;
+        return;
+      }
+    } finally {
+      pollInFlight = false;
+      if (!closedByCaller && !pollStopped) {
+        scheduleNextPoll();
+      }
+    }
+  };
+
+  const onVisibilityOrFocus = () => {
+    if (closedByCaller || pollStopped || !options?.pollFn) return;
+    if (!document.hidden && (!options.isActive || options.isActive())) {
+      void runPollCycle();
+    }
+  };
+
+  if (options?.pollFn) {
+    scheduleNextPoll();
+    window.addEventListener('focus', onVisibilityOrFocus);
+    document.addEventListener('visibilitychange', onVisibilityOrFocus);
+  }
+
+  // 3. Optional WebSocket & SSE strictly gated behind VITE_ENABLE_WEBSOCKET=true
+  // Disabled by default on PHP/Apache shared hosting to prevent infinite wss:// and /stream reconnect loops.
   const connectSse = () => {
-    if (closedByCaller || typeof EventSource === 'undefined') return;
+    if (!IS_REALTIME_SOCKET_ENABLED || closedByCaller || sseFailures >= 2 || typeof EventSource === 'undefined') return;
     try {
       sse = new EventSource('/api/v1/chat/stream');
+      sse.onopen = () => {
+        sseFailures = 0;
+      };
       sse.onmessage = (msgEvt) => {
         try {
           const parsed = JSON.parse(String(msgEvt.data || '{}'));
@@ -1383,29 +1475,29 @@ export function subscribeMultiIdentityChatEvents(
           sse?.close();
         } catch {}
         sse = null;
-        if (!closedByCaller && !sseReconnectTimer) {
+        sseFailures += 1;
+        if (!closedByCaller && sseFailures < 2 && !sseReconnectTimer) {
           sseReconnectTimer = window.setTimeout(() => {
             sseReconnectTimer = null;
             connectSse();
-          }, 3000);
+          }, 3000 * sseFailures);
         }
       };
     } catch {}
   };
 
-  // 3. WebSocket (/ws/chat)
   const connectWs = () => {
-    if (closedByCaller) return;
+    if (!IS_REALTIME_SOCKET_ENABLED || closedByCaller || wsFailures >= 2) return;
     try {
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${protocol}//${window.location.host}/ws/chat`;
       ws = new WebSocket(url);
 
       ws.onopen = () => {
-        attempt = 0;
+        wsFailures = 0;
         if (pingTimer) window.clearInterval(pingTimer);
         pingTimer = window.setInterval(() => {
-          if (ws && ws.readyState === WebSocket.OPEN) {
+          if (ws && ws.readyState === WebSocket.OPEN && !document.hidden) {
             try {
               ws.send(JSON.stringify({ type: 'ping' }));
             } catch {}
@@ -1425,9 +1517,9 @@ export function subscribeMultiIdentityChatEvents(
           window.clearInterval(pingTimer);
           pingTimer = null;
         }
-        if (!closedByCaller) {
-          attempt = Math.min(attempt + 1, 6);
-          const delay = Math.min(15000, 1000 * Math.pow(1.6, attempt));
+        wsFailures += 1;
+        if (!closedByCaller && wsFailures < 2) {
+          const delay = Math.min(15000, 2000 * Math.pow(2, wsFailures));
           reconnectTimer = window.setTimeout(connectWs, delay);
         }
       };
@@ -1438,20 +1530,28 @@ export function subscribeMultiIdentityChatEvents(
         } catch {}
       };
     } catch {
-      if (!closedByCaller) {
+      wsFailures += 1;
+      if (!closedByCaller && wsFailures < 2) {
         reconnectTimer = window.setTimeout(connectWs, 4000);
       }
     }
   };
 
-  connectSse();
-  connectWs();
+  if (IS_REALTIME_SOCKET_ENABLED) {
+    connectSse();
+    connectWs();
+  }
 
   return () => {
     closedByCaller = true;
     if (reconnectTimer) window.clearTimeout(reconnectTimer);
     if (sseReconnectTimer) window.clearTimeout(sseReconnectTimer);
     if (pingTimer) window.clearInterval(pingTimer);
+    if (pollTimer) window.clearTimeout(pollTimer);
+    if (options?.pollFn) {
+      window.removeEventListener('focus', onVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', onVisibilityOrFocus);
+    }
     try {
       ws?.close();
     } catch {}
@@ -1463,3 +1563,4 @@ export function subscribeMultiIdentityChatEvents(
     } catch {}
   };
 }
+

@@ -51,10 +51,19 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// Handle stale chunk mismatches gracefully without triggering automated reload loops
+// Handle stale chunk mismatches with a 1-time sessionStorage-guarded reload (zero infinite reload loops)
 if (typeof window !== 'undefined') {
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
+    try {
+      if (!sessionStorage.getItem('th_preload_reload_once')) {
+        sessionStorage.setItem('th_preload_reload_once', String(Date.now()));
+        window.location.reload();
+        return;
+      }
+    } catch {
+      // Ignore storage access restriction
+    }
     console.warn('[Vite Preload] Chunk preload mismatch intercepted safely.');
   });
 

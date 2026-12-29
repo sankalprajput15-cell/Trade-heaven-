@@ -259,12 +259,13 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
   currentUserRef.current = currentUser;
   const syncNotifInFlightRef = React.useRef(false);
   const lastSyncNotifAtRef = React.useRef(0);
+  const chatSyncFailuresRef = React.useRef(0);
 
   // Sync persistent chat notifications from server for Buyers, Suppliers, AND Admin
   const syncPersistentChatNotifications = useCallback(
-    async (showToastForFresh = false) => {
+    async (showToastForFresh = false): Promise<boolean> => {
       const user = currentUserRef.current;
-      if (!user || !isAuthenticated || syncNotifInFlightRef.current) return;
+      if (!user || !isAuthenticated || syncNotifInFlightRef.current) return true;
       syncNotifInFlightRef.current = true;
       lastSyncNotifAtRef.current = Date.now();
       try {
@@ -276,11 +277,17 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
           email: user.email,
           companyName: user.companyName,
           authToken: user.token,
-          limit: 100
+          limit: 100,
+          throwOnError: true
         });
+        chatSyncFailuresRef.current = 0;
         if (list.length > 0) {
           mergeServerChatNotifications(list, showToastForFresh);
         }
+        return true;
+      } catch {
+        chatSyncFailuresRef.current += 1;
+        return false;
       } finally {
         syncNotifInFlightRef.current = false;
       }
@@ -292,7 +299,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     ? `${currentUser.id || ''}:${currentUser.email || ''}:${currentUser.role || ''}:${currentUser.token ? '1' : '0'}`
     : '';
 
-  // Subscribe to real-time WS + SSE + BroadcastChannel chat events for ALL authenticated roles (Buyers, Suppliers, Admin)
+  // Subscribe to BroadcastChannel cross-tab chat events + bounded HTTP sync for authenticated users
   useEffect(() => {
     const activeUser = currentUserRef.current;
     if (!isUserAuthenticated || !activeUser || !authUserKey) return;
@@ -300,6 +307,8 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     let cancelled = false;
     let unsub: (() => void) | null = null;
     let flushFn: ((token?: string) => Promise<any>) | null = null;
+    let pollTimer: number | null = null;
+    chatSyncFailuresRef.current = 0;
 
     // Initial pull from durable server store (no toast flood on initial mount) + flush any queued offline messages
     void syncPersistentChatNotifications(false);
@@ -313,7 +322,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
           if (!user) return;
           if (evt.type === 'chat:connected') {
             void chatMod.flushPendingChatOutbox(user.token);
-            if (Date.now() - lastSyncNotifAtRef.current > 4000) {
+            if (Date.now() - lastSyncNotifAtRef.current > 4000 && chatSyncFailuresRef.current < 2) {
               void syncPersistentChatNotifications(false);
             }
           } else if (evt.type === 'chat:notifications_created') {
@@ -325,8 +334,9 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
               mergeServerChatNotifications(matched, true);
             }
           } else if (evt.type === 'chat:new_message') {
-            // Fallback reconciliation if a broadcast came from another tab before server notification event
-            void syncPersistentChatNotifications(true);
+            if (chatSyncFailuresRef.current < 2) {
+              void syncPersistentChatNotifications(true);
+            }
           } else if (evt.type === 'chat:messages_read') {
             const convId = String(evt.payload?.conversationId || '');
             const readerRole = String(evt.payload?.readerRole || '');
@@ -345,19 +355,31 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
       })
       .catch(() => {});
 
+    const scheduleNextSync = () => {
+      if (cancelled || chatSyncFailuresRef.current >= 2) return;
+      if (pollTimer) window.clearTimeout(pollTimer);
+      const delay = 25000 * Math.pow(2, chatSyncFailuresRef.current);
+      pollTimer = window.setTimeout(async () => {
+        if (cancelled || chatSyncFailuresRef.current >= 2) return;
+        if (!document.hidden && document.visibilityState === 'visible') {
+          await syncPersistentChatNotifications(true);
+        }
+        if (!cancelled && chatSyncFailuresRef.current < 2) {
+          scheduleNextSync();
+        }
+      }, delay);
+    };
+    scheduleNextSync();
+
     const onOnlineOrFocus = () => {
-      if (document.visibilityState === 'visible') {
+      if (chatSyncFailuresRef.current >= 2) return;
+      if (!document.hidden && document.visibilityState === 'visible') {
         const user = currentUserRef.current;
         if (!user || Date.now() - lastSyncNotifAtRef.current < 3000) return;
         if (flushFn) void flushFn(user.token);
         void syncPersistentChatNotifications(true);
       }
     };
-    const intervalId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void syncPersistentChatNotifications(true);
-      }
-    }, 25000);
 
     window.addEventListener('online', onOnlineOrFocus);
     window.addEventListener('focus', onOnlineOrFocus);
@@ -366,7 +388,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     return () => {
       cancelled = true;
       if (unsub) unsub();
-      window.clearInterval(intervalId);
+      if (pollTimer) window.clearTimeout(pollTimer);
       window.removeEventListener('online', onOnlineOrFocus);
       window.removeEventListener('focus', onOnlineOrFocus);
       document.removeEventListener('visibilitychange', onOnlineOrFocus);
@@ -580,26 +602,63 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
     }
   }, [addNotification, currentUser, isAuthenticated]);
 
-  // Poll server-side delivery queue health (30s) and live login/logout events (10s) for authenticated Admins
+  // Poll server-side delivery queue health (45s) and live login/logout events (25s) for authenticated Admins with 2-failure hard stop
   useEffect(() => {
     if (!currentUser || !isAuthenticated || currentUser.role !== 'ADMIN') {
       return;
     }
-    void refreshDeliveryQueueStatus();
-    void pollAdminAuthEvents();
-    const queueIntervalId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void refreshDeliveryQueueStatus();
+    let cancelled = false;
+    let queueFailures = 0;
+    let authFailures = 0;
+    let queueTimer: number | null = null;
+    let authTimer: number | null = null;
+
+    const scheduleQueue = () => {
+      if (cancelled || queueFailures >= 2) return;
+      const delay = 45000 * Math.pow(2, queueFailures);
+      queueTimer = window.setTimeout(async () => {
+        if (cancelled || queueFailures >= 2) return;
+        if (!document.hidden && document.visibilityState === 'visible') {
+          const ok = await refreshDeliveryQueueStatus();
+          queueFailures = ok !== null ? 0 : queueFailures + 1;
+        }
+        if (!cancelled && queueFailures < 2) scheduleQueue();
+      }, delay);
+    };
+
+    const scheduleAuth = () => {
+      if (cancelled || authFailures >= 2) return;
+      const delay = 25000 * Math.pow(2, authFailures);
+      authTimer = window.setTimeout(async () => {
+        if (cancelled || authFailures >= 2) return;
+        if (!document.hidden && document.visibilityState === 'visible') {
+          try {
+            await pollAdminAuthEvents();
+            authFailures = 0;
+          } catch {
+            authFailures += 1;
+          }
+        }
+        if (!cancelled && authFailures < 2) scheduleAuth();
+      }, delay);
+    };
+
+    void refreshDeliveryQueueStatus().then((res) => {
+      if (res === null) queueFailures = 1;
+      scheduleQueue();
+    });
+    void pollAdminAuthEvents().then(
+      () => scheduleAuth(),
+      () => {
+        authFailures = 1;
+        scheduleAuth();
       }
-    }, 45000);
-    const authIntervalId = setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void pollAdminAuthEvents();
-      }
-    }, 25000);
+    );
+
     return () => {
-      clearInterval(queueIntervalId);
-      clearInterval(authIntervalId);
+      cancelled = true;
+      if (queueTimer) window.clearTimeout(queueTimer);
+      if (authTimer) window.clearTimeout(authTimer);
     };
   }, [refreshDeliveryQueueStatus, pollAdminAuthEvents, currentUser, isAuthenticated]);
 

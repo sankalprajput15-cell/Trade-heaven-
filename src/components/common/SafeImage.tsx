@@ -543,7 +543,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         verifiedRealFallback = '/assets/uploads/trade-heaven-hotel-guest-electric-water-kettle-30c6e33b021e.webp';
       } else if (/sunflower|cooking\s*oil|edible\s*oil|olive\s*oil|palm\s*oil|coconut\s*oil|biodiesel/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
-          '/assets/uploads/cat-bulk-export-refined-sunflower-oil-in-60d356e150b6.webp',
+          '/assets/uploads/auto-crude-refined-sunflower-oil-continuo-9f2112e320ba.jpg',
           '/assets/uploads/trade-heaven-refined-sunflower-oil-rfso-biodiesel-186c16234175.webp'
         ]);
       } else if (/shrimp|seafood|fish|lobster|crab|salmon|prawn/.test(subjectText)) {
@@ -560,7 +560,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       } else if (/patio\s*door|french.*door|hurricane.*door|door|window|brick|rebar|cement|concrete|construction|building|tile|marble|granite|glass|pipe|paper|wood|timber|chipper/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/cat-building-construction-materials-d7691c70468c-1795702231440.webp',
-          '/assets/uploads/trade-heaven-crushed-stone-aggregate-washed-gravel-53324d024f35.webP'.toLowerCase().replace('.webp', '.webp'),
+          '/assets/uploads/trade-heaven-crushed-stone-aggregate-washed-gravel-53324d024f35.webp',
           bundledHeroLogistics
         ]);
       } else if (/pool|swim|spa|gunite|earthwork/.test(subjectText)) {
@@ -570,7 +570,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         ]);
       } else if (/\bcoal\b|anthracite|coking/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
-          '/assets/uploads/trade-heaven-bulk-indonesian-thermal-coal-4200-ga-414f2552a6ae.webp',
+          '/assets/uploads/auto-coal-edible-oils-commodities-c6f89aee2b97-1795436178651.webp',
           bundledCoalMineral
         ]);
       } else if (/jade|nephrite|cabochon|\bgold\b|bullion|dore|nugget|prod-au-|rfq-au-/.test(subjectText)) {
@@ -783,6 +783,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   }, [currentCandidate, currentCandidateBase, effectiveAttemptIndex, candidates.length]);
 
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
+    const imgEl = e.currentTarget;
     if (currentCandidate) {
       FAILED_IMAGE_URLS.add(currentCandidate);
       const isLocalUpload = currentCandidate.startsWith('/assets/uploads/') || currentCandidate.includes('/assets/uploads/');
@@ -793,6 +794,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     if (effectiveAttemptIndex < candidates.length - 1) {
       setAttemptIndex(effectiveAttemptIndex + 1);
     } else {
+      if (imgEl && imgEl.dataset.fallbackApplied !== '1') {
+        imgEl.dataset.fallbackApplied = '1';
+      }
       setHasError(true);
     }
     callerOnError?.(e);

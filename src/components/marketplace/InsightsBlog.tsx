@@ -712,7 +712,10 @@ export const InsightsBlog: React.FC<InsightsBlogProps> = ({ onNavigate, currentU
               <img 
                 src={seriousSellerImage} 
                 onError={(e) => {
-                  e.currentTarget.src = '/tradeheavenb2bbest.svg';
+                  const imgEl = e.currentTarget;
+                  if (imgEl.dataset.fallbackApplied === '1') return;
+                  imgEl.dataset.fallbackApplied = '1';
+                  imgEl.src = '/tradeheavenb2bbest.svg';
                 }}
                 alt="A Serious Seller Does Not Negotiate Against Themselves - Trade Heaven B2B Trading Procedures" 
                 className="w-full h-auto object-contain md:h-[400px] bg-slate-950"
@@ -912,7 +915,10 @@ export const InsightsBlog: React.FC<InsightsBlogProps> = ({ onNavigate, currentU
               <img 
                 src="/tradeheavendlc.jpeg" 
                 onError={(e) => {
-                  e.currentTarget.src = '/tradeheavendlc.svg';
+                  const imgEl = e.currentTarget;
+                  if (imgEl.dataset.fallbackApplied === '1') return;
+                  imgEl.dataset.fallbackApplied = '1';
+                  imgEl.src = '/tradeheavendlc.svg';
                 }}
                 alt="Is your cargo truly financeable?" 
                 className="w-full h-auto object-cover md:h-[400px]"
@@ -1557,7 +1563,10 @@ export const InsightsBlog: React.FC<InsightsBlogProps> = ({ onNavigate, currentU
                     <img 
                       src={seriousSellerImage} 
                       onError={(e) => {
-                        e.currentTarget.src = '/tradeheavenb2bbest.svg';
+                        const imgEl = e.currentTarget;
+                        if (imgEl.dataset.fallbackApplied === '1') return;
+                        imgEl.dataset.fallbackApplied = '1';
+                        imgEl.src = '/tradeheavenb2bbest.svg';
                       }}
                       alt="A Serious Seller Does Not Negotiate Against Themselves - Trade Heaven B2B Trading Procedures" 
                       className="w-full h-auto object-contain rounded-2xl mb-8 bg-slate-950 border border-slate-700/50"
@@ -1646,7 +1655,10 @@ export const InsightsBlog: React.FC<InsightsBlogProps> = ({ onNavigate, currentU
                     <img 
                       src="/tradeheavendlc.jpeg" 
                       onError={(e) => {
-                        e.currentTarget.src = '/tradeheavendlc.svg';
+                        const imgEl = e.currentTarget;
+                        if (imgEl.dataset.fallbackApplied === '1') return;
+                        imgEl.dataset.fallbackApplied = '1';
+                        imgEl.src = '/tradeheavendlc.svg';
                       }}
                       alt="Is your cargo truly financeable?" 
                       className="w-full h-auto object-cover rounded-2xl mb-8"

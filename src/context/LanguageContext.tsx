@@ -170,11 +170,21 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }));
     } catch {}
 
-    // A quick reload guarantees that any Google Translate <font> wrapping tags
-    // are purged from the DOM and the page re-renders cleanly in the chosen language.
-    setTimeout(() => {
-      window.location.reload();
-    }, 50);
+    // Lazily load Google Translate only on explicit user click for non-English languages
+    if (validCode !== 'en') {
+      try {
+        (window as unknown as { thLoadGoogleTranslate?: (code: string) => void }).thLoadGoogleTranslate?.(validCode);
+      } catch {}
+    } else if (
+      typeof document !== 'undefined' &&
+      (document.documentElement.classList.contains('translated-ltr') ||
+        document.documentElement.classList.contains('translated-rtl'))
+    ) {
+      // Only reload when returning to English if Google Translate had mutated the DOM
+      setTimeout(() => {
+        window.location.reload();
+      }, 50);
+    }
   };
 
   // Listen for global custom event across app
