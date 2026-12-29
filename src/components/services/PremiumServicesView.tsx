@@ -189,10 +189,7 @@ export const PremiumServicesView: React.FC<Props> = ({
   const { isAdmin } = useAuth();
 
   const handleDownloadPdf = (plan: SaaSPlan) => {
-    if (!isAdmin) {
-      alert('Access Denied: Only Trade Heaven Administrators can download plan brochure PDFs.');
-      return;
-    }
+    if (!isAdmin) return;
     downloadPlanPdfBrochure(plan, formatPrice(plan.annualPriceUsd));
   };
 

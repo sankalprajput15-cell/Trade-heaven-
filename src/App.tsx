@@ -175,7 +175,7 @@ const SuppliersDirectoryView = lazyWithRetry(() => import('./components/services
 const BuyLeadsView = lazyWithRetry(() => import('./components/services/BuyLeadsView'), 'BuyLeadsView');
 const TradeHeavenBlogPortal = lazyWithRetry(() => import('./components/blog/TradeHeavenBlogPortal'), 'TradeHeavenBlogPortal');
 const BuyersDirectoryView = lazyWithRetry(() => import('./components/services/BuyersDirectoryView'), 'BuyersDirectoryView');
-const PremiumServicesPage = lazyWithRetry(() => import('./components/services/PremiumServicesPage'), 'PremiumServicesPage');
+const PremiumServicesView = lazyWithRetry(() => import('./components/services/PremiumServicesView'), 'PremiumServicesView');
 const VideoTestimonialsSection = lazyWithRetry(() => import('./components/services/VideoTestimonialsSection'), 'VideoTestimonialsSection');
 const BuyerSupplierDashboard = lazyWithRetry(() => import('./components/marketplace/BuyerSupplierDashboard'), 'BuyerSupplierDashboard');
 const VerifiedSupplierDedicatedDashboard = lazyWithRetry(() => import('./components/vendor/VerifiedSupplierDedicatedDashboard'), 'VerifiedSupplierDedicatedDashboard');
@@ -4329,10 +4329,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               case 'PREMIUM_SERVICES':
               case 'PREMIUM_MEMBERSHIP':
                 return (
-                  <PremiumServicesPage
-                    onNavigate={handleNavigate}
-                    onOpenPaymentCheckout={handleOpenPaymentCheckout}
-                  />
+                  <div className="space-y-8">
+                    <PremiumServicesView
+                      selectedCurrency={selectedCurrency}
+                      onOpenPaymentCheckout={handleOpenPaymentCheckout}
+                      onNavigateToAdmin={isAdmin ? () => handleNavigate('PLAN_PRICING_ADMIN') : undefined}
+                    />
+                    <CmsDynamicZone pageKey="premium-services" zoneKey="main" />
+                  </div>
                 );
 
               case 'SUCCESS_STORIES':
