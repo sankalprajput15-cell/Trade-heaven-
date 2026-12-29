@@ -1577,7 +1577,7 @@ function isCanvasMostlyBlank(ctx: CanvasRenderingContext2D, w: number, h: number
       const b = img[i + 2];
       if (r < 245 || g < 245 || b < 245) nonWhite++;
     }
-    return total > 0 && nonWhite / total < 0.025;
+    return total > 0 && nonWhite / total < 0.008;
   } catch {
     return false;
   }
@@ -1651,7 +1651,7 @@ async function extractEmbeddedCardImagesFromPage(
   );
 
   try {
-    const renderScale = 2.0;
+    const renderScale = 1.5;
     const viewport = page.getViewport({ scale: renderScale });
     const fullCanvas = document.createElement('canvas');
     fullCanvas.width = Math.round(viewport.width);
@@ -1710,9 +1710,28 @@ async function extractEmbeddedCardImagesFromPage(
   return results;
 }
 
-async function fetchWorkerAsJsBlobUrl(url: string): Promise<string | null> {
+async function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const res = await fetch(url, { credentials: 'same-origin' });
+    return await Promise.race([
+      promise,
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`Timed out during ${label} (${ms}ms)`)), ms);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+async function fetchWorkerAsJsBlobUrl(url: string, timeoutMs = 4500): Promise<string | null> {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : undefined;
+  try {
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      signal: controller?.signal,
+    });
     if (!res.ok) return null;
     const code = await res.text();
     if (!code || code.trim().startsWith('<')) return null;
@@ -1720,34 +1739,227 @@ async function fetchWorkerAsJsBlobUrl(url: string): Promise<string | null> {
     return URL.createObjectURL(blob);
   } catch {
     return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }
 
-async function parsePdfFile(file: File): Promise<ParsedFileResult> {
+async function parsePdfFile(
+  file: File,
+  onProgress?: (msg: string) => void
+): Promise<ParsedFileResult> {
+  onProgress?.(`Reading ${file.name}...`);
   const buf = await file.arrayBuffer();
   const warnings: string[] = [];
   let blobUrlToRevoke: string | null = null;
 
-  const tryPdfJs = async (): Promise<ParsedFileResult | null> => {
-    const pdfjs = await import('pdfjs-dist');
-    const version = pdfjs.version || '5.4.149';
-
-    // Always wrap worker script in a text/javascript Blob URL so Chrome never throws
-    // "Failed to fetch dynamically imported module: ...pdf.worker.min-*.mjs" on shared hosting.
-    const candidateWorkerUrls: string[] = [];
-    try {
-      const localWorkerUrl = new URL(
-        'pdfjs-dist/build/pdf.worker.min.mjs',
-        import.meta.url
-      ).toString();
-      candidateWorkerUrls.push(localWorkerUrl);
-    } catch {
-      // ignore
+  const processPdfDocument = async (
+    pdfjs: typeof import('pdfjs-dist'),
+    workerSrcValue: string
+  ): Promise<ParsedFileResult | null> => {
+    if (pdfjs.GlobalWorkerOptions && workerSrcValue) {
+      pdfjs.GlobalWorkerOptions.workerSrc = workerSrcValue;
     }
-    candidateWorkerUrls.push(
+    const loadingTask = pdfjs.getDocument({
+      data: new Uint8Array(buf.slice(0)),
+      isEvalSupported: false,
+      useSystemFonts: true,
+    } as Parameters<typeof pdfjs.getDocument>[0]);
+
+    let pdf: any;
+    try {
+      pdf = await withTimeout(loadingTask.promise, 10000, 'PDF initialization');
+    } catch (err) {
+      try {
+        void loadingTask.destroy?.();
+      } catch {
+        // ignore cleanup errors
+      }
+      throw err;
+    }
+
+    const maxPages = Math.min(pdf.numPages, 25);
+    const layoutPages: PdfLayoutPage[] = [];
+    const pageTexts: string[] = [];
+    const allImages: ImportImageCandidate[] = [];
+    let reachedEndMarker = false;
+
+    for (let p = 1; p <= maxPages; p++) {
+      onProgress?.(`Extracting PDF page ${p}/${maxPages} (${file.name})...`);
+      const page = await withTimeout<any>(pdf.getPage(p), 6000, `page ${p} load`);
+      const vpScale1 = page.getViewport({ scale: 1 });
+      const tc = await withTimeout<any>(page.getTextContent(), 6000, `page ${p} text`);
+      const tokens: PdfTextToken[] = [];
+      for (const it of tc.items) {
+        if (!('str' in it) || !it.str || !it.str.trim()) continue;
+        const x = Array.isArray(it.transform) ? Number(it.transform[4] || 0) : 0;
+        const y = Array.isArray(it.transform) ? Number(it.transform[5] || 0) : 0;
+        tokens.push({
+          x,
+          y,
+          w: Number(it.width || 0),
+          h: Number(it.height || 0),
+          str: it.str,
+        });
+      }
+
+      const hasLeftSidebar = tokens.some(
+        (t) => t.x < 110 && /^(?:Supplier Country|Search Options|My Recent History)$/i.test(stripPua(t.str))
+      );
+
+      const grouped = groupTokensIntoLines(tokens, 4);
+      const pageTextClean = grouped
+        .map((l) => l.text)
+        .filter((t) => t && !PDF_PRINT_HEADER_RE.test(t) && !/^Inquiry Basket/i.test(t) && !PAGE_MARKER_LINE_RE.test(t))
+        .join('\n')
+        .trim();
+      if (pageTextClean) pageTexts.push(pageTextClean);
+
+      const isFooterOnlyPage =
+        /Copyright\s*\(c\)|CEO:\s*HyunMok/i.test(pageTextClean) &&
+        !PDF_ROLE_OF_RE.test(pageTextClean) &&
+        !/Contact\s*Name\s*:/i.test(pageTextClean);
+
+      let extractedCardImages: PdfCardImageBox[] = [];
+      if (!reachedEndMarker && !isFooterOnlyPage && tokens.length > 5) {
+        try {
+          extractedCardImages = await withTimeout(
+            extractEmbeddedCardImagesFromPage(
+              page,
+              pdfjs.OPS,
+              { width: vpScale1.width, height: vpScale1.height },
+              hasLeftSidebar
+            ),
+            10000,
+            `page ${p} images`
+          );
+          for (const ci of extractedCardImages) {
+            if (allImages.length < 48) {
+              allImages.push({
+                id: createLocalId(`pdfimg${p}`),
+                label: ci.isLogoSlot ? `Page ${p} logo` : `Page ${p} photo`,
+                dataUrl: ci.dataUrl,
+                source: `${file.name}#page=${p}`,
+              });
+            }
+          }
+        } catch {
+          // Keep extracted text even if a page image fails or times out
+          extractedCardImages = [];
+        }
+      }
+
+      // Scanned PDF page fallback
+      if (pageTextClean.length < 80 && allImages.length < 4 && typeof document !== 'undefined') {
+        try {
+          const viewport = page.getViewport({ scale: 1.5 });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.min(1400, Math.round(viewport.width));
+          canvas.height = Math.min(1800, Math.round(viewport.height));
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            await withTimeout(
+              page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise,
+              4000,
+              `page ${p} render`
+            );
+            if (canvas.width >= 120 && canvas.height >= 120) {
+              allImages.push({
+                id: createLocalId('pdfpg'),
+                label: `Page ${p} render`,
+                dataUrl: canvas.toDataURL('image/jpeg', 0.82),
+                source: `${file.name}#page=${p}`,
+              });
+            }
+          }
+        } catch {
+          // Ignore canvas render errors
+        }
+      }
+
+      try {
+        page.cleanup?.();
+      } catch {
+        // ignore cleanup error
+      }
+
+      layoutPages.push({
+        pageNumber: p,
+        width: vpScale1.width,
+        height: vpScale1.height,
+        tokens,
+        images: extractedCardImages,
+      });
+
+      if (PDF_END_OF_RESULTS_RE.test(pageTextClean)) {
+        reachedEndMarker = true;
+      }
+    }
+
+    onProgress?.(`Structuring extracted records from ${file.name}...`);
+    const structuredRows = parseStructuredDirectoryPages(layoutPages);
+    if (structuredRows.length > 0) {
+      return {
+        kind: 'rows',
+        fileName: file.name,
+        sourceType: 'pdf_directory',
+        text: pageTexts.join('\n\n'),
+        rows: structuredRows,
+        imageCandidates: allImages,
+        imageDataUrl: allImages[0]?.dataUrl,
+        warnings:
+          pdf.numPages > maxPages
+            ? [`Processed first ${maxPages} of ${pdf.numPages} PDF pages.`]
+            : [],
+      };
+    }
+
+    return {
+      kind: 'text',
+      fileName: file.name,
+      sourceType: 'pdf',
+      text: pageTexts.join('\n\n'),
+      rows: [],
+      imageCandidates: allImages,
+      imageDataUrl: allImages[0]?.dataUrl,
+      warnings:
+        pdf.numPages > maxPages
+          ? [`Processed first ${maxPages} of ${pdf.numPages} PDF pages.`]
+          : [],
+    };
+  };
+
+  const tryPdfJs = async (): Promise<ParsedFileResult | null> => {
+    onProgress?.('Loading PDF engine...');
+    const pdfjs = await withTimeout(import('pdfjs-dist'), 8000, 'PDF.js engine load');
+    const version = pdfjs.version || '6.5.438';
+
+    // 1) Primary zero-worker same-origin mode: load worker module directly into globalThis.pdfjsWorker
+    //    so PDF.js uses #mainThreadWorkerMessageHandler without spawning external Workers, CDN fetches, or Blob URLs.
+    try {
+      const g = globalThis as Record<string, unknown>;
+      if (!(g.pdfjsWorker as { WorkerMessageHandler?: unknown } | undefined)?.WorkerMessageHandler) {
+        const workerMod = await withTimeout(
+          import('pdfjs-dist/build/pdf.worker.min.mjs'),
+          8000,
+          'bundled PDF worker'
+        );
+        if (workerMod?.WorkerMessageHandler) {
+          g.pdfjsWorker = workerMod;
+        }
+      }
+      if ((g.pdfjsWorker as { WorkerMessageHandler?: unknown } | undefined)?.WorkerMessageHandler) {
+        const inBundleRes = await processPdfDocument(pdfjs, 'bundled-main-thread');
+        if (inBundleRes) return inBundleRes;
+      }
+    } catch {
+      // Fall through to CDN Blob Worker fallback if in-bundle import fails
+    }
+
+    const candidateWorkerUrls: string[] = [
       `https://cdn.jsdelivr.net/npm/pdfjs-dist@${version}/build/pdf.worker.min.mjs`,
-      `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`
-    );
+      `https://unpkg.com/pdfjs-dist@${version}/build/pdf.worker.min.mjs`,
+    ];
 
     let lastErr: unknown = null;
     for (const candidateUrl of candidateWorkerUrls) {
@@ -1755,148 +1967,13 @@ async function parsePdfFile(file: File): Promise<ParsedFileResult> {
         try { URL.revokeObjectURL(blobUrlToRevoke); } catch {}
         blobUrlToRevoke = null;
       }
-      const blobUrl = await fetchWorkerAsJsBlobUrl(candidateUrl);
+      const blobUrl = await fetchWorkerAsJsBlobUrl(candidateUrl, 4500);
       if (!blobUrl) continue;
       blobUrlToRevoke = blobUrl;
 
       try {
-        if (pdfjs.GlobalWorkerOptions) {
-          pdfjs.GlobalWorkerOptions.workerSrc = blobUrl;
-        }
-        const loadingTask = pdfjs.getDocument({
-          data: new Uint8Array(buf.slice(0)),
-          isEvalSupported: false,
-          useSystemFonts: true,
-        } as Parameters<typeof pdfjs.getDocument>[0]);
-        const pdf = await loadingTask.promise;
-        const maxPages = Math.min(pdf.numPages, 25);
-        const layoutPages: PdfLayoutPage[] = [];
-        const pageTexts: string[] = [];
-        const allImages: ImportImageCandidate[] = [];
-        let reachedEndMarker = false;
-
-        for (let p = 1; p <= maxPages; p++) {
-          const page = await pdf.getPage(p);
-          const vpScale1 = page.getViewport({ scale: 1 });
-          const tc = await page.getTextContent();
-          const tokens: PdfTextToken[] = [];
-          for (const it of tc.items) {
-            if (!('str' in it) || !it.str || !it.str.trim()) continue;
-            const x = Array.isArray(it.transform) ? Number(it.transform[4] || 0) : 0;
-            const y = Array.isArray(it.transform) ? Number(it.transform[5] || 0) : 0;
-            tokens.push({
-              x,
-              y,
-              w: Number(it.width || 0),
-              h: Number(it.height || 0),
-              str: it.str,
-            });
-          }
-
-          const hasLeftSidebar = tokens.some(
-            (t) => t.x < 110 && /^(?:Supplier Country|Search Options|My Recent History)$/i.test(stripPua(t.str))
-          );
-
-          const grouped = groupTokensIntoLines(tokens, 4);
-          const pageTextClean = grouped
-            .map((l) => l.text)
-            .filter((t) => t && !PDF_PRINT_HEADER_RE.test(t) && !/^Inquiry Basket/i.test(t) && !PAGE_MARKER_LINE_RE.test(t))
-            .join('\n')
-            .trim();
-          if (pageTextClean) pageTexts.push(pageTextClean);
-
-          const isFooterOnlyPage =
-            /Copyright\s*\(c\)|CEO:\s*HyunMok/i.test(pageTextClean) &&
-            !PDF_ROLE_OF_RE.test(pageTextClean) &&
-            !/Contact\s*Name\s*:/i.test(pageTextClean);
-
-          let extractedCardImages: PdfCardImageBox[] = [];
-          if (!reachedEndMarker && !isFooterOnlyPage && tokens.length > 5) {
-            extractedCardImages = await extractEmbeddedCardImagesFromPage(
-              page,
-              pdfjs.OPS,
-              { width: vpScale1.width, height: vpScale1.height },
-              hasLeftSidebar
-            );
-            for (const ci of extractedCardImages) {
-              if (allImages.length < 24) {
-                allImages.push({
-                  id: createLocalId(`pdfimg${p}`),
-                  label: ci.isLogoSlot ? `Page ${p} logo` : `Page ${p} photo`,
-                  dataUrl: ci.dataUrl,
-                  source: `${file.name}#page=${p}`,
-                });
-              }
-            }
-          }
-
-          // Scanned PDF page fallback
-          if (pageTextClean.length < 80 && allImages.length < 4 && typeof document !== 'undefined') {
-            try {
-              const viewport = page.getViewport({ scale: 1.5 });
-              const canvas = document.createElement('canvas');
-              canvas.width = Math.min(1400, Math.round(viewport.width));
-              canvas.height = Math.min(1800, Math.round(viewport.height));
-              const ctx = canvas.getContext('2d');
-              if (ctx) {
-                await page.render({ canvasContext: ctx, viewport, canvas } as Parameters<typeof page.render>[0]).promise;
-                if (canvas.width >= 120 && canvas.height >= 120) {
-                  allImages.push({
-                    id: createLocalId('pdfpg'),
-                    label: `Page ${p} render`,
-                    dataUrl: canvas.toDataURL('image/jpeg', 0.82),
-                    source: `${file.name}#page=${p}`,
-                  });
-                }
-              }
-            } catch {
-              // Ignore canvas render errors
-            }
-          }
-
-          layoutPages.push({
-            pageNumber: p,
-            width: vpScale1.width,
-            height: vpScale1.height,
-            tokens,
-            images: extractedCardImages,
-          });
-
-          if (PDF_END_OF_RESULTS_RE.test(pageTextClean)) {
-            reachedEndMarker = true;
-          }
-        }
-
-        const structuredRows = parseStructuredDirectoryPages(layoutPages);
-        if (structuredRows.length > 0) {
-          return {
-            kind: 'rows',
-            fileName: file.name,
-            sourceType: 'pdf_directory',
-            text: pageTexts.join('\n\n'),
-            rows: structuredRows,
-            imageCandidates: allImages,
-            imageDataUrl: allImages[0]?.dataUrl,
-            warnings:
-              pdf.numPages > maxPages
-                ? [`Processed first ${maxPages} of ${pdf.numPages} PDF pages.`]
-                : [],
-          };
-        }
-
-        return {
-          kind: 'text',
-          fileName: file.name,
-          sourceType: 'pdf',
-          text: pageTexts.join('\n\n'),
-          rows: [],
-          imageCandidates: allImages,
-          imageDataUrl: allImages[0]?.dataUrl,
-          warnings:
-            pdf.numPages > maxPages
-              ? [`Processed first ${maxPages} of ${pdf.numPages} PDF pages.`]
-              : [],
-        };
+        const res = await processPdfDocument(pdfjs, blobUrl);
+        if (res) return res;
       } catch (err) {
         lastErr = err;
         if (pdfjs.GlobalWorkerOptions) {
@@ -1924,7 +2001,8 @@ async function parsePdfFile(file: File): Promise<ParsedFileResult> {
   }
 
   // Final zero-worker pure-browser fallback using native Chrome DecompressionStream
-  const nativeText = await extractPdfTextNative(buf);
+  onProgress?.('Running built-in browser PDF stream extractor...');
+  const nativeText = await withTimeout(extractPdfTextNative(buf), 8000, 'native PDF stream extraction');
   const alphaWords = nativeText.match(/[A-Za-z]{3,}/g) || [];
   if (nativeText.length > 20 && alphaWords.length >= 3) {
     const fallbackRows = parseStructuredDirectoryText(nativeText);
@@ -1966,7 +2044,10 @@ export async function runOfflineOcrFallback(dataUrl: string): Promise<string> {
   }
 }
 
-export async function parseUploadedFile(file: File): Promise<ParsedFileResult> {
+export async function parseUploadedFile(
+  file: File,
+  onProgress?: (msg: string) => void
+): Promise<ParsedFileResult> {
   if (file.size > MAX_IMPORT_FILE_BYTES) {
     throw new Error('File exceeds the 15 MB Smart Importer limit.');
   }
@@ -2024,7 +2105,7 @@ export async function parseUploadedFile(file: File): Promise<ParsedFileResult> {
   }
 
   if (lower.endsWith('.pdf')) {
-    return parsePdfFile(file);
+    return parsePdfFile(file, onProgress);
   }
 
   if (lower.endsWith('.docx')) {

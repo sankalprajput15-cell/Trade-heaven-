@@ -28,10 +28,16 @@ import {
   ShieldCheck,
   CheckSquare,
   StopCircle,
+  HelpCircle,
 } from 'lucide-react';
 import { GoogleVerifyButtonsBar } from '../../utils/googleVerify';
 import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
 import { RealPdfBuyLeadsImporterModal } from './RealPdfBuyLeadsImporterModal';
+import { VisualPhotoPickerModal } from './VisualPhotoPickerModal';
+import {
+  fetchVisualProductImages,
+  type VisualProductImageCandidate,
+} from '../../services/visualProductImageService';
 import {
   TRADE_HEAVEN_SECTORS,
   MAX_IMPORT_ROWS,
@@ -176,10 +182,21 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
   const [batches, setBatches] = useState<BatchRecord[]>([]);
   const [showHistory, setShowHistory] = useState(false);
+  const [showPdfImagePool, setShowPdfImagePool] = useState(false);
+  const [showGoogleGuide, setShowGoogleGuide] = useState(false);
   const [inspectedBatchId, setInspectedBatchId] = useState<number | null>(null);
   const [inspectedBatchRows, setInspectedBatchRows] = useState<SavedStagingRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [showRealPdfModal, setShowRealPdfModal] = useState(false);
+  const [liveImageQueryByRow, setLiveImageQueryByRow] = useState<Record<string, string>>({});
+  const [liveImageResultsByRow, setLiveImageResultsByRow] = useState<Record<string, VisualProductImageCandidate[]>>({});
+  const [fetchingLiveImagesRowId, setFetchingLiveImagesRowId] = useState<string | null>(null);
+  const [bulkImageProgress, setBulkImageProgress] = useState<{
+    done: number;
+    total: number;
+    fetched: number;
+  } | null>(null);
+  const [pickerTargetRow, setPickerTargetRow] = useState<ImportStagingRow | null>(null);
   const [publishedSummary, setPublishedSummary] = useState<{
     suppliers: number;
     buyers: number;
@@ -191,15 +208,32 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastUploadedFileRef = useRef<File | null>(null);
   const bulkCancelRef = useRef<boolean>(false);
+  const bulkImageCancelRef = useRef<boolean>(false);
+  const importAttemptRef = useRef<number>(0);
+  const activeAbortRef = useRef<AbortController | null>(null);
   const directGoogleRouteUnavailableRef = useRef<boolean>(false);
   const draftRestoredRef = useRef<boolean>(false);
+
+  const handleCancelImport = useCallback(() => {
+    importAttemptRef.current += 1;
+    try {
+      activeAbortRef.current?.abort();
+    } catch {
+      // ignore abort errors
+    }
+    activeAbortRef.current = null;
+    setBusyMessage('');
+    setStatusBanner({ kind: 'info', text: 'File import cancelled.' });
+  }, []);
 
   const apiCall = useCallback(
     async (
       action: string,
       payload?: Record<string, unknown>,
       method: 'GET' | 'POST' = 'POST',
-      queryParams?: Record<string, string | number>
+      queryParams?: Record<string, string | number>,
+      timeoutMs = 25000,
+      externalSignal?: AbortSignal
     ) => {
       const headers: Record<string, string> = {};
       if (authToken) headers['Authorization'] = `Bearer ${authToken}`;
@@ -210,17 +244,36 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         }
       }
       const url = `/api.php?${qs.toString()}`;
-      const init: RequestInit = { method, headers };
-      if (method === 'POST') {
-        headers['Content-Type'] = 'application/json';
-        init.body = JSON.stringify(payload || {});
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const onExternalAbort = () => controller.abort();
+      if (externalSignal) {
+        if (externalSignal.aborted) controller.abort();
+        else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
       }
-      const res = await fetch(url, init);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data?.message || `Request failed (HTTP ${res.status})`);
+      try {
+        const init: RequestInit = { method, headers, signal: controller.signal };
+        if (method === 'POST') {
+          headers['Content-Type'] = 'application/json';
+          init.body = JSON.stringify(payload || {});
+        }
+        const res = await fetch(url, init);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data?.message || `Request failed (HTTP ${res.status})`);
+        }
+        return data;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw new Error('Request timed out or was cancelled.');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+        if (externalSignal) {
+          externalSignal.removeEventListener('abort', onExternalAbort);
+        }
       }
-      return data;
     },
     [authToken]
   );
@@ -343,25 +396,37 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       label: string,
       type: string,
       imageDataUrl?: string,
-      extraImages: ImportImageCandidate[] = []
+      extraImages: ImportImageCandidate[] = [],
+      attemptId?: number
     ) => {
+      const isCancelled = () =>
+        typeof attemptId === 'number' && importAttemptRef.current !== attemptId;
       const textChunks = text.trim() ? chunkTextForAi(text) : [''];
       const collected: ImportStagingRow[] = [];
       let usedFallback = false;
 
       for (let i = 0; i < textChunks.length; i++) {
+        if (isCancelled()) return;
         setBusyMessage(
           textChunks.length > 1
             ? `Extracting structured B2B records with ${usage.model} (chunk ${i + 1}/${textChunks.length})...`
             : `Extracting structured B2B records with ${usage.model}...`
         );
         try {
-          const data = await apiCall('import_extract_ai', {
-            text: textChunks[i],
-            imageDataUrl: i === 0 ? imageDataUrl || '' : '',
-            sourceLabel: label,
-            defaultEntityType: defaultEntityHint,
-          });
+          const data = await apiCall(
+            'import_extract_ai',
+            {
+              text: textChunks[i],
+              imageDataUrl: i === 0 ? imageDataUrl || '' : '',
+              sourceLabel: label,
+              defaultEntityType: defaultEntityHint,
+            },
+            'POST',
+            undefined,
+            25000,
+            activeAbortRef.current?.signal
+          );
+          if (isCancelled()) return;
           if (data?.usage) setUsage(data.usage);
           if (data?.usedFallback) usedFallback = true;
           if (Array.isArray(data?.rows)) {
@@ -377,9 +442,14 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             }
           }
         } catch {
+          if (isCancelled()) return;
           // Automatic fallback to Node/Express Gemini extractor (/api/v1/admin/rfqs/extract-pdf)
           usedFallback = true;
           setBusyMessage('Switching to direct server PDF/text extraction...');
+          const fbController = new AbortController();
+          const fbTimer = setTimeout(() => fbController.abort(), 20000);
+          const onOuterAbort = () => fbController.abort();
+          activeAbortRef.current?.signal.addEventListener('abort', onOuterAbort, { once: true });
           try {
             const fd = new FormData();
             if (i === 0 && lastUploadedFileRef.current && /\.(pdf|csv|txt)$/i.test(lastUploadedFileRef.current.name)) {
@@ -391,6 +461,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             const fbRes = await fetch('/api/v1/admin/rfqs/extract-pdf', {
               method: 'POST',
               body: fd,
+              signal: fbController.signal,
             });
             const fbData = await fbRes.json().catch(() => null);
             if (fbRes.ok && fbData?.success && Array.isArray(fbData.leads)) {
@@ -417,12 +488,17 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             }
           } catch {
             // Keep looping
+          } finally {
+            clearTimeout(fbTimer);
+            activeAbortRef.current?.signal.removeEventListener('abort', onOuterAbort);
           }
           if (i === 0 && lastUploadedFileRef.current && /\.(pdf|csv|txt)$/i.test(lastUploadedFileRef.current.name)) {
             break;
           }
         }
       }
+
+      if (isCancelled()) return;
 
       if (collected.length === 0) {
         setStatusBanner({
@@ -453,107 +529,143 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     setStatusBanner(null);
     setPublishedSummary(null);
 
+    const attemptId = ++importAttemptRef.current;
+    try {
+      activeAbortRef.current?.abort();
+    } catch {
+      // ignore
+    }
+    const attemptController = new AbortController();
+    activeAbortRef.current = attemptController;
+
+    const isCancelled = () => importAttemptRef.current !== attemptId;
     const isPdfFile = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
 
-    if (isPdfFile) {
-      setBusyMessage(`Extracting companies, contacts, descriptions & real images from ${file.name}...`);
-      let localParsed: Awaited<ReturnType<typeof parseUploadedFile>> | null = null;
-      try {
-        localParsed = await parseUploadedFile(file);
-      } catch {
-        localParsed = null;
-      }
+    try {
+      if (isPdfFile) {
+        setBusyMessage(`Extracting companies, contacts, descriptions & real images from ${file.name}...`);
+        let localParsed: Awaited<ReturnType<typeof parseUploadedFile>> | null = null;
+        let localErrorMsg = '';
+        let parseTimer: ReturnType<typeof setTimeout> | null = null;
+        try {
+          localParsed = await Promise.race([
+            parseUploadedFile(file, (msg) => {
+              if (!isCancelled()) setBusyMessage(msg);
+            }),
+            new Promise<never>((_, reject) => {
+              parseTimer = setTimeout(() => {
+                reject(new Error('Browser PDF extraction timed out after 30s. Trying server fallback...'));
+              }, 30000);
+            }),
+          ]);
+        } catch (err) {
+          localParsed = null;
+          localErrorMsg = err instanceof Error ? err.message : '';
+        } finally {
+          if (parseTimer) clearTimeout(parseTimer);
+        }
 
-      // If client-side layout-aware parser extracted full B2B directory cards with contact details & images, load immediately!
-      if (localParsed && localParsed.kind === 'rows' && localParsed.rows.length > 0) {
-        const cleanLocal = markStagingDuplicates(
-          localParsed.rows.filter((r) => !isStagingNoiseRow(r))
-        ).slice(0, MAX_IMPORT_ROWS);
-        setExcelWorkbook(null);
-        setSheetNames([]);
-        setSelectedSheet('');
-        setSourceLabel(file.name);
-        setSourceType('pdf_directory');
-        setBatchImagePool(localParsed.imageCandidates);
-        setFilterMode('all');
-        setSelectedRowIds(new Set());
-        setBulkSummary(null);
-        setRows(cleanLocal);
-        setBusyMessage('');
-        const supC = cleanLocal.filter((r) => r.entityType === 'supplier').length;
-        const buyC = cleanLocal.filter((r) => r.entityType === 'buyer').length;
-        const imgC = cleanLocal.filter((r) => Boolean(r.selectedImageUrl)).length;
-        const contactC = cleanLocal.filter((r) => Boolean(r.contactName)).length;
-        setStatusBanner({
-          kind: 'success',
-          text: `Extracted ${cleanLocal.length} real record(s) from ${file.name}: ${supC} Supplier(s), ${buyC} Buyer(s), ${contactC} with contact person, ${imgC} with real PDF image(s). Use Select All + Google Fetch to add missing official websites & emails.`,
-        });
-        return;
-      }
+        if (isCancelled()) return;
 
-      // Try Express server-side PDF directory extractor if client parser returned plain text or failed
-      try {
-        const fd = new FormData();
-        fd.append('file', file);
-        const dirRes = await fetch('/api/v1/admin/pdf-directory/extract', {
-          method: 'POST',
-          body: fd,
-        });
-        const ct = (dirRes.headers.get('content-type') || '').toLowerCase();
-        const dirData = ct.includes('application/json') ? await dirRes.json().catch(() => null) : null;
-        if (dirRes.ok && dirData?.success && Array.isArray(dirData.rows) && dirData.rows.length > 0) {
-          const mergedRows: ImportStagingRow[] = [];
-          for (const orig of dirData.rows) {
-            const nr = cleanupStagingRow({
-              ...orig,
-              imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : [],
-              selectedImageUrl: String(orig?.selectedImageUrl || ''),
-              warnings: Array.isArray(orig?.warnings) ? orig.warnings : [],
-              status: 'pending',
-            });
-            if (isStagingNoiseRow(nr)) continue;
-            mergedRows.push({
-              ...nr,
-              localId: String(orig?.localId || nr.localId),
-              selectedImageUrl: String(orig?.selectedImageUrl || nr.selectedImageUrl || ''),
-              imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : nr.imageCandidates,
-              warnings: Array.from(
-                new Set([
-                  ...(Array.isArray(orig?.warnings) ? orig.warnings.map((w: unknown) => scrubThirdPartyDirectoryText(String(w || ''))).filter(Boolean) : []),
-                  ...nr.warnings,
-                ])
-              ),
-              rawExcerpt: scrubThirdPartyDirectoryText(String(orig?.rawExcerpt || nr.rawExcerpt || '')),
-              complianceFlag: orig?.complianceFlag === 'review_sanctions' ? 'review_sanctions' : nr.complianceFlag,
-            });
-          }
-          const finalRows = markStagingDuplicates(mergedRows).slice(0, MAX_IMPORT_ROWS);
+        // If client-side layout-aware parser extracted full B2B directory cards with contact details & images, load immediately!
+        if (localParsed && localParsed.kind === 'rows' && localParsed.rows.length > 0) {
+          const cleanLocal = markStagingDuplicates(
+            localParsed.rows.filter((r) => !isStagingNoiseRow(r))
+          ).slice(0, MAX_IMPORT_ROWS);
           setExcelWorkbook(null);
           setSheetNames([]);
           setSelectedSheet('');
           setSourceLabel(file.name);
           setSourceType('pdf_directory');
+          setBatchImagePool(localParsed.imageCandidates);
           setFilterMode('all');
           setSelectedRowIds(new Set());
           setBulkSummary(null);
-          setRows(finalRows);
-          setBusyMessage('');
-          const supC = finalRows.filter((r) => r.entityType === 'supplier').length;
-          const buyC = finalRows.filter((r) => r.entityType === 'buyer').length;
-          const prodC = finalRows.filter((r) => r.entityType === 'product').length;
-          const rfqC = finalRows.filter((r) => r.entityType === 'rfq').length;
+          setRows(cleanLocal);
+          const supC = cleanLocal.filter((r) => r.entityType === 'supplier').length;
+          const buyC = cleanLocal.filter((r) => r.entityType === 'buyer').length;
+          const imgC = cleanLocal.filter((r) => Boolean(r.selectedImageUrl)).length;
+          const contactC = cleanLocal.filter((r) => Boolean(r.contactName)).length;
           setStatusBanner({
             kind: 'success',
-            text: `Extracted ${supC} Supplier(s), ${buyC} Buyer(s), ${prodC} Product(s), and ${rfqC} RFQ(s) from ${file.name} with real matching images.${dirData.rejectedPhoneCount ? ` (${dirData.rejectedPhoneCount} raw phone note(s) flagged for review.)` : ''} Use Select All + Bulk Google Fetch to cross-check & upload.`,
+            text: `Extracted ${cleanLocal.length} real record(s) from ${file.name}: ${supC} Supplier(s), ${buyC} Buyer(s), ${contactC} with contact person, ${imgC} with real PDF image(s). Use Select All + Google Fetch to add missing official websites & emails.`,
           });
           return;
         }
-      } catch {
-        // Fall through to localParsed text extraction below
-      }
 
-      if (localParsed) {
+        // Try Express server-side PDF directory extractor with strict 12s timeout if client parser returned plain text or failed
+        setBusyMessage(`Checking server PDF extractor for ${file.name}...`);
+        const dirController = new AbortController();
+        const dirTimer = setTimeout(() => dirController.abort(), 12000);
+        const onOuterAbort = () => dirController.abort();
+        attemptController.signal.addEventListener('abort', onOuterAbort, { once: true });
         try {
+          const fd = new FormData();
+          fd.append('file', file);
+          const dirRes = await fetch('/api/v1/admin/pdf-directory/extract', {
+            method: 'POST',
+            body: fd,
+            signal: dirController.signal,
+          });
+          const ct = (dirRes.headers.get('content-type') || '').toLowerCase();
+          const dirData = ct.includes('application/json') ? await dirRes.json().catch(() => null) : null;
+          if (isCancelled()) return;
+          if (dirRes.ok && dirData?.success && Array.isArray(dirData.rows) && dirData.rows.length > 0) {
+            const mergedRows: ImportStagingRow[] = [];
+            for (const orig of dirData.rows) {
+              const nr = cleanupStagingRow({
+                ...orig,
+                imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : [],
+                selectedImageUrl: String(orig?.selectedImageUrl || ''),
+                warnings: Array.isArray(orig?.warnings) ? orig.warnings : [],
+                status: 'pending',
+              });
+              if (isStagingNoiseRow(nr)) continue;
+              mergedRows.push({
+                ...nr,
+                localId: String(orig?.localId || nr.localId),
+                selectedImageUrl: String(orig?.selectedImageUrl || nr.selectedImageUrl || ''),
+                imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : nr.imageCandidates,
+                warnings: Array.from(
+                  new Set([
+                    ...(Array.isArray(orig?.warnings) ? orig.warnings.map((w: unknown) => scrubThirdPartyDirectoryText(String(w || ''))).filter(Boolean) : []),
+                    ...nr.warnings,
+                  ])
+                ),
+                rawExcerpt: scrubThirdPartyDirectoryText(String(orig?.rawExcerpt || nr.rawExcerpt || '')),
+                complianceFlag: orig?.complianceFlag === 'review_sanctions' ? 'review_sanctions' : nr.complianceFlag,
+              });
+            }
+            const finalRows = markStagingDuplicates(mergedRows).slice(0, MAX_IMPORT_ROWS);
+            setExcelWorkbook(null);
+            setSheetNames([]);
+            setSelectedSheet('');
+            setSourceLabel(file.name);
+            setSourceType('pdf_directory');
+            setFilterMode('all');
+            setSelectedRowIds(new Set());
+            setBulkSummary(null);
+            setRows(finalRows);
+            const supC = finalRows.filter((r) => r.entityType === 'supplier').length;
+            const buyC = finalRows.filter((r) => r.entityType === 'buyer').length;
+            const prodC = finalRows.filter((r) => r.entityType === 'product').length;
+            const rfqC = finalRows.filter((r) => r.entityType === 'rfq').length;
+            setStatusBanner({
+              kind: 'success',
+              text: `Extracted ${supC} Supplier(s), ${buyC} Buyer(s), ${prodC} Product(s), and ${rfqC} RFQ(s) from ${file.name} with real matching images.${dirData.rejectedPhoneCount ? ` (${dirData.rejectedPhoneCount} raw phone note(s) flagged for review.)` : ''} Use Select All + Bulk Google Fetch to cross-check & upload.`,
+            });
+            return;
+          }
+        } catch {
+          // Fall through to localParsed text extraction below
+        } finally {
+          clearTimeout(dirTimer);
+          attemptController.signal.removeEventListener('abort', onOuterAbort);
+        }
+
+        if (isCancelled()) return;
+
+        if (localParsed && (localParsed.text.trim() || localParsed.imageDataUrl)) {
           setSourceLabel(localParsed.fileName);
           setSourceType(localParsed.sourceType);
           setBatchImagePool(localParsed.imageCandidates);
@@ -562,26 +674,27 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             localParsed.fileName,
             localParsed.sourceType,
             localParsed.imageDataUrl,
-            localParsed.imageCandidates
+            localParsed.imageCandidates,
+            attemptId
           );
           return;
-        } catch (err) {
-          setStatusBanner({
-            kind: 'error',
-            text: err instanceof Error ? err.message : 'Failed to extract PDF.',
-          });
-          return;
-        } finally {
-          setBusyMessage('');
         }
-      }
-      setBusyMessage(`Reading PDF ${file.name}...`);
-    } else {
-      setBusyMessage(`Parsing ${file.name}...`);
-    }
 
-    try {
-      const parsed = await parseUploadedFile(file);
+        setStatusBanner({
+          kind: 'error',
+          text:
+            localErrorMsg ||
+            'Could not extract records from this PDF. Please hard-refresh (Ctrl+Shift+R) and try again, or upload a screenshot (PNG/JPG) or CSV/XLSX.',
+        });
+        return;
+      }
+
+      setBusyMessage(`Parsing ${file.name}...`);
+      const parsed = await parseUploadedFile(file, (msg) => {
+        if (!isCancelled()) setBusyMessage(msg);
+      });
+      if (isCancelled()) return;
+
       setSourceLabel(parsed.fileName);
       setSourceType(parsed.sourceType);
       setBatchImagePool(parsed.imageCandidates);
@@ -617,12 +730,14 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
       if (parsed.kind === 'image' && parsed.imageDataUrl) {
         try {
-          await runAiExtraction('', parsed.fileName, 'image', parsed.imageDataUrl, parsed.imageCandidates);
+          await runAiExtraction('', parsed.fileName, 'image', parsed.imageDataUrl, parsed.imageCandidates, attemptId);
         } catch {
+          if (isCancelled()) return;
           setBusyMessage('Server extraction unavailable — running offline OCR fallback...');
           const ocrText = await runOfflineOcrFallback(parsed.imageDataUrl);
+          if (isCancelled()) return;
           if (ocrText) {
-            await runAiExtraction(ocrText, parsed.fileName, 'image_ocr', undefined, parsed.imageCandidates);
+            await runAiExtraction(ocrText, parsed.fileName, 'image_ocr', undefined, parsed.imageCandidates, attemptId);
           } else {
             setStatusBanner({ kind: 'error', text: 'Could not extract text from image.' });
           }
@@ -630,14 +745,28 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         return;
       }
 
-      await runAiExtraction(parsed.text, parsed.fileName, parsed.sourceType, parsed.imageDataUrl, parsed.imageCandidates);
+      await runAiExtraction(
+        parsed.text,
+        parsed.fileName,
+        parsed.sourceType,
+        parsed.imageDataUrl,
+        parsed.imageCandidates,
+        attemptId
+      );
     } catch (err) {
-      setStatusBanner({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Failed to parse file.',
-      });
+      if (!isCancelled()) {
+        setStatusBanner({
+          kind: 'error',
+          text: err instanceof Error ? err.message : 'Failed to parse file.',
+        });
+      }
     } finally {
-      setBusyMessage('');
+      if (importAttemptRef.current === attemptId) {
+        setBusyMessage('');
+        if (activeAbortRef.current === attemptController) {
+          activeAbortRef.current = null;
+        }
+      }
     }
   };
 
@@ -743,10 +872,13 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const fetchGoogleVerifyPayload = useCallback(
     async (row: ImportStagingRow, overrideCap = false): Promise<{ data: any; usedDirectGoogle: boolean }> => {
       if (!directGoogleRouteUnavailableRef.current) {
+        const directController = new AbortController();
+        const directTimer = setTimeout(() => directController.abort(), 22000);
         try {
           const directRes = await fetch('/api/v1/admin/google-contact-fetch', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            signal: directController.signal,
             body: JSON.stringify({
               companyName: row.companyName,
               title: row.title,
@@ -771,6 +903,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           }
         } catch {
           // Fall through to PHP apiCall
+        } finally {
+          clearTimeout(directTimer);
         }
       }
 
@@ -884,6 +1018,25 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         maybeAutoFill('country', 'Country', found.country, true);
         maybeAutoFill('address', 'Address', found.address);
         maybeAutoFill('description', 'Description', found.description);
+        const foundImg = String(found.imageUrl || '').trim();
+        if (foundImg && /^https?:\/\//i.test(foundImg) && !isBlockedDirectoryHostOrUrl(foundImg)) {
+          const existingCands = Array.isArray(row.imageCandidates) ? row.imageCandidates : [];
+          if (!existingCands.some((c) => c.dataUrl === foundImg)) {
+            nextPatch.imageCandidates = [
+              {
+                id: `webimg_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                label: 'Official website image',
+                dataUrl: foundImg,
+                source: safeFoundWebsite || foundImg,
+              },
+              ...existingCands,
+            ].slice(0, 10);
+          }
+          if (!row.selectedImageUrl) {
+            nextPatch.selectedImageUrl = foundImg;
+            autoFilledLabels.push('Image');
+          }
+        }
       }
 
       let nextWarnings = (Array.isArray(row.warnings) ? row.warnings : [])
@@ -1239,6 +1392,154 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     }
   };
 
+  const buildDefaultLiveImageQuery = (row: ImportStagingRow): string => {
+    const cleanTitle = String(row.title || '')
+      .split(/[,;|]/)[0]
+      .trim()
+      .slice(0, 60);
+    if (cleanTitle && cleanTitle.length >= 3) {
+      return cleanTitle;
+    }
+    if (row.companyName) {
+      return `${row.companyName} ${row.sector || ''}`.trim().slice(0, 60);
+    }
+    return String(row.sector || 'industrial B2B supply').trim();
+  };
+
+  const handleFetchLiveImagesForRow = async (row: ImportStagingRow, overrideQuery?: string) => {
+    const query = String(overrideQuery ?? liveImageQueryByRow[row.localId] ?? buildDefaultLiveImageQuery(row)).trim();
+    if (query.length < 2) {
+      setStatusBanner({ kind: 'info', text: 'Enter a keyword (product or company name) to search live images.' });
+      return;
+    }
+    setLiveImageQueryByRow((prev) => ({ ...prev, [row.localId]: query }));
+    setFetchingLiveImagesRowId(row.localId);
+    setStatusBanner(null);
+    try {
+      const usedUrls = rows
+        .filter((r) => r.localId !== row.localId && r.selectedImageUrl && /^https?:\/\//i.test(r.selectedImageUrl))
+        .map((r) => r.selectedImageUrl);
+      const res = await fetchVisualProductImages({
+        productName: query,
+        category: row.sector,
+        specifications: row.description.slice(0, 180),
+        sourceFilter: 'google',
+        count: 24,
+        excludeUrls: usedUrls,
+      });
+      const list = (res.images && res.images.length > 0 ? res.images : res.pool || []).filter(
+        (img) => img?.url && !isBlockedDirectoryHostOrUrl(img.url)
+      );
+      setLiveImageResultsByRow((prev) => ({ ...prev, [row.localId]: list.slice(0, 16) }));
+      if (list.length === 0) {
+        setStatusBanner({
+          kind: 'info',
+          text: `No live Google/web images matched "${query}". Try a broader product keyword or click "Open Full Photo Picker".`,
+        });
+      } else {
+        setStatusBanner({
+          kind: 'success',
+          text: `Found ${list.length} live image(s) for "${query}" using Trade Heaven's unified image engine. Click any image to assign.`,
+        });
+      }
+    } catch (err) {
+      setStatusBanner({
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Live image search failed.',
+      });
+    } finally {
+      setFetchingLiveImagesRowId(null);
+    }
+  };
+
+  const handleBulkFetchLiveImages = async (onlyMissing = true) => {
+    const baseList =
+      selectedRowIds.size > 0
+        ? rows.filter((r) => selectedRowIds.has(r.localId) && r.status !== 'rejected')
+        : filteredRows.filter((r) => r.status !== 'rejected');
+    const targets = onlyMissing
+      ? baseList.filter((r) => !r.selectedImageUrl)
+      : baseList;
+
+    if (targets.length === 0) {
+      setStatusBanner({
+        kind: 'info',
+        text: onlyMissing
+          ? 'All selected/visible rows already have images! Select rows to replace or open any row thumbnail.'
+          : 'No rows selected to fetch live images for.',
+      });
+      return;
+    }
+
+    bulkImageCancelRef.current = false;
+    setStatusBanner(null);
+    setBulkImageProgress({ done: 0, total: targets.length, fetched: 0 });
+
+    const claimedUrls = new Set<string>(
+      rows
+        .map((r) => String(r.selectedImageUrl || '').trim())
+        .filter((u) => /^https?:\/\//i.test(u))
+    );
+    let done = 0;
+    let fetched = 0;
+    let cursor = 0;
+    const workerCount = Math.min(2, targets.length);
+
+    const worker = async () => {
+      while (cursor < targets.length && !bulkImageCancelRef.current) {
+        const current = targets[cursor++];
+        if (!current) break;
+        const query = buildDefaultLiveImageQuery(current);
+        try {
+          const res = await fetchVisualProductImages({
+            productName: query,
+            category: current.sector,
+            specifications: current.description.slice(0, 140),
+            sourceFilter: 'google',
+            count: 20,
+            excludeUrls: Array.from(claimedUrls),
+          });
+          const list = (res.images && res.images.length > 0 ? res.images : res.pool || []).filter(
+            (img) => img?.url && /^https?:\/\//i.test(img.url) && !isBlockedDirectoryHostOrUrl(img.url)
+          );
+          const picked = list.find((img) => !claimedUrls.has(img.url)) || list[0];
+          if (picked?.url) {
+            claimedUrls.add(picked.url);
+            fetched++;
+            const nextCands: ImportImageCandidate[] = [
+              ...list.slice(0, 6).map((img, idx) => ({
+                id: `live_${current.localId}_${idx}_${Date.now()}`,
+                label: String(img.title || `Live match ${idx + 1}`).slice(0, 40),
+                dataUrl: img.url,
+                source: String(img.sourceDomain || 'Google / Web Live'),
+              })),
+              ...(current.imageCandidates || []),
+            ].slice(0, 10);
+            setLiveImageResultsByRow((prev) => ({ ...prev, [current.localId]: list.slice(0, 16) }));
+            updateRow(current.localId, {
+              selectedImageUrl: picked.url,
+              imageCandidates: nextCands,
+            });
+          }
+        } catch {
+          // Continue remaining rows
+        } finally {
+          done++;
+          setBulkImageProgress({ done, total: targets.length, fetched });
+        }
+      }
+    };
+
+    await Promise.all(Array.from({ length: workerCount }, () => worker()));
+    setBulkImageProgress(null);
+    setStatusBanner({
+      kind: fetched > 0 ? 'success' : 'info',
+      text: bulkImageCancelRef.current
+        ? `Stopped live image fetch at ${done}/${targets.length} (${fetched} image(s) assigned).`
+        : `Live image fetch complete: assigned unique live images to ${fetched}/${targets.length} row(s).`,
+    });
+  };
+
   const handlePublishApproved = async (onlySelected = false) => {
     const rawQueue = rows.filter((r) => {
       if (r.status !== 'pending' && r.status !== 'approved') return false;
@@ -1443,6 +1744,9 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         (r) => selectedRowIds.has(r.localId) && (r.status === 'pending' || r.status === 'approved')
       ).length,
       missingContacts: rows.filter((r) => r.status !== 'rejected' && (!r.email || !r.phone || !r.website)).length,
+      withContacts: rows.filter((r) => r.status !== 'rejected' && Boolean(r.contactName || r.email || r.phone)).length,
+      withImages: rows.filter((r) => r.status !== 'rejected' && Boolean(r.selectedImageUrl)).length,
+      missingImages: rows.filter((r) => r.status !== 'rejected' && !r.selectedImageUrl).length,
       uncheckedGoogle: rows.filter((r) => r.status !== 'rejected' && r.googleCheckStatus === 'unchecked').length,
       warnings: rows.filter((r) => r.warnings.length > 0 || Boolean(r.duplicateOfId)).length,
       sanctions: rows.filter((r) => r.complianceFlag === 'review_sanctions').length,
@@ -1576,11 +1880,32 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                 style={{ width: `${usagePercent}%` }}
               />
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">
-              {usage.geminiConfigured
-                ? 'Server extraction and Google grounding enabled.'
-                : 'Direct server PDF directory extractor is active for multi-section uploads (Suppliers, Buyers, Products & RFQs) with real matched images.'}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-1">
+              <p className="text-[11px] text-slate-500">
+                {usage.geminiConfigured
+                  ? 'Live Google Search Grounding + official website crawler enabled.'
+                  : 'Official website live crawler + unified Google/Web live image fetcher are active.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowGoogleGuide((v) => !v)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                <span>{showGoogleGuide ? 'Hide Setup Guide' : 'How Bulk Google Verification Works'}</span>
+              </button>
+            </div>
+            {showGoogleGuide && (
+              <div className="mt-2.5 p-3 rounded-lg bg-blue-50/70 border border-blue-200 text-[11px] text-slate-700 space-y-1">
+                <p className="font-bold text-slate-900">How Bulk Google Verification &amp; Live Images Work:</p>
+                <ol className="list-decimal list-inside space-y-0.5">
+                  <li><strong>Upload PDF / Sheet:</strong> Extracts company names, contacts, descriptions &amp; embedded PDF logos/photos immediately inside Chrome.</li>
+                  <li><strong>Click &ldquo;Select All PDF Rows&rdquo; → &ldquo;Google Fetch &amp; Cross-Check&rdquo;:</strong> Checks each company in parallel for official corporate website, email, phone, address &amp; official website image (auto-fills missing blanks, never lists EC21 or third-party portals).</li>
+                  <li><strong>Click &ldquo;Fetch Live Images&rdquo;:</strong> Uses the exact same live Google/web image engine as the rest of Trade Heaven to fill any row missing a PDF photo — or click any row thumbnail to search/pick one manually.</li>
+                  <li><strong>Full Google Search Grounding on BigRock Hosting:</strong> Add your <code>GEMINI_API_KEY</code> inside <code>/home/&lt;cpanel_user&gt;/tradeheaven_private/private_config.php</code> (server-side only). Without it, Trade Heaven still runs live official website verification &amp; live web image fetching automatically.</li>
+                </ol>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -1610,9 +1935,18 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       </div>
 
       {busyMessage && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-800">
-          <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-          <span>{busyMessage}</span>
+        <div className="flex items-center justify-between gap-2 px-4 py-3 rounded-lg bg-blue-50 border border-blue-200 text-sm text-blue-800">
+          <div className="flex items-center gap-2 min-w-0">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+            <span className="truncate">{busyMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={handleCancelImport}
+            className="text-xs font-semibold px-2.5 py-1 rounded border border-blue-300 bg-white text-blue-800 hover:bg-blue-100 shrink-0"
+          >
+            Cancel
+          </button>
         </div>
       )}
       {statusBanner && (
@@ -1883,6 +2217,24 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               </button>
               <button
                 type="button"
+                onClick={() => void handleBulkFetchLiveImages(true)}
+                disabled={Boolean(bulkImageProgress) || rows.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-40 cursor-pointer"
+                title="Fetch unique live Google/web images for rows missing images using Trade Heaven's unified image engine"
+              >
+                {bulkImageProgress ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <ImageIcon className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {bulkImageProgress
+                    ? `Images ${bulkImageProgress.done}/${bulkImageProgress.total}...`
+                    : `Fetch Live Images (${counts.missingImages} missing)`}
+                </span>
+              </button>
+              <button
+                type="button"
                 onClick={() => void handleBulkGoogleVerifyAndCrossCheck()}
                 disabled={Boolean(bulkVerifyProgress) || rows.length === 0}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700 disabled:opacity-40 cursor-pointer"
@@ -2005,13 +2357,81 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               )}
             </div>
 
-            <div className="text-[11px] text-slate-500">
-              Official corporate domains only • Missing sites left blank with{' '}
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+              <span>
+                <strong>{counts.withImages}/{counts.total}</strong> with image •{' '}
+                <strong>{counts.withContacts}/{counts.total}</strong> with contact
+              </span>
+              {batchImagePool.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowPdfImagePool((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-blue-300 text-blue-700 font-semibold hover:bg-blue-50 cursor-pointer"
+                >
+                  <ImageIcon className="w-3 h-3" />
+                  <span>{showPdfImagePool ? 'Hide' : 'View'} Extracted PDF Images ({batchImagePool.length})</span>
+                </button>
+              )}
               <a href="/contact" className="text-blue-700 underline font-medium">
                 Trade Heaven Help Desk
               </a>
             </div>
           </div>
+
+          {showPdfImagePool && batchImagePool.length > 0 && (
+            <div className="px-4 py-3 bg-white border-b border-slate-200 space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-slate-800">
+                  All Images Extracted From PDF ({batchImagePool.length})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowPdfImagePool(false)}
+                  className="text-[11px] text-slate-500 underline cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-2 max-h-44 overflow-y-auto">
+                {batchImagePool.map((img) => (
+                  <div
+                    key={img.id}
+                    className="p-1 rounded border border-slate-200 bg-slate-50 text-center"
+                    title={img.label}
+                  >
+                    <img
+                      src={img.dataUrl}
+                      alt={img.label}
+                      className="w-full h-12 object-contain bg-white rounded"
+                    />
+                    <div className="text-[9px] text-slate-600 truncate mt-0.5">{img.label}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {bulkImageProgress && (
+            <div className="px-4 py-2.5 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-3 text-xs text-indigo-900">
+              <div className="flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+                <span>
+                  Fetching live Google/web images: <strong>{bulkImageProgress.done}/{bulkImageProgress.total}</strong> •{' '}
+                  {bulkImageProgress.fetched} assigned
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  bulkImageCancelRef.current = true;
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-indigo-300 text-indigo-800 font-semibold hover:bg-indigo-100 cursor-pointer"
+              >
+                <StopCircle className="w-3.5 h-3.5" />
+                <span>Stop</span>
+              </button>
+            </div>
+          )}
 
           {bulkVerifyProgress && (
             <div className="px-4 py-2.5 bg-blue-50 border-b border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs text-blue-900">
@@ -2157,19 +2577,25 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setExpandedRowId(row.localId);
-                                  setExpandedMode('images');
+                                  if (isExpanded && expandedMode === 'images') {
+                                    setExpandedRowId(null);
+                                    setExpandedMode(null);
+                                  } else {
+                                    setExpandedRowId(row.localId);
+                                    setExpandedMode('images');
+                                  }
                                 }}
                                 title={
                                   row.imageCandidates.length > 1
-                                    ? `${row.imageCandidates.length} PDF image(s) — click to switch`
-                                    : 'Click to change image'
+                                    ? `${row.imageCandidates.length} image(s) available — click to switch or fetch live`
+                                    : 'Click to change image or fetch live from Google'
                                 }
-                                className="relative w-12 h-12 rounded-md border border-slate-200 overflow-hidden shrink-0 bg-white hover:border-blue-500 cursor-pointer"
+                                className="relative w-12 h-12 rounded-md border border-slate-300 overflow-hidden shrink-0 bg-white hover:border-blue-500 cursor-pointer"
                               >
                                 <img
                                   src={row.selectedImageUrl}
                                   alt={row.title || row.companyName}
+                                  onError={() => updateRow(row.localId, { selectedImageUrl: '' })}
                                   className="w-full h-full object-contain"
                                 />
                                 {row.imageCandidates.length > 1 && (
@@ -2182,13 +2608,19 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setExpandedRowId(row.localId);
-                                  setExpandedMode('images');
+                                  if (isExpanded && expandedMode === 'images') {
+                                    setExpandedRowId(null);
+                                    setExpandedMode(null);
+                                  } else {
+                                    setExpandedRowId(row.localId);
+                                    setExpandedMode('images');
+                                  }
                                 }}
-                                title="No image extracted — click to upload"
-                                className="w-12 h-12 rounded-md border border-dashed border-slate-300 shrink-0 bg-slate-50 flex items-center justify-center text-slate-400 hover:border-blue-400 hover:text-blue-600 cursor-pointer"
+                                title="No image yet — click to fetch live Google image, pick from PDF pool, or upload"
+                                className="w-12 h-12 rounded-md border border-dashed border-blue-300 shrink-0 bg-blue-50/40 flex flex-col items-center justify-center text-blue-600 hover:border-blue-500 hover:bg-blue-50 cursor-pointer"
                               >
-                                <ImageIcon className="w-4 h-4" />
+                                <ImageIcon className="w-3.5 h-3.5" />
+                                <span className="text-[8px] font-bold leading-tight mt-0.5">Fetch</span>
                               </button>
                             )}
                             <div className="min-w-0 flex-1 space-y-1">
@@ -2585,29 +3017,75 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                           <td colSpan={7} className="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="text-xs font-bold text-slate-800">
-                                Image Studio Picker (JPEG/PNG/WebP • EXIF stripped • ≤1600px)
+                                Unified Image Studio (PDF Extracted • Live Google / Web • Full Picker • Upload)
                               </span>
-                              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold cursor-pointer hover:bg-slate-800">
-                                {uploadingImageRowId === row.localId ? (
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => setPickerTargetRow(row)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-100 cursor-pointer"
+                                >
+                                  <Search className="w-3.5 h-3.5" />
+                                  <span>Open Full Photo Picker</span>
+                                </button>
+                                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-slate-900 text-white text-xs font-semibold cursor-pointer hover:bg-slate-800">
+                                  {uploadingImageRowId === row.localId ? (
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  ) : (
+                                    <Upload className="w-3.5 h-3.5" />
+                                  )}
+                                  <span>Upload File</span>
+                                  <input
+                                    id={`row-${row.localId}-image-upload`}
+                                    name={`imageUpload-${row.localId}`}
+                                    aria-label="Upload custom listing image"
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (f) void handleUploadImageFile(row.localId, f);
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="text"
+                                value={liveImageQueryByRow[row.localId] ?? buildDefaultLiveImageQuery(row)}
+                                onChange={(e) =>
+                                  setLiveImageQueryByRow((prev) => ({
+                                    ...prev,
+                                    [row.localId]: e.target.value,
+                                  }))
+                                }
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    void handleFetchLiveImagesForRow(row);
+                                  }
+                                }}
+                                placeholder="Search live product or company images (Google / Web)..."
+                                className="flex-1 px-3 py-1.5 text-xs rounded-md border border-slate-300 bg-white text-slate-900"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => void handleFetchLiveImagesForRow(row)}
+                                disabled={fetchingLiveImagesRowId === row.localId}
+                                className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-md bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 cursor-pointer shrink-0"
+                              >
+                                {fetchingLiveImagesRowId === row.localId ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
-                                  <Upload className="w-3.5 h-3.5" />
+                                  <Globe className="w-3.5 h-3.5" />
                                 )}
-                                <span>Upload File</span>
-                                <input
-                                  id={`row-${row.localId}-image-upload`}
-                                  name={`imageUpload-${row.localId}`}
-                                  aria-label="Upload custom listing image"
-                                  type="file"
-                                  accept="image/jpeg,image/png,image/webp"
-                                  className="hidden"
-                                  onChange={(e) => {
-                                    const f = e.target.files?.[0];
-                                    if (f) void handleUploadImageFile(row.localId, f);
-                                    e.target.value = '';
-                                  }}
-                                />
-                              </label>
+                                <span>
+                                  {fetchingLiveImagesRowId === row.localId ? 'Searching Live...' : 'Fetch Live Images'}
+                                </span>
+                              </button>
                             </div>
 
                             {row.selectedImageUrl && (
@@ -2615,33 +3093,103 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                                 <img
                                   src={row.selectedImageUrl}
                                   alt="Selected"
-                                  className="w-16 h-16 object-cover rounded border border-slate-200"
+                                  className="w-16 h-16 object-contain rounded border border-slate-200 bg-white"
                                 />
                                 <div className="text-xs min-w-0 flex-1 space-y-1">
-                                  <div className="font-semibold text-emerald-700">Selected Image</div>
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="font-semibold text-emerald-700">Selected Image</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => updateRow(row.localId, { selectedImageUrl: '' })}
+                                      className="text-[11px] text-red-600 hover:underline cursor-pointer"
+                                    >
+                                      Remove
+                                    </button>
+                                  </div>
                                   <div className="text-slate-500 truncate">{row.selectedImageUrl}</div>
                                   <ReverseImageCheckLinks url={row.selectedImageUrl} compact />
                                 </div>
                               </div>
                             )}
 
+                            {(liveImageResultsByRow[row.localId] || []).length > 0 && (
+                              <div className="space-y-1.5">
+                                <div className="text-[11px] font-bold text-indigo-800">
+                                  Live Google / Web Matches ({liveImageResultsByRow[row.localId].length}) — click to pick:
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+                                  {liveImageResultsByRow[row.localId].map((img, idx) => (
+                                    <button
+                                      key={`${img.url}_${idx}`}
+                                      type="button"
+                                      onClick={() => void handleUploadCandidateDataUrl(row.localId, img.url)}
+                                      className={`p-1 rounded-lg border bg-white hover:border-indigo-500 text-left cursor-pointer ${
+                                        row.selectedImageUrl === img.url ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200'
+                                      }`}
+                                    >
+                                      <img
+                                        src={img.thumbnailUrl || img.url}
+                                        alt={img.title || 'Live result'}
+                                        className="w-full h-16 object-cover rounded bg-slate-100"
+                                      />
+                                      <div className="text-[9px] text-slate-600 truncate mt-0.5">
+                                        {img.sourceDomain || 'Web'}
+                                      </div>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
                             {row.imageCandidates.length > 0 && (
-                              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                                {row.imageCandidates.map((img) => (
-                                  <button
-                                    key={img.id}
-                                    type="button"
-                                    onClick={() => void handleUploadCandidateDataUrl(row.localId, img.dataUrl)}
-                                    className="p-1.5 rounded-lg border border-slate-200 bg-white hover:border-blue-500 text-left"
-                                  >
-                                    <img
-                                      src={img.dataUrl}
-                                      alt={img.label}
-                                      className="w-full h-16 object-cover rounded"
-                                    />
-                                    <div className="text-[10px] text-slate-600 truncate mt-1">{img.label}</div>
-                                  </button>
-                                ))}
+                              <div className="space-y-1.5">
+                                <div className="text-[11px] font-bold text-slate-700">
+                                  Extracted / Matched For This Row ({row.imageCandidates.length}):
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
+                                  {row.imageCandidates.map((img) => (
+                                    <button
+                                      key={img.id}
+                                      type="button"
+                                      onClick={() => void handleUploadCandidateDataUrl(row.localId, img.dataUrl)}
+                                      className={`p-1.5 rounded-lg border bg-white hover:border-blue-500 text-left cursor-pointer ${
+                                        row.selectedImageUrl === img.dataUrl ? 'border-emerald-500 ring-2 ring-emerald-200' : 'border-slate-200'
+                                      }`}
+                                    >
+                                      <img
+                                        src={img.dataUrl}
+                                        alt={img.label}
+                                        className="w-full h-16 object-contain rounded bg-white"
+                                      />
+                                      <div className="text-[10px] text-slate-600 truncate mt-1">{img.label}</div>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {batchImagePool.length > 0 && (
+                              <div className="space-y-1.5 pt-2 border-t border-slate-200">
+                                <div className="text-[11px] font-bold text-slate-600">
+                                  All Extracted PDF Images ({batchImagePool.length}) — click to assign:
+                                </div>
+                                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-10 gap-1.5 max-h-36 overflow-y-auto">
+                                  {batchImagePool.map((img) => (
+                                    <button
+                                      key={`pool_${img.id}`}
+                                      type="button"
+                                      onClick={() => void handleUploadCandidateDataUrl(row.localId, img.dataUrl)}
+                                      className="p-1 rounded border border-slate-200 bg-white hover:border-blue-500 cursor-pointer"
+                                      title={img.label}
+                                    >
+                                      <img
+                                        src={img.dataUrl}
+                                        alt={img.label}
+                                        className="w-full h-10 object-contain rounded"
+                                      />
+                                    </button>
+                                  ))}
+                                </div>
                               </div>
                             )}
                           </td>
@@ -2777,6 +3325,46 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           });
         }}
       />
+
+      {pickerTargetRow && (
+        <VisualPhotoPickerModal
+          target={{
+            id: pickerTargetRow.localId,
+            type:
+              pickerTargetRow.entityType === 'rfq'
+                ? 'RFQ'
+                : pickerTargetRow.entityType === 'product'
+                  ? 'PRODUCT'
+                  : 'SITE_ASSET',
+            title: buildDefaultLiveImageQuery(pickerTargetRow),
+            category: pickerTargetRow.sector,
+            currentUrl: pickerTargetRow.selectedImageUrl || undefined,
+            siteLocationLabel: `Smart Importer • ${pickerTargetRow.companyName || pickerTargetRow.title}`,
+          }}
+          onClose={() => setPickerTargetRow(null)}
+          onApplied={(result) => {
+            if (result?.newUrl) {
+              updateRow(pickerTargetRow.localId, {
+                selectedImageUrl: result.newUrl,
+                imageCandidates: [
+                  {
+                    id: `picked_${Date.now()}`,
+                    label: 'Picked photo',
+                    dataUrl: result.newUrl,
+                    source: 'Visual Photo Picker',
+                  },
+                  ...(pickerTargetRow.imageCandidates || []),
+                ].slice(0, 10),
+              });
+              setStatusBanner({
+                kind: 'success',
+                text: `Assigned selected image to ${pickerTargetRow.companyName || pickerTargetRow.title}.`,
+              });
+            }
+            setPickerTargetRow(null);
+          }}
+        />
+      )}
     </div>
   );
 };

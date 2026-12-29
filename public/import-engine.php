@@ -1419,6 +1419,12 @@ if (!function_exists('th_import_google_verify')) {
                                 if (empty($parsed['summary']) && !empty($meta['description'])) {
                                     $parsed['summary'] = (string)$meta['description'];
                                 }
+                                if (empty($parsed['imageUrl']) && !empty($meta['ogImage'])) {
+                                    $ogCandidate = trim((string)$meta['ogImage']);
+                                    if (preg_match('#^https?://#i', $ogCandidate) && !th_import_is_blocked_directory_url($ogCandidate)) {
+                                        $parsed['imageUrl'] = $ogCandidate;
+                                    }
+                                }
                                 if (!empty($meta['subPageUrl']) && !th_import_is_blocked_directory_url((string)$meta['subPageUrl'])) {
                                     $subRes = th_social_safe_fetch((string)$meta['subPageUrl'], [], 250000, 2);
                                     if (!empty($subRes['ok']) && !empty($subRes['body'])) {
@@ -1479,6 +1485,11 @@ if (!function_exists('th_import_google_verify')) {
 
         $cleanSummary = th_import_scrub_third_party_text((string)($parsed['summary'] ?? ''));
 
+        $safeOfficialImage = trim((string)($parsed['imageUrl'] ?? ''));
+        if ($safeOfficialImage !== '' && (!preg_match('#^https?://#i', $safeOfficialImage) || th_import_is_blocked_directory_url($safeOfficialImage))) {
+            $safeOfficialImage = '';
+        }
+
         $foundFields = [
             'website' => substr($safeWebsite, 0, 300),
             'email' => substr($safeEmail, 0, 190),
@@ -1489,6 +1500,7 @@ if (!function_exists('th_import_google_verify')) {
             'country' => substr(trim((string)($parsed['country'] ?? '')), 0, 100),
             'address' => substr(trim((string)($parsed['address'] ?? '')), 0, 300),
             'description' => substr($cleanSummary, 0, 600),
+            'imageUrl' => substr($safeOfficialImage, 0, 400),
             'linkedinUrl' => '',
             'facebookUrl' => '',
         ];

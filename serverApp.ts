@@ -34123,6 +34123,39 @@ async function fetchSafePageHtml(url: string, timeoutMs = 6000): Promise<{ final
   }
 }
 
+function extractVerbatimOfficialImageUrl(html: string, baseUrl: string): string {
+  const candidates: string[] = [];
+  const metaPatterns = [
+    /<meta[^>]*property=["']og:image(?::secure_url)?["'][^>]*content=["']([^"']+)["']/gi,
+    /<meta[^>]*content=["']([^"']+)["'][^>]*property=["']og:image(?::secure_url)?["']/gi,
+    /<meta[^>]*name=["']twitter:image["'][^>]*content=["']([^"']+)["']/gi,
+    /<meta[^>]*content=["']([^"']+)["'][^>]*name=["']twitter:image["']/gi,
+    /<link[^>]*rel=["'][^"']*apple-touch-icon[^"']*["'][^>]*href=["']([^"']+)["']/gi,
+    /<img[^>]*class=["'][^"']*logo[^"']*["'][^>]*src=["']([^"']+)["']/gi,
+    /<img[^>]*src=["']([^"']*logo[^"']*)["'][^>]*>/gi,
+  ];
+  for (const re of metaPatterns) {
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(html)) !== null) {
+      const raw = String(m[1] || '').trim();
+      if (raw && !raw.startsWith('data:')) candidates.push(raw);
+    }
+  }
+  for (const raw of candidates) {
+    try {
+      const abs = new URL(raw, baseUrl);
+      if (!/^https?:$/i.test(abs.protocol)) continue;
+      if (isParkedOrDirectoryHost(abs.hostname)) continue;
+      if (/pixel|tracker|beacon|1x1|blank|spacer|sprite|captcha|favicon\.ico/i.test(abs.href)) continue;
+      if (/\.svg(?:[?#]|$)/i.test(abs.pathname)) continue;
+      return abs.href;
+    } catch {
+      continue;
+    }
+  }
+  return '';
+}
+
 app.post('/api/v1/admin/google-contact-fetch', async (req, res) => {
   try {
     const body = req.body || {};
@@ -34346,6 +34379,7 @@ STRICT ZERO-FABRICATION & OFFICIAL SITE RULES:
         const verbatimEmails = extractVerbatimEmailsFromHtml(allHtml);
         const verbatimPhones = extractVerbatimPhonesFromHtml(allHtml, country);
         const metaDesc = ((matchedHome.html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i) || [])[1] || '').trim();
+        const officialImageUrl = extractVerbatimOfficialImageUrl(matchedHome.html, matchedHome.finalUrl);
 
         // Use Gemini purely as a text extractor over REAL downloaded HTML (no search tool = zero 429!)
         let extractedFromSite: any = {};
@@ -34381,6 +34415,7 @@ ${allText}`,
           country: parsed?.country || extractedFromSite?.country || '',
           address: parsed?.address || extractedFromSite?.address || '',
           description: parsed?.description || extractedFromSite?.description || metaDesc || ddgAbstract || '',
+          imageUrl: parsed?.imageUrl || officialImageUrl || '',
           riskNote: parsed?.riskNote || '',
           confidence: verbatimEmails.length > 0 || verbatimPhones.valid.length > 0 ? 'high' : 'medium'
         };
@@ -34400,6 +34435,19 @@ ${allText}`,
     const safePhone = sanitizeRealContactPhone(rawPhone, resolvedCountry);
     const rawPhoneNote = rawPhone && !safePhone ? rawPhone : '';
 
+    let safeOfficialImageUrl = '';
+    try {
+      const candImg = String(parsed?.imageUrl || '').trim();
+      if (/^https?:\/\//i.test(candImg)) {
+        const parsedImgUrl = new URL(candImg);
+        if (!isParkedOrDirectoryHost(parsedImgUrl.hostname)) {
+          safeOfficialImageUrl = parsedImgUrl.href;
+        }
+      }
+    } catch {
+      safeOfficialImageUrl = '';
+    }
+
     const foundFields = {
       website: safeWebsite,
       email: safeEmail,
@@ -34410,6 +34458,7 @@ ${allText}`,
       country: scrubThirdPartyMentionsServer(String(parsed?.country || '').trim()),
       address: scrubThirdPartyMentionsServer(String(parsed?.address || '').trim()),
       description: scrubThirdPartyMentionsServer(String(parsed?.description || '').trim()).slice(0, 600),
+      imageUrl: safeOfficialImageUrl,
     };
 
     const proposedDiff: Record<string, { current: string; suggested: string }> = {};
