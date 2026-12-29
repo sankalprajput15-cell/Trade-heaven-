@@ -41,6 +41,7 @@ import { CustomerReviews } from './CustomerReviews';
 import { CountryFlag } from '../common/CountryFlag';
 import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
+import { getCompanyPath } from '../../utils/companySeo';
 import inlineRfqPortBg from '../../assets/images/country_hero_americas_trade_1795254805062.webp';
 import asiaCityBg from '../../assets/images/country_hero_asia_pacific_trade_1795254797932.webp';
 import europeCityBg from '../../assets/images/country_hero_europe_trade_1795254805670.webp';
@@ -1082,9 +1083,15 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
           <div className={`grid ${suppliersGridColsClass} gap-3.5 sm:gap-4`}>
             {verifiedSuppliersWithMedia.map(({ company: comp, media }) => (
-              <div
+              <a
                 key={comp.id}
-                onClick={() => onOpenStorefront(comp.id)}
+                href={getCompanyPath(comp)}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                    e.preventDefault();
+                    onOpenStorefront(comp.id);
+                  }
+                }}
                 className="rounded-xl border border-slate-200 hover:border-[#0F294D] hover:shadow-md bg-white transition-all cursor-pointer flex flex-col justify-between overflow-hidden group"
               >
                 <div>
@@ -1136,7 +1143,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                     <span className="truncate max-w-[110px]">{comp.city || comp.country}</span>
                   </span>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
         </section>

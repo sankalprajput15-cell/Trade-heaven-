@@ -55,6 +55,7 @@ const AdminCategoryTagExplorer = React.lazy(() => import('./AdminCategoryTagExpl
 const BuyerRadarModule = React.lazy(() => import('./BuyerRadarModule').then(m => ({ default: m.BuyerRadarModule })));
 const SmartImporterAdminModule = React.lazy(() => import('./SmartImporterAdminModule').then(m => ({ default: m.SmartImporterAdminModule })));
 const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule').then(m => ({ default: m.SiteBackupsAdminModule })));
+const DirectInquiriesAdminModule = React.lazy(() => import('./DirectInquiriesAdminModule').then(m => ({ default: m.DirectInquiriesAdminModule })));
 import { 
   Layout, 
   Database, 
@@ -137,7 +138,8 @@ export type AdminDashboardTabId =
   | 'SITE_BACKUPS'
   | 'BUYER_RADAR'
   | 'SOCIAL_AUTO_FETCH'
-  | 'SMART_IMPORTER';
+  | 'SMART_IMPORTER'
+  | 'DIRECT_INQUIRIES';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -185,7 +187,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES'
         ];
 
         // Direct match
@@ -262,6 +264,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (normalized === 'IMPORTER' || normalized === 'SMART_IMPORT' || normalized === 'EXCEL_IMPORT' || normalized === 'PDF_IMPORT' || normalized === 'AI_IMPORT') {
           return 'SMART_IMPORTER';
         }
+        if (normalized === 'DIRECT_DESK' || normalized === 'INQUIRIES' || normalized === 'DIRECT_LEADS') {
+          return 'DIRECT_INQUIRIES';
+        }
       }
     }
     return initialTab;
@@ -333,7 +338,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES'
         ];
 
         if (validTabs.includes(normalized)) {
@@ -414,6 +419,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         if (normalized === 'IMPORTER' || normalized === 'SMART_IMPORT' || normalized === 'EXCEL_IMPORT' || normalized === 'PDF_IMPORT' || normalized === 'AI_IMPORT') {
           setActiveTab('SMART_IMPORTER');
+          return;
+        }
+        if (normalized === 'DIRECT_DESK' || normalized === 'INQUIRIES' || normalized === 'DIRECT_LEADS') {
+          setActiveTab('DIRECT_INQUIRIES');
           return;
         }
       }
@@ -788,6 +797,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'ACTIVE_USERS', label: '🟢 Active Users', icon: Users },
     { id: 'WALLET_MANAGER', label: '💰 Financial Management', icon: Wallet },
     { id: 'BUYER_RADAR', label: '📡 Buyer Radar (Maps & Google)', icon: Radar },
+    { id: 'DIRECT_INQUIRIES', label: 'Direct Inquiries & Catalogues Desk', icon: MessagesSquare },
     { id: 'BUYER_CHAT_DESK', label: '💬 Buyer Identities & Live Chat Desk', icon: MessagesSquare },
     { id: 'CLIENT_LISTING_OFFER_STUDIO', label: '➕ Client, Listing & Offer Studio', icon: Plus },
     { id: 'OFFERS_ANNOUNCEMENTS', label: '📢 Offers, Banners & Announcements', icon: Megaphone },
@@ -1771,6 +1781,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {activeTab === 'BUYER_RADAR' && (
           <BuyerRadarModule currentUser={effectiveAdminUser} />
+        )}
+
+        {activeTab === 'DIRECT_INQUIRIES' && (
+          <DirectInquiriesAdminModule authToken={effectiveAdminUser?.token || ''} />
         )}
 
         {activeTab === 'COUNTRIES' && (

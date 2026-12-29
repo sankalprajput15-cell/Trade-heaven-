@@ -1780,18 +1780,21 @@ export const ProductCatalog: React.FC<Props> = ({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <button
-                              type="button"
+                            <a
+                              href={getCompanyPath({ id: product.supplierId, companyName })}
                               onClick={e => {
                                 e.stopPropagation();
-                                onOpenStorefront(product.supplierId);
+                                if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                                  e.preventDefault();
+                                  onOpenStorefront(product.supplierId);
+                                }
                               }}
                               className="inline-flex items-center gap-1.5 font-extrabold text-sm sm:text-base text-slate-900 hover:text-blue-700 transition-colors cursor-pointer"
                             >
                               <Building className="w-4 h-4 text-blue-600 shrink-0" />
                               <span>{companyName}</span>
                               <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                            </button>
+                            </a>
                             <span className="inline-flex items-center gap-1 text-xs text-slate-600 font-medium">
                               <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               {city}
@@ -1843,7 +1846,20 @@ export const ProductCatalog: React.FC<Props> = ({
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
-                              onClick={() => onContactSupplier(product)}
+                              onClick={() => {
+                                window.dispatchEvent(
+                                  new CustomEvent('th_open_quick_inquiry_drawer', {
+                                    detail: {
+                                      companyId: product.supplierId,
+                                      companyName: product.supplierName,
+                                      country: product.supplierCountry,
+                                      primaryCategory: product.category,
+                                      product,
+                                      actionType: 'Quote Request',
+                                    },
+                                  })
+                                );
+                              }}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shadow-2xs cursor-pointer"
                             >
                               <MessageCircle className="w-3.5 h-3.5 shrink-0" />

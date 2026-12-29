@@ -360,7 +360,20 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       >
         <button
           type="button"
-          onClick={() => onContactSupplier(product)}
+          onClick={() => {
+            window.dispatchEvent(
+              new CustomEvent('th_open_quick_inquiry_drawer', {
+                detail: {
+                  companyId: product.supplierId,
+                  companyName,
+                  country: product.supplierCountry,
+                  primaryCategory: product.category,
+                  product,
+                  actionType: 'Quote Request',
+                },
+              })
+            );
+          }}
           className="col-span-2 sm:col-span-1 sm:flex-1 h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 border border-blue-700 text-white font-bold text-xs shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
         >
           <MessageSquare className="w-3.5 h-3.5 shrink-0" />

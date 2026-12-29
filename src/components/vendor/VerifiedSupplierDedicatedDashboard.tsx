@@ -17,6 +17,7 @@ import {
 } from '../../services/visualProductImageService';
 import { productImageManagerService, normalizeProductAssetUrl } from '../../services/productImageManagerService';
 import { SupplierMessagesInbox } from './SupplierMessagesInbox';
+import { SupplierDirectInboxModule } from '../supplier/SupplierDirectInboxModule';
 import { MyStorefrontStudioTab } from './MyStorefrontStudioTab';
 import { TopUpWallet } from '../marketplace/TopUpWallet';
 import { TransactionLedgerView } from '../marketplace/TransactionLedgerView';
@@ -162,7 +163,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
 
   // Active Main Navigation Tab
   const [activeTab, setActiveTab] = useState<
-    'PRODUCTS' | 'STOREFRONT_BRANDING' | 'INQUIRIES' | 'PENDING_RFQS' | 'MESSAGES' | 'ACCOUNT_TOOLS'
+    'PRODUCTS' | 'STOREFRONT_BRANDING' | 'INQUIRIES' | 'PENDING_RFQS' | 'MESSAGES' | 'DIRECT_DESK' | 'ACCOUNT_TOOLS'
   >('PRODUCTS');
   const [storefrontSubSection, setStorefrontSubSection] = useState<'PRODUCTS' | 'BRANDING' | 'CERTIFICATES'>('BRANDING');
   const [accountSubTab, setAccountSubTab] = useState<'LEDGER' | 'TOPUP' | 'BANK_PAYOUTS'>('LEDGER');
@@ -1705,6 +1706,19 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
 
             <button
               type="button"
+              onClick={() => setActiveTab('DIRECT_DESK')}
+              className={`pb-3 px-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                activeTab === 'DIRECT_DESK'
+                  ? 'border-[#0F294D] text-[#0F294D]'
+                  : 'border-transparent text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>Direct Desk &amp; Catalogue PDFs</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('MESSAGES')}
               className={`pb-3 px-3 text-xs sm:text-sm font-bold border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
                 activeTab === 'MESSAGES'
@@ -2072,6 +2086,14 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
 
         {activeTab === 'MESSAGES' && (
           <SupplierMessagesInbox currentUser={currentUser} />
+        )}
+
+        {activeTab === 'DIRECT_DESK' && (
+          <SupplierDirectInboxModule
+            supplierId={supplierId}
+            companyName={vendorProfile.companyName || currentUser?.companyName || 'Verified Supplier'}
+            authToken={currentUser?.token || ''}
+          />
         )}
 
         {activeTab === 'ACCOUNT_TOOLS' && (

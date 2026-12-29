@@ -8,6 +8,8 @@ import { useAuth } from '../../context/AuthContext';
 import { QuickProductImageModal } from '../admin/DedicatedProductImageSystem';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
+import { getCompanyPath, generateCompanySlug } from '../../utils/companySeo';
+import { SupplierDirectDeskWidget } from './SupplierDirectDeskWidget';
 import { 
   X, 
   ShieldCheck, 
@@ -246,13 +248,19 @@ export const ProductDetailModal: React.FC<Props> = ({
                   </span>
                 </div>
 
-                <div 
-                  onClick={() => onOpenStorefront(product.supplierId)}
+                <a
+                  href={getCompanyPath({ id: product.supplierId, companyName: product.supplierName })}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenStorefront(product.supplierId);
+                    }
+                  }}
                   className="font-bold text-sm text-slate-900 hover:text-blue-600 cursor-pointer flex items-center gap-1.5 transition-colors"
                 >
                   <Building className="w-4 h-4 text-slate-500" />
                   <span>{product.supplierName}</span>
-                </div>
+                </a>
 
                 <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-200">
                   <div>
@@ -265,12 +273,18 @@ export const ProductDetailModal: React.FC<Props> = ({
                   </div>
                 </div>
 
-                <button
-                  onClick={() => onOpenStorefront(product.supplierId)}
+                <a
+                  href={getCompanyPath({ id: product.supplierId, companyName: product.supplierName })}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenStorefront(product.supplierId);
+                    }
+                  }}
                   className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-blue-600 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1 transition-colors shadow-xs cursor-pointer"
                 >
                   <span>Visit Verified Storefront &amp; Factory Audit</span>
-                </button>
+                </a>
               </div>
             </div>
 
@@ -474,6 +488,21 @@ export const ProductDetailModal: React.FC<Props> = ({
           </div>
         </div>
       </div>
+
+      <SupplierDirectDeskWidget
+        mode="standing"
+        company={{
+          id: product.supplierId,
+          slug: generateCompanySlug(product.supplierName || product.supplierId),
+          companyName: product.supplierName,
+          country: product.supplierCountry,
+          primaryCategory: product.category,
+          contactEmail: product.supplierEmail,
+        }}
+        supplierProducts={[product]}
+        preselectedProduct={product}
+        onNavigateCompanyPage={(cid) => onOpenStorefront(cid)}
+      />
     </div>
   );
 };

@@ -22,6 +22,7 @@ import { getAllSuppliersWithUsers } from '../../services/apiService';
 import { getFreshRfqDate } from '../../utils/rfqDateUtils';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
+import { getCompanyPath } from '../../utils/companySeo';
 import { SafeImage } from '../common/SafeImage';
 import {
   useSearchAutoSuggest,
@@ -1056,9 +1057,15 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                         products && products.length > 0 ? products : getCatalogProducts()
                       );
                       return (
-                        <div
+                        <a
                           key={supp.id}
-                          onClick={() => onOpenStorefront(supp.id)}
+                          href={getCompanyPath(supp)}
+                          onClick={(e) => {
+                            if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                              e.preventDefault();
+                              onOpenStorefront(supp.id);
+                            }
+                          }}
                           className="p-3 rounded-2xl border border-slate-200/90 hover:border-amber-500 hover:bg-amber-50/30 transition-all cursor-pointer flex items-center justify-between gap-3 group/item bg-white shadow-2xs hover:shadow-sm overflow-hidden"
                         >
                           <div className="flex items-center gap-3 min-w-0 flex-1 overflow-hidden">
@@ -1108,7 +1115,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                           >
                             {badgeText}
                           </span>
-                        </div>
+                        </a>
                       );
                     }
                   )}

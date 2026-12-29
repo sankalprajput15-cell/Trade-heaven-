@@ -36,7 +36,7 @@ import {
 import { installGlobalAutoLayoutContainment, runAutoLayoutContainmentPass } from './utils/autoLayoutContainment';
 import { resolveUserStorefrontId } from './utils/storefrontUtils';
 import { toCanonicalTradeHeavenAssetUrl } from './utils/tradeHeavenUrl';
-import { buildCompanySeoMetadata, getCompanyPath } from './utils/companySeo';
+import { buildCompanySeoMetadata, getCompanyPath, generateCompanySlug } from './utils/companySeo';
 import { fitSeoTitle } from './utils/socialLinks';
 import {
   COMBINED_EN590_HUB_PATH,
@@ -160,6 +160,8 @@ const OnboardWithUsPage = lazyWithRetry(() => import('./components/marketplace/O
 const AboutTradeHeavenView = lazyWithRetry(() => import('./components/services/AboutTradeHeavenView'), 'AboutTradeHeavenView');
 const LandingPageView = lazyWithRetry(() => import('./components/marketplace/LandingPageView'), 'LandingPageView');
 const VendorProfilePage = lazyWithRetry(() => import('./components/vendor/VendorProfilePage'), 'VendorProfilePage');
+const SupplierStorefrontPage = lazyWithRetry(() => import('./components/marketplace/SupplierStorefrontPage'), 'SupplierStorefrontPage');
+const SupplierDirectDeskWidget = lazyWithRetry(() => import('./components/marketplace/SupplierDirectDeskWidget'), 'SupplierDirectDeskWidget');
 const DedicatedStorefrontPage = lazyWithRetry(() => import('./components/vendor/DedicatedStorefrontPage'), 'DedicatedStorefrontPage');
 const BuyerProfilePage = lazyWithRetry(() => import('./components/buyer/BuyerProfilePage'), 'BuyerProfilePage');
 const CountryTradeHubView = lazyWithRetry(() => import('./components/marketplace/CountryTradeHubView'), 'CountryTradeHubView');
@@ -1029,6 +1031,47 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
   const [upgradeModalRfq, setUpgradeModalRfq] = useState<RfqRequirement | null>(null);
   const [isVipWithdrawalModalOpen, setIsVipWithdrawalModalOpen] = useState(false);
   const [vipModalBalance, setVipModalBalance] = useState('$0.00 USD');
+  const [quickInquiryTarget, setQuickInquiryTarget] = useState<{
+    companyId: string;
+    companyName: string;
+    slug: string;
+    country?: string;
+    city?: string;
+    primaryCategory?: string;
+    contactEmail?: string;
+    isContactMasked?: boolean;
+    product?: Product | null;
+    actionType?: 'Quote Request' | 'Product Catalogue PDF' | 'Sourcing Procedures PDF' | 'MOQ & Incoterms';
+  } | null>(null);
+
+  useEffect(() => {
+    const onOpenDrawer = (ev: Event) => {
+      const detail = (ev as CustomEvent<any>)?.detail;
+      if (!detail) return;
+      const cid = String(detail.companyId || detail.supplierId || '').trim();
+      const cname = String(detail.companyName || detail.supplierName || 'Verified Supplier').trim();
+      const companies = getCatalogCompanies();
+      const matched = companies.find(
+        (c) =>
+          c.id === cid ||
+          generateCompanySlug(c.slug || c.companyName) === generateCompanySlug(detail.slug || cname)
+      );
+      setQuickInquiryTarget({
+        companyId: matched?.id || cid || generateCompanySlug(cname),
+        companyName: matched?.companyName || cname,
+        slug: matched?.slug || detail.slug || generateCompanySlug(matched?.companyName || cname),
+        country: matched?.country || detail.country,
+        city: matched?.city || detail.city,
+        primaryCategory: matched?.primaryCategory || detail.primaryCategory || detail.product?.category,
+        contactEmail: matched?.contactEmail || detail.contactEmail,
+        isContactMasked: matched?.isContactMasked,
+        product: detail.product || null,
+        actionType: detail.actionType || 'Quote Request',
+      });
+    };
+    window.addEventListener('th_open_quick_inquiry_drawer', onOpenDrawer);
+    return () => window.removeEventListener('th_open_quick_inquiry_drawer', onOpenDrawer);
+  }, []);
 
   const handleOpenMembershipUpgradeModal = (rfq?: RfqRequirement) => {
     setUpgradeModalRfq(rfq || null);
@@ -3152,7 +3195,26 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
   const handleOpenStorefront = (companyId: string) => {
     void loadFullCatalogData();
-    setStorefrontCompanyId(companyId);
+    const companies = getCatalogCompanies();
+    const matched = companies.find(
+      (c) =>
+        c.id === companyId ||
+        generateCompanySlug(c.slug || c.companyName) === generateCompanySlug(companyId)
+    );
+    const resolvedId = matched?.id || companyId;
+    const companyPath = matched
+      ? getCompanyPath(matched)
+      : getCompanyPath({ id: resolvedId, companyName: companyId });
+    setSelectedProduct(null);
+    setQuickInquiryTarget(null);
+    setStorefrontCompanyId(resolvedId);
+    setActiveView('VENDOR_PROFILE');
+    if (typeof window !== 'undefined' && window.location.pathname !== companyPath) {
+      window.history.pushState({}, '', companyPath);
+    }
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleContactSupplier = (product: Product) => {
@@ -4365,16 +4427,19 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               case 'VENDOR_PROFILE': {
                 const resolvedVendorCompanyId = storefrontCompanyId || resolveUserStorefrontId(currentUser);
                 return (
-                  <VendorProfilePage
-                    companyId={resolvedVendorCompanyId}
-                    products={products}
-                    selectedCurrency={selectedCurrency}
-                    onSelectProduct={handleSelectProduct}
-                    onOpenCreateRfq={handleOpenCreateRfq}
-                    currentUser={currentUser}
-                    onOpenUpgradeModal={() => handleNavigate('PREMIUM_MEMBERSHIP')}
-                    onNavigate={handleNavigate}
-                  />
+                  <React.Suspense fallback={<div className="py-16 text-center text-sm text-slate-500">Loading verified supplier storefront...</div>}>
+                    <SupplierStorefrontPage
+                      companyId={resolvedVendorCompanyId}
+                      products={products}
+                      selectedCurrency={selectedCurrency}
+                      onSelectProduct={handleSelectProduct}
+                      onOpenCreateRfq={handleOpenCreateRfq}
+                      currentUser={currentUser}
+                      onOpenUpgradeModal={() => handleNavigate('PREMIUM_MEMBERSHIP')}
+                      onNavigate={handleNavigate}
+                      onOpenStorefront={handleOpenStorefront}
+                    />
+                  </React.Suspense>
                 );
               }
 
@@ -4819,16 +4884,22 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       </div>
 
       {/* 6. REAL-TIME AI LIVE CHAT & WHATSAPP DESK WIDGET (Deferred post-paint so homepage LCP/TBT stay near-zero; hidden in Negotiation Room to prevent overlapping chat/actions) */}
-      {isPostPaintReady && activeView !== 'CLIENT_ADMIN' && activeView !== 'PRODUCT_IMAGE_ADMIN' && activeView !== 'NEGOTIATION_ROOM' && (
-        <React.Suspense fallback={null}>
-          <TradeHeavenLiveChatWidget
-            currentUser={currentUser}
-            onOpenContactModal={() => handleOpenContactModal({ targetType: 'GENERAL' })}
-            onOpenRfqModal={handleOpenCreateRfq}
-            onOpenStorefront={handleOpenStorefront}
-          />
-        </React.Suspense>
-      )}
+      {isPostPaintReady &&
+        activeView !== 'CLIENT_ADMIN' &&
+        activeView !== 'PRODUCT_IMAGE_ADMIN' &&
+        activeView !== 'NEGOTIATION_ROOM' &&
+        activeView !== 'VENDOR_PROFILE' &&
+        !selectedProduct &&
+        !quickInquiryTarget && (
+          <React.Suspense fallback={null}>
+            <TradeHeavenLiveChatWidget
+              currentUser={currentUser}
+              onOpenContactModal={() => handleOpenContactModal({ targetType: 'GENERAL' })}
+              onOpenRfqModal={handleOpenCreateRfq}
+              onOpenStorefront={handleOpenStorefront}
+            />
+          </React.Suspense>
+        )}
 
       {/* 6.5 GLOBAL BACKGROUND AUTO-FIX STATUS INDICATOR (Admin-only lazy chunk) */}
       {isAdmin && (
@@ -5005,19 +5076,27 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           />
         )}
 
-        {storefrontCompanyId && activeView !== 'VENDOR_PROFILE' && (
-          <SupplierStorefrontModal
-            companyId={storefrontCompanyId}
-            isOpen={Boolean(storefrontCompanyId)}
-            onClose={() => setStorefrontCompanyId(null)}
-            selectedCurrency={selectedCurrency}
-            onSelectProduct={handleSelectProduct}
-            onOpenCreateRfq={handleOpenCreateRfq}
-            currentUser={currentUser}
-            onOpenUpgradeModal={() => {
-              setStorefrontCompanyId(null);
-              handleNavigate('PREMIUM_MEMBERSHIP');
+        {quickInquiryTarget && (
+          <SupplierDirectDeskWidget
+            mode="drawer"
+            initialOpen={true}
+            initialActionType={quickInquiryTarget.actionType || 'Quote Request'}
+            preselectedProduct={quickInquiryTarget.product || null}
+            company={{
+              id: quickInquiryTarget.companyId,
+              slug: quickInquiryTarget.slug,
+              companyName: quickInquiryTarget.companyName,
+              country: quickInquiryTarget.country,
+              city: quickInquiryTarget.city,
+              primaryCategory: quickInquiryTarget.primaryCategory,
+              contactEmail: quickInquiryTarget.contactEmail,
+              isContactMasked: quickInquiryTarget.isContactMasked,
             }}
+            supplierProducts={products.filter(
+              (p) => p.supplierId === quickInquiryTarget.companyId
+            )}
+            onClose={() => setQuickInquiryTarget(null)}
+            onNavigateCompanyPage={(cid) => handleOpenStorefront(cid)}
           />
         )}
 
