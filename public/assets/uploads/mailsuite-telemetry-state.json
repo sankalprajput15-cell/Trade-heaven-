@@ -1,6 +1,34 @@
 {
-  "updatedAt": "2026-12-26T18:03:10.071Z",
+  "updatedAt": "2026-12-29T03:40:21.518Z",
   "emailHistoryLog": [
+    {
+      "id": "eh-1798515621518-gor1",
+      "trackingId": "ms-trk-my85rdh1-0-dnl5i",
+      "recipient": "sankalprajput15@gmail.com",
+      "recipientName": "Trade Heaven Master Admin",
+      "companyName": "Trade Heaven Global Operations & Treasury",
+      "companyId": "user-admin-root",
+      "subject": "[Trade Heaven Activity] User Logged Out: Yash Rajput (Master Admin) (ADMIN)",
+      "dispatchType": "AUTOMATED",
+      "category": "LOGIN_ALERT",
+      "sender": "\"Trade Heaven Security\" <noreply@tradeheaven.net>",
+      "success": true,
+      "messageId": "<16176ba6-97ba-021a-af69-0201dab2fd60@tradeheaven.net>",
+      "dispatchedAt": "2026-12-29T03:40:21.517Z",
+      "enforcedDelayMs": 0,
+      "summaryText": "TRADE HEAVEN PORTAL SESSION ALERT Event: User Logged Out User: Yash Rajput (Master Admin) <yr943334@gmail.com> Role: ADMIN Company: Trade Heaven Global Operations & Treasury Country: United Kingdom Active Page: HOMEPAGE IP Address: 2409:40d2:33:c76b:b955:e9d:c...",
+      "htmlPreview": "<style type=\"text/css\">\n    * { box-sizing: border-box !important; }\n    body, html { width: 100% !important; margin: 0 !important; padding: 0 !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }\n    table { width: 100% !important; max-width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; box-sizing: border-box !important; }\n    th, td { word-break: break-word !important; overflow-wrap: anywhere !important; box-sizing: border-box !important; }\n    img { max-width: 100% !important; height: auto !important; box-sizing: border-box !important; }\n    a { word-break: break-word !important; overflow-wrap: anywhere !important; max-width: 100% !important; box-sizing: border-box !important; }\n    div { max-width: 100% !important; box-sizing: border-box !important; word-break: break-word !important; overflow-wrap: anywhere !important; }\n  </style>\n\n      <div style=\"font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;\">\n        <div style=\"background: #0f172a; padding: 22px 24px; color: #ffffff;\">\n          <span style=\"display: inline-block; background: #d97706; color: #ffffff; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; margin-bottom: 10px;\">\n            USER LOGGED OUT\n          </span>\n          <h2 style=\"margin: 0; font-size: 20px; font-weight: 800; color: #ffffff;\">\n            Yash Rajput (Master Admin) (ADMIN)\n          </h2>\n        </div>\n        <div style=\"padding: 24px; color: #1e293b; font-size: 14px; line-height: 1.6;\">\n          <table style=\"width: 100%; border-collapse: collapse;; box-sizing: border-box; max-width: 100%; table-layout: fixed; word-break: break-word; overflow-wrap: anywhere;\">\n            <tr><td style=\"padding: 6px 0; color: #64748b; width: 130px;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Account Email</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">yr943334@gmail.com</td></tr>\n            <tr><td style=\"padding: 6px 0; color: #64748b;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Role</td><td style=\"padding: 6px 0; font-weight: 700; color: #0f172a;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">ADMIN</td></tr>\n            <tr><td style=\"padding: 6px 0; color: #64748b;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Company</td><td style=\"padding: 6px 0; font-weight: 600; color: #0f172a;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Trade Heaven Global Operations & Treasury</td></tr>\n            <tr><td style=\"padding: 6px 0; color: #64748b;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Country</td><td style=\"padding: 6px 0; color: #0f172a;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">United Kingdom</td></tr>\n            <tr><td style=\"padding: 6px 0; color: #64748b;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Portal Page</td><td style=\"padding: 6px 0; font-family: monospace; color: #1d4ed8;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">HOMEPAGE</td></tr>\n            <tr><td style=\"padding: 6px 0; color: #64748b;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">IP Address</td><td style=\"padding: 6px 0; font-family: monospace; color: #334155;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">2409:40d2:33:c76b:b955:e9d:c3fb:569b</td></tr>\n            <tr><td style=\"padding: 6px 0; color: #64748b;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">Timestamp</td><td style=\"padding: 6px 0; color: #334155;; box-sizing: border-box; word-break: break-word; overflow-wrap: anywhere; vertical-align: top;\">2026-12-29T03:40:14.195Z</td></tr>\n          </table>\n        </div>\n      </div>\n    ",
+      "mailSuiteStatus": "DELIVERED",
+      "opened": false,
+      "openCount": 0,
+      "uniqueOpens": 0,
+      "clicked": false,
+      "clickCount": 0,
+      "uniqueClicks": 0,
+      "openEvents": [],
+      "clickEvents": [],
+      "trackingPixelUrl": "https://ais-dev-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-my85rdh1-0-dnl5i.gif"
+    },
     {
       "id": "eh-1798308190070-wavo",
       "trackingId": "ms-trk-login-alert-yr943334-gmail-com-solutionthe87-gmail-com-my4q9dkx",
@@ -26,7 +54,7 @@
       "uniqueClicks": 0,
       "openEvents": [],
       "clickEvents": [],
-      "trackingPixelUrl": "https://ais-dev-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-login-alert-yr943334-gmail-com-solutionthe87-gmail-com-my4q9dkx.gif"
+      "trackingPixelUrl": "https://ais-pre-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-login-alert-yr943334-gmail-com-solutionthe87-gmail-com-my4q9dkx.gif"
     },
     {
       "id": "eh-1798308186795-ju0p",
@@ -54,7 +82,7 @@
       "uniqueClicks": 0,
       "openEvents": [],
       "clickEvents": [],
-      "trackingPixelUrl": "https://ais-dev-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-my4q9a5z-0-3terh.gif"
+      "trackingPixelUrl": "https://ais-pre-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-my4q9a5z-0-3terh.gif"
     },
     {
       "id": "eh-1798308181746-9jdg",
@@ -82,7 +110,7 @@
       "uniqueClicks": 0,
       "openEvents": [],
       "clickEvents": [],
-      "trackingPixelUrl": "https://ais-dev-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-login-alert-yr943334-gmail-com-sankalprajput15-gmail-com-my4q9a5x.gif"
+      "trackingPixelUrl": "https://ais-pre-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-login-alert-yr943334-gmail-com-sankalprajput15-gmail-com-my4q9a5x.gif"
     },
     {
       "id": "eh-1798308177308-x97h",
@@ -110,7 +138,7 @@
       "uniqueClicks": 0,
       "openEvents": [],
       "clickEvents": [],
-      "trackingPixelUrl": "https://ais-dev-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-my4q96ct-0-xqbea.gif"
+      "trackingPixelUrl": "https://ais-pre-xsbddiisdsuqcgdovwz5oo-413846751848.asia-southeast1.run.app/api/v1/track/open/ms-trk-my4q96ct-0-xqbea.gif"
     },
     {
       "id": "eh-1798307973148-13tp",
@@ -9134,6 +9162,19 @@
   ],
   "smtpWebhookLogs": [
     {
+      "id": "wh-smtp-1798515621518-nnur",
+      "timestamp": "2026-12-29T03:40:21.517Z",
+      "eventType": "DELIVERED",
+      "source": "SMTP_WEBHOOK",
+      "trackingId": "ms-trk-my85rdh1-0-dnl5i",
+      "emailId": "eh-1798515621518-gor1",
+      "messageId": "<16176ba6-97ba-021a-af69-0201dab2fd60@tradeheaven.net>",
+      "recipient": "sankalprajput15@gmail.com",
+      "companyName": "Trade Heaven Global Operations & Treasury",
+      "subject": "[Trade Heaven Activity] User Logged Out: Yash Rajput (Master Admin) (ADMIN)",
+      "smtpResponse": "250 2.0.0 OK BigRock SMTP TLS Port 465 Delivered"
+    },
+    {
       "id": "wh-smtp-1798308190071-z9q4",
       "timestamp": "2026-12-26T18:03:10.070Z",
       "eventType": "DELIVERED",
@@ -12366,19 +12407,6 @@
       "emailId": "eh-1794204734602-m1k6",
       "messageId": "<7b080f3e-b6fc-64ca-2e90-ffa23fad1af1@tradeheaven.net>",
       "recipient": "melissa@mpcommoditybroker.com",
-      "companyName": "MP Commodity Brokers Australia Pty Ltd (Attn: Melissa Prezios)",
-      "subject": "🎉 Congratulations Melissa Prezios! Your Official Trade Heaven Trade Assurance Certificate (THC-2026-MPC-61648) Is Issued — PDF Attached",
-      "smtpResponse": "250 2.0.0 OK BigRock SMTP TLS Port 465 Delivered"
-    },
-    {
-      "id": "wh-smtp-1794204724813-966h",
-      "timestamp": "2026-11-09T06:12:04.812Z",
-      "eventType": "DELIVERED",
-      "source": "SMTP_WEBHOOK",
-      "trackingId": "ms-trk-melissa-congrats-cert-mw8v5vai",
-      "emailId": "eh-1794204724813-rdua",
-      "messageId": "<b03ab217-2044-4b88-c11d-860e1577ded2@tradeheaven.net>",
-      "recipient": "melissa@mpcommoditybrokers.com",
       "companyName": "MP Commodity Brokers Australia Pty Ltd (Attn: Melissa Prezios)",
       "subject": "🎉 Congratulations Melissa Prezios! Your Official Trade Heaven Trade Assurance Certificate (THC-2026-MPC-61648) Is Issued — PDF Attached",
       "smtpResponse": "250 2.0.0 OK BigRock SMTP TLS Port 465 Delivered"

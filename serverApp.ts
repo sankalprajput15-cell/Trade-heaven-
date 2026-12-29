@@ -13181,7 +13181,22 @@ const LIVE_UPSTREAM_PROXY_ACTIONS = new Set<string>([
   'import_google_verify',
   'import_free_verify',
   'import_upload_image',
-  'import_publish_batch'
+  'import_publish_batch',
+  // Unified Product & RFQ Media Engine (Strict Admin JWT enforced by live PHP gateway)
+  'media_catalog_snapshot',
+  'media_health_audit',
+  'media_scan_duplicates',
+  'media_deduplicate_cluster',
+  'media_search_external',
+  'media_stock_search',
+  'media_vault_list',
+  'media_vault_upload',
+  'media_vault_auto_assign',
+  'media_assign_image',
+  'media_unlock_and_replace',
+  'media_quarantine_asset',
+  'media_upload_direct',
+  'media_import_url'
 ]);
 
 function emitLocalChatEventFromUpstream(action: string, parsed: any, input: Record<string, any>) {
@@ -14114,17 +14129,36 @@ async function forwardApiPhpToLiveUpstream(
     let bodyBuffer: Buffer | undefined;
     if (method === 'POST') {
       const uploadedFile = (req as any).file as Express.Multer.File | undefined;
-      if (action === 'upload_chat_media' && uploadedFile) {
+      if (
+        (action === 'upload_chat_media' || action === 'media_vault_upload' || action === 'media_upload_direct') &&
+        uploadedFile
+      ) {
         const fileBuffer = uploadedFile.buffer || fs.readFileSync(uploadedFile.path);
         const boundary = `----TradeHeavenBoundary${crypto.randomBytes(12).toString('hex')}`;
         const safeName = (uploadedFile.originalname || uploadedFile.filename || 'upload.bin').replace(/["\r\n]/g, '_');
         const mimeType = uploadedFile.mimetype || 'application/octet-stream';
-        const headerPart = Buffer.from(
-          `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${safeName}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
-          'utf8'
+        const parts: Buffer[] = [];
+        if (req.body && typeof req.body === 'object') {
+          for (const [k, v] of Object.entries(req.body)) {
+            if (v === undefined || v === null) continue;
+            const safeKey = String(k).replace(/["\r\n]/g, '_');
+            parts.push(
+              Buffer.from(
+                `--${boundary}\r\nContent-Disposition: form-data; name="${safeKey}"\r\n\r\n${String(v)}\r\n`,
+                'utf8'
+              )
+            );
+          }
+        }
+        parts.push(
+          Buffer.from(
+            `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${safeName}"\r\nContent-Type: ${mimeType}\r\n\r\n`,
+            'utf8'
+          )
         );
-        const footerPart = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
-        bodyBuffer = Buffer.concat([headerPart, fileBuffer, footerPart]);
+        parts.push(fileBuffer);
+        parts.push(Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8'));
+        bodyBuffer = Buffer.concat(parts);
         headers['Content-Type'] = `multipart/form-data; boundary=${boundary}`;
       } else {
         headers['Content-Type'] = 'application/json';
@@ -15764,7 +15798,10 @@ app.post('/api/auth/reset-password', async (req, res) => {
 app.post('/api.php', (req, res, next) => {
   const action = String(req.query.action || '').replace(/-/g, '_').toLowerCase();
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
-  if (action === 'upload_chat_media' && contentType.includes('multipart/form-data')) {
+  if (
+    (action === 'upload_chat_media' || action === 'media_vault_upload' || action === 'media_upload_direct') &&
+    contentType.includes('multipart/form-data')
+  ) {
     return chatMediaUpload.single('file')(req, res, (err: any) => {
       if (err) {
         return res.status(400).json({

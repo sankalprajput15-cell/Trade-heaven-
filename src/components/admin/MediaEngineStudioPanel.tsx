@@ -263,6 +263,14 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
         <div className="px-4 py-2.5 bg-red-50 border-b border-red-200 text-red-900 text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span className="flex-1">{errorMsg}</span>
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void loadLiveAudit(false)}
+            className="px-2.5 py-1 rounded border border-red-300 bg-white hover:bg-red-100 text-red-800 text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+          >
+            Retry
+          </button>
         </div>
       )}
       {actionMsg && (
@@ -374,6 +382,11 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
           {loading ? (
             <div className="py-12 text-center text-xs text-slate-500">
               <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2" /> Auditing live MySQL catalog imagery...
+            </div>
+          ) : errorMsg && rows.length === 0 ? (
+            <div className="py-10 px-6 text-center text-xs text-red-700 space-y-2">
+              <p className="font-semibold">Unable to load live MySQL catalog imagery.</p>
+              <p className="text-slate-600">{errorMsg}</p>
             </div>
           ) : filteredRows.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-500">

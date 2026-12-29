@@ -174,17 +174,25 @@ export interface MediaSyncMessage {
 
 function readAdminToken(): string {
   try {
-    const raw =
-      localStorage.getItem('th_verified_otp_session_v5_strict_admin') ||
+    const strictRaw = localStorage.getItem('th_verified_otp_session_v5_strict_admin') || '';
+    if (strictRaw && strictRaw.startsWith('{')) {
+      const parsed = JSON.parse(strictRaw);
+      const embeddedToken = String(parsed?.token || parsed?.jwt || parsed?.accessToken || '').trim();
+      if (embeddedToken) return embeddedToken;
+    } else if (strictRaw.trim()) {
+      return strictRaw.trim();
+    }
+    const jwtFallback =
+      localStorage.getItem('th_session_jwt_token') ||
       localStorage.getItem('authToken') ||
       localStorage.getItem('token') ||
       '';
-    if (!raw) return '';
-    if (raw.startsWith('{')) {
-      const parsed = JSON.parse(raw);
-      return String(parsed?.token || parsed?.jwt || parsed?.accessToken || '');
+    if (!jwtFallback) return '';
+    if (jwtFallback.startsWith('{')) {
+      const parsed = JSON.parse(jwtFallback);
+      return String(parsed?.token || parsed?.jwt || parsed?.accessToken || '').trim();
     }
-    return raw;
+    return jwtFallback.trim();
   } catch {
     return '';
   }
@@ -321,12 +329,20 @@ export function subscribeMediaSync(cb: (msg: MediaSyncMessage) => void): () => v
   };
 }
 
-export function fetchMediaCatalogSnapshot(): Promise<MediaCatalogSnapshot> {
-  return apiGet<MediaCatalogSnapshot>('media_catalog_snapshot');
+export async function fetchMediaCatalogSnapshot(): Promise<MediaCatalogSnapshot> {
+  const res = await apiGet<MediaCatalogSnapshot>('media_catalog_snapshot');
+  if (typeof res?.productCount !== 'number' || typeof res?.rfqCount !== 'number') {
+    throw new Error('Live MySQL media snapshot returned an unexpected response. Please sign in as Admin again.');
+  }
+  return res;
 }
 
-export function fetchMediaHealthAudit(checkRemote = false): Promise<MediaHealthAuditResponse> {
-  return apiGet<MediaHealthAuditResponse>('media_health_audit', { checkRemote: checkRemote ? 1 : 0 });
+export async function fetchMediaHealthAudit(checkRemote = false): Promise<MediaHealthAuditResponse> {
+  const res = await apiGet<MediaHealthAuditResponse>('media_health_audit', { checkRemote: checkRemote ? 1 : 0 });
+  if (!res?.counts || !Array.isArray(res?.rows)) {
+    throw new Error('Live MySQL media audit returned an unexpected response. Please sign in as Admin again.');
+  }
+  return res;
 }
 
 export function scanMediaDuplicates(): Promise<{
