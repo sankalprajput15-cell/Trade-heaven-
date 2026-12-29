@@ -769,13 +769,21 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
   const existingEmails = new Set(
     baseSuppliers.map(s => (s.contactEmail || '').toLowerCase()).filter(Boolean)
   );
-  existingEmails.add('melissa@mpcommoditybroker.com');
-  existingEmails.add('melissa@mpcommoditybrokers.com');
-  existingEmails.add('info@joybambooforestfarm.com');
-  existingEmails.add('randy@midforkcap.com');
   const existingCompanies = new Set(
     baseSuppliers.map(s => (s.companyName || '').toLowerCase()).filter(Boolean)
   );
+  const existingIds = new Set(
+    baseSuppliers.map(s => String(s.id || '').toLowerCase()).filter(Boolean)
+  );
+  const hasMelissaInBase =
+    existingIds.has('comp-melissa-mpcommodity') ||
+    Array.from(existingEmails).some(e => e.includes('mpcommoditybroker'));
+  const hasSvetlanaInBase =
+    existingIds.has('comp-joy-bamboo-forest-farm') ||
+    Array.from(existingEmails).some(e => e.includes('joybambooforestfarm'));
+  const hasRandyInBase =
+    existingIds.has('comp-middle-fox-llc') ||
+    Array.from(existingEmails).some(e => e.includes('midforkcap'));
 
   const dynamicUserSuppliers: CompanyProfile[] = [];
 
@@ -799,12 +807,9 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
     const emailLower = (u.email || '').toLowerCase();
     const companyLower = cleanCompanyName.toLowerCase();
     if (
-      u.id === 'user-supplier-melissa' ||
-      u.id === 'user-supplier-svetlana' ||
-      u.id === 'user-supplier-randy' ||
-      emailLower.includes('mpcommoditybroker') ||
-      emailLower.includes('joybambooforestfarm') ||
-      emailLower.includes('midforkcap') ||
+      (hasMelissaInBase && (u.id === 'user-supplier-melissa' || emailLower.includes('mpcommoditybroker'))) ||
+      (hasSvetlanaInBase && (u.id === 'user-supplier-svetlana' || emailLower.includes('joybambooforestfarm'))) ||
+      (hasRandyInBase && (u.id === 'user-supplier-randy' || emailLower.includes('midforkcap'))) ||
       (emailLower && existingEmails.has(emailLower)) ||
       (companyLower && existingCompanies.has(companyLower))
     ) {

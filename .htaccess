@@ -53,7 +53,7 @@ DirectoryIndex index.php index.html
 
   # Serve API gateways, blog SSR, admin backups, verification tokens, robots.txt, and real static assets directly
   RewriteRule ^(?:social-enrich|indexnow-ping)\.php$ - [F,L]
-  RewriteRule ^(?:api\.php|media-engine\.php|import-engine\.php|blog-render\.php|company-render\.php|inquiry-engine\.php|admin-backups\.php|seo-router\.php|sitemap\.php|serve-upload-alias\.php|og-card\.php|feed-suppliers\.php)$ - [L]
+  RewriteRule ^(?:api\.php|media-engine\.php|import-engine\.php|cms-engine\.php|testimonials-engine\.php|blog-render\.php|company-render\.php|inquiry-engine\.php|admin-backups\.php|seo-router\.php|sitemap\.php|serve-upload-alias\.php|og-card\.php|feed-suppliers\.php)$ - [L]
   RewriteRule ^7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a\.txt$ - [L]
   RewriteRule ^robots\.txt$ - [L]
 
@@ -79,7 +79,7 @@ DirectoryIndex index.php index.html
   RewriteRule ^company/([a-z0-9-]+)/?$ /company-render.php?slug=$1 [QSA,L,NC]
 
   # Route ALL nested SEO & dynamic hub paths directly to /seo-router.php BEFORE any -f/-d fallback or ErrorDocument 404
-  RewriteRule ^(?:commodities|hub|category|suppliers|product|company|verify|rfq|rfqs|open-orders|buy-leads|us-wholesale|blog)(?:/.*)?$ /seo-router.php [QSA,L,NC]
+  RewriteRule ^(?:commodities|hub|category|suppliers|product|company|verify|rfq|rfqs|open-orders|buy-leads|us-wholesale|premium-services|success-stories|p|blog)(?:/.*)?$ /seo-router.php [QSA,L,NC]
 
   # Serve existing physical static files (hashed JS/CSS/media/fonts/JSON/favicon) directly
   # Exclude *.html directory/index files so SSR router always owns canonical HTML routes
@@ -166,7 +166,7 @@ DirectoryIndex index.php index.html
     Header set Expires "0"
   </FilesMatch>
 
-  <FilesMatch "^(api|media-engine|import-engine|inquiry-engine|admin-backups)\.php$">
+  <FilesMatch "^(api|media-engine|import-engine|cms-engine|testimonials-engine|inquiry-engine|admin-backups)\.php$">
     Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
     Header set Pragma "no-cache"
     Header set Expires "0"

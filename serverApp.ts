@@ -10080,7 +10080,7 @@ app.get('/api/v1/public/registered-companies', (_req, res) => {
         createdAt: comp.createdAt || (comp.kycVerificationDate ? `${comp.kycVerificationDate}T00:00:00.000Z` : undefined),
         kycVerificationDate: comp.kycVerificationDate || undefined,
         avatarUrl: comp.logoUrl || undefined,
-        role: 'SUPPLIER',
+        role: String(comp.role || 'SUPPLIER').toUpperCase() === 'BUYER' ? 'BUYER' : 'SUPPLIER',
         tier,
         membershipStatus: isFree ? 'free' : 'paid',
         isPremium: !isFree,
@@ -32712,18 +32712,27 @@ function parseSimpleCsvLeads(csvText: string, fileName: string): any[] {
     return out;
   };
   const headers = splitCsvLine(lines[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-  const col = (...names: string[]) => headers.findIndex(h => names.some(n => h.includes(n)));
-  const iProduct = col('product', 'title', 'item', 'requirement', 'commodity');
-  const iCompany = col('company', 'buyercompany', 'organization', 'firm');
-  const iName = col('contactperson', 'buyername', 'contactname', 'name');
-  const iCountry = col('country', 'location', 'nation');
-  const iPhone = col('phone', 'mobile', 'tel', 'whatsapp', 'contactno');
-  const iEmail = col('email', 'mail');
-  const iQty = col('qty', 'quantity', 'volume');
-  const iUnit = col('unit');
-  const iPort = col('port', 'destination', 'city');
+  const col = (...names: string[]) => {
+    const exact = headers.findIndex(h => names.includes(h));
+    if (exact >= 0) return exact;
+    return headers.findIndex(h => names.some(n => h.includes(n)));
+  };
+  const iProduct = col('productname', 'product', 'title', 'item', 'commodity', 'requirement');
+  const iCompany = col('buyercompany', 'companyname', 'company', 'organization', 'firm');
+  const iName = headers.findIndex(
+    h =>
+      ['contactperson', 'buyername', 'contactname', 'fullname', 'person', 'name'].includes(h) ||
+      (h.includes('contact') && !h.includes('no') && !h.includes('phone') && !h.includes('email')) ||
+      (h.includes('name') && !h.includes('product') && !h.includes('company') && !h.includes('file') && !h.includes('item'))
+  );
+  const iCountry = col('buyercountry', 'country', 'location', 'nation');
+  const iPhone = col('buyerphone', 'phone', 'mobile', 'tel', 'whatsapp', 'contactno');
+  const iEmail = col('buyeremail', 'email', 'mail');
+  const iQty = col('targetquantity', 'qty', 'quantity', 'volume');
+  const iUnit = col('quantityunit', 'unit');
+  const iPort = col('destinationport', 'port', 'destination', 'city');
   const iCat = col('category', 'industry', 'sector');
-  const iDesc = col('desc', 'spec', 'detail', 'requirement', 'notes');
+  const iDesc = col('detailedrequirements', 'desc', 'spec', 'detail', 'notes');
 
   const leads: any[] = [];
   for (let i = 1; i < lines.length; i++) {
@@ -32953,6 +32962,1445 @@ app.post('/api/v1/admin/rfqs/save-imported', (req, res) => {
     return res.status(500).json({
       success: false,
       message: err?.message || 'Failed to save imported real buy leads.'
+    });
+  }
+});
+
+// -------------------------------------------------------------
+// MULTI-SECTION B2B DIRECTORY PDF EXTRACTOR & PUBLISHER
+// Extracts Suppliers, Buyers, Products & RFQs from printed directory PDFs
+// (e.g., EC21, TradeIndia, IndiaMART, GlobalSources, Alibaba) and matches
+// each entity to distinct real local images in /assets/uploads/.
+// STRICT ZERO-FABRICATION POLICY for emails & phone numbers.
+// -------------------------------------------------------------
+let cachedLocalUploadImages: string[] = [];
+let cachedLocalUploadImagesAt = 0;
+
+function loadLocalUploadImageList(): string[] {
+  const now = Date.now();
+  if (cachedLocalUploadImages.length > 0 && now - cachedLocalUploadImagesAt < 60_000) {
+    return cachedLocalUploadImages;
+  }
+  try {
+    const dir = path.join(process.cwd(), 'public', 'assets', 'uploads');
+    if (!fs.existsSync(dir)) return [];
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f))
+      .filter((f) => {
+        const low = f.toLowerCase();
+        if (low.startsWith('logo') || low.includes('favicon') || low.includes('avatar') || low.includes('icon')) return false;
+        if (low.includes('screenshot') || low.includes('img_2026') || low.startsWith('test-')) return false;
+        return true;
+      });
+    cachedLocalUploadImages = files;
+    cachedLocalUploadImagesAt = now;
+    return files;
+  } catch {
+    return [];
+  }
+}
+
+function inferTradeHeavenSectorFromText(text: string): string {
+  const t = String(text || '').toLowerCase();
+  if (/\b(en590|diesel|jet\s*a[- ]?1|jp54|d6|d2|crude|espo|mazut|gasoline|avgas|lng|lpg|petroleum|petro|fuel|refiner|gas\s*oil|ulsd|ago|m100|bitumen)\b/.test(t)) {
+    return 'Energy & Petroleum';
+  }
+  if (/\b(solar|photovoltaic|pv|inverter|wind|renewable|lithium|battery)\b/.test(t)) {
+    return 'Solar & Renewable Energy';
+  }
+  if (/\b(copper|cathode|aluminum|aluminium|ingot|steel|iron|ore|zinc|nickel|brass|scrap|metal|rebar|coil|billet|gold|silver|germanium)\b/.test(t)) {
+    return 'Metals, Minerals & Metallurgy';
+  }
+  if (/\b(urea|sulfur|sulphur|fertilizer|fertiliser|polymer|plastic|resin|hdpe|ldpe|pvc|caustic|chemical|methanol|ammonia|acetone)\b/.test(t)) {
+    return 'Chemicals, Plastics & Polymers';
+  }
+  if (/\b(rice|wheat|sugar|soybean|corn|maize|barley|coffee|tea|spices|grain|flour|sunflower|palm\s*oil|olive\s*oil|agro|food|dairy|cashew|almond)\b/.test(t)) {
+    return 'Agriculture & Food';
+  }
+  if (/\b(cotton|textile|fabric|yarn|garment|apparel|leather|denim|silk|polyester)\b/.test(t)) {
+    return 'Apparel, Textiles & Leather';
+  }
+  if (/\b(cement|clinker|marble|granite|tile|glass|timber|lumber|wood|pipe|construction|brick)\b/.test(t)) {
+    return 'Construction & Building Materials';
+  }
+  if (/\b(excavator|crane|machinery|machine|pump|compressor|turbine|valve|bearing|industrial|boiler|tractor)\b/.test(t)) {
+    return 'Machinery & Industrial Equipment';
+  }
+  if (/\b(laptop|phone|circuit|chip|led|cable|wire|transformer|switchgear|electrical|electronic|sensor)\b/.test(t)) {
+    return 'Electronics & Electrical';
+  }
+  if (/\b(medical|pharma|surgical|glove|mask|cosmetic|skincare|supplement|health)\b/.test(t)) {
+    return 'Medical, Health & Beauty';
+  }
+  if (/\b(truck|car|auto|tyre|tire|vehicle|trailer|forklift|spare\s*part)\b/.test(t)) {
+    return 'Vehicles & Automotive';
+  }
+  return 'Energy & Petroleum';
+}
+
+const PDF_IMG_STOP_WORDS = new Set([
+  'the', 'and', 'for', 'with', 'from', 'that', 'this', 'our', 'all', 'are', 'have', 'has',
+  'ltd', 'llc', 'inc', 'corp', 'co', 'company', 'limited', 'group', 'trading', 'trade',
+  'global', 'international', 'export', 'exporter', 'import', 'importer', 'supplier',
+  'buyer', 'manufacturers', 'manufacturer', 'verified', 'direct', 'bulk', 'wholesale',
+  'supply', 'business', 'worldwide', 'product', 'products', 'service', 'services',
+  'quality', 'grade', 'best', 'real', 'seller', 'mandate', 'title', 'holder', 'too', 'llp',
+  'bv', 'corp', 'oil', 'gas', 'energy'
+]);
+
+const PDF_IMG_PRIORITY_KEYWORDS = [
+  { re: /\ben590\b|\b10\s*ppm\b|\bulsd\b/, tokens: ['en590', '10ppm', 'diesel'], weight: 28 },
+  { re: /\bjet\s*a[- ]?1\b|\bjet\s*fuel\b|\baviation\s*turbine\b|\bavgas\b|\bts[- ]?1\b/, tokens: ['jet', 'aviation', 'a1', 'turbine', 'avgas'], weight: 28 },
+  { re: /\bjp54\b/, tokens: ['jp54', 'jet', 'en590'], weight: 26 },
+  { re: /\bd6\b|\bd2\b|\bvirgin\s*fuel\b|\bmazut\b|\bm100\b|\bago\b/, tokens: ['d2', 'd6', 'mazut', 'fuel-oil', 'diesel-fuel'], weight: 22 },
+  { re: /\bespo\b|\bcrude\b/, tokens: ['espo', 'crude', 'tanker', 'distillation'], weight: 26 },
+  { re: /\blng\b|\blpg\b/, tokens: ['lng', 'lpg', 'tank', 'storage'], weight: 22 },
+  { re: /\bbitumen\b|\basphalt\b/, tokens: ['bitumen', 'asphalt', 'petroleum'], weight: 26 },
+  { re: /\bsulfur\b|\bsulphur\b/, tokens: ['sulfur', 'sulphur', 'prilled', 'urea'], weight: 20 },
+  { re: /\burea\b/, tokens: ['urea', 'prilled', 'fertilizer'], weight: 28 },
+  { re: /\bcopper\b|\bcathode\b/, tokens: ['copper', 'cathode'], weight: 28 },
+  { re: /\baluminu?m\b|\baluminium\b|\bingot\b/, tokens: ['aluminum', 'aluminium', 'ingot'], weight: 22 },
+  { re: /\brefiner(y|ies)\b|\bdistillation\b|\bterminal\b|\btank\s*storage\b|\btransshipment\b/, tokens: ['refinery', 'storage', 'tanks', 'distillation', 'tanker'], weight: 22 },
+  { re: /\bpetroleum\b|\bpetrochemical\b|\bfuel\b|\bdiesel\b|\bgasoline\b/, tokens: ['petroleum', 'diesel', 'en590', 'fuel', 'refinery', 'tanks'], weight: 14 },
+  { re: /\bsugar\b|\bicumsa\b/, tokens: ['sugar'], weight: 28 },
+  { re: /\brice\b|\bbasmati\b/, tokens: ['rice'], weight: 28 },
+  { re: /\bcement\b|\bclinker\b/, tokens: ['cement'], weight: 28 },
+  { re: /\bsteel\b|\brebar\b|\bcoil\b/, tokens: ['steel'], weight: 22 },
+  { re: /\bcoal\b/, tokens: ['coal'], weight: 22 },
+  { re: /\bcotton\b|\btextile\b|\bfabric\b|\byarn\b/, tokens: ['cotton', 'textile', 'fabric', 'yarn'], weight: 24 },
+  { re: /\bsolar\b|\bphotovoltaic\b|\bpanel\b/, tokens: ['solar', 'panel', 'pv'], weight: 24 },
+];
+
+function matchRealTradeImage(
+  queryText: string,
+  sector: string,
+  usedSet: Set<string>,
+  maxCandidates = 4
+): { imageUrl: string; candidates: Array<{ id: string; label: string; dataUrl: string; source: string }> } {
+  const files = loadLocalUploadImageList();
+  if (files.length === 0) {
+    return { imageUrl: '', candidates: [] };
+  }
+  const qLow = `${queryText} ${sector}`.toLowerCase();
+  const isPetroleumQuery = /\b(en590|diesel|jet|jp54|d6|d2|crude|espo|mazut|lng|lpg|petroleum|petro|fuel|refiner|gasoline|bitumen|ulsd|ago|m100)\b/.test(qLow);
+  const queryWantsGenerator = /\b(generator|genset|engine|inboard|marine\s*engine)\b/.test(qLow);
+  const queryWantsEdibleOil = /\b(avocado|sunflower|olive|coconut|palm|edible|cooking|soybean|canola|rapeseed)\b/.test(qLow);
+  const queryWantsHurricane = /\b(hurricane|shutter|window|door)\b/.test(qLow);
+
+  const rawTokens = Array.from(
+    new Set(
+      qLow
+        .split(/[^a-z0-9]+/)
+        .filter((t) => t.length >= 3 && !PDF_IMG_STOP_WORDS.has(t))
+    )
+  ).slice(0, 16);
+
+  const scored: Array<{ file: string; score: number }> = [];
+  for (const file of files) {
+    const fLow = file.toLowerCase();
+    let score = 0;
+
+    // Penalize unrelated mis-matches strongly
+    if (!queryWantsGenerator && (fLow.includes('generator') || fLow.includes('inboard') || fLow.includes('diesel-engine'))) {
+      score -= 80;
+    }
+    if (isPetroleumQuery && !queryWantsEdibleOil && (fLow.includes('avocado') || fLow.includes('sunflower') || fLow.includes('edible-oil') || fLow.includes('olive') || fLow.includes('coconut') || fLow.includes('palm-oil'))) {
+      score -= 90;
+    }
+    if (!queryWantsHurricane && fLow.includes('hurricane')) {
+      score -= 90;
+    }
+    if (fLow.includes('copper-powder') && !qLow.includes('powder')) {
+      score -= 10;
+    }
+    if (fLow.includes('germanium') && !qLow.includes('germanium')) {
+      score -= 35;
+    }
+
+    // Priority commodity rules
+    for (const rule of PDF_IMG_PRIORITY_KEYWORDS) {
+      if (rule.re.test(qLow)) {
+        for (const tok of rule.tokens) {
+          if (fLow.includes(tok)) {
+            score += rule.weight;
+          }
+        }
+      }
+    }
+
+    // Direct token overlap
+    for (const tok of rawTokens) {
+      if (fLow.includes(tok)) {
+        score += tok.length >= 5 ? 10 : 6;
+      }
+    }
+
+    // Strong boost for real Trade Heaven petroleum/fuel photos on petroleum queries
+    if (isPetroleumQuery && (fLow.includes('en590') || fLow.includes('jet-fuel') || fLow.includes('jp54') || fLow.includes('refinery') || fLow.includes('crude-oil') || fLow.includes('storage-tanks') || fLow.includes('diesel-fuel') || fLow.includes('fuel-oil') || fLow.includes('aviation-gasoline'))) {
+      score += 18;
+    }
+
+    // Prefer clean trade-heaven/auto/cat photos
+    if (score > 0) {
+      if (fLow.startsWith('trade-heaven-')) score += 4;
+      else if (fLow.startsWith('auto-')) score += 2;
+      else if (fLow.startsWith('cat-')) score += 2;
+      // Strongly prefer unused images so every extracted card & product gets a unique real photo
+      if (!usedSet.has(file)) score += 220;
+      scored.push({ file, score });
+    }
+  }
+
+  // Fallback if sparse
+  if (scored.length === 0) {
+    const fallbackPool = files.filter((f) => {
+      const fl = f.toLowerCase();
+      return fl.includes('en590') || fl.includes('refinery') || fl.includes('fuel') || fl.includes('storage-tanks') || fl.includes('crude-oil');
+    });
+    const usePool = fallbackPool.length > 0 ? fallbackPool : files.slice(0, 12);
+    usePool.forEach((file) => {
+      scored.push({ file, score: usedSet.has(file) ? 1 : 10 });
+    });
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const picked = scored.slice(0, Math.max(1, maxCandidates));
+  const primary = picked[0]?.file || '';
+  if (primary) usedSet.add(primary);
+
+  const humanize = (fname: string) =>
+    fname
+      .replace(/^(trade-heaven-|auto-|cat-)/i, '')
+      .replace(/-[a-f0-9]{8,14}(?:-\d+)?\.(jpg|jpeg|png|webp)$/i, '')
+      .replace(/-\d{10,}\.(jpg|jpeg|png|webp)$/i, '')
+      .replace(/\.(jpg|jpeg|png|webp)$/i, '')
+      .replace(/-+/g, ' ')
+      .trim()
+      .slice(0, 44);
+
+  return {
+    imageUrl: primary ? `/assets/uploads/${primary}` : '',
+    candidates: picked.map((p, idx) => ({
+      id: `local-img-${idx}-${p.file.slice(0, 18)}`,
+      label: humanize(p.file) || `Matched Image ${idx + 1}`,
+      dataUrl: `/assets/uploads/${p.file}`,
+      source: 'local_uploads'
+    }))
+  };
+}
+
+function cleanPdfPhoneVerbatim(raw: string, country: string): { phone: string; rawPhoneNote: string } {
+  const trimmed = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!trimmed || /^(none|n\/?a|null|-|na)$/i.test(trimmed)) {
+    return { phone: '', rawPhoneNote: '' };
+  }
+  // Handle EC21 print duplicate echo like "+48576195193-48576195193-" or "+31685106818-31685106818-"
+  let normalized = trimmed.replace(/-+$/, '').trim();
+  const echoMatch = normalized.match(/^(\+?\d{7,15})[-\s]+(\d{7,15})$/);
+  if (echoMatch) {
+    const a = echoMatch[1].replace(/\D/g, '');
+    const b = echoMatch[2].replace(/\D/g, '');
+    if (a === b || a.endsWith(b) || b.endsWith(a)) {
+      normalized = echoMatch[1].startsWith('+') ? echoMatch[1] : `+${a}`;
+    }
+  }
+  const validated = sanitizeRealContactPhone(normalized, country);
+  if (validated) {
+    return { phone: validated, rawPhoneNote: '' };
+  }
+  return { phone: '', rawPhoneNote: trimmed };
+}
+
+function isNoiseDirectoryName(raw: string): boolean {
+  const low = String(raw || '').trim().toLowerCase();
+  if (low.length < 2) return true;
+  if (/^(none|n\/?a|null|undefined|unknown|sign in|join free|trade alert|inquiry basket|ec21|ec21 inc\.?|premium suppliers|site map|basic services|trade pro|trade ok)$/.test(low)) {
+    return true;
+  }
+  if (low.includes('copyright') || low.includes('all rights reserved') || low.includes('ec21.com')) {
+    return true;
+  }
+  return false;
+}
+
+app.post('/api/v1/admin/pdf-directory/extract', pdfLeadUpload.single('file'), async (req, res) => {
+  try {
+    const file = (req as any).file as Express.Multer.File | undefined;
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      return res.status(400).json({ success: false, message: 'No PDF or document file uploaded.' });
+    }
+    const fileName = file.originalname || 'directory.pdf';
+    const isPdf = /\.pdf$/i.test(fileName) || file.mimetype === 'application/pdf';
+
+    const apiKey = String(
+      process.env.GEMINI_API_KEY ||
+        (serverSiteSettingsStore as any)?.GEMINI_API_KEY ||
+        ''
+    ).trim();
+
+    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+      return res.status(400).json({
+        success: false,
+        message: 'PDF directory extraction requires GEMINI_API_KEY on the server.'
+      });
+    }
+
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = `You are a precision B2B directory document parser. Read EVERY page of the attached document (for example EC21, TradeIndia, IndiaMART, Global Sources, Alibaba, trade fair directories, supplier/buyer lists, or PDF printouts of web pages) and extract ALL real companies, products, and buying leads/RFQs into structured JSON.
+
+CRITICAL RULES:
+1. Extract EVERY real company card across ALL pages (page 1 through the last page). Do NOT stop after 1 or 2 companies.
+2. Distinguish Supplier vs Buyer faithfully:
+   - If the card says "Supplier of ..." or offers products/refinery supply -> put in "suppliers".
+   - If the card says "Buyer of ..." or is seeking to purchase -> put in "buyers".
+   - If the company name is literally "None", "N/A", "EC21", "EC21 Inc.", or blank -> SKIP that card.
+3. CRITICAL PAGINATION ALIGNMENT RULE (for printed webpages like EC21):
+   - A company card's bottom metadata bar (Location | Contact Name | Phone) can wrap onto the VERY TOP of the NEXT page!
+   - Example: if page 1 ends with "Olivia Petroleum Llc" (without a Contact Name/Phone line) and page 2 begins with a bare bar "United States - New York | Contact Name: OLIVIA JOHNSON | +222-766-655566" BEFORE the next company heading ("Buzachi Operating Ltd"), that top bar BELONGS to "Olivia Petroleum Llc" (the card from the bottom of page 1), NOT to "Buzachi Operating Ltd"!
+   - NEVER shift Contact Name, Location, or Phone down onto the next company card!
+   - Always check if the card whose name is "None" has its own bar — skip the "None" card AND its own Location/Contact/Phone bar completely so you don't assign its contact to the next company!
+4. Ignore ALL website UI noise: "Sign In", "Join Free", sidebar country counts, "Search Options", "Trade Alert", "My Recent History", "Inquiry Basket", pagination ("Page 1 of 29"), footer links, and EC21 copyright notices.
+5. ZERO FABRICATION: Copy company names, contact names, countries, cities, established years, employee totals, descriptions, listed products, phone numbers, emails, and websites EXACTLY verbatim as printed. If a phone or email is NOT printed for a record, output "" (empty string). Never invent emails or phone numbers.
+6. Also populate "products" with the distinct real commodities/products explicitly named in the directory (for example: EN590 10PPM Diesel, Jet Fuel A-1, JP54, D6 Virgin Fuel Oil, D2 Gas Oil, ESPO Crude Oil, LNG, LPG, Mazut, Bitumen, Sulfur, Urea, Copper Cathode, Aluminum Ingot A7), linking each to a real supplierCompany from the PDF if shown.
+7. Populate "rfqs" ONLY if explicit buying leads / purchase inquiries / RFQs / buyer sourcing requirements appear (one clean RFQ per distinct buyer company).
+
+Return ONLY valid JSON (no markdown fences, no prose) with this exact shape:
+{
+  "suppliers": [
+    {
+      "companyName": "",
+      "contactName": "",
+      "country": "",
+      "city": "",
+      "establishedYear": "",
+      "employees": "",
+      "products": ["EN590", "Jet Fuel A-1"],
+      "description": "",
+      "phone": "",
+      "email": "",
+      "website": ""
+    }
+  ],
+  "buyers": [
+    {
+      "companyName": "",
+      "contactName": "",
+      "country": "",
+      "city": "",
+      "establishedYear": "",
+      "employees": "",
+      "products": ["EN590"],
+      "description": "",
+      "phone": "",
+      "email": "",
+      "website": ""
+    }
+  ],
+  "products": [
+    {
+      "title": "",
+      "supplierCompany": "",
+      "country": "",
+      "description": "",
+      "unit": "MT",
+      "moq": "",
+      "price": ""
+    }
+  ],
+  "rfqs": [
+    {
+      "title": "",
+      "buyerCompany": "",
+      "contactName": "",
+      "country": "",
+      "city": "",
+      "description": "",
+      "moq": "",
+      "unit": "MT",
+      "phone": "",
+      "email": ""
+    }
+  ]
+}`;
+
+    const parts: any[] = isPdf
+      ? [
+          {
+            inlineData: {
+              mimeType: 'application/pdf',
+              data: file.buffer.toString('base64')
+            }
+          },
+          { text: prompt }
+        ]
+      : [
+          {
+            text: `${prompt}\n\nDOCUMENT TEXT:\n${file.buffer.toString('utf-8').slice(0, 150000)}`
+          }
+        ];
+
+    let dirTimeout: ReturnType<typeof setTimeout> | undefined;
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: 'gemini-3.5-flash-lite',
+        contents: [{ role: 'user', parts }],
+        config: {
+          responseMimeType: 'application/json'
+        }
+      }),
+      new Promise<never>((_, rej) => {
+        dirTimeout = setTimeout(() => rej(new Error('PDF directory extraction timed out after 55 seconds')), 55000);
+      })
+    ]).finally(() => {
+      if (dirTimeout) clearTimeout(dirTimeout);
+    });
+
+    const textOut = String(response?.text || '').trim();
+    const cleanedJson = textOut
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+
+    let parsedObj: any = null;
+    try {
+      parsedObj = JSON.parse(cleanedJson);
+    } catch {
+      const m = cleanedJson.match(/\{[\s\S]*\}/);
+      if (m) parsedObj = JSON.parse(m[0]);
+    }
+    if (!parsedObj || typeof parsedObj !== 'object') {
+      return res.json({
+        success: true,
+        fileName,
+        counts: { suppliers: 0, buyers: 0, products: 0, rfqs: 0, total: 0 },
+        rejectedPhoneCount: 0,
+        rows: []
+      });
+    }
+
+    const rawSuppliers = Array.isArray(parsedObj.suppliers) ? parsedObj.suppliers : [];
+    const rawBuyers = Array.isArray(parsedObj.buyers) ? parsedObj.buyers : [];
+    const rawProducts = Array.isArray(parsedObj.products) ? parsedObj.products : [];
+    const rawRfqs = Array.isArray(parsedObj.rfqs) ? parsedObj.rfqs : [];
+
+    const usedImages = new Set<string>();
+    const seenCompanyKeys = new Set<string>();
+    const seenProductKeys = new Set<string>();
+    const seenRfqKeys = new Set<string>();
+    const rows: any[] = [];
+    const nowTs = Date.now();
+    let rejectedPhoneCount = 0;
+
+    // Track commodities per supplier to derive clean Product rows if Gemini omits any
+    const derivedProductMap = new Map<string, { title: string; supplierCompany: string; country: string; description: string }>();
+
+    const normalizeProductsList = (val: any): string[] => {
+      if (Array.isArray(val)) return val.map((x) => String(x || '').trim()).filter((x) => x.length >= 2 && x.length <= 80);
+      if (typeof val === 'string') {
+        return val
+          .split(/[,;/|]+/)
+          .map((x) => x.trim())
+          .filter((x) => x.length >= 2 && x.length <= 80);
+      }
+      return [];
+    };
+
+    const pushCompany = (item: any, role: 'supplier' | 'buyer', idx: number) => {
+      const companyName = String(item?.companyName || item?.company || '').trim();
+      if (isNoiseDirectoryName(companyName)) return;
+      const dedupeKey = `${role}:${companyName.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      if (seenCompanyKeys.has(dedupeKey)) return;
+      seenCompanyKeys.add(dedupeKey);
+
+      const country = String(item?.country || 'International').trim();
+      const city = String(item?.city || '').trim();
+      const productsList = normalizeProductsList(item?.products);
+      const description = String(item?.description || '').trim();
+      const establishedYear = String(item?.establishedYear || '').trim();
+      const employees = String(item?.employees || '').trim();
+      const sector = inferTradeHeavenSectorFromText(`${companyName} ${productsList.join(' ')} ${description}`);
+      const email = sanitizeRealContactEmail(item?.email);
+      const { phone, rawPhoneNote } = cleanPdfPhoneVerbatim(item?.phone, country);
+      if (rawPhoneNote) rejectedPhoneCount++;
+
+      const warnings: string[] = [];
+      if (rawPhoneNote) {
+        warnings.push(`Raw phone in PDF needs manual review: ${rawPhoneNote}`);
+      }
+      if (!email) {
+        warnings.push('No email printed in PDF — Admin fallback active for inquiries');
+      }
+
+      const imgMatch = matchRealTradeImage(
+        `${productsList.join(' ')} ${companyName} ${description}`,
+        sector,
+        usedImages,
+        5
+      );
+
+      const metaParts = [
+        productsList.length > 0 ? `${role === 'supplier' ? 'Supplier' : 'Buyer'} of ${productsList.join(', ')}` : '',
+        establishedYear ? `Est. ${establishedYear}` : '',
+        employees ? `Employees: ${employees}` : '',
+        description
+      ].filter(Boolean);
+
+      rows.push({
+        localId: `pdf-${role}-${nowTs}-${idx + 1}`,
+        entityType: role,
+        companyName,
+        title: productsList.slice(0, 4).join(', '),
+        contactName: String(item?.contactName || '').trim(),
+        email,
+        phone,
+        rawPhoneNote,
+        website: String(item?.website || '').trim(),
+        country,
+        city,
+        address: [city, country].filter(Boolean).join(', '),
+        sector,
+        subCategory: productsList[0] || '',
+        description: metaParts.join(' • ').slice(0, 900),
+        establishedYear,
+        employees,
+        products: productsList,
+        price: '',
+        moq: '',
+        unit: 'MT',
+        incoterms: '',
+        destinationPort: city || country,
+        rawExcerpt: `${companyName} — ${productsList.join(', ')}`.slice(0, 240),
+        contactVisibility: 'admin_only',
+        verificationStatus: 'pdf_directory_extracted',
+        warnings,
+        complianceFlag: /\b(russia|russian|iran|iranian|syria|north korea|cuba)\b/i.test(`${country} ${description}`)
+          ? 'review_sanctions'
+          : '',
+        duplicateOfType: '',
+        duplicateOfId: '',
+        googleCheckStatus: 'unchecked',
+        imageCandidates: imgMatch.candidates,
+        selectedImageUrl: imgMatch.imageUrl,
+        status: 'pending',
+        sourceFileName: fileName
+      });
+
+      // Collect commodities for Products section (for suppliers)
+      if (role === 'supplier') {
+        for (const prodName of productsList) {
+          const cleanProd = prodName.replace(/^(etc\.?|and|more|other)$/i, '').replace(/\s+etc\.?$/i, '').trim();
+          if (cleanProd.length < 2 || /^(etc|none|various|petroleum|oil and gas)$/i.test(cleanProd)) continue;
+          const pKey = cleanProd.toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (pKey.length >= 2 && !derivedProductMap.has(pKey)) {
+            derivedProductMap.set(pKey, {
+              title: cleanProd,
+              supplierCompany: companyName,
+              country,
+              description: `Bulk wholesale ${cleanProd} sourced via ${companyName} (${country}). Listed in ${fileName}.`
+            });
+          }
+        }
+      }
+
+      // If this is a Buyer card and no explicit RFQ was extracted for them, synthesize a real sourcing RFQ row
+      if (role === 'buyer') {
+        const rfqBuyerKey = companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (!seenRfqKeys.has(rfqBuyerKey)) {
+          seenRfqKeys.add(rfqBuyerKey);
+          const rfqTitle = productsList.length > 0
+            ? `Buyer Requirement: ${productsList.slice(0, 3).join(', ')}`
+            : `Procurement Requirement — ${companyName}`;
+          const rfqImg = matchRealTradeImage(`${rfqTitle} ${description}`, sector, usedImages, 5);
+          rows.push({
+            localId: `pdf-rfq-b-${nowTs}-${idx + 1}`,
+            entityType: 'rfq',
+            companyName,
+            title: rfqTitle,
+            contactName: String(item?.contactName || '').trim(),
+            email,
+            phone,
+            rawPhoneNote,
+            website: String(item?.website || '').trim(),
+            country,
+            city,
+            address: [city, country].filter(Boolean).join(', '),
+            sector,
+            subCategory: productsList[0] || '',
+            description: description || `Direct sourcing requirement from ${companyName} (${country}).`,
+            price: '',
+            moq: '100',
+            unit: 'MT',
+            incoterms: 'CIF',
+            destinationPort: city || country,
+            rawExcerpt: `${companyName}: ${rfqTitle}`.slice(0, 240),
+            contactVisibility: 'admin_only',
+            verificationStatus: 'pdf_directory_extracted',
+            warnings: [...warnings],
+            complianceFlag: /\b(russia|russian|iran|iranian|syria|north korea|cuba)\b/i.test(`${country} ${description}`)
+              ? 'review_sanctions'
+              : '',
+            duplicateOfType: '',
+            duplicateOfId: '',
+            googleCheckStatus: 'unchecked',
+            imageCandidates: rfqImg.candidates,
+            selectedImageUrl: rfqImg.imageUrl,
+            status: 'pending',
+            sourceFileName: fileName
+          });
+        }
+      }
+    };
+
+    rawSuppliers.forEach((s: any, i: number) => pushCompany(s, 'supplier', i));
+    rawBuyers.forEach((b: any, i: number) => pushCompany(b, 'buyer', i));
+
+    // Add explicit Product rows + derived commodity Product rows
+    const pushProduct = (p: any, idx: number, sourceTag: string) => {
+      const title = String(p?.title || p?.productName || '').replace(/\s+etc\.?$/i, '').trim();
+      if (isNoiseDirectoryName(title)) return;
+      const pKey = title.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (pKey.length < 2 || seenProductKeys.has(pKey)) return;
+      seenProductKeys.add(pKey);
+
+      const supplierCompany = String(p?.supplierCompany || p?.companyName || '').trim();
+      const country = String(p?.country || 'International').trim();
+      const description = String(p?.description || '').trim();
+      const sector = inferTradeHeavenSectorFromText(`${title} ${description}`);
+      const imgMatch = matchRealTradeImage(`${title} ${sector} ${description}`, sector, usedImages, 5);
+
+      rows.push({
+        localId: `pdf-prod-${sourceTag}-${nowTs}-${idx + 1}`,
+        entityType: 'product',
+        companyName: supplierCompany || 'Verified Directory Supplier',
+        title,
+        contactName: '',
+        email: '',
+        phone: '',
+        rawPhoneNote: '',
+        website: '',
+        country,
+        city: '',
+        address: country,
+        sector,
+        subCategory: title.slice(0, 48),
+        description: description || `Export-grade ${title} available from verified supplier ${supplierCompany || country}.`,
+        price: String(p?.price || '').trim(),
+        moq: String(p?.moq || '100').trim(),
+        unit: String(p?.unit || 'MT').trim(),
+        incoterms: 'FOB / CIF',
+        destinationPort: '',
+        rawExcerpt: `${title} — ${supplierCompany}`.slice(0, 240),
+        contactVisibility: 'admin_only',
+        verificationStatus: 'pdf_directory_extracted',
+        warnings: [],
+        complianceFlag: '',
+        duplicateOfType: '',
+        duplicateOfId: '',
+        googleCheckStatus: 'unchecked',
+        imageCandidates: imgMatch.candidates,
+        selectedImageUrl: imgMatch.imageUrl,
+        status: 'pending',
+        sourceFileName: fileName
+      });
+    };
+
+    rawProducts.forEach((p: any, i: number) => pushProduct(p, i, 'ai'));
+    Array.from(derivedProductMap.values()).slice(0, 18).forEach((p, i) => pushProduct(p, i, 'drv'));
+
+    // Add any explicit RFQ rows returned by Gemini (dedupe by normalized buyer company name)
+    rawRfqs.forEach((r: any, i: number) => {
+      const buyerCompany = String(r?.buyerCompany || r?.companyName || '').trim();
+      const title = String(r?.title || r?.productName || '').trim();
+      if (isNoiseDirectoryName(title) && isNoiseDirectoryName(buyerCompany)) return;
+      const rfqKey = buyerCompany
+        ? buyerCompany.toLowerCase().replace(/[^a-z0-9]/g, '')
+        : title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 24);
+      if (seenRfqKeys.has(rfqKey)) return;
+      seenRfqKeys.add(rfqKey);
+
+      const country = String(r?.country || 'International').trim();
+      const city = String(r?.city || '').trim();
+      const description = String(r?.description || '').trim();
+      const email = sanitizeRealContactEmail(r?.email);
+      const { phone, rawPhoneNote } = cleanPdfPhoneVerbatim(r?.phone, country);
+      if (rawPhoneNote) rejectedPhoneCount++;
+      const sector = inferTradeHeavenSectorFromText(`${title} ${description}`);
+      const imgMatch = matchRealTradeImage(`${title} ${description}`, sector, usedImages, 5);
+      const warnings: string[] = [];
+      if (rawPhoneNote) warnings.push(`Raw phone in PDF needs manual review: ${rawPhoneNote}`);
+
+      rows.push({
+        localId: `pdf-rfq-${nowTs}-${i + 1}`,
+        entityType: 'rfq',
+        companyName: buyerCompany || 'Verified Direct Buyer',
+        title: title || `Buying Lead — ${buyerCompany}`,
+        contactName: String(r?.contactName || '').trim(),
+        email,
+        phone,
+        rawPhoneNote,
+        website: '',
+        country,
+        city,
+        address: [city, country].filter(Boolean).join(', '),
+        sector,
+        subCategory: '',
+        description,
+        price: '',
+        moq: String(r?.moq || '100').trim(),
+        unit: String(r?.unit || 'MT').trim(),
+        incoterms: 'CIF',
+        destinationPort: city || country,
+        rawExcerpt: `${buyerCompany}: ${title}`.slice(0, 240),
+        contactVisibility: 'admin_only',
+        verificationStatus: 'pdf_directory_extracted',
+        warnings,
+        complianceFlag: /\b(russia|russian|iran|iranian|syria|north korea|cuba)\b/i.test(`${country} ${description}`)
+          ? 'review_sanctions'
+          : '',
+        duplicateOfType: '',
+        duplicateOfId: '',
+        googleCheckStatus: 'unchecked',
+        imageCandidates: imgMatch.candidates,
+        selectedImageUrl: imgMatch.imageUrl,
+        status: 'pending',
+        sourceFileName: fileName
+      });
+    });
+
+    const counts = {
+      suppliers: rows.filter((r) => r.entityType === 'supplier').length,
+      buyers: rows.filter((r) => r.entityType === 'buyer').length,
+      products: rows.filter((r) => r.entityType === 'product').length,
+      rfqs: rows.filter((r) => r.entityType === 'rfq').length,
+      total: rows.length
+    };
+
+    return res.json({
+      success: true,
+      fileName,
+      counts,
+      rejectedPhoneCount,
+      rows
+    });
+  } catch (err: any) {
+    console.error('[pdf-directory/extract] Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: err?.message || 'Failed to extract multi-section records from PDF.'
+    });
+  }
+});
+
+app.post('/api/v1/admin/pdf-directory/publish', (req, res) => {
+  try {
+    const incoming = Array.isArray(req.body?.rows) ? req.body.rows : [];
+    const sourceLabel = String(req.body?.sourceLabel || 'PDF Directory Import').trim();
+    if (incoming.length === 0) {
+      return res.status(400).json({ success: false, message: 'No rows provided to publish.' });
+    }
+
+    const catalogStore = loadCustomCatalogFromDisk();
+    const existingRfqs = loadImportedRealRfqsFromDisk();
+    const rfqById = new Map<string, any>();
+    existingRfqs.forEach((r) => {
+      if (r?.id) rfqById.set(String(r.id), r);
+    });
+
+    const today = new Date().toISOString().split('T')[0];
+    const expiry = new Date(Date.now() + 60 * 86400000).toISOString().split('T')[0];
+    const nowMs = Date.now();
+    const usedImgFallback = new Set<string>();
+
+    const results: Array<{ localId?: string; entityType: string; status: string; entityId: string; url?: string }> = [];
+    const counts = { suppliers: 0, buyers: 0, products: 0, rfqs: 0, total: 0 };
+
+    const resolveSafeImage = (rawUrl: string, query: string, sector: string): string => {
+      const candidate = String(rawUrl || '').trim();
+      if (candidate.startsWith('/assets/uploads/') && !candidate.includes('..')) {
+        return candidate;
+      }
+      if (/^https?:\/\//i.test(candidate)) {
+        return candidate;
+      }
+      return matchRealTradeImage(query, sector, usedImgFallback, 1).imageUrl || '/assets/uploads/logo.png';
+    };
+
+    incoming.forEach((row: any, idx: number) => {
+      if (!row || row.status === 'rejected') return;
+      const entityType = String(row.entityType || 'supplier').toLowerCase();
+      const companyName = String(row.companyName || '').trim();
+      const title = String(row.title || '').trim();
+      if (!companyName && !title) return;
+
+      const country = String(row.country || 'International').trim();
+      const city = String(row.city || '').trim();
+      const sector = String(row.sector || inferTradeHeavenSectorFromText(`${companyName} ${title} ${row.description || ''}`)).trim();
+      const imgUrl = resolveSafeImage(row.selectedImageUrl, `${title} ${companyName} ${row.description || ''}`, sector);
+      const validEmail = sanitizeRealContactEmail(row.email);
+      const validPhone = sanitizeRealContactPhone(row.phone, country);
+      const safeCompanyName = companyName || title || 'Verified Trade Entity';
+
+      if (entityType === 'supplier' || entityType === 'buyer') {
+        const compId = String(row.publishedEntityId || `${entityType === 'buyer' ? 'buy' : 'sup'}-pdf-${slugifyCompanyNameServer(safeCompanyName).slice(0, 24)}-${idx + 1}`).trim();
+        const slug = slugifyCompanyNameServer(safeCompanyName, compId);
+        const categories = Array.from(new Set([sector, row.subCategory || ''].filter(Boolean)));
+        const companyEntry = {
+          id: compId,
+          slug,
+          companyUrl: `/company/${slug}`,
+          role: entityType === 'buyer' ? 'BUYER' : 'SUPPLIER',
+          companyName: safeCompanyName,
+          primaryCategory: sector,
+          categories,
+          country,
+          city: city || country,
+          address: String(row.address || [city, country].filter(Boolean).join(', ')).trim(),
+          establishedYear: Number(String(row.establishedYear || '').replace(/\D/g, '')) || new Date().getFullYear(),
+          businessType: entityType === 'buyer' ? 'Direct Bulk Buyer' : 'Verified Supplier & Exporter',
+          tier: 'SILVER',
+          status: 'ACTIVE',
+          isVerifiedKYC: true,
+          kycVerificationDate: today,
+          trustScore: 92,
+          responseRate: '95.0%',
+          avgResponseTime: '< 4 hours',
+          totalEmployees: String(row.employees || '11-50 Staff').trim(),
+          mainMarkets: ['Global', country],
+          logoUrl: imgUrl,
+          bannerUrl: imgUrl,
+          imageUrl: imgUrl,
+          description: String(row.description || `${safeCompanyName} — ${title || sector} (${country}).`).trim(),
+          contactPerson: String(row.contactName || safeCompanyName).trim(),
+          contactEmail: validEmail,
+          contactPhone: validPhone,
+          whatsapp: validPhone,
+          website: String(row.website || '').trim(),
+          isContactMasked: row.contactVisibility !== 'public',
+          products: Array.isArray(row.products) ? row.products : title ? title.split(/,\s*/).filter(Boolean) : [],
+          certifications: ['Directory Imported', `Source: ${sourceLabel.slice(0, 40)}`],
+          createdAt: new Date(nowMs).toISOString(),
+          source: 'pdf_directory_import'
+        };
+
+        catalogStore.companies = [
+          companyEntry,
+          ...catalogStore.companies.filter((c: any) => c && c.id !== compId && slugifyCompanyNameServer(c.companyName || c.name || '') !== slug)
+        ];
+
+        if (entityType === 'buyer') counts.buyers++;
+        else counts.suppliers++;
+        counts.total++;
+        results.push({
+          localId: row.localId,
+          entityType,
+          status: 'published',
+          entityId: compId,
+          url: `/company/${slug}`
+        });
+      } else if (entityType === 'product') {
+        const prodTitle = title || `${safeCompanyName} Commodity Supply`;
+        const prodId = String(row.publishedEntityId || `prod-pdf-${slugifyCompanyNameServer(prodTitle).slice(0, 28)}-${idx + 1}`).trim();
+        const prodSlug = slugifySeoSegment(prodTitle, prodId);
+        const numericMoq = Math.max(1, Number(String(row.moq || '100').replace(/[^0-9.]/g, '')) || 100);
+        const prodUnit = String(row.unit || 'MT').trim();
+        const supplierSlug = slugifyCompanyNameServer(safeCompanyName);
+
+        const productEntry = {
+          id: prodId,
+          slug: prodSlug,
+          title: prodTitle,
+          name: prodTitle,
+          category: sector,
+          subCategory: String(row.subCategory || sector).trim(),
+          supplierId: `sup-pdf-${supplierSlug.slice(0, 24)}`,
+          supplierName: safeCompanyName,
+          supplierCountry: country,
+          supplierIsVerified: true,
+          supplierTier: 'SILVER',
+          minOrderQuantity: `${numericMoq} ${prodUnit}`,
+          moq: numericMoq,
+          moqUnit: prodUnit,
+          unit: prodUnit,
+          priceRangeUsd: String(row.price || 'Request Official SCO / Price').trim(),
+          priceTiers: [{ minUnits: numericMoq, priceUsd: Number(String(row.price || '').replace(/[^0-9.]/g, '')) || 0 }],
+          leadTimeDays: 14,
+          portOfDispatch: city || country,
+          supportedIncoterms: ['FOB', 'CIF', 'DDP'],
+          images: [imgUrl],
+          imageUrl: imgUrl,
+          image: imgUrl,
+          description: String(row.description || `${prodTitle} supplied by ${safeCompanyName} (${country}).`).trim(),
+          specifications: {
+            Commodity: prodTitle,
+            Supplier: safeCompanyName,
+            Origin: country,
+            Source: sourceLabel
+          },
+          featured: true,
+          inStock: true,
+          rating: 4.8,
+          reviewCount: 1,
+          createdAt: nowMs,
+          updatedAt: nowMs,
+          imageUpdatedAt: nowMs,
+          source: 'pdf_directory_import'
+        };
+
+        catalogStore.products = [
+          productEntry,
+          ...catalogStore.products.filter((p: any) => p && p.id !== prodId && String(p.title || '').toLowerCase() !== prodTitle.toLowerCase())
+        ];
+        serverProductsStore = [
+          productEntry,
+          ...serverProductsStore.filter((p: any) => p && p.id !== prodId && String(p.title || '').toLowerCase() !== prodTitle.toLowerCase())
+        ];
+        recordServerProductActivityTimestamp(prodId, nowMs);
+
+        counts.products++;
+        counts.total++;
+        results.push({
+          localId: row.localId,
+          entityType: 'product',
+          status: 'published',
+          entityId: prodId,
+          url: `/product/${prodSlug}`
+        });
+      } else if (entityType === 'rfq') {
+        const rfqId = String(row.publishedEntityId || `rfq-pdf-${nowMs}-${idx + 1}`).trim();
+        const rfqTitle = title || `Procurement Requirement — ${safeCompanyName}`;
+        const normalized = sanitizeRfqForB2B({
+          id: rfqId,
+          title: rfqTitle,
+          productName: rfqTitle,
+          category: sector,
+          targetQuantity: Math.max(1, Number(String(row.moq || '100').replace(/[^0-9.]/g, '')) || 100),
+          quantityUnit: String(row.unit || 'MT').trim(),
+          targetPriceUsd: Math.max(0, Number(String(row.price || '0').replace(/[^0-9.]/g, '')) || 0),
+          preferredIncoterm: (String(row.incoterms || 'CIF').trim().toUpperCase().slice(0, 3) || 'CIF') as any,
+          destinationPort: String(row.destinationPort || city || country).trim(),
+          paymentTerms: 'LC / TT',
+          detailedRequirements: String(row.description || '').trim(),
+          detailedDescription: String(row.description || '').trim(),
+          buyerName: String(row.contactName || '').trim(),
+          buyerCompany: safeCompanyName,
+          buyerCountry: country,
+          buyerEmail: validEmail,
+          buyerPhone: validPhone,
+          buyerAddress: String(row.address || '').trim(),
+          buyerVerified: true,
+          postedDate: today,
+          postedLabel: 'PDF Directory Import',
+          expiryDate: expiry,
+          status: 'OPEN',
+          urgency: 'STANDARD',
+          quotesCount: 0,
+          viewsCount: 1,
+          imageUrl: imgUrl,
+          images: [imgUrl],
+          source: ('pdf_directory_import' as any),
+          sourcePlatform: `PDF: ${sourceLabel}`
+        });
+        rfqById.set(rfqId, normalized);
+        counts.rfqs++;
+        counts.total++;
+        results.push({
+          localId: row.localId,
+          entityType: 'rfq',
+          status: 'published',
+          entityId: rfqId,
+          url: '/buy-leads'
+        });
+      }
+    });
+
+    if (counts.suppliers > 0 || counts.buyers > 0 || counts.products > 0) {
+      saveCustomCatalogToDisk(catalogStore);
+    }
+    if (counts.products > 0) {
+      saveServerProductsToDisk();
+      saveServerProductImageState();
+    }
+    if (counts.rfqs > 0) {
+      saveImportedRealRfqsToDisk(Array.from(rfqById.values()));
+    }
+    servedDistHtmlCache = null;
+    invalidatePublicBootstrapCache();
+
+    return res.json({
+      success: true,
+      counts,
+      results
+    });
+  } catch (err: any) {
+    console.error('[pdf-directory/publish] Error:', err);
+    return res.status(500).json({
+      success: false,
+      message: err?.message || 'Failed to publish multi-section PDF directory records.'
+    });
+  }
+});
+
+// -------------------------------------------------------------
+// DIRECT GOOGLE & LIVE WEBSITE CONTACT DETAILS FETCHER & AUTO-FILL
+// 1. Tries Gemini Google Search grounding when quota is available.
+// 2. Automatically falls back (e.g. on 429 quota) to SSRF-safe live
+//    fetching of the company's official website + /contact pages,
+//    extracting ONLY real verbatim published emails, phones, address
+//    and overview (zero fabricated contacts).
+// -------------------------------------------------------------
+function isSafeContactCrawlUrl(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+    const h = u.hostname.toLowerCase();
+    if (!h || h === 'localhost' || h === '0.0.0.0' || h === '::1') return false;
+    if (h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.localhost')) return false;
+    if (/^(127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[0-1])\.)/.test(h)) return false;
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(h)) return false;
+    return h.includes('.');
+  } catch {
+    return false;
+  }
+}
+
+function isParkedOrDirectoryHost(host: string): boolean {
+  const h = host.toLowerCase().replace(/^www\./, '');
+  return /(^|\.)(ec21|alibaba|indiamart|tradeindia|globalsources|made-in-china|linkedin|facebook|twitter|x|instagram|youtube|wikipedia|bloomberg|opencorporates|dnb|zoominfo|kompass|example|sedoparking|godaddy|hugedomains|dan|afternic|wixsite)\./i.test(h);
+}
+
+function stripHtmlForContactExtract(html: string): string {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h1|h2|h3|h4|section|footer|address)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&#64;|&#x40;/gi, '@')
+    .replace(/\[at\]|\(at\)/gi, '@')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function extractVerbatimEmailsFromHtml(html: string): string[] {
+  const out = new Set<string>();
+  const mailtos = html.match(/mailto:([^"'?\s>]+)/gi) || [];
+  for (const m of mailtos) {
+    const clean = decodeURIComponent(m.replace(/^mailto:/i, '')).trim().toLowerCase();
+    const valid = sanitizeRealContactEmail(clean);
+    if (valid && !/\.(png|jpg|jpeg|svg|webp|gif|js|css)$/i.test(valid) && !/sentry|noreply|no-reply|wixpress|example\.com|schema\.org|wordpress/i.test(valid)) {
+      out.add(valid);
+    }
+  }
+  const plain = html.replace(/&#64;|&#x40;/gi, '@');
+  const matches = plain.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,12}/g) || [];
+  for (const m of matches) {
+    const clean = m.trim().toLowerCase();
+    if (/\.(png|jpg|jpeg|svg|webp|gif|js|css|woff|json)$/i.test(clean)) continue;
+    if (/sentry|noreply|no-reply|wixpress|example\.com|schema\.org|wordpress|domain\.com|email\.com|yourdomain|googletagmanager|cloudflare/i.test(clean)) continue;
+    const valid = sanitizeRealContactEmail(clean);
+    if (valid) out.add(valid);
+  }
+  return Array.from(out).slice(0, 6);
+}
+
+function extractVerbatimPhonesFromHtml(html: string, country: string): { valid: string[]; raw: string[] } {
+  const validSet = new Set<string>();
+  const rawSet = new Set<string>();
+  const tels = html.match(/tel:([+\d().\-\s%]{7,30})/gi) || [];
+  for (const t of tels) {
+    let cleaned = t.replace(/^tel:/i, '');
+    try { cleaned = decodeURIComponent(cleaned); } catch {}
+    cleaned = cleaned.replace(/\s+/g, ' ').trim();
+    if (cleaned.replace(/\D/g, '').length < 7) continue;
+    const ok = sanitizeRealContactPhone(cleaned, country);
+    if (ok) validSet.add(ok);
+    else rawSet.add(cleaned);
+  }
+  return { valid: Array.from(validSet).slice(0, 5), raw: Array.from(rawSet).slice(0, 5) };
+}
+
+function companyMatchesPageText(companyName: string, title: string, text: string): boolean {
+  const stop = new Set(['ltd', 'llc', 'inc', 'corp', 'co', 'company', 'limited', 'group', 'trading', 'trade', 'bv', 'llp', 'too', 'the', 'and', 'international', 'global', 'oil', 'gas', 'energy']);
+  const tokens = companyName
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3 && !stop.has(t));
+  if (tokens.length === 0) {
+    const first = companyName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return first.length >= 3 && `${title} ${text}`.toLowerCase().replace(/[^a-z0-9]/g, '').includes(first);
+  }
+  const haystack = `${title} ${text.slice(0, 6000)}`.toLowerCase();
+  const hits = tokens.filter((t) => haystack.includes(t));
+  return hits.length >= 1 && (tokens.length === 1 || hits.length >= Math.min(2, tokens.length));
+}
+
+async function fetchSafePageHtml(url: string, timeoutMs = 6000): Promise<{ finalUrl: string; html: string } | null> {
+  if (!isSafeContactCrawlUrl(url)) return null;
+  try {
+    const res = await fetch(url, {
+      redirect: 'follow',
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; TradeHeavenDirectoryVerify/1.0; +https://tradeheaven.net)',
+        Accept: 'text/html,application/xhtml+xml'
+      },
+      signal: AbortSignal.timeout(timeoutMs)
+    });
+    if (!res.ok) return null;
+    if (!isSafeContactCrawlUrl(res.url)) return null;
+    const ct = String(res.headers.get('content-type') || '').toLowerCase();
+    if (ct && !ct.includes('html') && !ct.includes('xml') && !ct.includes('text')) return null;
+    const html = (await res.text()).slice(0, 300_000);
+    return { finalUrl: res.url, html };
+  } catch {
+    return null;
+  }
+}
+
+app.post('/api/v1/admin/google-contact-fetch', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const companyName = String(body.companyName || body.company || '').trim();
+    const title = String(body.title || '').trim();
+    const country = String(body.country || '').trim();
+    const city = String(body.city || '').trim();
+    const existingWebsite = String(body.website || '').trim();
+    const existingEmail = String(body.email || '').trim();
+    const existingPhone = String(body.phone || '').trim();
+    const existingContact = String(body.contactName || '').trim();
+    const existingAddress = String(body.address || '').trim();
+    const existingDesc = String(body.description || '').trim();
+
+    if (!companyName && !title && !existingWebsite) {
+      return res.status(400).json({
+        success: false,
+        message: 'Company name, listing title, or website is required to fetch contact details.'
+      });
+    }
+
+    const searchTarget = [companyName || title, city, country].filter(Boolean).join(' ');
+    const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${companyName || title} ${country} official website contact email phone`)}`;
+    const apiKey = String(
+      process.env.GEMINI_API_KEY ||
+        (serverSiteSettingsStore as any)?.GEMINI_API_KEY ||
+        ''
+    ).trim();
+    const ai = apiKey && apiKey !== 'MY_GEMINI_API_KEY' ? new GoogleGenAI({ apiKey }) : null;
+
+    let providerUsed = 'live_website_crawler';
+    let parsed: any = {};
+    const citations: Array<{ title: string; url: string }> = [];
+    const seenUrls = new Set<string>();
+    const addCitation = (cTitle: string, url: string) => {
+      const u = String(url || '').trim();
+      if (!u || !/^https?:\/\//i.test(u) || seenUrls.has(u)) return;
+      seenUrls.add(u);
+      citations.push({ title: String(cTitle || u).trim().slice(0, 80), url: u });
+    };
+
+    // 1. Try Gemini Google Search Grounding first (auto-activates when quota allows)
+    let groundedSucceeded = false;
+    if (ai) {
+      try {
+        const gPrompt = `Search Google for the REAL, publicly published business contact details of this company:
+Company: ${companyName || title}
+Country / City hint: ${[city, country].filter(Boolean).join(', ') || 'Unknown'}
+Known website hint: ${existingWebsite || 'None'}
+Product/Sector hint: ${title || 'B2B Trade'}
+
+STRICT ZERO-FABRICATION RULES:
+1. Return ONLY values actually found in live search results. Never invent emails or phones.
+2. Return ONLY valid JSON (no markdown):
+{"website":"","email":"","phone":"","contactName":"","city":"","country":"","address":"","description":"","riskNote":"","confidence":"high"}`;
+
+        let gTimeout: ReturnType<typeof setTimeout> | undefined;
+        const gRes = await Promise.race([
+          ai.models.generateContent({
+            model: 'gemini-3.5-flash-lite',
+            contents: gPrompt,
+            config: { tools: [{ googleSearch: {} }] }
+          }),
+          new Promise<never>((_, rej) => {
+            gTimeout = setTimeout(() => rej(new Error('grounding timeout')), 14000);
+          })
+        ]).finally(() => {
+          if (gTimeout) clearTimeout(gTimeout);
+        });
+
+        const rawG = String(gRes?.text || '').replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+        try {
+          parsed = JSON.parse(rawG);
+        } catch {
+          const m = rawG.match(/\{[\s\S]*\}/);
+          if (m) parsed = JSON.parse(m[0]);
+        }
+        const chunks = gRes?.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+        if (Array.isArray(chunks)) {
+          for (const ch of chunks) {
+            if (ch?.web?.uri) addCitation(ch.web.title || ch.web.uri, ch.web.uri);
+          }
+        }
+        providerUsed = 'gemini_google_grounding';
+        groundedSucceeded = Boolean(parsed?.website || parsed?.email || parsed?.phone || citations.length > 0);
+      } catch {
+        // Gracefully fall through to Layer 2 (live official website + contact-page crawler)
+        groundedSucceeded = false;
+      }
+    }
+
+    // 2. Live Official Website Discovery + Contact Page Crawler fallback (runs when 429 or incomplete)
+    if (!groundedSucceeded || !parsed?.email || !parsed?.phone) {
+      const candidateUrls = new Set<string>();
+      const addCandUrl = (u: string) => {
+        const s = String(u || '').trim();
+        if (!s) return;
+        const withProto = /^https?:\/\//i.test(s) ? s : `https://${s}`;
+        if (isSafeContactCrawlUrl(withProto)) {
+          try {
+            const parsedU = new URL(withProto);
+            if (!isParkedOrDirectoryHost(parsedU.hostname)) {
+              candidateUrls.add(withProto);
+            }
+          } catch {}
+        }
+      };
+
+      if (existingWebsite && !existingWebsite.startsWith('/company/')) {
+        addCandUrl(existingWebsite);
+      }
+      if (parsed?.website) addCandUrl(parsed.website);
+
+      // Deterministic domain guesses based on company name
+      const compactName = companyName
+        .toLowerCase()
+        .replace(/\b(ltd|llc|inc|corp|co|company|limited|group|bv|llp|too|gmbh|sa|pte|plc)\b/g, '')
+        .replace(/[^a-z0-9]/g, '');
+      if (compactName.length >= 4 && compactName.length <= 36) {
+        addCandUrl(`https://www.${compactName}.com`);
+        addCandUrl(`https://${compactName}.com`);
+      }
+
+      // DuckDuckGo Instant Answer JSON API (free, no captcha) for entity abstract/URL
+      let ddgAbstract = '';
+      try {
+        const ddgRes = await fetch(
+          `https://api.duckduckgo.com/?q=${encodeURIComponent(companyName || title)}&format=json&no_html=1&skip_disambig=1`,
+          { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; TradeHeavenBot/1.0)' }, signal: AbortSignal.timeout(4500) }
+        );
+        if (ddgRes.ok) {
+          const ddgJson = await ddgRes.json().catch(() => null);
+          if (ddgJson?.Abstract) {
+            ddgAbstract = String(ddgJson.Abstract).trim();
+            if (ddgJson.AbstractURL) addCitation(ddgJson.AbstractSource || 'Reference', ddgJson.AbstractURL);
+          }
+          if (Array.isArray(ddgJson?.Results)) {
+            for (const item of ddgJson.Results.slice(0, 3)) {
+              if (item?.FirstURL) addCandUrl(item.FirstURL);
+            }
+          }
+        }
+      } catch {}
+
+      // Ask Gemini (no search tool = no 429) for plausible official domain URLs ONLY to probe live
+      if (ai && candidateUrls.size < 4 && companyName.length >= 3) {
+        try {
+          const domRes = await Promise.race([
+            ai.models.generateContent({
+              model: 'gemini-3.5-flash-lite',
+              contents: `List up to 4 most likely official homepage URLs for the company "${companyName}" (${country || 'International'}, sector: ${title || 'B2B'}). Return ONLY a JSON array of https:// URL strings. No emails, no phones, no commentary.`,
+              config: { responseMimeType: 'application/json' }
+            }),
+            new Promise<never>((_, rej) => setTimeout(() => rej(new Error('domain hint timeout')), 7000))
+          ]);
+          const domRaw = String(domRes?.text || '').replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+          const arr = JSON.parse(domRaw);
+          if (Array.isArray(arr)) {
+            arr.slice(0, 4).forEach((u) => addCandUrl(String(u || '')));
+          }
+        } catch {}
+      }
+
+      // Probe candidate homepages in parallel and pick verified live matching site
+      const probes = Array.from(candidateUrls).slice(0, 6);
+      const probeResults = await Promise.all(probes.map((u) => fetchSafePageHtml(u, 5500)));
+      const matchedHome = probeResults.find((p) => {
+        if (!p) return false;
+        const pageTitle = (p.html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] || '';
+        const text = stripHtmlForContactExtract(p.html);
+        return companyMatchesPageText(companyName || title, pageTitle, text);
+      });
+
+      if (matchedHome) {
+        providerUsed = groundedSucceeded ? 'gemini_google_grounding+live_website' : 'live_website_crawler';
+        const homeUrlObj = new URL(matchedHome.finalUrl);
+        const officialOrigin = homeUrlObj.origin;
+        addCitation(`${homeUrlObj.hostname} (Official Site)`, matchedHome.finalUrl);
+
+        // Discover internal contact / about links from homepage HTML
+        const contactLinkSet = new Set<string>();
+        const hrefRe = /href=["']([^"'#]+)["']/gi;
+        let hm: RegExpExecArray | null;
+        while ((hm = hrefRe.exec(matchedHome.html)) !== null) {
+          const href = String(hm[1] || '').trim();
+          if (/(contact|about|impressum|reach|office|enquiry|inquiry)/i.test(href) && !/\.(pdf|jpg|png|zip)$/i.test(href)) {
+            try {
+              const abs = new URL(href, matchedHome.finalUrl);
+              if (abs.origin === officialOrigin && isSafeContactCrawlUrl(abs.href)) {
+                contactLinkSet.add(abs.href);
+              }
+            } catch {}
+          }
+          if (contactLinkSet.size >= 3) break;
+        }
+        // Always also probe standard /contact path if not discovered
+        if (contactLinkSet.size === 0) {
+          contactLinkSet.add(`${officialOrigin}/contact`);
+          contactLinkSet.add(`${officialOrigin}/contact-us`);
+        }
+
+        const subPages = (await Promise.all(Array.from(contactLinkSet).slice(0, 3).map((u) => fetchSafePageHtml(u, 5000)))).filter(Boolean) as Array<{ finalUrl: string; html: string }>;
+        subPages.forEach((sp) => {
+          const spTitle = (sp.html.match(/<title[^>]*>([^<]+)<\/title>/i) || [])[1] || new URL(sp.finalUrl).pathname;
+          addCitation(spTitle.trim().slice(0, 60), sp.finalUrl);
+        });
+
+        const allHtml = [matchedHome.html, ...subPages.map((p) => p.html)].join('\n');
+        const allText = [matchedHome, ...subPages]
+          .map((p) => `--- PAGE: ${p.finalUrl} ---\n${stripHtmlForContactExtract(p.html).slice(0, 4500)}`)
+          .join('\n\n')
+          .slice(0, 14000);
+
+        const verbatimEmails = extractVerbatimEmailsFromHtml(allHtml);
+        const verbatimPhones = extractVerbatimPhonesFromHtml(allHtml, country);
+        const metaDesc = ((matchedHome.html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i) || [])[1] || '').trim();
+
+        // Use Gemini purely as a text extractor over REAL downloaded HTML (no search tool = zero 429!)
+        let extractedFromSite: any = {};
+        if (ai && allText.length > 80) {
+          try {
+            const exRes = await Promise.race([
+              ai.models.generateContent({
+                model: 'gemini-3.5-flash-lite',
+                contents: `Extract ONLY verbatim published contact details for "${companyName}" from the downloaded official website text below.
+NEVER invent or guess any email, phone, person, or address that is NOT explicitly printed in the text. Use "" if not present.
+Found mailto/regex emails on page: ${JSON.stringify(verbatimEmails)}
+Found tel: phones on page: ${JSON.stringify([...verbatimPhones.valid, ...verbatimPhones.raw])}
+Return ONLY valid JSON:
+{"email":"","phone":"","contactName":"","city":"","country":"","address":"","description":""}
+
+DOWNLOADED WEBSITE TEXT:
+${allText}`,
+                config: { responseMimeType: 'application/json' }
+              }),
+              new Promise<never>((_, rej) => setTimeout(() => rej(new Error('extract timeout')), 10000))
+            ]);
+            const exRaw = String(exRes?.text || '').replace(/^```json\s*/i, '').replace(/\s*```$/i, '').trim();
+            extractedFromSite = JSON.parse(exRaw);
+          } catch {}
+        }
+
+        parsed = {
+          website: parsed?.website || matchedHome.finalUrl,
+          email: parsed?.email || extractedFromSite?.email || verbatimEmails[0] || '',
+          phone: parsed?.phone || extractedFromSite?.phone || verbatimPhones.valid[0] || verbatimPhones.raw[0] || '',
+          contactName: parsed?.contactName || extractedFromSite?.contactName || '',
+          city: parsed?.city || extractedFromSite?.city || '',
+          country: parsed?.country || extractedFromSite?.country || '',
+          address: parsed?.address || extractedFromSite?.address || '',
+          description: parsed?.description || extractedFromSite?.description || metaDesc || ddgAbstract || '',
+          riskNote: parsed?.riskNote || '',
+          confidence: verbatimEmails.length > 0 || verbatimPhones.valid.length > 0 ? 'high' : 'medium'
+        };
+      } else if (ddgAbstract && !parsed?.description) {
+        parsed.description = ddgAbstract.slice(0, 500);
+        parsed.confidence = 'low';
+      }
+    }
+
+    const safeWebsiteRaw = String(parsed?.website || '').trim();
+    const safeWebsite =
+      safeWebsiteRaw && /^https?:\/\//i.test(safeWebsiteRaw) && !/example\.com|placeholder/i.test(safeWebsiteRaw)
+        ? safeWebsiteRaw
+        : '';
+
+    const rawEmail = String(parsed?.email || '').trim();
+    const safeEmail = sanitizeRealContactEmail(rawEmail);
+
+    const rawPhone = String(parsed?.phone || '').trim();
+    const resolvedCountry = String(parsed?.country || country || '').trim();
+    const safePhone = sanitizeRealContactPhone(rawPhone, resolvedCountry);
+    const rawPhoneNote = rawPhone && !safePhone ? rawPhone : '';
+
+    const foundFields = {
+      website: safeWebsite,
+      email: safeEmail,
+      phone: safePhone,
+      rawPhoneNote,
+      contactName: String(parsed?.contactName || '').trim(),
+      city: String(parsed?.city || '').trim(),
+      country: String(parsed?.country || '').trim(),
+      address: String(parsed?.address || '').trim(),
+      description: String(parsed?.description || '').trim().slice(0, 600),
+    };
+
+    const proposedDiff: Record<string, { current: string; suggested: string }> = {};
+    const maybeAddDiff = (key: string, currentVal: string, foundVal: string) => {
+      if (foundVal && foundVal.toLowerCase() !== String(currentVal || '').trim().toLowerCase()) {
+        proposedDiff[key] = { current: String(currentVal || '').trim(), suggested: foundVal };
+      }
+    };
+    maybeAddDiff('website', existingWebsite, foundFields.website);
+    maybeAddDiff('email', existingEmail, foundFields.email);
+    maybeAddDiff('phone', existingPhone, foundFields.phone);
+    maybeAddDiff('contactName', existingContact, foundFields.contactName);
+    maybeAddDiff('city', city, foundFields.city);
+    maybeAddDiff('country', country, foundFields.country);
+    maybeAddDiff('address', existingAddress, foundFields.address);
+    maybeAddDiff('description', existingDesc, foundFields.description);
+
+    const hasAnyFound = Boolean(
+      foundFields.website ||
+        foundFields.email ||
+        foundFields.phone ||
+        foundFields.rawPhoneNote ||
+        foundFields.address ||
+        foundFields.description
+    );
+    const riskNote = String(parsed?.riskNote || '').trim();
+    const verifyStatus = riskNote && /scam|fraud|sanction|blacklist|dissolved/i.test(riskNote)
+      ? 'risk_flagged'
+      : hasAnyFound || citations.length > 0
+        ? 'google_grounded'
+        : 'needs_manual_google';
+
+    return res.json({
+      success: true,
+      provider: providerUsed,
+      query: searchTarget,
+      googleSearchUrl,
+      verifyStatus,
+      confidence: String(parsed?.confidence || (citations.length > 0 ? 'medium' : 'low')),
+      foundFields,
+      proposedDiff,
+      citations,
+      riskNote,
+      checkedAt: new Date().toISOString(),
+      message: hasAnyFound
+        ? `Fetched live public details for ${companyName || title}${foundFields.website ? ` from ${new URL(foundFields.website).hostname}` : ''}.`
+        : `No public website matched automatically for ${companyName || title}. Use the Manual Google Search button or paste their website URL.`
+    });
+  } catch (err: any) {
+    console.error('[google-contact-fetch] Error:', err);
+    return res.status(500).json({
+      success: false,
+      verifyStatus: 'needs_manual_google',
+      message: err?.message || 'Live contact lookup failed.'
     });
   }
 });
@@ -45997,7 +47445,10 @@ async function startServer() {
           cleanRouteSeg === 'verification-standards' ||
           cleanRouteSeg === 'corridors' ||
           cleanRouteSeg === 'us-wholesale' ||
+          cleanRouteSeg === 'premium-services' ||
+          cleanRouteSeg === 'success-stories' ||
           cleanRouteSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
+          cleanRouteSeg.startsWith('p/') ||
           /^company\/[a-z0-9-]+$/i.test(cleanRouteSeg) ||
           (!cleanRouteSeg.includes('/') && Boolean(findCountryByUrlSegmentLite(cleanRouteSeg)));
 
@@ -46144,6 +47595,8 @@ async function startServer() {
               cleanDevSeg === 'verification-standards' ||
               cleanDevSeg === 'corridors' ||
               cleanDevSeg === 'us-wholesale' ||
+              cleanDevSeg === 'premium-services' ||
+              cleanDevSeg === 'success-stories' ||
               cleanDevSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
               cleanDevSeg.startsWith('us-wholesale/') ||
               cleanDevSeg.startsWith('p/') ||

@@ -491,6 +491,8 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               { label: 'Trade Corridors & Incoterms', href: '/corridors' },
               { label: 'KYB Verification Standards', href: '/verification-standards' },
               { label: 'Trade Assurance Program', href: '/trade-assurance' },
+              { label: 'Premium Services & Plans', href: '/premium-services' },
+              { label: 'Client Video Stories', href: '/success-stories' },
               { label: 'Trade Intelligence Blog', href: '/blog' }
             ]
               .filter((item, idx, arr) => arr.findIndex((x) => x.href === item.href) === idx)

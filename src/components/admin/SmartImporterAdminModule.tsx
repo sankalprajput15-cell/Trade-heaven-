@@ -8,7 +8,8 @@ import {
   FileText,
   Globe,
   Link2,
-  Sparkles,
+  Layers,
+  ExternalLink,
   Search,
   ShieldAlert,
   AlertTriangle,
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react';
 import { GoogleVerifyButtonsBar } from '../../utils/googleVerify';
 import { ReverseImageCheckLinks } from '../common/ReverseImageCheckLinks';
+import { RealPdfBuyLeadsImporterModal } from './RealPdfBuyLeadsImporterModal';
 import {
   TRADE_HEAVEN_SECTORS,
   MAX_IMPORT_ROWS,
@@ -150,8 +152,17 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const [inspectedBatchId, setInspectedBatchId] = useState<number | null>(null);
   const [inspectedBatchRows, setInspectedBatchRows] = useState<SavedStagingRow[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [showRealPdfModal, setShowRealPdfModal] = useState(false);
+  const [publishedSummary, setPublishedSummary] = useState<{
+    suppliers: number;
+    buyers: number;
+    products: number;
+    rfqs: number;
+    total: number;
+  } | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastUploadedFileRef = useRef<File | null>(null);
 
   const apiCall = useCallback(
     async (
@@ -242,22 +253,69 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             ? `Extracting structured B2B records with ${usage.model} (chunk ${i + 1}/${textChunks.length})...`
             : `Extracting structured B2B records with ${usage.model}...`
         );
-        const data = await apiCall('import_extract_ai', {
-          text: textChunks[i],
-          imageDataUrl: i === 0 ? imageDataUrl || '' : '',
-          sourceLabel: label,
-          defaultEntityType: defaultEntityHint,
-        });
-        if (data?.usage) setUsage(data.usage);
-        if (data?.usedFallback) usedFallback = true;
-        if (Array.isArray(data?.rows)) {
-          for (const raw of data.rows) {
-            const cleaned = cleanupStagingRow({
-              ...raw,
-              imageCandidates: extraImages.slice(0, 6),
-              status: 'pending',
+        try {
+          const data = await apiCall('import_extract_ai', {
+            text: textChunks[i],
+            imageDataUrl: i === 0 ? imageDataUrl || '' : '',
+            sourceLabel: label,
+            defaultEntityType: defaultEntityHint,
+          });
+          if (data?.usage) setUsage(data.usage);
+          if (data?.usedFallback) usedFallback = true;
+          if (Array.isArray(data?.rows)) {
+            for (const raw of data.rows) {
+              const cleaned = cleanupStagingRow({
+                ...raw,
+                imageCandidates: extraImages.slice(0, 6),
+                status: 'pending',
+              });
+              collected.push(cleaned);
+            }
+          }
+        } catch {
+          // Automatic fallback to Node/Express Gemini extractor (/api/v1/admin/rfqs/extract-pdf)
+          usedFallback = true;
+          setBusyMessage('Switching to direct server PDF/text extraction...');
+          try {
+            const fd = new FormData();
+            if (i === 0 && lastUploadedFileRef.current && /\.(pdf|csv|txt)$/i.test(lastUploadedFileRef.current.name)) {
+              fd.append('file', lastUploadedFileRef.current);
+            } else {
+              const blob = new Blob([textChunks[i] || ''], { type: 'text/plain' });
+              fd.append('file', blob, `${label.replace(/[^a-z0-9._-]+/gi, '_') || 'import'}.txt`);
+            }
+            const fbRes = await fetch('/api/v1/admin/rfqs/extract-pdf', {
+              method: 'POST',
+              body: fd,
             });
-            collected.push(cleaned);
+            const fbData = await fbRes.json().catch(() => null);
+            if (fbRes.ok && fbData?.success && Array.isArray(fbData.leads)) {
+              for (const lead of fbData.leads) {
+                const cleaned = cleanupStagingRow({
+                  entityType: defaultEntityHint === 'auto' ? 'rfq' : defaultEntityHint,
+                  companyName: String(lead.buyerCompany || ''),
+                  title: String(lead.productName || ''),
+                  contactName: String(lead.buyerName || ''),
+                  email: String(lead.buyerEmail || ''),
+                  phone: String(lead.buyerPhone || ''),
+                  country: String(lead.buyerCountry || ''),
+                  city: String(lead.destinationPort || ''),
+                  address: String(lead.buyerAddress || ''),
+                  description: String(lead.detailedRequirements || ''),
+                  price: lead.targetPriceUsd ? String(lead.targetPriceUsd) : '',
+                  moq: lead.targetQuantity ? String(lead.targetQuantity) : '',
+                  unit: String(lead.quantityUnit || 'MT'),
+                  imageCandidates: extraImages.slice(0, 6),
+                  status: 'pending',
+                });
+                collected.push(cleaned);
+              }
+            }
+          } catch {
+            // Keep looping
+          }
+          if (i === 0 && lastUploadedFileRef.current && /\.(pdf|csv|txt)$/i.test(lastUploadedFileRef.current.name)) {
+            break;
           }
         }
       }
@@ -276,7 +334,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       setStatusBanner({
         kind: 'success',
         text: usedFallback
-          ? `Extracted ${collected.length} row(s) using offline fallback parser. Review warnings before publishing.`
+          ? `Extracted ${collected.length} row(s) via direct server extractor. Review details and click Publish Approved.`
           : `Extracted ${collected.length} row(s) via ${usage.model}. All contacts default to Admin Only.`,
       });
     },
@@ -287,8 +345,71 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     const file = e.target.files?.[0];
     if (!file) return;
     e.target.value = '';
+    lastUploadedFileRef.current = file;
     setStatusBanner(null);
-    setBusyMessage(`Parsing ${file.name}...`);
+    setPublishedSummary(null);
+
+    const isPdfFile = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+
+    if (isPdfFile) {
+      setBusyMessage(`Extracting Suppliers, Buyers, Products & RFQs with real matching images from ${file.name}...`);
+      try {
+        const fd = new FormData();
+        fd.append('file', file);
+        const dirRes = await fetch('/api/v1/admin/pdf-directory/extract', {
+          method: 'POST',
+          body: fd,
+        });
+        const dirData = await dirRes.json().catch(() => null);
+        if (dirRes.ok && dirData?.success && Array.isArray(dirData.rows) && dirData.rows.length > 0) {
+          const normalizedRows: ImportStagingRow[] = dirData.rows.map((r: any) =>
+            cleanupStagingRow({
+              ...r,
+              imageCandidates: Array.isArray(r.imageCandidates) ? r.imageCandidates : [],
+              selectedImageUrl: String(r.selectedImageUrl || ''),
+              warnings: Array.isArray(r.warnings) ? r.warnings : [],
+              status: 'pending',
+            })
+          );
+          // Preserve exact localId & server-assigned warnings/imageCandidates/selectedImageUrl
+          const mergedRows: ImportStagingRow[] = normalizedRows.map((nr, i) => {
+            const orig = dirData.rows[i];
+            return {
+              ...nr,
+              localId: String(orig?.localId || nr.localId),
+              selectedImageUrl: String(orig?.selectedImageUrl || nr.selectedImageUrl || ''),
+              imageCandidates: Array.isArray(orig?.imageCandidates) ? orig.imageCandidates : nr.imageCandidates,
+              warnings: Array.from(new Set([...(Array.isArray(orig?.warnings) ? orig.warnings : []), ...nr.warnings])),
+              rawExcerpt: String(orig?.rawExcerpt || nr.rawExcerpt || ''),
+              complianceFlag: orig?.complianceFlag === 'review_sanctions' ? 'review_sanctions' : nr.complianceFlag,
+            };
+          });
+          setExcelWorkbook(null);
+          setSheetNames([]);
+          setSelectedSheet('');
+          setSourceLabel(file.name);
+          setSourceType('pdf_directory');
+          setFilterMode('all');
+          setRows(mergedRows.slice(0, MAX_IMPORT_ROWS));
+          const c = dirData.counts || {};
+          setStatusBanner({
+            kind: 'success',
+            text: `Extracted ${c.suppliers || 0} Supplier(s), ${c.buyers || 0} Buyer(s), ${c.products || 0} Product(s), and ${c.rfqs || 0} RFQ(s) from ${file.name} with real matching images.${dirData.rejectedPhoneCount ? ` (${dirData.rejectedPhoneCount} raw phone note(s) flagged for review.)` : ''} Review tabs below and click Publish Approved.`,
+          });
+          return;
+        }
+        if (dirData?.message) {
+          setStatusBanner({ kind: 'info', text: `${dirData.message} Trying secondary parser...` });
+        }
+      } catch {
+        // Fall through to client-side parser below
+      } finally {
+        setBusyMessage('');
+      }
+      setBusyMessage(`Parsing ${file.name}...`);
+    } else {
+      setBusyMessage(`Parsing ${file.name}...`);
+    }
 
     try {
       const parsed = await parseUploadedFile(file);
@@ -360,6 +481,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
   const handlePasteExtract = async () => {
     if (!pasteText.trim()) return;
+    lastUploadedFileRef.current = null;
     setStatusBanner(null);
     try {
       await runAiExtraction(pasteText, 'Universal Paste', 'paste');
@@ -449,20 +571,98 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     setVerifyingRowId(row.localId);
     setStatusBanner(null);
     try {
-      const data = await apiCall('import_google_verify', { row, overrideCap });
+      // Primary: Direct live Google Search grounding fetcher that auto-fills public contact details
+      let data: any = null;
+      let usedDirectGoogle = false;
+      try {
+        const directRes = await fetch('/api/v1/admin/google-contact-fetch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            companyName: row.companyName,
+            title: row.title,
+            country: row.country,
+            city: row.city,
+            address: row.address,
+            website: row.website,
+            email: row.email,
+            phone: row.phone,
+            contactName: row.contactName,
+            description: row.description,
+            entityType: row.entityType,
+          }),
+        });
+        const directJson = await directRes.json().catch(() => null);
+        if (directRes.ok && directJson?.success) {
+          data = directJson;
+          usedDirectGoogle = true;
+        }
+      } catch {
+        // Fall through to legacy PHP endpoint
+      }
+
+      if (!data) {
+        data = await apiCall('import_google_verify', { row, overrideCap });
+      }
       if (data?.usage) setUsage(data.usage);
 
-      updateRow(row.localId, {
+      const found = data?.foundFields && typeof data.foundFields === 'object' ? data.foundFields : {};
+      const autoFilledLabels: string[] = [];
+      const nextPatch: Partial<ImportStagingRow> = {
         googleCheckStatus: data?.verifyStatus || 'needs_manual_google',
         googleCheckedAt: data?.checkedAt || new Date().toISOString(),
         googleCitations: Array.isArray(data?.citations) ? data.citations : [],
         googleProposedDiff:
-          data?.proposedDiff && typeof data.proposedDiff === 'object' ? data.proposedDiff : {},
+          data?.proposedDiff && typeof data.proposedDiff === 'object' ? { ...data.proposedDiff } : {},
         googleRiskNote: data?.riskNote || '',
         searchSuggestionsHtml: data?.searchSuggestionsHtml || '',
         verificationStatus:
           data?.verifyStatus === 'google_grounded' ? 'google_grounded' : row.verificationStatus,
-      });
+      };
+
+      // Auto-fill missing / empty fields immediately from verified Google data
+      const maybeAutoFill = (
+        field: keyof ImportStagingRow,
+        label: string,
+        foundValue: unknown,
+        treatInternationalEmpty = false
+      ) => {
+        const cleanFound = String(foundValue || '').trim();
+        if (!cleanFound) return;
+        const currentVal = String(row[field] || '').trim();
+        const isEmpty =
+          !currentVal || (treatInternationalEmpty && /^international$/i.test(currentVal));
+        if (isEmpty) {
+          (nextPatch as Record<string, unknown>)[field] = cleanFound;
+          autoFilledLabels.push(label);
+          if (nextPatch.googleProposedDiff && field in nextPatch.googleProposedDiff) {
+            delete nextPatch.googleProposedDiff[field];
+          }
+        }
+      };
+
+      if (usedDirectGoogle) {
+        maybeAutoFill('website', 'Website', found.website);
+        maybeAutoFill('email', 'Email', found.email);
+        maybeAutoFill('phone', 'Phone', found.phone);
+        maybeAutoFill('contactName', 'Contact', found.contactName);
+        maybeAutoFill('city', 'City', found.city);
+        maybeAutoFill('country', 'Country', found.country, true);
+        maybeAutoFill('address', 'Address', found.address);
+        maybeAutoFill('description', 'Description', found.description);
+
+        let nextWarnings = Array.isArray(row.warnings) ? [...row.warnings] : [];
+        if (nextPatch.email) {
+          nextWarnings = nextWarnings.filter((w) => !/No email printed in PDF/i.test(w));
+        }
+        if (found.rawPhoneNote && !nextPatch.phone && !row.phone) {
+          const note = `Google phone needs review: ${found.rawPhoneNote}`;
+          if (!nextWarnings.includes(note)) nextWarnings.push(note);
+        }
+        nextPatch.warnings = nextWarnings;
+      }
+
+      updateRow(row.localId, nextPatch);
 
       setExpandedRowId(row.localId);
       setExpandedMode(
@@ -471,7 +671,12 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           : 'diff'
       );
 
-      if (data?.message) {
+      if (autoFilledLabels.length > 0) {
+        setStatusBanner({
+          kind: 'success',
+          text: `Google auto-filled ${autoFilledLabels.join(', ')} for ${row.companyName || row.title}.`,
+        });
+      } else if (data?.message) {
         setStatusBanner({
           kind: data.verifyStatus === 'cap_reached' ? 'error' : 'info',
           text: String(data.message),
@@ -480,7 +685,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     } catch (err) {
       setStatusBanner({
         kind: 'error',
-        text: err instanceof Error ? err.message : 'Google verification request failed.',
+        text: err instanceof Error ? err.message : 'Google contact lookup failed.',
       });
     } finally {
       setVerifyingRowId(null);
@@ -490,6 +695,10 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const handleApplyDiffField = (row: ImportStagingRow, field: string, value: string) => {
     const patch: Partial<ImportStagingRow> = {};
     if (field === 'website') patch.website = value;
+    else if (field === 'email') patch.email = value;
+    else if (field === 'phone') patch.phone = value;
+    else if (field === 'contactName') patch.contactName = value;
+    else if (field === 'address') patch.address = value;
     else if (field === 'country') patch.country = value;
     else if (field === 'city') patch.city = value;
     else if (field === 'description') patch.description = value;
@@ -503,11 +712,15 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     const diff = row.googleProposedDiff || {};
     const patch: Partial<ImportStagingRow> = { googleProposedDiff: {} };
     if (diff.website?.suggested) patch.website = diff.website.suggested;
+    if (diff.email?.suggested) patch.email = diff.email.suggested;
+    if (diff.phone?.suggested) patch.phone = diff.phone.suggested;
+    if (diff.contactName?.suggested) patch.contactName = diff.contactName.suggested;
+    if (diff.address?.suggested) patch.address = diff.address.suggested;
     if (diff.country?.suggested) patch.country = diff.country.suggested;
     if (diff.city?.suggested) patch.city = diff.city.suggested;
     if (diff.description?.suggested) patch.description = diff.description.suggested;
     updateRow(row.localId, patch);
-    setStatusBanner({ kind: 'success', text: 'Applied approved Google-verified public fields.' });
+    setStatusBanner({ kind: 'success', text: 'Applied all Google-fetched contact fields.' });
   };
 
   const handleApplyManualWebsite = async (row: ImportStagingRow, verifiedUrl: string) => {
@@ -555,6 +768,11 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   };
 
   const handleUploadCandidateDataUrl = async (rowId: string, dataUrl: string) => {
+    if (dataUrl.startsWith('/assets/') || /^https?:\/\//i.test(dataUrl)) {
+      updateRow(rowId, { selectedImageUrl: dataUrl });
+      setStatusBanner({ kind: 'success', text: 'Selected real matched image for this listing.' });
+      return;
+    }
     setUploadingImageRowId(rowId);
     try {
       const data = await apiCall('import_upload_image', { dataUrl });
@@ -577,7 +795,65 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
     }
 
     setStatusBanner(null);
+    setPublishedSummary(null);
     setPublishingProgress({ done: 0, total: queue.length });
+
+    // Primary multi-section publish route: routes Suppliers -> /suppliers & /company/{slug},
+    // Buyers -> /buyers & /company/{slug}, Products -> /shop, RFQs -> /buy-leads with real images.
+    try {
+      const dirPubRes = await fetch('/api/v1/admin/pdf-directory/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sourceLabel,
+          rows: queue,
+        }),
+      });
+      const dirPubData = await dirPubRes.json().catch(() => null);
+      if (dirPubRes.ok && dirPubData?.success && dirPubData?.counts) {
+        const resMap = new Map<string, { status: string; entityId: string; url?: string }>();
+        for (const item of Array.isArray(dirPubData.results) ? dirPubData.results : []) {
+          if (item?.localId) {
+            resMap.set(String(item.localId), item);
+          }
+        }
+        setRows((prev) =>
+          prev.map((row) => {
+            const matched = resMap.get(row.localId);
+            if (!matched) return row;
+            return {
+              ...row,
+              status: matched.status === 'published' ? 'published' : row.status,
+              publishedEntityId: matched.entityId || row.publishedEntityId,
+              website: row.website || (matched.url?.startsWith('/company/') ? matched.url : row.website),
+            };
+          })
+        );
+        const c = dirPubData.counts;
+        setPublishedSummary({
+          suppliers: Number(c.suppliers || 0),
+          buyers: Number(c.buyers || 0),
+          products: Number(c.products || 0),
+          rfqs: Number(c.rfqs || 0),
+          total: Number(c.total || 0),
+        });
+        setPublishingProgress(null);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('tradeheaven_rfq_created'));
+          window.dispatchEvent(new CustomEvent('tradeheaven_catalog_updated'));
+        }
+        setStatusBanner({
+          kind: 'success',
+          text: `Published live across Trade Heaven: ${c.suppliers || 0} Supplier(s), ${c.buyers || 0} Buyer(s), ${c.products || 0} Product(s), and ${c.rfqs || 0} RFQ(s) with real matching images.`,
+        });
+        if (Number(c.total || 0) > 0 && onPublishedSuccess) {
+          onPublishedSuccess(Number(c.total || 0));
+        }
+        return;
+      }
+    } catch {
+      // Fall through to legacy /api.php path below
+    }
 
     let batchId = 0;
     try {
@@ -634,8 +910,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       kind: totalPublished > 0 ? 'success' : 'error',
       text:
         totalPublished > 0
-          ? `Published ${totalPublished} record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. Single IndexNow ping dispatched.`
-          : `Published 0 record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. No IndexNow ping sent — verify admin login and server connection.`,
+          ? `Published ${totalPublished} record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}.`
+          : `Published 0 record(s)${totalSkipped > 0 ? `, skipped ${totalSkipped}` : ''}. Verify admin login and server connection.`,
     });
     if (totalPublished > 0 && onPublishedSuccess) {
       onPublishedSuccess(totalPublished);
@@ -668,6 +944,10 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
   const counts = useMemo(() => {
     return {
       total: rows.length,
+      suppliers: rows.filter((r) => r.entityType === 'supplier').length,
+      buyers: rows.filter((r) => r.entityType === 'buyer').length,
+      products: rows.filter((r) => r.entityType === 'product').length,
+      rfqs: rows.filter((r) => r.entityType === 'rfq').length,
       ready: rows.filter((r) => r.status === 'pending' || r.status === 'approved').length,
       warnings: rows.filter((r) => r.warnings.length > 0 || Boolean(r.duplicateOfId)).length,
       sanctions: rows.filter((r) => r.complianceFlag === 'review_sanctions').length,
@@ -683,16 +963,25 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-blue-600" />
-              <span>Smart Importer &amp; Direct Google Verification</span>
+              <Layers className="w-5 h-5 text-blue-600" />
+              <span>Multi-Section PDF &amp; Sheet Smart Importer</span>
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Multi-format ingestion (PDF, Excel, CSV, DOCX, HTML, VCF, JSON, Images) with offline cleanup,
-              1-click Google checks, and server-side <span className="font-mono text-xs">{usage.model}</span> grounding.
+              Upload B2B directory PDFs (EC21, TradeIndia, IndiaMART, GlobalSources, supplier lists) to automatically extract
+              <strong> Suppliers, Buyers, Products &amp; RFQs</strong> with <strong>real matching product images</strong>, then publish to live sections in one click.
               All imported contacts default to <strong>Admin Only</strong>.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowRealPdfModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white cursor-pointer"
+              title="Open dedicated Real Buy Leads PDF / CSV extractor"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Real Buy Leads (PDF / CSV)</span>
+            </button>
             <button
               type="button"
               onClick={() => downloadStarterTemplate('xlsx')}
@@ -743,8 +1032,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
               {usage.geminiConfigured
-                ? 'Server GEMINI_API_KEY detected — direct Google grounding enabled.'
-                : 'Manual 1-Click Google verification is always free and active; add GEMINI_API_KEY on server to enable automated extraction and grounding.'}
+                ? 'Server extraction and Google grounding enabled.'
+                : 'Direct server PDF directory extractor is active for multi-section uploads (Suppliers, Buyers, Products & RFQs) with real matched images.'}
             </p>
           </div>
 
@@ -787,9 +1076,39 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           }`}
         >
           <span>{statusBanner.text}</span>
-          <button type="button" onClick={() => setStatusBanner(null)} className="text-xs underline">
+          <button type="button" onClick={() => setStatusBanner(null)} className="text-xs underline shrink-0">
             Dismiss
           </button>
+        </div>
+      )}
+      {publishedSummary && publishedSummary.total > 0 && (
+        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs text-emerald-900">
+            <strong className="font-bold">Live Marketplace Updated:</strong>{' '}
+            {publishedSummary.suppliers} Supplier(s) • {publishedSummary.buyers} Buyer(s) • {publishedSummary.products} Product(s) • {publishedSummary.rfqs} RFQ(s)
+          </div>
+          <div className="flex flex-wrap gap-2 text-xs font-semibold">
+            {publishedSummary.suppliers > 0 && (
+              <a href="/suppliers" className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100">
+                <span>Suppliers</span><ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {publishedSummary.buyers > 0 && (
+              <a href="/buyers" className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100">
+                <span>Buyers</span><ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {publishedSummary.products > 0 && (
+              <a href="/shop" className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100">
+                <span>Products</span><ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+            {publishedSummary.rfqs > 0 && (
+              <a href="/buy-leads" className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100">
+                <span>RFQs / Buy Leads</span><ExternalLink className="w-3 h-3" />
+              </a>
+            )}
+          </div>
         </div>
       )}
 
@@ -889,7 +1208,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                 disabled={!pasteText.trim() || Boolean(busyMessage)}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 disabled:opacity-40"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Layers className="w-3.5 h-3.5" />
                 <span>Extract &amp; Stage Records</span>
               </button>
             </div>
@@ -951,10 +1270,10 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               {(
                 [
                   ['all', `All (${counts.total})`],
-                  ['supplier', 'Suppliers'],
-                  ['buyer', 'Buyers'],
-                  ['product', 'Products'],
-                  ['rfq', 'RFQs'],
+                  ['supplier', `Suppliers (${counts.suppliers})`],
+                  ['buyer', `Buyers (${counts.buyers})`],
+                  ['product', `Products (${counts.products})`],
+                  ['rfq', `RFQs (${counts.rfqs})`],
                   ['warnings', `Warnings (${counts.warnings})`],
                   ['sanctions', `Sanctions (${counts.sanctions})`],
                   ['published', `Published (${counts.published})`],
@@ -1065,22 +1384,43 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                         </td>
 
                         <td className="py-2.5 px-3 align-top space-y-1">
-                          <input
-                            type="text"
-                            value={row.companyName}
-                            onChange={(e) => updateRow(row.localId, { companyName: e.target.value })}
-                            placeholder="Company name"
-                            className="w-full px-2 py-1 rounded border border-slate-200 font-semibold text-slate-900"
-                          />
-                          {(row.entityType === 'product' || row.entityType === 'rfq' || row.title) && (
-                            <input
-                              type="text"
-                              value={row.title}
-                              onChange={(e) => updateRow(row.localId, { title: e.target.value })}
-                              placeholder="Product / RFQ title"
-                              className="w-full px-2 py-1 rounded border border-slate-200 text-slate-700"
-                            />
-                          )}
+                          <div className="flex items-start gap-2">
+                            {row.selectedImageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setExpandedRowId(row.localId);
+                                  setExpandedMode('images');
+                                }}
+                                title="Click to switch matched image"
+                                className="w-11 h-11 rounded-md border border-slate-200 overflow-hidden shrink-0 bg-slate-100 hover:border-blue-500 cursor-pointer"
+                              >
+                                <img
+                                  src={row.selectedImageUrl}
+                                  alt={row.title || row.companyName}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            )}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <input
+                                type="text"
+                                value={row.companyName}
+                                onChange={(e) => updateRow(row.localId, { companyName: e.target.value })}
+                                placeholder="Company name"
+                                className="w-full px-2 py-1 rounded border border-slate-200 font-semibold text-slate-900"
+                              />
+                              {(row.entityType === 'product' || row.entityType === 'rfq' || row.title) && (
+                                <input
+                                  type="text"
+                                  value={row.title}
+                                  onChange={(e) => updateRow(row.localId, { title: e.target.value })}
+                                  placeholder="Product / RFQ title"
+                                  className="w-full px-2 py-1 rounded border border-slate-200 text-slate-700"
+                                />
+                              )}
+                            </div>
+                          </div>
                           <input
                             type="text"
                             value={row.website}
@@ -1213,14 +1553,15 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                               type="button"
                               onClick={() => void handleGoogleVerifyRow(row)}
                               disabled={verifyingRowId === row.localId}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-700 disabled:opacity-50"
+                              title="Search Google live for official website, email, phone & address and auto-fill missing fields"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
                             >
                               {verifyingRowId === row.localId ? (
                                 <Loader2 className="w-3 h-3 animate-spin" />
                               ) : (
-                                <Sparkles className="w-3 h-3" />
+                                <Globe className="w-3 h-3" />
                               )}
-                              <span>Verify with Google</span>
+                              <span>{verifyingRowId === row.localId ? 'Fetching...' : 'Google Auto-Fill'}</span>
                             </button>
                           </div>
 
@@ -1319,7 +1660,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                                     >
                                       <div className="flex items-center justify-between">
                                         <span className="text-[10px] font-bold uppercase text-slate-500">{field}</span>
-                                        {['website', 'country', 'city', 'description'].includes(field) && (
+                                        {['website', 'email', 'phone', 'contactName', 'address', 'country', 'city', 'description'].includes(field) && (
                                           <button
                                             type="button"
                                             onClick={() => handleApplyDiffField(row, field, d.suggested)}
@@ -1554,6 +1895,20 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
           )}
         </div>
       )}
+
+      <RealPdfBuyLeadsImporterModal
+        isOpen={showRealPdfModal}
+        onClose={() => setShowRealPdfModal(false)}
+        onImported={(savedRfqs) => {
+          if (savedRfqs.length > 0 && onPublishedSuccess) {
+            onPublishedSuccess(savedRfqs.length);
+          }
+          setStatusBanner({
+            kind: 'success',
+            text: `Imported ${savedRfqs.length} real buy lead(s) from PDF / CSV to live Buy Leads.`,
+          });
+        }}
+      />
     </div>
   );
 };

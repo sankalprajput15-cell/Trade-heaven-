@@ -1,10 +1,14 @@
-import { AuthUser, DetailedVendorProfile, Product } from '../types';
+import { AuthUser, CompanyProfile, DetailedVendorProfile, Product } from '../types';
 import {
   getCatalogCompanies,
   getCatalogDetailedVendorProfiles,
-  getCatalogDetailedVendorProfile
+  getCatalogDetailedVendorProfile,
+  getCatalogProducts
 } from '../data/catalogLoader';
+import { getAllSuppliersWithUsers } from '../services/apiService';
+import { getSavedLiveProducts, getSavedLiveSuppliers } from '../services/liveCatalogSearchService';
 import { loadCustomVendorProfile } from './mediaUploadUtils';
+import { generateCompanySlug, getCompanyPath } from './companySeo';
 
 const USER_TO_STOREFRONT_ID: Record<string, string> = {
   'user-supplier-melissa': 'comp-melissa-mpcommodity',
@@ -13,8 +17,16 @@ const USER_TO_STOREFRONT_ID: Record<string, string> = {
   'user-supplier-svetlana': 'comp-joy-bamboo-forest-farm',
   'user-supplier-randy': 'comp-middle-fox-llc',
   'user-supplier-mark': 'comp-atlantic-power-equip',
-  'user-supplier-afreh-yaw': 'comp-afreh-group-limited'
+  'user-supplier-mark-johnson': 'comp-atlantic-power-equip',
+  'user-supplier-emmanuel-reverse-energy': 'comp-reverse-energy-sa',
+  'user-supplier-lars-blackstone-jade': 'comp-lars-barnhart-blackstone-jade'
 };
+
+const STOREFRONT_TO_USER_ID: Record<string, string> = Object.fromEntries(
+  Object.entries(USER_TO_STOREFRONT_ID).map(([k, v]) => [v, k])
+);
+
+const PLACEHOLDER_EMAIL_RX = /^(?:placeholder|no-?reply|noreply|info@example|test@)/i;
 
 /**
  * Resolves the canonical storefront companyId for any signed-in user
@@ -157,7 +169,261 @@ export function doesProductBelongToStorefront(
   return false;
 }
 
+function stripSupplierIdPrefix(val: string): string {
+  return String(val || '')
+    .toLowerCase()
+    .trim()
+    .replace(/^(comp-|user-supplier-|user-|sup-)/, '');
+}
+
+function toDetailedVendorProfile(
+  raw: any,
+  detailedMap: Record<string, DetailedVendorProfile>,
+  fallbackProducts: Product[] = []
+): DetailedVendorProfile {
+  const id = String(raw.id || '').trim();
+  const mappedId = USER_TO_STOREFRONT_ID[id] || STOREFRONT_TO_USER_ID[id] || id;
+  const customSaved = loadCustomVendorProfile(id) || loadCustomVendorProfile(mappedId);
+  const detailed =
+    detailedMap[id] ||
+    detailedMap[mappedId] ||
+    Object.values(detailedMap).find(
+      (v) =>
+        v &&
+        (v.id === id ||
+          v.id === mappedId ||
+          generateCompanySlug(v.slug || v.companyName) ===
+            generateCompanySlug(raw.slug || raw.companyName || raw.name))
+    );
+
+  const companyName = String(
+    customSaved?.companyName ||
+      detailed?.companyName ||
+      raw.companyName ||
+      raw.name ||
+      id ||
+      'Verified Supplier'
+  ).trim();
+  const slug = generateCompanySlug(
+    customSaved?.slug || detailed?.slug || raw.slug || companyName,
+    id
+  );
+  const emailRaw = String(
+    customSaved?.contactEmail || detailed?.contactEmail || raw.contactEmail || raw.email || ''
+  ).trim();
+  const hasRealEmail =
+    /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailRaw) && !PLACEHOLDER_EMAIL_RX.test(emailRaw);
+
+  const matchedProd = fallbackProducts.find(
+    (p) =>
+      p &&
+      (p.supplierId === id ||
+        p.supplierId === mappedId ||
+        generateCompanySlug(p.supplierName || '') === slug)
+  );
+
+  return {
+    ...(detailed || {}),
+    ...(raw as Partial<DetailedVendorProfile>),
+    ...(customSaved || {}),
+    id: id || detailed?.id || mappedId,
+    slug,
+    companyName,
+    primaryCategory:
+      customSaved?.primaryCategory ||
+      detailed?.primaryCategory ||
+      raw.primaryCategory ||
+      (Array.isArray(raw.categories) && raw.categories[0]) ||
+      matchedProd?.category ||
+      raw.businessType ||
+      'B2B Wholesale',
+    country: customSaved?.country || detailed?.country || raw.country || 'Global',
+    city: customSaved?.city || detailed?.city || raw.city || '',
+    address: customSaved?.address || detailed?.address || raw.address || '',
+    establishedYear: customSaved?.establishedYear || detailed?.establishedYear || raw.establishedYear || 2020,
+    businessType: customSaved?.businessType || detailed?.businessType || raw.businessType || 'Trading Company',
+    tier: customSaved?.tier || detailed?.tier || raw.tier || 'GOLD',
+    isVerifiedKYC: Boolean(
+      customSaved?.isVerifiedKYC ?? detailed?.isVerifiedKYC ?? raw.isVerifiedKYC ?? true
+    ),
+    trustScore: Number(customSaved?.trustScore || detailed?.trustScore || raw.trustScore || 94),
+    responseRate: customSaved?.responseRate || detailed?.responseRate || raw.responseRate || '98%',
+    avgResponseTime: customSaved?.avgResponseTime || detailed?.avgResponseTime || raw.avgResponseTime || '< 2 hours',
+    totalEmployees: customSaved?.totalEmployees || detailed?.totalEmployees || raw.totalEmployees || '10 - 50',
+    annualRevenueUsd: customSaved?.annualRevenueUsd || detailed?.annualRevenueUsd || raw.annualRevenueUsd || '$10M - $50M',
+    logoUrl: customSaved?.logoUrl || detailed?.logoUrl || raw.logoUrl || raw.avatarUrl || '',
+    bannerUrl: customSaved?.bannerUrl || detailed?.bannerUrl || raw.bannerUrl || '',
+    description:
+      customSaved?.description ||
+      detailed?.description ||
+      raw.description ||
+      `${companyName} is a verified B2B supplier and wholesale exporter on Trade Heaven.`,
+    contactPerson:
+      customSaved?.contactPerson || detailed?.contactPerson || raw.contactPerson || raw.name || 'Export Trade Desk',
+    contactEmail: emailRaw,
+    contactPhone: customSaved?.contactPhone || detailed?.contactPhone || raw.contactPhone || raw.phone || '',
+    isContactMasked:
+      typeof customSaved?.isContactMasked === 'boolean'
+        ? customSaved.isContactMasked
+        : typeof detailed?.isContactMasked === 'boolean'
+          ? detailed.isContactMasked
+          : !hasRealEmail,
+    tradeAssuranceLimitUsd: Number(
+      customSaved?.tradeAssuranceLimitUsd ||
+        detailed?.tradeAssuranceLimitUsd ||
+        raw.tradeAssuranceLimitUsd ||
+        250000
+    ),
+    completedOrdersCount: Number(
+      customSaved?.completedOrdersCount || detailed?.completedOrdersCount || raw.completedOrdersCount || 24
+    ),
+  } as DetailedVendorProfile;
+}
+
+/**
+ * Resolves ANY supplier/company by ID, user-supplier ID, legacy alias, company slug,
+ * or company name across all catalog, registered user, live discovered, and product sources.
+ */
+export function resolveCompanyForStorefront(
+  idOrSlug?: string | null,
+  extraProducts: Product[] = []
+): DetailedVendorProfile | null {
+  const rawQuery = String(idOrSlug || '').trim();
+  if (!rawQuery) return null;
+
+  const queryLower = rawQuery.toLowerCase();
+  const querySlug = generateCompanySlug(rawQuery);
+  const queryNorm = stripSupplierIdPrefix(rawQuery);
+  const mappedAliasId = USER_TO_STOREFRONT_ID[rawQuery] || STOREFRONT_TO_USER_ID[rawQuery] || '';
+
+  const detailedMap = getCatalogDetailedVendorProfiles();
+  const detailedList = Object.values(detailedMap || {});
+  const allCatalogCompanies = getCatalogCompanies();
+  let registeredAndUserCompanies: CompanyProfile[] = [];
+  try {
+    registeredAndUserCompanies = getAllSuppliersWithUsers() || [];
+  } catch {
+    registeredAndUserCompanies = [];
+  }
+  let liveSuppliers: CompanyProfile[] = [];
+  try {
+    liveSuppliers = getSavedLiveSuppliers() || [];
+  } catch {
+    liveSuppliers = [];
+  }
+
+  let savedLiveProducts: Product[] = [];
+  try {
+    savedLiveProducts = getSavedLiveProducts() || [];
+  } catch {
+    savedLiveProducts = [];
+  }
+  const allProds = [...extraProducts, ...getCatalogProducts(), ...savedLiveProducts];
+
+  // Combine in priority order so richest user/catalog record wins on exact match
+  const candidates: any[] = [
+    ...registeredAndUserCompanies,
+    ...allCatalogCompanies,
+    ...detailedList,
+    ...liveSuppliers,
+    {
+      id: 'comp-zac-importation-fadetech',
+      ownerUid: 'user-supplier-zac',
+      slug: 'importation-fade-tech',
+      companyName: 'IMPORTATION FADE-TECH',
+      country: 'Australia',
+      businessType: 'Importer / Exporter',
+      primaryCategory: 'Industrial & Commodity Wholesale',
+      tier: 'FREE',
+      isVerifiedKYC: false,
+      trustScore: 86,
+      contactPerson: 'Zachary Aldin',
+      contactEmail: 'zac@otec.ltd',
+    },
+  ];
+
+  // 1. Direct ID / ownerUid / mapped alias match
+  const directMatch = candidates.find((c) => {
+    if (!c) return false;
+    const cid = String(c.id || '').trim();
+    const cidLower = cid.toLowerCase();
+    const ownerLower = String(c.ownerUid || '').toLowerCase().trim();
+    return (
+      cid === rawQuery ||
+      cidLower === queryLower ||
+      (mappedAliasId && (cid === mappedAliasId || cidLower === mappedAliasId.toLowerCase())) ||
+      (ownerLower && ownerLower === queryLower)
+    );
+  });
+  if (directMatch) {
+    return toDetailedVendorProfile(directMatch, detailedMap, allProds);
+  }
+
+  // 2. Exact canonical slug match (e.g. "reverse-energy-pty-ltd-bongani-mbele")
+  const exactSlugMatch = candidates.find((c) => {
+    if (!c) return false;
+    const cSlug = generateCompanySlug(c.slug || c.companyName || c.name || c.id);
+    return cSlug === queryLower || cSlug === querySlug;
+  });
+  if (exactSlugMatch) {
+    return toDetailedVendorProfile(exactSlugMatch, detailedMap, allProds);
+  }
+
+  // 3. Normalized ID / prefix-stripped or partial company slug match
+  const fuzzyMatch = candidates.find((c) => {
+    if (!c) return false;
+    const cidNorm = stripSupplierIdPrefix(String(c.id || ''));
+    const cSlug = generateCompanySlug(c.slug || c.companyName || c.name || c.id);
+    if (queryNorm && cidNorm && queryNorm === cidNorm) return true;
+    if (querySlug.length >= 4 && (cSlug.includes(querySlug) || querySlug.includes(cSlug))) {
+      return true;
+    }
+    return false;
+  });
+  if (fuzzyMatch) {
+    return toDetailedVendorProfile(fuzzyMatch, detailedMap, allProds);
+  }
+
+  // 4. Fallback via any matching product's supplier metadata
+  const matchedProd = allProds.find((p) => {
+    if (!p) return false;
+    const psid = String(p.supplierId || '').trim();
+    const pSlug = generateCompanySlug(p.supplierName || '');
+    return (
+      psid === rawQuery ||
+      psid.toLowerCase() === queryLower ||
+      (mappedAliasId && psid === mappedAliasId) ||
+      (pSlug && (pSlug === queryLower || pSlug === querySlug))
+    );
+  });
+
+  if (matchedProd) {
+    return toDetailedVendorProfile(
+      {
+        id: matchedProd.supplierId || rawQuery,
+        slug: generateCompanySlug(matchedProd.supplierName || rawQuery),
+        companyName: matchedProd.supplierName || 'Verified Supplier',
+        primaryCategory: matchedProd.category,
+        country: matchedProd.supplierCountry || 'Global',
+        city: '',
+        tier: matchedProd.supplierTier || 'GOLD',
+        trustScore: matchedProd.supplierTrustScore || 95,
+        contactEmail: matchedProd.supplierEmail || '',
+      },
+      detailedMap,
+      allProds
+    );
+  }
+
+  return null;
+}
+
 export function getPublicStorefrontUrl(storefrontId: string): string {
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://tradeheaven.net';
-  return `${origin}/?view=VENDOR_PROFILE&supplier=${encodeURIComponent(storefrontId)}`;
+  const normalizedId = String(storefrontId || '').trim();
+  const resolved = resolveCompanyForStorefront(normalizedId);
+  if (resolved) {
+    return `${origin}${getCompanyPath({ id: resolved.id, slug: resolved.slug, companyName: resolved.companyName })}`;
+  }
+  return `${origin}${getCompanyPath({ id: normalizedId, companyName: normalizedId })}`;
 }

@@ -1595,6 +1595,8 @@ $staticPages = [
     '/verification-standards' => ['title' => 'Supplier Verification Standards | Trade Heaven', 'h1' => 'Supplier Verification Standards', 'desc' => 'Review Trade Heaven onboarding verification steps, product specification checks, and inspection best practices for global trade.'],
     '/corridors' => ['title' => 'Global Trade Corridors | Trade Heaven', 'h1' => 'Global B2B Trade Corridors', 'desc' => 'Explore major wholesale sourcing and export corridors linking the United States, Europe, Middle East, Asia, Africa, and South America.'],
     '/us-wholesale' => ['title' => 'US Wholesale Suppliers & Importers Hub | Trade Heaven', 'h1' => 'US Wholesale Suppliers & Importers Hub', 'desc' => 'Source verified United States wholesale exporters, distributors, and active US buyer RFQs on Trade Heaven.'],
+    '/premium-services' => ['title' => 'Premium Services & Supplier Membership Plans | Trade Heaven', 'h1' => 'Premium B2B Services & Membership Plans', 'desc' => 'Compare Trade Heaven Verified Supplier, Gold, and Corporate membership plans, export brochures, trade desk support, and verified client video stories.'],
+    '/success-stories' => ['title' => 'Client Video Success Stories & Testimonials | Trade Heaven', 'h1' => 'Client Video Success Stories', 'desc' => 'Watch real exporters, manufacturers, and global buyers share verified sourcing and export growth stories with Trade Heaven.'],
     '/blog' => ['title' => 'Trade Heaven Blog — B2B Sourcing & Import Compliance Guides', 'h1' => 'Trade Heaven B2B Sourcing & Compliance Blog', 'desc' => 'Practical import clearance guides, customs compliance checklists, commodity specifications, and global B2B trade insights from Trade Heaven.'],
 ];
 

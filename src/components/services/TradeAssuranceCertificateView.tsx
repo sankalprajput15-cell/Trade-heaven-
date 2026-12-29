@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { getCompanyPath } from '../../utils/companySeo';
 import {
   ShieldCheck,
   Search,
@@ -1461,14 +1462,19 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                   </button>
 
                   {selectedCertificate.companyId && onOpenStorefront && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenStorefront(selectedCertificate.companyId!)}
+                    <a
+                      href={getCompanyPath({ id: selectedCertificate.companyId, companyName: selectedCertificate.companyName })}
+                      onClick={(e) => {
+                        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                          e.preventDefault();
+                          onOpenStorefront(selectedCertificate.companyId!);
+                        }
+                      }}
                       className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <span>View Verified Storefront</span>
                       <ExternalLink className="w-3.5 h-3.5" />
-                    </button>
+                    </a>
                   )}
                 </div>
               </div>

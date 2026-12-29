@@ -665,7 +665,14 @@ async function parsePdfFile(file: File): Promise<ParsedFileResult> {
   const buf = await file.arrayBuffer();
   const pdfjs = await import('pdfjs-dist');
   if (pdfjs.GlobalWorkerOptions && !pdfjs.GlobalWorkerOptions.workerSrc) {
-    pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+    try {
+      pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+        'pdfjs-dist/build/pdf.worker.min.mjs',
+        import.meta.url
+      ).toString();
+    } catch {
+      pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+    }
   }
   const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buf) });
   const pdf = await loadingTask.promise;

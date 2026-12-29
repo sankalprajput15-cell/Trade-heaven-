@@ -6,6 +6,8 @@ import {
   getCatalogBuyers,
   getCatalogDetailedVendorProfiles
 } from '../data/catalogLoader';
+import { getAllSuppliersWithUsers } from '../services/apiService';
+import { getSavedLiveSuppliers } from '../services/liveCatalogSearchService';
 import { generateCompanySlug } from './companySeo';
 
 export type SupplierTab = 'OVERVIEW' | 'CATALOG' | 'COMPLIANCE' | 'FACTORY_QC';
@@ -191,15 +193,33 @@ export function resolveSupplierId(input?: string | null): string | null {
 
   const detailedProfiles = getCatalogDetailedVendorProfiles();
   const catalogCompanies = getCatalogCompanies();
+  let extraSuppliers: CompanyProfile[] = [];
+  try {
+    extraSuppliers = [...(getAllSuppliersWithUsers() || []), ...(getSavedLiveSuppliers() || [])];
+  } catch {
+    extraSuppliers = [];
+  }
+  const allCompanies = [...catalogCompanies, ...extraSuppliers];
+
+  const foundExactExtra = extraSuppliers.find(
+    c =>
+      c &&
+      (c.id.toLowerCase() === lower ||
+        (c.slug && c.slug.toLowerCase() === lower) ||
+        generateCompanySlug(c.companyName, c.id) === lower ||
+        slugify(c.companyName) === lower)
+  );
+  if (foundExactExtra) return foundExactExtra.id;
 
   if (detailedProfiles[clean]) return clean;
   if (detailedProfiles[lower]) return lower;
 
-  const foundByExactSlug = catalogCompanies.find(
+  const foundByExactSlug = allCompanies.find(
     c =>
-      (c.slug && c.slug.toLowerCase() === lower) ||
-      generateCompanySlug(c.companyName, c.id) === lower ||
-      slugify(c.companyName) === lower
+      c &&
+      ((c.slug && c.slug.toLowerCase() === lower) ||
+        generateCompanySlug(c.companyName, c.id) === lower ||
+        slugify(c.companyName) === lower)
   );
   if (foundByExactSlug) return foundByExactSlug.id;
 
@@ -213,7 +233,7 @@ export function resolveSupplierId(input?: string | null): string | null {
     }
   }
 
-  const foundById = catalogCompanies.find(c => c.id.toLowerCase() === lower || c.ownerUid?.toLowerCase() === lower);
+  const foundById = allCompanies.find(c => c && (c.id.toLowerCase() === lower || c.ownerUid?.toLowerCase() === lower));
   if (foundById) return foundById.id;
 
   for (const [id, profile] of Object.entries(detailedProfiles)) {
@@ -228,7 +248,8 @@ export function resolveSupplierId(input?: string | null): string | null {
     }
   }
 
-  const foundByName = catalogCompanies.find(c => {
+  const foundByName = allCompanies.find(c => {
+    if (!c) return false;
     const seoSlug = generateCompanySlug(c.companyName, c.id);
     const basicSlug = slugify(c.companyName);
     return (

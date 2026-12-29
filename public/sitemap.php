@@ -1858,8 +1858,28 @@ if (!defined('TH_SEO_LIB_ONLY')) {
                 ['loc' => TH_CANONICAL_ORIGIN . '/verification-standards', 'lastmod' => $today, 'changefreq' => 'monthly', 'priority' => '0.7'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/corridors', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.75'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/us-wholesale', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.8'],
+                ['loc' => TH_CANONICAL_ORIGIN . '/premium-services', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.9'],
+                ['loc' => TH_CANONICAL_ORIGIN . '/success-stories', 'lastmod' => $today, 'changefreq' => 'weekly', 'priority' => '0.85'],
                 ['loc' => TH_CANONICAL_ORIGIN . '/blog', 'lastmod' => $today, 'changefreq' => 'daily', 'priority' => '0.85'],
             ];
+            $cmsStatePath = __DIR__ . '/assets/uploads/site_cms_state.json';
+            if (@is_file($cmsStatePath)) {
+                $cmsState = json_decode((string)@file_get_contents($cmsStatePath), true);
+                if (is_array($cmsState) && is_array($cmsState['pages'] ?? null)) {
+                    foreach ($cmsState['pages'] as $cp) {
+                        if (empty($cp['is_published']) || empty($cp['slug'])) continue;
+                        $cpSlug = preg_replace('/[^a-z0-9-]+/i', '-', strtolower(trim((string)$cp['slug'])));
+                        $cpSlug = trim((string)$cpSlug, '-');
+                        if ($cpSlug === '') continue;
+                        $core[] = [
+                            'loc' => TH_CANONICAL_ORIGIN . '/p/' . $cpSlug,
+                            'lastmod' => !empty($cp['updated_at']) ? substr((string)$cp['updated_at'], 0, 10) : $today,
+                            'changefreq' => 'weekly',
+                            'priority' => '0.7',
+                        ];
+                    }
+                }
+            }
             foreach (th_seo_load_promoted_hubs($ds) as $ph) {
                 if (empty($ph['indexable'])) continue;
                 $core[] = [

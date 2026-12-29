@@ -1,0 +1,32 @@
+# Trade Heaven CMS Uploads Execution Lock
+# Prevents execution of PHP, CGI, HTML, JS, or SVG scripts in uploaded CMS assets.
+Options -ExecCGI -Indexes
+RemoveHandler .php .phtml .php5 .php7 .php8 .phar .cgi .pl .py .sh .asp .aspx .jsp
+RemoveType .php .phtml .php5 .php7 .php8 .phar .cgi .pl .py .sh .asp .aspx .jsp
+
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+<FilesMatch "\.(php[0-9]?|phtml|phar|cgi|pl|py|sh|asp|aspx|jsp|htaccess|htpasswd|html|htm|xhtml|svg|svgz|js|mjs|xml)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "\.(webp|pdf|mp4|webm)$">
+    <IfModule mod_headers.c>
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set Content-Security-Policy "default-src 'none'; sandbox"
+    </IfModule>
+</FilesMatch>

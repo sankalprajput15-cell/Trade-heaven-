@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { AuthUser, ActiveView } from '../../types';
+import { getCompanyPath } from '../../utils/companySeo';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -552,14 +553,19 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
 
             <div className="flex items-center gap-2">
               {onOpenStorefront && (
-                <button
-                  type="button"
-                  onClick={() => onOpenStorefront(selectedPartner.id)}
+                <a
+                  href={getCompanyPath({ id: selectedPartner.id, companyName: (selectedPartner as any).companyName || (selectedPartner as any).name || selectedPartner.id })}
+                  onClick={(e) => {
+                    if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                      e.preventDefault();
+                      onOpenStorefront(selectedPartner.id);
+                    }
+                  }}
                   className="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-800 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Building2 className="w-3.5 h-3.5 text-slate-500" />
                   <span>View Selected Supplier Storefront</span>
-                </button>
+                </a>
               )}
             </div>
           </div>

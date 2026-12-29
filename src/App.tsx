@@ -2,6 +2,9 @@ import { NotificationProvider, useNotifications } from "./context/NotificationCo
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SiteContentProvider, useSiteContent } from './context/SiteContentContext';
+import { SiteCmsProvider, useSiteCms } from './context/SiteCmsContext';
+import { CmsDynamicZone } from './components/cms/LiveEditablePrimitives';
+import { AdminLiveEditBar } from './components/cms/AdminLiveEditBar';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { 
   ActiveView, 
@@ -34,7 +37,7 @@ import {
   toCountryUrlSlugLite as toCountryUrlSlug
 } from './utils/countryFlagLite';
 import { installGlobalAutoLayoutContainment, runAutoLayoutContainmentPass } from './utils/autoLayoutContainment';
-import { resolveUserStorefrontId } from './utils/storefrontUtils';
+import { resolveUserStorefrontId, resolveCompanyForStorefront } from './utils/storefrontUtils';
 import { toCanonicalTradeHeavenAssetUrl } from './utils/tradeHeavenUrl';
 import { buildCompanySeoMetadata, getCompanyPath, generateCompanySlug } from './utils/companySeo';
 import { fitSeoTitle } from './utils/socialLinks';
@@ -173,7 +176,8 @@ const SuppliersDirectoryView = lazyWithRetry(() => import('./components/services
 const BuyLeadsView = lazyWithRetry(() => import('./components/services/BuyLeadsView'), 'BuyLeadsView');
 const TradeHeavenBlogPortal = lazyWithRetry(() => import('./components/blog/TradeHeavenBlogPortal'), 'TradeHeavenBlogPortal');
 const BuyersDirectoryView = lazyWithRetry(() => import('./components/services/BuyersDirectoryView'), 'BuyersDirectoryView');
-const PremiumServicesView = lazyWithRetry(() => import('./components/services/PremiumServicesView'), 'PremiumServicesView');
+const PremiumServicesPage = lazyWithRetry(() => import('./components/services/PremiumServicesPage'), 'PremiumServicesPage');
+const VideoTestimonialsSection = lazyWithRetry(() => import('./components/services/VideoTestimonialsSection'), 'VideoTestimonialsSection');
 const BuyerSupplierDashboard = lazyWithRetry(() => import('./components/marketplace/BuyerSupplierDashboard'), 'BuyerSupplierDashboard');
 const VerifiedSupplierDedicatedDashboard = lazyWithRetry(() => import('./components/vendor/VerifiedSupplierDedicatedDashboard'), 'VerifiedSupplierDedicatedDashboard');
 const SupplierMessagesInbox = lazyWithRetry(() => import('./components/vendor/SupplierMessagesInbox'), 'SupplierMessagesInbox');
@@ -493,6 +497,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
   } = useSiteContent();
 
   const { addNotification } = useNotifications();
+  const { pages: cmsPages } = useSiteCms();
 
   const initialLoc = splitPathAndSearch(initialPath);
 
@@ -550,7 +555,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       status?: number;
       routeType?: string;
     } | null;
-    if (ssrRoute && ssrRoute.status === 404) {
+    if (ssrRoute && ssrRoute.status === 404 && !/^\/company\/[^/]+/i.test(initialLoc.pathname)) {
       return 'NOT_FOUND';
     }
     if (ssrRoute && ssrRoute.status === 200 && ssrRoute.routeType) {
@@ -615,6 +620,12 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     }
     if (lowerPathSeg === 'us-wholesale') {
       return 'US_WHOLESALE_HUB';
+    }
+    if (lowerPathSeg === 'premium-services') {
+      return 'PREMIUM_SERVICES';
+    }
+    if (lowerPathSeg === 'success-stories') {
+      return 'SUCCESS_STORIES';
     }
     if (lowerPathSeg.startsWith('us-wholesale/')) {
       const wSlug = lowerPathSeg.replace(/^us-wholesale\//, '').replace(/\/+$/, '');
@@ -1050,12 +1061,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       if (!detail) return;
       const cid = String(detail.companyId || detail.supplierId || '').trim();
       const cname = String(detail.companyName || detail.supplierName || 'Verified Supplier').trim();
-      const companies = getCatalogCompanies();
-      const matched = companies.find(
-        (c) =>
-          c.id === cid ||
-          generateCompanySlug(c.slug || c.companyName) === generateCompanySlug(detail.slug || cname)
-      );
+      const matched =
+        resolveCompanyForStorefront(cid, products) ||
+        resolveCompanyForStorefront(detail.slug || cname, products);
       setQuickInquiryTarget({
         companyId: matched?.id || cid || generateCompanySlug(cname),
         companyName: matched?.companyName || cname,
@@ -1072,6 +1080,21 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     window.addEventListener('th_open_quick_inquiry_drawer', onOpenDrawer);
     return () => window.removeEventListener('th_open_quick_inquiry_drawer', onOpenDrawer);
   }, []);
+
+  useEffect(() => {
+    const onOpenCms = () => {
+      if (!isAdmin) return;
+      try {
+        sessionStorage.setItem('th_open_admin_tab', 'UNIVERSAL_CMS');
+      } catch {}
+      setActiveView('CLIENT_ADMIN');
+      if (typeof window !== 'undefined') {
+        window.history.pushState({}, '', '/?view=CLIENT_ADMIN&tab=UNIVERSAL_CMS');
+      }
+    };
+    window.addEventListener('th_open_universal_cms_admin', onOpenCms);
+    return () => window.removeEventListener('th_open_universal_cms_admin', onOpenCms);
+  }, [isAdmin]);
 
   const handleOpenMembershipUpgradeModal = (rfq?: RfqRequirement) => {
     setUpgradeModalRfq(rfq || null);
@@ -1417,6 +1440,12 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       } else if (activeView === 'CORRIDORS') {
         url.pathname = '/corridors';
         url.searchParams.delete('view');
+      } else if (activeView === 'PREMIUM_SERVICES' || activeView === 'PREMIUM_MEMBERSHIP') {
+        url.pathname = '/premium-services';
+        url.searchParams.delete('view');
+      } else if (activeView === 'SUCCESS_STORIES') {
+        url.pathname = '/success-stories';
+        url.searchParams.delete('view');
       } else if (activeView === 'ABOUT_US') {
         const lowerAbout = url.pathname.toLowerCase().replace(/\/+$/, '');
         if (lowerAbout !== '/about' && lowerAbout !== '/contact' && lowerAbout !== '/about-us') {
@@ -1493,11 +1522,12 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       }
 
       if (storefrontCompanyId) {
-        const supProfile = getCatalogDetailedVendorProfiles()[storefrontCompanyId];
-        const supCompany = getCatalogCompanies().find(c => c.id === storefrontCompanyId);
+        const resolvedUnified = resolveCompanyForStorefront(storefrontCompanyId, products);
+        const supProfile = resolvedUnified || getCatalogDetailedVendorProfiles()[storefrontCompanyId];
+        const supCompany = resolvedUnified || getCatalogCompanies().find(c => c.id === storefrontCompanyId);
         if (supProfile || supCompany) {
           const companySlugPath = getCompanyPath({
-            id: storefrontCompanyId,
+            id: resolvedUnified?.id || storefrontCompanyId,
             slug: supCompany?.slug || supProfile?.slug,
             companyName: supCompany?.companyName || supProfile?.companyName || storefrontCompanyId
           });
@@ -1598,6 +1628,25 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       }
     }
   }, [activeView, selectedBlogSlug, selectedWholesaleSlug, selectedCustomPageSlug, storefrontCompanyId, catalogLoadedRev, selectedProduct, selectedRfqForModal, selectedBuyerId, catalogCategory, catalogSearch]);
+
+  useEffect(() => {
+    if (activeView !== 'CUSTOM_PAGE' || !selectedCustomPageSlug) return;
+    const slugLower = String(selectedCustomPageSlug).trim().toLowerCase();
+    const matchedCmsPage = cmsPages.find(
+      cp => cp && cp.slug.toLowerCase() === slugLower && (Number(cp.is_published) === 1 || isAdmin)
+    );
+    if (!matchedCmsPage) return;
+    document.title = matchedCmsPage.meta_title || `${matchedCmsPage.title} | Trade Heaven`;
+    if (matchedCmsPage.meta_description) {
+      let meta = document.querySelector('meta[name="description"]');
+      if (!meta) {
+        meta = document.createElement('meta');
+        meta.setAttribute('name', 'description');
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute('content', matchedCmsPage.meta_description);
+    }
+  }, [activeView, selectedCustomPageSlug, cmsPages, isAdmin]);
 
   // Global listener for tradeheaven_open_share custom event
   useEffect(() => {
@@ -3195,15 +3244,10 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
   const handleOpenStorefront = (companyId: string) => {
     void loadFullCatalogData();
-    const companies = getCatalogCompanies();
-    const matched = companies.find(
-      (c) =>
-        c.id === companyId ||
-        generateCompanySlug(c.slug || c.companyName) === generateCompanySlug(companyId)
-    );
+    const matched = resolveCompanyForStorefront(companyId, products);
     const resolvedId = matched?.id || companyId;
     const companyPath = matched
-      ? getCompanyPath(matched)
+      ? getCompanyPath({ id: resolvedId, slug: matched.slug, companyName: matched.companyName })
       : getCompanyPath({ id: resolvedId, companyName: companyId });
     setSelectedProduct(null);
     setQuickInquiryTarget(null);
@@ -3686,7 +3730,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       return;
     }
     if (target === 'PREMIUM_PLANS' || target === 'PREMIUM_SERVICES' || target === 'PREMIUM_MEMBERSHIP' || target === 'PRICING') {
-      setActiveView('PREMIUM_MEMBERSHIP');
+      setActiveView('PREMIUM_SERVICES');
+      return;
+    }
+    if (target === 'SUCCESS_STORIES') {
+      setActiveView('SUCCESS_STORIES');
       return;
     }
     if (target === 'CLIENT_PORTAL' || target === 'CLIENT_ADMIN' || target === 'ADMIN_PORTAL') {
@@ -4282,11 +4330,20 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               case 'PREMIUM_SERVICES':
               case 'PREMIUM_MEMBERSHIP':
                 return (
-                  <PremiumServicesView
-                    selectedCurrency={selectedCurrency}
+                  <PremiumServicesPage
+                    onNavigate={handleNavigate}
                     onOpenPaymentCheckout={handleOpenPaymentCheckout}
-                    onNavigateToAdmin={isAdmin ? () => setActiveView('PLAN_PRICING_ADMIN') : undefined}
                   />
+                );
+
+              case 'SUCCESS_STORIES':
+                return (
+                  <div className="bg-white">
+                    <VideoTestimonialsSection includeOrganizationSchema />
+                    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+                      <CmsDynamicZone pageKey="success-stories" zoneKey="main" />
+                    </div>
+                  </div>
                 );
 
               case 'POST_SELL_OFFER':
@@ -4469,15 +4526,19 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               case 'DEDICATED_STOREFRONT': {
                 const resolvedVendorCompanyId = storefrontCompanyId || resolveUserStorefrontId(currentUser);
                 return (
-                  <DedicatedStorefrontPage
-                    companyId={resolvedVendorCompanyId}
-                    products={products}
-                    selectedCurrency={selectedCurrency}
-                    onSelectProduct={handleSelectProduct}
-                    onOpenCreateRfq={handleOpenCreateRfq}
-                    currentUser={currentUser}
-                    onNavigate={handleNavigate}
-                  />
+                  <React.Suspense fallback={<div className="py-16 text-center text-sm text-slate-500">Loading verified supplier storefront...</div>}>
+                    <SupplierStorefrontPage
+                      companyId={resolvedVendorCompanyId}
+                      products={products}
+                      selectedCurrency={selectedCurrency}
+                      onSelectProduct={handleSelectProduct}
+                      onOpenCreateRfq={handleOpenCreateRfq}
+                      currentUser={currentUser}
+                      onOpenUpgradeModal={() => handleNavigate('PREMIUM_MEMBERSHIP')}
+                      onNavigate={handleNavigate}
+                      onOpenStorefront={handleOpenStorefront}
+                    />
+                  </React.Suspense>
                 );
               }
 
@@ -4784,6 +4845,44 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
                   matchedCustomPage && (matchedCustomPage.status === 'PUBLISHED' || isAdmin)
                 );
                 if (!canViewPage || !matchedCustomPage) {
+                  const matchedCmsPage = cmsPages.find(
+                    cp => cp && cp.slug.toLowerCase() === targetSlug && (Number(cp.is_published) === 1 || isAdmin)
+                  );
+                  if (matchedCmsPage) {
+                    return (
+                      <section className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+                        <header className="border-b border-slate-200 pb-6 flex flex-col gap-3">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <button
+                              type="button"
+                              onClick={() => handleNavigate('HOMEPAGE')}
+                              className="text-xs font-semibold uppercase tracking-wider text-amber-700 hover:text-amber-800 cursor-pointer"
+                            >
+                              Back to Marketplace
+                            </button>
+                            {Number(matchedCmsPage.is_published) !== 1 && isAdmin && (
+                              <span className="px-2.5 py-1 rounded bg-amber-100 text-amber-900 text-xs font-semibold">
+                                Draft Preview (Admin Only)
+                              </span>
+                            )}
+                          </div>
+                          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+                            {matchedCmsPage.title}
+                          </h1>
+                          {matchedCmsPage.meta_description && (
+                            <p className="text-base text-slate-600 max-w-3xl leading-relaxed">
+                              {matchedCmsPage.meta_description}
+                            </p>
+                          )}
+                        </header>
+                        <CmsDynamicZone
+                          pageKey={`p:${matchedCmsPage.slug}`}
+                          zoneKey="main"
+                          className="space-y-6"
+                        />
+                      </section>
+                    );
+                  }
                   return (
                     <NotFoundView
                       attemptedView={targetSlug}
@@ -4869,9 +4968,32 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
       {activeView === 'HOMEPAGE' && (
         <div>
+          <React.Suspense fallback={null}>
+            <VideoTestimonialsSection
+              compact
+              includeOrganizationSchema={false}
+              onBrowseAllClick={() => handleNavigate('SUCCESS_STORIES')}
+            />
+          </React.Suspense>
+          <CmsDynamicZone pageKey="home" zoneKey="main" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-8" />
           <CustomerReviews />
         </div>
       )}
+
+      <CmsDynamicZone pageKey="global-footer" zoneKey="above" className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pb-6" />
+      <AdminLiveEditBar
+        currentPageKey={
+          activeView === 'HOMEPAGE'
+            ? 'home'
+            : activeView === 'PREMIUM_SERVICES' || activeView === 'PREMIUM_MEMBERSHIP'
+              ? 'premium-services'
+              : activeView === 'SUCCESS_STORIES'
+                ? 'success-stories'
+                : activeView === 'CUSTOM_PAGE' && selectedCustomPageSlug
+                  ? `p:${selectedCustomPageSlug}`
+                  : activeView.toLowerCase()
+        }
+      />
 
       {/* 5. GLOBAL FOOTER */}
       <div>
@@ -5451,9 +5573,11 @@ export default function App({ initialPath }: { initialPath?: string } = {}) {
       <GuardedRootView>
         <AuthProvider>
           <SiteContentProvider>
-            <LanguageProvider>
-              <NotificationProvider><MainApp initialPath={initialPath} /></NotificationProvider>
-            </LanguageProvider>
+            <SiteCmsProvider>
+              <LanguageProvider>
+                <NotificationProvider><MainApp initialPath={initialPath} /></NotificationProvider>
+              </LanguageProvider>
+            </SiteCmsProvider>
           </SiteContentProvider>
         </AuthProvider>
       </GuardedRootView>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ActiveView } from '../../types';
 import { getCatalogCompanies } from '../../data/catalogLoader';
 import { CountryFlag } from '../common/CountryFlag';
+import { getCompanyPath } from '../../utils/companySeo';
 import {
   ArrowRight,
   Award,
@@ -257,15 +258,20 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
                 </div>
 
                 <div className="flex flex-wrap sm:flex-nowrap md:flex-col items-stretch gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpenStorefront(slide.companyId)}
+                  <a
+                    href={getCompanyPath({ id: slide.companyId, companyName: slide.companyName })}
+                    onClick={(e) => {
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                        e.preventDefault();
+                        onOpenStorefront(slide.companyId);
+                      }
+                    }}
                     className="px-4 py-2.5 rounded-lg bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Building2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Visit Company</span>
                     <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                  </button>
+                  </a>
                   <button
                     type="button"
                     onClick={onOpenCreateRfq}

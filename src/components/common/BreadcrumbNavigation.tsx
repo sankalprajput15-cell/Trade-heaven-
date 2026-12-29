@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo } from 'react';
-import { ChevronRight, Home, ArrowLeft, Tag, Layers, Building2, ShieldCheck } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronRight, Home, ArrowLeft, Tag, Layers, Building2, ShieldCheck, Copy, Check } from 'lucide-react';
 import { ActiveView, Product, RfqRequirement } from '../../types';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { syncBreadcrumbJsonLd } from '../../utils/seoHelpers';
 import { getCatalogCompanies, getCatalogDetailedVendorProfiles } from '../../data/catalogLoader';
 import { generateCompanySlug } from '../../utils/companySeo';
 import { resolveSupplierId } from '../../utils/customLinkService';
+import { resolveCompanyForStorefront } from '../../utils/storefrontUtils';
 
 export interface BreadcrumbItem {
   name: string;
@@ -177,10 +178,15 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           decodedPathSlug = decodeURIComponent(rawPathSlug);
         } catch {}
         const cid = storefrontCompanyId || (decodedPathSlug ? resolveSupplierId(decodedPathSlug) : null);
-        const prof = cid ? getCatalogDetailedVendorProfiles()[cid] : undefined;
-        const comp = cid ? getCatalogCompanies().find((c) => c.id === cid) : undefined;
+        const resolvedUnified = cid
+          ? resolveCompanyForStorefront(cid)
+          : decodedPathSlug
+            ? resolveCompanyForStorefront(decodedPathSlug)
+            : null;
+        const prof = resolvedUnified || (cid ? getCatalogDetailedVendorProfiles()[cid] : undefined);
+        const comp = resolvedUnified || (cid ? getCatalogCompanies().find((c) => c.id === cid) : undefined);
         const ssrRoute = typeof window !== 'undefined' ? (window as any).__TH_SSR_ROUTE__ : null;
-        let resolvedName = comp?.companyName || prof?.companyName || '';
+        let resolvedName = resolvedUnified?.companyName || comp?.companyName || prof?.companyName || '';
         if (!resolvedName && ssrRoute?.h1 && /^company|company_products|verify_company$/.test(String(ssrRoute?.routeType || ''))) {
           resolvedName = String(ssrRoute.h1)
             .replace(/^Is\s+/i, '')
@@ -194,7 +200,12 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
         if (!resolvedName) {
           resolvedName = 'Supplier Storefront';
         }
-        const resolvedSlug = comp?.slug || prof?.slug || decodedPathSlug || (cid ? generateCompanySlug(resolvedName, cid) : '');
+        const resolvedSlug =
+          resolvedUnified?.slug ||
+          comp?.slug ||
+          prof?.slug ||
+          decodedPathSlug ||
+          (cid ? generateCompanySlug(resolvedName, cid) : '');
         const companyCanonicalUrl = resolvedSlug
           ? `https://tradeheaven.net/company/${encodeURIComponent(resolvedSlug)}`
           : 'https://tradeheaven.net/suppliers';
@@ -211,7 +222,12 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
             name: resolvedName,
             url: companyCanonicalUrl,
             view: 'VENDOR_PROFILE',
-            onClick: () => onNavigate('VENDOR_PROFILE')
+            onClick: () => {
+              if (typeof window !== 'undefined' && resolvedSlug) {
+                window.history.pushState({}, '', `/company/${encodeURIComponent(resolvedSlug)}`);
+              }
+              onNavigate('VENDOR_PROFILE');
+            }
           });
           list.push({
             name: 'Verification',
@@ -222,7 +238,12 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
             name: resolvedName,
             url: companyCanonicalUrl,
             view: 'VENDOR_PROFILE',
-            onClick: () => onNavigate('VENDOR_PROFILE')
+            onClick: () => {
+              if (typeof window !== 'undefined' && resolvedSlug) {
+                window.history.pushState({}, '', `/company/${encodeURIComponent(resolvedSlug)}`);
+              }
+              onNavigate('VENDOR_PROFILE');
+            }
           });
           list.push({
             name: 'Products',
@@ -630,6 +651,47 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
   }, [items, activeView]);
 
   const lastItemIndex = items.length - 1;
+  const [copiedStorefrontLink, setCopiedStorefrontLink] = useState(false);
+
+  const isStorefrontView = activeView === 'VENDOR_PROFILE' || activeView === 'DEDICATED_STOREFRONT';
+  const activeStorefrontUrl = useMemo(() => {
+    if (!isStorefrontView) return '';
+    const lastUrl = items[lastItemIndex]?.url || '';
+    if (lastUrl.includes('/company/')) {
+      return lastUrl;
+    }
+    return '';
+  }, [isStorefrontView, items, lastItemIndex]);
+
+  const toRelativeHref = (rawUrl?: string): string => {
+    if (!rawUrl) return '/';
+    try {
+      const parsed = new URL(rawUrl);
+      if (parsed.hostname === 'tradeheaven.net' || parsed.hostname === 'www.tradeheaven.net') {
+        return `${parsed.pathname}${parsed.search}${parsed.hash}` || '/';
+      }
+      return rawUrl;
+    } catch {
+      return rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`;
+    }
+  };
+
+  const handleCopyStorefrontLink = async () => {
+    if (!activeStorefrontUrl) return;
+    const shareUrl =
+      typeof window !== 'undefined'
+        ? `${window.location.origin}${toRelativeHref(activeStorefrontUrl)}`
+        : activeStorefrontUrl;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      }
+      setCopiedStorefrontLink(true);
+      window.setTimeout(() => setCopiedStorefrontLink(false), 2000);
+    } catch {
+      // ignore clipboard errors in restricted iframes
+    }
+  };
 
   return (
     <div id="tradeheaven-breadcrumb-container" className="w-full mb-4 sm:mb-6">
@@ -644,6 +706,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           {items.map((item, index) => {
             const isLast = index === lastItemIndex;
             const isClickable = !isLast && (item.onClick || item.view);
+            const href = toRelativeHref(item.url);
 
             return (
               <li
@@ -658,14 +721,16 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
                 )}
 
                 {isClickable ? (
-                  <button
-                    type="button"
+                  <a
+                    href={href}
                     onClick={(e) => {
-                      e.preventDefault();
-                      if (item.onClick) {
-                        item.onClick();
-                      } else if (item.view) {
-                        onNavigate(item.view, { category: item.category, search: item.search, productId: item.productId });
+                      if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                        e.preventDefault();
+                        if (item.onClick) {
+                          item.onClick();
+                        } else if (item.view) {
+                          onNavigate(item.view, { category: item.category, search: item.search, productId: item.productId });
+                        }
                       }
                     }}
                     className="inline-flex items-center gap-1.5 text-slate-500 hover:text-blue-600 font-medium transition-colors cursor-pointer group focus:outline-hidden focus:text-blue-600"
@@ -678,7 +743,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
                     <span className="truncate max-w-[140px] sm:max-w-[200px]">
                       {item.name}
                     </span>
-                  </button>
+                  </a>
                 ) : (
                   <span
                     className={`inline-flex items-center gap-1.5 font-semibold truncate ${
@@ -701,28 +766,51 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           })}
         </ol>
 
-        {/* Quick Return / Back Action for deep views */}
-        {items.length > 2 && (
-          <button
-            type="button"
-            onClick={() => {
-              if (onBack) {
-                onBack();
-              } else if (items[lastItemIndex - 1]?.onClick) {
-                items[lastItemIndex - 1].onClick!();
-              } else if (items[lastItemIndex - 1]?.view) {
-                onNavigate(items[lastItemIndex - 1].view!);
-              } else {
-                onNavigate('HOMEPAGE');
-              }
-            }}
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100/80 hover:bg-slate-200/80 px-2.5 py-1 rounded-lg transition-colors flex-shrink-0 cursor-pointer"
-            title="Go to previous section"
-          >
-            <ArrowLeft className="w-3 h-3" />
-            <span>Back</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {activeStorefrontUrl && (
+            <button
+              type="button"
+              onClick={handleCopyStorefrontLink}
+              title={`Copy individual storefront link: ${activeStorefrontUrl}`}
+              className="hidden md:inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+            >
+              {copiedStorefrontLink ? (
+                <>
+                  <Check className="w-3 h-3 text-emerald-600" />
+                  <span className="text-emerald-700">Copied</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3 h-3" />
+                  <span>Copy Storefront Link</span>
+                </>
+              )}
+            </button>
+          )}
+
+          {/* Quick Return / Back Action for deep views */}
+          {items.length > 2 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (onBack) {
+                  onBack();
+                } else if (items[lastItemIndex - 1]?.onClick) {
+                  items[lastItemIndex - 1].onClick!();
+                } else if (items[lastItemIndex - 1]?.view) {
+                  onNavigate(items[lastItemIndex - 1].view!);
+                } else {
+                  onNavigate('HOMEPAGE');
+                }
+              }}
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800 bg-slate-100/80 hover:bg-slate-200/80 px-2.5 py-1 rounded-lg transition-colors flex-shrink-0 cursor-pointer"
+              title="Go to previous section"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span>Back</span>
+            </button>
+          )}
+        </div>
       </nav>
     </div>
   );

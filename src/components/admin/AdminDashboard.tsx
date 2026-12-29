@@ -56,6 +56,7 @@ const BuyerRadarModule = React.lazy(() => import('./BuyerRadarModule').then(m =>
 const SmartImporterAdminModule = React.lazy(() => import('./SmartImporterAdminModule').then(m => ({ default: m.SmartImporterAdminModule })));
 const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule').then(m => ({ default: m.SiteBackupsAdminModule })));
 const DirectInquiriesAdminModule = React.lazy(() => import('./DirectInquiriesAdminModule').then(m => ({ default: m.DirectInquiriesAdminModule })));
+const UniversalCmsAdminModule = React.lazy(() => import('./UniversalCmsAdminModule').then(m => ({ default: m.UniversalCmsAdminModule })));
 import { 
   Layout, 
   Database, 
@@ -97,8 +98,7 @@ import {
   BookOpen,
   Tag,
   Layers,
-  Radar,
-  Sparkles
+  Radar
 } from 'lucide-react';
 
 export type AdminDashboardTabId = 
@@ -139,7 +139,8 @@ export type AdminDashboardTabId =
   | 'BUYER_RADAR'
   | 'SOCIAL_AUTO_FETCH'
   | 'SMART_IMPORTER'
-  | 'DIRECT_INQUIRIES';
+  | 'DIRECT_INQUIRIES'
+  | 'UNIVERSAL_CMS';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -187,7 +188,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS'
         ];
 
         // Direct match
@@ -267,6 +268,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         if (normalized === 'DIRECT_DESK' || normalized === 'INQUIRIES' || normalized === 'DIRECT_LEADS') {
           return 'DIRECT_INQUIRIES';
         }
+        if (normalized === 'CMS_LIVE' || normalized === 'VIDEO_TESTIMONIALS' || normalized === 'PREMIUM_HUB_CMS') {
+          return 'UNIVERSAL_CMS';
+        }
       }
     }
     return initialTab;
@@ -338,7 +342,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS'
         ];
 
         if (validTabs.includes(normalized)) {
@@ -423,6 +427,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
         if (normalized === 'DIRECT_DESK' || normalized === 'INQUIRIES' || normalized === 'DIRECT_LEADS') {
           setActiveTab('DIRECT_INQUIRIES');
+          return;
+        }
+        if (normalized === 'CMS_LIVE' || normalized === 'VIDEO_TESTIMONIALS' || normalized === 'PREMIUM_HUB_CMS') {
+          setActiveTab('UNIVERSAL_CMS');
           return;
         }
       }
@@ -798,6 +806,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'WALLET_MANAGER', label: '💰 Financial Management', icon: Wallet },
     { id: 'BUYER_RADAR', label: '📡 Buyer Radar (Maps & Google)', icon: Radar },
     { id: 'DIRECT_INQUIRIES', label: 'Direct Inquiries & Catalogues Desk', icon: MessagesSquare },
+    { id: 'UNIVERSAL_CMS', label: 'Universal CMS & Video Stories', icon: Layers },
     { id: 'BUYER_CHAT_DESK', label: '💬 Buyer Identities & Live Chat Desk', icon: MessagesSquare },
     { id: 'CLIENT_LISTING_OFFER_STUDIO', label: '➕ Client, Listing & Offer Studio', icon: Plus },
     { id: 'OFFERS_ANNOUNCEMENTS', label: '📢 Offers, Banners & Announcements', icon: Megaphone },
@@ -811,7 +820,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'PRODUCT_IMAGE_SYSTEM', label: '📸 Product Image System (All)', icon: ImageIcon },
     { id: 'CMS', label: '🌟 Site Content CMS', icon: Layout },
     { id: 'DATABASE', label: '🗄️ Core Database', icon: Database },
-    { id: 'SMART_IMPORTER', label: '✨ Smart Importer & Verifier', icon: Sparkles },
+    { id: 'SMART_IMPORTER', label: 'PDF & Sheet Smart Importer', icon: FileSpreadsheet },
     { id: 'BULK_CSV_IMPORT', label: '📥 Bulk CSV Product Import', icon: FileSpreadsheet },
     { id: 'BATCH_IMAGE_IMPORT', label: '🖼️ Batch Image URL Import', icon: ImageIcon },
     { id: 'MULTI_FILE_UPLOAD', label: '📂 Multi-File Image Uploader', icon: Upload },
@@ -1785,6 +1794,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {activeTab === 'DIRECT_INQUIRIES' && (
           <DirectInquiriesAdminModule authToken={effectiveAdminUser?.token || ''} />
+        )}
+
+        {activeTab === 'UNIVERSAL_CMS' && (
+          <UniversalCmsAdminModule />
         )}
 
         {activeTab === 'COUNTRIES' && (

@@ -47,6 +47,8 @@ jobs:
           php -l public/blog-render.php
           php -l public/company-render.php
           php -l public/inquiry-engine.php
+          php -l public/cms-engine.php
+          php -l public/testimonials-engine.php
           php -l public/admin-backups.php
           php -l public/og-card.php
           php -l public/feed-suppliers.php
@@ -72,21 +74,26 @@ jobs:
           cp -f public/inquiry-engine.php inquiry-engine.php
           cp -f public/company-render.php dist/company-render.php
           cp -f public/inquiry-engine.php dist/inquiry-engine.php
+          cp -f public/cms-engine.php cms-engine.php
+          cp -f public/testimonials-engine.php testimonials-engine.php
+          cp -f public/cms-engine.php dist/cms-engine.php
+          cp -f public/testimonials-engine.php dist/testimonials-engine.php
           cp -f public/admin-backups.php dist/admin-backups.php
           cp -f public/og-card.php dist/og-card.php
           cp -f public/feed-suppliers.php dist/feed-suppliers.php
           cp -f public/sw.js dist/sw.js
           cp -f public/site.webmanifest dist/site.webmanifest
           if [ -f public/serve-upload-alias.php ]; then cp -f public/serve-upload-alias.php dist/serve-upload-alias.php; fi
-          mkdir -p dist/uploads/imported dist/uploads/media dist/uploads/supplier-assets
+          mkdir -p dist/uploads/imported dist/uploads/media dist/uploads/supplier-assets dist/uploads/cms-assets
           cp -f public/uploads/imported/.htaccess dist/uploads/imported/.htaccess
           cp -f public/uploads/media/.htaccess dist/uploads/media/.htaccess
           cp -f public/uploads/supplier-assets/.htaccess dist/uploads/supplier-assets/.htaccess
+          cp -f public/uploads/cms-assets/.htaccess dist/uploads/cms-assets/.htaccess
           cp -f public/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt
           cp -f public/robots.txt dist/robots.txt
           cp -f public/serve-upload-alias.php dist/serve-upload-alias.php 2>/dev/null || cp -f serve-upload-alias.php dist/ 2>/dev/null || true
           rm -f dist/sitemap.xml dist/sitemap-*.xml dist/image-sitemap.xml
-          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/social-enrich.php dist/import-engine.php dist/media-engine.php dist/blog-render.php dist/company-render.php dist/inquiry-engine.php dist/admin-backups.php dist/og-card.php dist/feed-suppliers.php dist/sw.js dist/site.webmanifest dist/uploads/imported/.htaccess dist/uploads/media/.htaccess dist/uploads/supplier-assets/.htaccess dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
+          ls -la dist/.htaccess dist/seo-router.php dist/sitemap.php dist/indexnow-ping.php dist/social-enrich.php dist/import-engine.php dist/media-engine.php dist/blog-render.php dist/company-render.php dist/inquiry-engine.php dist/cms-engine.php dist/testimonials-engine.php dist/admin-backups.php dist/og-card.php dist/feed-suppliers.php dist/sw.js dist/site.webmanifest dist/uploads/imported/.htaccess dist/uploads/media/.htaccess dist/uploads/supplier-assets/.htaccess dist/uploads/cms-assets/.htaccess dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/robots.txt
 
       - name: Deploy to BigRock
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -111,6 +118,9 @@ jobs:
             sitemap.xml
             uploads/imported/**
             uploads/supplier-assets/**
+            uploads/cms-assets/**
+            assets/uploads/site_cms_state.json
+            assets/uploads/site_video_testimonials.json
             data/publishedBlogs.json
             assets/uploads/live_published_blogs.json
             assets/uploads/seo_tracker_settings.json
