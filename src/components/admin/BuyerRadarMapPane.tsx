@@ -20,7 +20,7 @@ import {
   Loader2,
   CheckCircle2,
   Filter,
-  Sparkles,
+  Compass,
   StopCircle,
   Plus,
   Minus,
@@ -982,7 +982,7 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
             onClick={() => launchNextWave(4)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EA580C] hover:bg-orange-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Compass className="w-3.5 h-3.5" />
             Keep Searching (4-Wave Deep Scan)
           </button>
         </div>

@@ -67,10 +67,14 @@ const SPARES_OR_PARTS_REGEX = /\b(spares?|spare\s*parts?|parts?|attachments?|buc
 const SCRAP_REGEX = /\b(scrap|waste|recycl(?:ed|ing)|offcuts?|shredded|ubc|hms\s*1|elmo|meatball|e-?waste|used\s*steel\s*rail)\b/i;
 
 const HEAVY_EQUIPMENT_REGEX =
-  /\b(excavator|bulldozer|wheel\s*loader|backhoe|motor\s*grader|tower\s*crane|mobile\s*crane|crawler\s*crane|drilling\s*rig|concrete\s*pump|dump\s*truck|cargo\s*truck|combine\s*harvester|agricultural\s*harvester|farm\s*tractor|tractor|forklift|diesel\s*generator|generator\s*set|genset|cnc\s*machin(?:e|ing|ery)|injection\s*molding|packaging\s*machine|printing\s*machine|refinery\s*machin(?:e|ery)|oil\s*press\s*machin(?:e|ery)|extraction\s*machin(?:e|ery)|processing\s*machin(?:e|ery)|distillation\s*machin(?:e|ery)|making\s*machin(?:e|ery)|filling\s*machin(?:e|ery)|crushing\s*machin(?:e|ery)|milling\s*machin(?:e|ery)|laser\s*cutting|weaving\s*loom|industrial\s*boiler|industrial\s*chiller|elevator|escalator)\b/i;
+  /\b(excavators?|bulldozers?|wheel\s*loaders?|backhoes?|motor\s*graders?|tower\s*cranes?|mobile\s*cranes?|crawler\s*cranes?|drilling\s*rigs?|concrete\s*pumps?|dump\s*trucks?|cargo\s*trucks?|combine\s*harvesters?|agricultural\s*harvesters?|farm\s*tractors?|tractors?|forklifts?|diesel\s*generators?|gas\s*generators?|power\s*generators?|standby\s*generators?|industrial\s*generators?|portable\s*generators?|generator\s*sets?|gensets?|generators?|cnc\s*machin(?:e|ing|ery)|injection\s*molding|packaging\s*machines?|printing\s*machines?|refinery\s*machin(?:e|ery)|oil\s*press\s*machin(?:e|ery)|extraction\s*machin(?:e|ery)|processing\s*machin(?:e|ery)|distillation\s*machin(?:e|ery)|making\s*machin(?:e|ery)|filling\s*machin(?:e|ery)|crushing\s*machin(?:e|ery)|milling\s*machin(?:e|ery)|laser\s*cutting|weaving\s*looms?|industrial\s*boilers?|industrial\s*chillers?|elevators?|escalators?)\b/i;
 
-const SOLAR_PANEL_REGEX = /\b(solar\s*panel|pv\s*panel|photovoltaic\s*module|monocrystalline\s*solar|polycrystalline\s*solar|topcon.*solar|bifacial.*solar)\b/i;
-const SOLAR_INVERTER_BATTERY_REGEX = /\b(solar\s*(?:hybrid\s*)?inverter|hybrid\s*inverter|lifepo4|lithium\s*battery|server\s*rack\s*batter(?:y|ies)|energy\s*storage\s*system|ups\s*system)\b/i;
+const STORAGE_BLADDER_TANK_REGEX =
+  /\b(fuel\s*bladders?|oil\s*bladders?|storage\s*bladders?|collapsible\s*(?:closed\s*)?(?:fuel|oil|water|liquid)?\s*bladder(?:\s*tanks?)?|pillow\s*tanks?|flexi\s*tanks?|fuel\s*tanks?|oil\s*tanks?|storage\s*tanks?|diesel\s*tanks?|water\s*tanks?|ibc\s*tanks?|bladder\s*tanks?|bladders?|fuel\s*hoses?|dispenser\s*nozzles?|flow\s*meters?|pressure\s*gauges?)\b/i;
+
+const SOLAR_PANEL_REGEX = /\b(solar\s*panels?|pv\s*panels?|photovoltaic\s*modules?|monocrystalline\s*solar|polycrystalline\s*solar|topcon.*solar|bifacial.*solar)\b/i;
+const SOLAR_INVERTER_BATTERY_REGEX = /\b(solar\s*(?:hybrid\s*)?inverters?|hybrid\s*inverters?|lifepo4|lithium\s*batter(?:y|ies)|server\s*rack\s*batter(?:y|ies)|energy\s*storage\s*systems?|ups\s*systems?)\b/i;
+const PRECISION_METAL_FLANGE_REGEX = /\b(titanium\s*(?:flanges?|valves?|fittings?|bolts?|pipes?|tubes?|rods?|bars?|sheets?|plates?)|industrial\s*flanges?|stainless\s*flanges?|pipe\s*flanges?)\b/i;
 const LIGHT_MACHINERY_REGEX =
   /\b(welder|welding\s*machine|welding\s*generator|air\s*compressor|compressor|water\s*pump|submersible\s*pump|centrifugal\s*pump|transformer|switchgear|lawn\s*mower|mower|chopper|shredder|sheller|grinder|threshing\s*machine)\b/i;
 
@@ -287,6 +291,9 @@ export function resolveRealisticB2bMoq(item: {
 
   const isScrap = SCRAP_REGEX.test(titleText);
   const isSpares = SPARES_OR_PARTS_REGEX.test(titleText);
+  const isFuelOrLiquidEquipment =
+    STORAGE_BLADDER_TANK_REGEX.test(titleText) ||
+    /\b(machine|machinery|pump|filter|tank|bladder|hose|generator|genset|meter|gauge|sensor|valve|nozzle|burner|boiler|engine|injector)\b/i.test(titleText);
 
   // 1. Advisory / Professional Services
   if (ADVISORY_SERVICE_REGEX.test(titleText)) {
@@ -400,15 +407,29 @@ export function resolveRealisticB2bMoq(item: {
       price = clampOrPickPrice(rawPrice, 34, 145, seed);
     }
   }
+  // 12b. Fuel / Oil / Water Storage Bladders, Collapsible Tanks & Dispensing Equipment (Units — NEVER Barrels!)
+  else if (STORAGE_BLADDER_TANK_REGEX.test(titleText) && !isScrap) {
+    unit = 'Units';
+    if (/hose|nozzle|gauge|meter/i.test(titleText)) {
+      moq = clampOrPickQty(existingQty, 5, 200, [10, 25, 50], seed);
+      price = clampOrPickPrice(rawPrice, 45, 850, seed);
+    } else {
+      moq = clampOrPickQty(existingQty, 1, 25, [1, 2, 5, 10], seed);
+      price = clampOrPickPrice(rawPrice, 480, 18500, seed);
+    }
+  }
   // 13. Heavy Earthmoving / Construction / Industrial Equipment (NOT spares/scrap)
   else if (HEAVY_EQUIPMENT_REGEX.test(titleText) && !isSpares && !isScrap) {
     unit = 'Units';
-    if (/excavator|bulldozer|wheel\s*loader|crane|drilling\s*rig|concrete\s*pump|dump\s*truck|harvester/i.test(titleText)) {
+    if (/excavators?|bulldozers?|wheel\s*loaders?|cranes?|drilling\s*rigs?|concrete\s*pumps?|dump\s*trucks?|harvesters?/i.test(titleText)) {
       moq = clampOrPickQty(existingQty, 1, 15, [1, 2, 3, 5, 8], seed);
       price = clampOrPickPrice(rawPrice, 24000, 185000, seed);
-    } else if (/diesel\s*generator|generator\s*set|genset/i.test(titleText)) {
-      moq = clampOrPickQty(existingQty, 1, 15, [2, 4, 6, 10], seed);
-      price = clampOrPickPrice(rawPrice, 12000, 115000, seed);
+    } else if (/diesel\s*generators?|gas\s*generators?|industrial\s*generators?|generator\s*sets?|gensets?|generators?/i.test(titleText)) {
+      const isPortableSmall = /\b(portable|inverter\s*generator|camping|home\s*backup|[1-9]kw|1[0-5]kw)\b/i.test(titleText);
+      moq = clampOrPickQty(existingQty, 1, isPortableSmall ? 50 : 25, isPortableSmall ? [5, 10, 20] : [1, 2, 4, 6, 10], seed);
+      price = isPortableSmall
+        ? clampOrPickPrice(rawPrice, 450, 3200, seed)
+        : clampOrPickPrice(rawPrice, 12000, 145000, seed);
     } else {
       moq = clampOrPickQty(existingQty, 1, 25, [2, 5, 10, 15], seed);
       price = clampOrPickPrice(rawPrice, 6500, 68000, seed);
@@ -425,6 +446,14 @@ export function resolveRealisticB2bMoq(item: {
     unit = 'Units';
     moq = clampOrPickQty(existingQty, 10, 500, [25, 50, 100, 250], seed);
     price = clampOrPickPrice(rawPrice, 380, 1950, seed);
+  }
+  // 15b. Precision Titanium / Industrial Pipe Flanges & Forged Fittings
+  else if (PRECISION_METAL_FLANGE_REGEX.test(titleText) && !isScrap) {
+    unit = 'Pieces';
+    moq = clampOrPickQty(existingQty, 20, 2000, [50, 100, 250, 500], seed);
+    price = /titanium/i.test(titleText)
+      ? clampOrPickPrice(rawPrice, 65, 580, seed)
+      : clampOrPickPrice(rawPrice, 18, 220, seed);
   }
   // 16. Light Industrial Machinery (Welders, Compressors, Pumps, Transformers)
   else if (LIGHT_MACHINERY_REGEX.test(titleText) && !isSpares && !isScrap) {
@@ -481,7 +510,7 @@ export function resolveRealisticB2bMoq(item: {
     }
   }
   // 19. Energy, Lubricants & Petroleum Fuels (Barrels / Liters / Metric Tons strictly matched to commodity!)
-  else if (LUBRICANT_MOTOR_OIL_REGEX.test(titleText)) {
+  else if (!isFuelOrLiquidEquipment && LUBRICANT_MOTOR_OIL_REGEX.test(titleText)) {
     if (rawUnit === 'Drums' || /200\s*l\s*drum|208\s*l\s*drum|\bdrums?\b/i.test(titleText)) {
       unit = 'Drums';
       moq = clampOrPickQty(existingQty, 40, 1000, [80, 160, 320, 500], seed);
@@ -491,7 +520,7 @@ export function resolveRealisticB2bMoq(item: {
       moq = clampOrPickQty(existingQty, 1000, 50000, [2000, 5000, 10000, 20000], seed);
       price = clampOrPickPrice(rawPrice, 1.9, 6.8, seed);
     }
-  } else if (VIRGIN_D6_REGEX.test(titleText) && !JET_FUEL_REGEX.test(titleText)) {
+  } else if (!isFuelOrLiquidEquipment && VIRGIN_D6_REGEX.test(titleText) && !JET_FUEL_REGEX.test(titleText)) {
     if (rawUnit === 'Metric Tons') {
       unit = 'Metric Tons';
       moq = clampOrPickQty(existingQty, 5000, 100000, [10000, 25000, 50000], seed);
@@ -501,7 +530,7 @@ export function resolveRealisticB2bMoq(item: {
       moq = clampOrPickQty(existingQty, 100000, 25000000, [1000000, 5000000, 10000000, 20000000], seed);
       price = clampOrPickPrice(rawPrice, 1.32, 2.15, seed);
     }
-  } else if (JET_FUEL_REGEX.test(titleText)) {
+  } else if (!isFuelOrLiquidEquipment && JET_FUEL_REGEX.test(titleText)) {
     // Jet A1 / JP54 trades primarily in Barrels (BBL), or Metric Tons if explicitly MT
     if (rawUnit === 'Metric Tons' && !/\bbbl\b|\bbarrels?\b/i.test(String(item.quantityUnit || item.unit || ''))) {
       unit = 'Metric Tons';
@@ -512,12 +541,12 @@ export function resolveRealisticB2bMoq(item: {
       moq = clampOrPickQty(existingQty, 50000, 1000000, [50000, 100000, 250000, 500000, 1000000], seed);
       price = clampOrPickPrice(rawPrice, 78, 112, seed);
     }
-  } else if (CRUDE_OIL_REGEX.test(titleText)) {
+  } else if (!isFuelOrLiquidEquipment && CRUDE_OIL_REGEX.test(titleText)) {
     // Crude Oil (Brent, WTI, ESPO, BLCO, Urals) ALWAYS trades in Barrels!
     unit = 'Barrels';
     moq = clampOrPickQty(existingQty, 50000, 1000000, [100000, 250000, 500000, 1000000], seed);
     price = clampOrPickPrice(rawPrice, 65, 92, seed);
-  } else if (DIESEL_PETROLEUM_REGEX.test(titleText)) {
+  } else if (!isFuelOrLiquidEquipment && DIESEL_PETROLEUM_REGEX.test(titleText)) {
     if (rawUnit === 'Barrels' || /\b(gasoline|petrol|kerosene|fuel\s*oil|bunker\s*fuel)\b/i.test(titleText)) {
       unit = 'Barrels';
       moq = clampOrPickQty(existingQty, 10000, 250000, [25000, 50000, 100000], seed);
@@ -867,17 +896,17 @@ export function resolveRealisticB2bMoq(item: {
   // 26. Smart Sector-Aware Wholesale Fallback (Never assigns Metric Tons to discrete goods or Pieces to bulk ores!)
   else {
     const inferredFallbackUnit = (() => {
-      if (/\b(crude|petroleum|aviation\s*fuel|jet\s*fuel|bunker|fuel\s*oil)\b/i.test(fullText) && !/machine|pump|filter|tank/i.test(titleText)) {
+      if (/\b(crude|petroleum|aviation\s*fuel|jet\s*fuel|bunker|fuel\s*oil)\b/i.test(fullText) && !isFuelOrLiquidEquipment) {
         return 'Barrels';
       }
-      if (/\b(liquid|beverage|drink|juice|water|milk|wine|beer|oil|lubricant|perfume|shampoo|detergent|paint|solvent|acid|syrup|cleaner|coolant)\b/i.test(fullText) && !/machine|pump|bottle|jar|filter|press|mill/i.test(titleText)) {
+      if (/\b(liquid|beverage|drink|juice|water|milk|wine|beer|oil|lubricant|perfume|shampoo|detergent|paint|solvent|acid|syrup|cleaner|coolant)\b/i.test(fullText) && !isFuelOrLiquidEquipment && !/bottle|jar|press|mill/i.test(titleText)) {
         return 'Liters';
       }
       const bulkSafeText = fullText.replace(/\b(?:full|top|corrected)[-\s]*grain\b/gi, 'leather');
-      if (/\b(ferro|alloy|manganese|silicon|chrome|ore|mineral|metal|steel|copper|alumin|iron|zinc|nickel|coal|cement|grain|agri|crop|seed|pulse|bean|flour|feed|fertilizer|resin|polymer|granule|pellet|sand|gravel|scrap|powder|commodity|commodities)\b/i.test(bulkSafeText) && !/machine|cooker|pan|pot|bottle|chair|table|tool|parts?|watch|jewelry|ring|chain|frame|leather|belt|apparel|garment|shoe|handbag|wallet|mattress|heating\s*pad|massage|therapy/i.test(titleText)) {
+      if (/\b(ferro|alloy|manganese|silicon|chrome|ore|mineral|metal|steel|copper|alumin|iron|zinc|nickel|coal|cement|grain|agri|crop|seed|pulse|bean|flour|feed|fertilizer|resin|polymer|granule|pellet|sand|gravel|scrap|powder|commodity|commodities)\b/i.test(bulkSafeText) && !isFuelOrLiquidEquipment && !/cooker|pan|pot|bottle|chair|table|tool|parts?|watch|jewelry|ring|chain|frame|leather|belt|apparel|garment|shoe|handbag|wallet|mattress|heating\s*pad|massage|therapy/i.test(titleText)) {
         return 'Metric Tons';
       }
-      if (/\b(machin|equipment|vehicle|truck|tractor|generator|compressor|pump|turbine|boiler|chiller|crane|forklift|appliance|inverter|battery|device|instrument)\b/i.test(fullText)) {
+      if (/\b(machin|equipment|vehicle|truck|tractor|generator|genset|compressor|pump|turbine|boiler|chiller|crane|forklift|appliance|inverter|battery|device|instrument|bladder|tank)\b/i.test(fullText)) {
         return 'Units';
       }
       if (rawUnit && rawUnit !== 'Units') return rawUnit;
@@ -952,7 +981,14 @@ function resolveCanonicalCommodityCategory(
 ): string | undefined {
   const cat = String(rawCategory || '').trim();
   const titleStr = String(titleOrProduct || '').trim();
+  const isEquipmentNotLiquid =
+    STORAGE_BLADDER_TANK_REGEX.test(titleStr) ||
+    HEAVY_EQUIPMENT_REGEX.test(titleStr);
+  if (isEquipmentNotLiquid && /\b(agriculture|agro|food|energy|petroleum)\b/i.test(cat)) {
+    return 'Industrial Machinery';
+  }
   const isPetroleum =
+    !isEquipmentNotLiquid &&
     (PETROLEUM_CATEGORY_GUARD_RX.test(titleStr) || /\bcrude\s*oil\b/i.test(String(description || ''))) &&
     !EDIBLE_OIL_ONLY_RX.test(titleStr);
   if (isPetroleum && (!cat || /agriculture|agro|food|chemical|polymer/i.test(cat))) {

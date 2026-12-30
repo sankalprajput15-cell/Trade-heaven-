@@ -1904,7 +1904,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                   <li><strong>Upload PDF / Sheet:</strong> Extracts company names, contacts, descriptions &amp; embedded PDF logos/photos immediately inside Chrome.</li>
                   <li><strong>Click &ldquo;Select All PDF Rows&rdquo; → &ldquo;Google Fetch &amp; Cross-Check&rdquo;:</strong> Checks each company in parallel for official corporate website, email, phone, address &amp; official website image (auto-fills missing blanks, never lists EC21 or third-party portals).</li>
                   <li><strong>Click &ldquo;Fetch Live Images&rdquo;:</strong> Uses the exact same live Google/web image engine as the rest of Trade Heaven to fill any row missing a PDF photo — or click any row thumbnail to search/pick one manually.</li>
-                  <li><strong>Full Google Search Grounding on BigRock Hosting:</strong> Add your <code>GEMINI_API_KEY</code> inside <code>/home/&lt;cpanel_user&gt;/tradeheaven_private/private_config.php</code> (server-side only). Without it, Trade Heaven still runs live official website verification &amp; live web image fetching automatically.</li>
+                  <li><strong>Full External Search Grounding on BigRock Hosting:</strong> Add your server discovery API key inside <code>/home/&lt;cpanel_user&gt;/tradeheaven_private/private_config.php</code> (server-side only). Without it, Trade Heaven still runs live official website verification &amp; live web image fetching automatically.</li>
                 </ol>
               </div>
             )}

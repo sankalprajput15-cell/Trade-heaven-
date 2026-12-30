@@ -13,6 +13,7 @@ import { filterFreshListings } from '../../utils/catalogIntegrity';
 import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { useAuth } from '../../context/AuthContext';
+import { PublicTendersFeedSection } from './PublicTendersFeedSection';
 import { 
   Radio, 
   Search, 
@@ -1487,7 +1488,7 @@ export const BuyLeadsView: React.FC<Props> = ({
           >
             <span>🌍 All Countries</span>
           </button>
-          {WORLD_COUNTRIES_LIST.slice(0, 40).map(c => {
+          {WORLD_COUNTRIES_LIST.map(c => {
             const isSelected = selectedCountry.toLowerCase() === c.name.toLowerCase();
             return (
               <button
@@ -2105,6 +2106,12 @@ export const BuyLeadsView: React.FC<Props> = ({
         </div>
         </div>
           )}
+
+          {/* Legitimate Real-Time Public Tenders (World Bank Procurement Notices Open API) */}
+          <PublicTendersFeedSection
+            searchQuery={searchTerm}
+            selectedCountry={selectedCountry}
+          />
 
           {/* 1 Free Buy Order Daily Banner */}
           <DailyFreeLeadBanner

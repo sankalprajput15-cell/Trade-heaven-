@@ -13,7 +13,7 @@ import {
   Link2,
   ShieldBan,
   FolderOpen,
-  Sparkles,
+  Layers,
   Lock,
 } from 'lucide-react';
 import {
@@ -994,7 +994,7 @@ export const VisualPhotoPickerModal: React.FC<VisualPhotoPickerModalProps> = ({
                     onClick={() => void handleAutoAssignVault()}
                     className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                   >
-                    {busyKey === 'auto_vault' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    {busyKey === 'auto_vault' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5" />}
                     Auto-Assign Distinct Vault Photos
                   </button>
                 </div>

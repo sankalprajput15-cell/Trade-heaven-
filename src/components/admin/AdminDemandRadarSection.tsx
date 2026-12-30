@@ -6,7 +6,7 @@ import {
   RefreshCw,
   Rocket,
   Search,
-  Sparkles,
+  Compass,
   AlertCircle,
 } from 'lucide-react';
 import { useNotifications } from '../../context/NotificationContext';
@@ -276,7 +276,7 @@ export const AdminDemandRadarSection: React.FC<AdminDemandRadarSectionProps> = (
             {/* 3. Ready-to-Promote Hubs */}
             <div className="rounded-lg border border-emerald-200 bg-emerald-50/20 overflow-hidden">
               <div className="px-3 py-2 bg-emerald-50 border-b border-emerald-200 text-xs font-bold text-emerald-950 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-emerald-700" />
+                <Compass className="w-3.5 h-3.5 text-emerald-700" />
                 <span>Ready-to-Promote Hubs ({data.readyToPromote.length})</span>
               </div>
               {data.readyToPromote.length === 0 ? (

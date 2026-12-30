@@ -18,7 +18,7 @@ import {
   Power,
   Repeat,
   Copy,
-  Sparkles,
+  Award,
   CheckSquare
 } from 'lucide-react';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
@@ -41,7 +41,7 @@ interface OffersAnnouncementsAdminModuleProps {
   onRefreshQueue?: () => Promise<any> | any;
 }
 
-const CHAT_EMOJI_PRESETS = ['🎁', '🎉', '🔥', '💎', '✨', '🏷️', '⚡', '🚀'];
+const CHAT_EMOJI_PRESETS = ['🎁', '🎉', '🔥', '💎', '🏷️', '⚡', '🚀'];
 
 function getOffersAdminHeaders(includeJson = false): Record<string, string> {
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -1427,7 +1427,7 @@ export const OffersAnnouncementsAdminModule: React.FC<OffersAnnouncementsAdminMo
               <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+                    <Award className="w-3.5 h-3.5 text-amber-500" />
                     <span>Floating Chat Emoji:</span>
                   </span>
                   <div className="flex items-center gap-1">

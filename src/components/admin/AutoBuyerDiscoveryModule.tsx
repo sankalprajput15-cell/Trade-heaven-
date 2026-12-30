@@ -1080,7 +1080,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                   consecutiveRateLimits += 1;
                   if (consecutiveRateLimits >= 3) {
                     allErrors.push(
-                      'Paused automatically after 3 consecutive Google API quota/rate-limit responses (HTTP 429 RESOURCE_EXHAUSTED). Check your Gemini API plan/billing quota, then click Resume from Checkpoint.'
+                      'Paused automatically after 3 consecutive discovery API quota/rate-limit responses (HTTP 429 RESOURCE_EXHAUSTED). Check your server discovery API plan/quota, then click Resume from Checkpoint.'
                     );
                     stoppedByUser = true;
                     cancelRef.current = true;
@@ -1384,7 +1384,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
         {geminiConfigured === false && backendAvailable && (
           <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <div><strong>GEMINI_API_KEY is missing on the server.</strong> Add it in your server environment to enable live Google Search Grounding.</div>
+            <div><strong>Live Discovery API key is missing on the server.</strong> Add it in your server environment to enable live external search grounding.</div>
           </div>
         )}
       </div>

@@ -43,7 +43,6 @@ import {
   TrendingDown,
   Clock,
   MapPin,
-  Sparkles,
   Unlock,
   ArrowRight
 } from 'lucide-react';
@@ -2191,7 +2190,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
                         <div className="flex flex-wrap items-center gap-1.5">
                           {isLowestForRoom ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-black uppercase">
-                              <Sparkles className="w-3 h-3" /> #1 Lowest Price
+                              <Award className="w-3 h-3" /> #1 Lowest Price
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold uppercase">

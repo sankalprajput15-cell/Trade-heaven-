@@ -556,7 +556,7 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
       if (quotaHit) {
         setStatusBanner({
           type: 'warning',
-          text: 'Live Google Search Grounding hit your Gemini API quota (HTTP 429). Use the CSV/Excel Bulk Uploader or "Load Existing Portal Leads" below to test deduplication, MySQL export, and one-click Email/WhatsApp outreach immediately.'
+          text: 'Live search discovery hit your API quota (HTTP 429). Use the CSV/Excel Bulk Uploader or "Load Existing Portal Leads" below to test deduplication, MySQL export, and one-click Email/WhatsApp outreach immediately.'
         });
         return;
       }

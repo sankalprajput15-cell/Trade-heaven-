@@ -255,14 +255,34 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const pinnedIds = displayCfg.pinnedProductIds || [];
     const mode = displayCfg.featuredProductsMode || 'PINNED_FIRST';
 
+    const getCommodityFamily = (text: string): string => {
+      const t = text.toLowerCase();
+      if (/\b(en\s*-?\s*590|ulsd|automotive\s*diesel|diesel\s*fuel)\b/.test(t) && !/generator|genset|pump|tank|bladder/.test(t)) return 'en590';
+      if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*fuel|aviation\s*kerosene)\b/.test(t)) return 'jet-a1';
+      if (/\bvanilla\b/.test(t)) return 'vanilla';
+      if (/\b(espo|blco|bonny\s*light|crude\s*oil|wti\s*crude|brent\s*crude)\b/.test(t)) return 'crude-oil';
+      if (/\b(virgin\s*(?:fuel\s*)?oil\s*d6|fuel\s*oil\s*d6)\b/.test(t)) return 'fuel-d6';
+      return '';
+    };
+
     const dedupeByVisualSignature = (list: Product[]): Product[] => {
-      const seen = new Set<string>();
+      const seenTitle = new Set<string>();
+      const seenImg = new Set<string>();
+      const familyCounts = new Map<string, number>();
       return list.filter(p => {
-        const normTitle = String(p.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 48);
+        const rawTitle = String(p.title || '');
+        const normTitle = rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
         const normImg = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim();
-        const sig = normTitle && normImg ? `${normTitle}|${normImg}` : normTitle || p.id;
-        if (seen.has(sig)) return false;
-        seen.add(sig);
+        const fam = getCommodityFamily(`${rawTitle} ${p.category || ''}`);
+        if (normTitle && seenTitle.has(normTitle)) return false;
+        if (normImg && !normImg.includes('placeholder') && seenImg.has(normImg)) return false;
+        if (fam) {
+          const count = familyCounts.get(fam) || 0;
+          if (count >= 2) return false;
+          familyCounts.set(fam, count + 1);
+        }
+        if (normTitle) seenTitle.add(normTitle);
+        if (normImg && !normImg.includes('placeholder')) seenImg.add(normImg);
         return true;
       });
     };
@@ -307,18 +327,40 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const pinnedIds = displayCfg.pinnedRfqIds || [];
     const mode = displayCfg.featuredRfqsMode || 'PINNED_FIRST';
 
+    const dedupeRfqList = (list: RfqRequirement[]): RfqRequirement[] => {
+      const seenTitle = new Set<string>();
+      const famCount = new Map<string, number>();
+      return list.filter(r => {
+        const text = `${r.productName || r.title || ''}`.toLowerCase();
+        const norm = text.replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
+        if (norm && seenTitle.has(norm)) return false;
+        let fam = '';
+        if (/\b(en\s*-?\s*590|ulsd|diesel\s*fuel)\b/.test(text) && !/generator|genset|tank|bladder/.test(text)) fam = 'en590';
+        else if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*fuel)\b/.test(text)) fam = 'jet-a1';
+        else if (/\bvanilla\b/.test(text)) fam = 'vanilla';
+        else if (/\b(crude\s*oil|espo|blco)\b/.test(text)) fam = 'crude-oil';
+        if (fam) {
+          const c = famCount.get(fam) || 0;
+          if (c >= 2) return false;
+          famCount.set(fam, c + 1);
+        }
+        if (norm) seenTitle.add(norm);
+        return true;
+      });
+    };
+
     let selected: RfqRequirement[];
     if (mode !== 'AUTO_LATEST' && pinnedIds.length > 0) {
       const byId = new Map(sorted.map(r => [r.id, r]));
       const pinned = pinnedIds.map(id => byId.get(id)).filter(Boolean) as RfqRequirement[];
       if (mode === 'PINNED_ONLY' && pinned.length > 0) {
-        selected = pinned.slice(0, recentRfqsLimit);
+        selected = dedupeRfqList(pinned).slice(0, recentRfqsLimit);
       } else {
         const pinnedSet = new Set(pinned.map(r => r.id));
-        selected = [...pinned, ...sorted.filter(r => !pinnedSet.has(r.id))].slice(0, recentRfqsLimit);
+        selected = dedupeRfqList([...pinned, ...sorted.filter(r => !pinnedSet.has(r.id))]).slice(0, recentRfqsLimit);
       }
     } else {
-      selected = sorted.slice(0, recentRfqsLimit);
+      selected = dedupeRfqList(sorted).slice(0, recentRfqsLimit);
     }
 
     // Reserve explicit manual RFQ ID overrides first, then deduplicate & fix any repeated or mismatched photos across the visible grid
@@ -396,7 +438,14 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       const pinnedSet = new Set(pinned.map(c => c.id));
       ordered = [...pinned, ...allVisibleSuppliers.filter(c => !pinnedSet.has(c.id))];
     }
-    const sliced = ordered.slice(0, verifiedSuppliersLimit);
+    const seenNames = new Set<string>();
+    const dedupedOrdered = ordered.filter(c => {
+      const n = String(c.companyName || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!n || seenNames.has(n)) return false;
+      seenNames.add(n);
+      return true;
+    });
+    const sliced = dedupedOrdered.slice(0, verifiedSuppliersLimit);
     const usedThumbs = new Set<string>();
     return sliced.map(comp => ({
       company: comp,

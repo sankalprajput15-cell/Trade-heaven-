@@ -10,7 +10,7 @@ import {
   RefreshCw,
   AlertTriangle,
   CheckCircle2,
-  Sparkles,
+  BadgeCheck,
 } from 'lucide-react';
 import { resolvePublicTradeHeavenImageUrl } from '../../utils/reverseImageCheck';
 import {
@@ -303,7 +303,7 @@ export const ReverseImageCheckLinks: React.FC<ReverseImageCheckLinksProps> = ({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-600 text-[10px] font-bold uppercase">
-                        <Sparkles className="w-3 h-3" />
+                        <BadgeCheck className="w-3 h-3" />
                         In-App Results
                       </span>
                       {entityId && (

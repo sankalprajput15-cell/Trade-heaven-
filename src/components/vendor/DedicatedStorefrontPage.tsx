@@ -8,7 +8,7 @@ import {
   ShieldCheck, Award, Building2, MapPin, Calendar, TrendingUp, 
   Package, Phone, Mail, Factory, MessageCircle, ExternalLink, 
   CheckCircle2, Globe2, Star, Crown, Search, Filter, ArrowLeft, 
-  Send, Sparkles, Check
+  Send, Check
 } from 'lucide-react';
 import { formatLocalAmount } from '../../utils/entityCurrency';
 import { getProductEffectiveRating } from '../marketplace/FeaturedProductsCarousel';

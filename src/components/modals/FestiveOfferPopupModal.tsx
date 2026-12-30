@@ -160,7 +160,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
 
     const timer = setTimeout(() => {
       setIsOpen(true);
-    }, 5500);
+    }, 8500);
     return () => clearTimeout(timer);
   }, [isTargetPage, isAuthModalOpen, displaySettings.popupModalEnabled, activeAutoOffer, manualOpen]);
 

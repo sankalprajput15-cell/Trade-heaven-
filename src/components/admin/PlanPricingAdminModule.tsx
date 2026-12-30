@@ -686,7 +686,7 @@ export const PlanPricingAdminModule: React.FC<PlanPricingAdminModuleProps> = ({
           />
         )}
 
-        {/* TAB 3: GEMINI MODEL RATE LIMITS MATRIX */}
+        {/* TAB 3: MODEL RATE LIMITS MATRIX */}
         {activeSubTab === 'RATE_LIMITS' && (
           <ModelRateLimitsMatrix
             plans={plans}

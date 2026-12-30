@@ -8,7 +8,7 @@ import {
   Lock,
   Unlock,
   FolderOpen,
-  Sparkles,
+  Layers,
   ImageIcon,
   Search,
   Loader2,
@@ -193,7 +193,7 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
             onClick={() => void handleAutoAssignVault()}
             className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
-            {busyId === 'auto_vault' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+            {busyId === 'auto_vault' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5" />}
             Auto-Assign Distinct Vault Photos
           </button>
           <button
@@ -369,7 +369,7 @@ export const MediaEngineStudioPanel: React.FC<MediaEngineStudioPanelProps> = ({ 
                   onClick={() => void handleDeduplicateCluster(cl)}
                   className="shrink-0 px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
-                  {busyId === `cl_${cl.clusterId}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {busyId === `cl_${cl.clusterId}` ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Layers className="w-3.5 h-3.5" />}
                   De-Duplicate Cluster
                 </button>
               </div>

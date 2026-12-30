@@ -15,6 +15,7 @@ import { GoogleGenAI } from '@google/genai';
 import { WebSocketServer, WebSocket } from 'ws';
 import multer from 'multer';
 import { registerBuyerRadarRoutes } from './serverBuyerRadar';
+import { mountPublicTenderRoutes } from './serverPublicTenders';
 import {
   discoverLiveWebCompanies,
   isStrictIndiaRecord,
@@ -31800,20 +31801,46 @@ function buildFastLocalRfqFeedFallback(rawKw: string, limit: number, reqPage: nu
   if (basePool.length >= Math.min(6, limit)) {
     return sortRfqsRealFirst(basePool).slice(0, limit);
   }
-  const seedQuery =
-    rawKw.length >= 2
-      ? rawKw
-      : CONTINUOUS_LIVE_COMMODITY_SEEDS[(reqPage - 1) % CONTINUOUS_LIVE_COMMODITY_SEEDS.length];
-  const patched = buildTradeHeavenPatchedRfqs(seedQuery, Math.max(6, limit - basePool.length), { page: reqPage });
   const seenIds = new Set(basePool.map(r => r.id));
+  const seenTitles = new Set(
+    basePool.map(r => String(r.productName || r.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56)).filter(Boolean)
+  );
   const combined = [...basePool];
-  for (const item of patched) {
-    const s = standardizeServerRfq(item);
-    if (s?.id && !seenIds.has(s.id)) {
-      seenIds.add(s.id);
-      combined.push(s);
+  const needed = Math.max(0, limit - combined.length);
+  if (rawKw.length >= 2) {
+    const patched = buildTradeHeavenPatchedRfqs(rawKw, Math.max(6, needed), { page: reqPage });
+    for (const item of patched) {
+      const s = standardizeServerRfq(item);
+      const norm = String(s?.productName || s?.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
+      if (s?.id && !seenIds.has(s.id) && (!norm || !seenTitles.has(norm))) {
+        seenIds.add(s.id);
+        if (norm) seenTitles.add(norm);
+        combined.push(s);
+      }
+      if (combined.length >= limit) break;
     }
-    if (combined.length >= limit) break;
+  } else {
+    const seedCount = Math.max(1, CONTINUOUS_LIVE_COMMODITY_SEEDS.length);
+    let en590Count = combined.filter(r => /\b(en\s*-?\s*590|ulsd)\b/i.test(String(r.productName || r.title || '')) && !/generator|tank|bladder/i.test(String(r.productName || r.title || ''))).length;
+    for (let step = 0; step < seedCount && combined.length < limit; step++) {
+      const seedQuery = CONTINUOUS_LIVE_COMMODITY_SEEDS[(reqPage * 3 + step) % seedCount];
+      if (/\b(en\s*-?\s*590|ulsd)\b/i.test(seedQuery) && en590Count >= 2) continue;
+      const batch = buildTradeHeavenPatchedRfqs(seedQuery, 2, { page: reqPage + Math.floor(step / 5) });
+      for (const item of batch) {
+        const s = standardizeServerRfq(item);
+        const rawT = String(s?.productName || s?.title || '');
+        const norm = rawT.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
+        const isEn = /\b(en\s*-?\s*590|ulsd)\b/i.test(rawT) && !/generator|tank|bladder/i.test(rawT);
+        if (isEn && en590Count >= 2) continue;
+        if (s?.id && !seenIds.has(s.id) && (!norm || !seenTitles.has(norm))) {
+          seenIds.add(s.id);
+          if (norm) seenTitles.add(norm);
+          if (isEn) en590Count += 1;
+          combined.push(s);
+        }
+        if (combined.length >= limit) break;
+      }
+    }
   }
   return sortRfqsRealFirst(combined).slice(0, limit);
 }
@@ -31949,7 +31976,21 @@ async function computeLiveRfqFeedBatch(rawKw: string, limit: number, reqPage: nu
     });
   }
 
-  return sortRfqsRealFirst(enrichedLiveFeed);
+  const sortedFeed = sortRfqsRealFirst(enrichedLiveFeed);
+  const seenFeedTitles = new Set<string>();
+  const feedFamCount = new Map<string, number>();
+  return sortedFeed.filter(r => {
+    const raw = String(r.productName || r.title || '').toLowerCase();
+    const norm = raw.replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
+    if (norm && seenFeedTitles.has(norm)) return false;
+    if (!rawKw && /\b(en\s*-?\s*590|ulsd)\b/.test(raw) && !/generator|tank|bladder/.test(raw)) {
+      const c = feedFamCount.get('en590') || 0;
+      if (c >= 2) return false;
+      feedFamCount.set('en590', c + 1);
+    }
+    if (norm) seenFeedTitles.add(norm);
+    return true;
+  });
 }
 
 app.get('/api/v1/rfqs/live-feed', async (req, res) => {
@@ -31957,8 +31998,8 @@ app.get('/api/v1/rfqs/live-feed', async (req, res) => {
   res.setHeader('Pragma', 'no-cache');
   try {
     const rawKw = normalizeLiveBuyerCommodityQuery(String(req.query.keyword || req.query.q || '').trim());
-    const limit = Math.min(20, Math.max(1, Number(req.query.limit || 10) || 10));
-    const reqPage = Math.max(1, Math.min(30, parseInt(String(req.query.page || '1'), 10) || 1));
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit || 24) || 24));
+    const reqPage = Math.max(1, Math.min(250, parseInt(String(req.query.page || '1'), 10) || 1));
     const cacheKey = `${rawKw.toLowerCase() || '__default__'}::${limit}::p${reqPage}`;
     const now = Date.now();
     const cached = liveRfqFeedCache.get(cacheKey);
@@ -48721,6 +48762,12 @@ app.post('/api/send_outreach_email.php', async (req, res) => {
     results
   });
 });
+
+mountPublicTenderRoutes(app, () =>
+  (serverRfqsStore || [])
+    .filter(r => r && !serverDeletedRfqIds.has(String(r.id || '')))
+    .map(standardizeServerRfq)
+);
 
 registerBuyerRadarRoutes(app, {
   isAdminRequest: isCustomPageAdminRequest,

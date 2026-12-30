@@ -18,7 +18,7 @@ import {
   LogOut,
   AlertTriangle,
   History,
-  Sparkles,
+  BadgeCheck,
   Filter,
   MessageSquare,
   Gift,
@@ -164,6 +164,8 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
   const [leads, setLeads] = useState<BuyerRadarLead[]>([]);
   const [learningRules, setLearningRules] = useState<BuyerRadarLearningRules>(EMPTY_RULES);
   const [stats, setStats] = useState<BuyerRadarStats>(EMPTY_STATS);
+  const [liveDiscoveredCount, setLiveDiscoveredCount] = useState(0);
+  const [liveSessionSearches, setLiveSessionSearches] = useState(0);
 
   // Live Web Search state (supports multi-wave deep search!)
   const [searchingTenders, setSearchingTenders] = useState(false);
@@ -352,6 +354,10 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
   const handleMapPlacesDiscovered = useCallback(
     async (newUniquePlaces: TransientMapBuyer[], _suppressed: number, waveNumber: number) => {
       if (!productQuery.trim()) return;
+      if (newUniquePlaces.length > 0) {
+        setLiveDiscoveredCount((prev) => prev + newUniquePlaces.length);
+        setLiveSessionSearches((prev) => Math.max(prev, waveNumber));
+      }
       try {
         const res = await buyerRadarService.saveMapSearch(
           {
@@ -373,12 +379,24 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           scope
         );
         setSearches((prev) => [res.session, ...prev.filter((s) => s.id !== res.session.id)]);
+        if (Array.isArray(res.savedLeads) && res.savedLeads.length > 0) {
+          setLeads((prev) => {
+            const byId = new Map(prev.map((l) => [l.id, l]));
+            for (const sl of res.savedLeads) {
+              if (sl?.id) byId.set(sl.id, sl);
+            }
+            return Array.from(byId.values());
+          });
+        }
         setStats(res.stats);
         setLearningRules(res.learningRules);
-        void loadState();
-      } catch {}
+        setStateError(null);
+      } catch (err: any) {
+        const msg = err?.message || 'Could not persist map discovery session to server.';
+        setStateError(msg);
+      }
     },
-    [productQuery, market, radiusKm, businessType, targetRole, currentUser, scope, loadState]
+    [productQuery, market, radiusKm, businessType, targetRole, currentUser, scope]
   );
 
   const handleSaveMapPlaceLead = async (place: TransientMapBuyer, autoApprove: boolean) => {
@@ -674,9 +692,9 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
     const rulesSup = learningRules?.suppressions?.length || 0;
     const rulesBoost = learningRules?.boosts?.length || 0;
     return {
-      totalSearches: Math.max(stats.totalSearches || 0, activeSearches.length),
-      totalLeads: Math.max(stats.totalLeads || 0, activeLeads.length),
-      newLeads: Math.max(stats.newLeads || 0, activeLeads.filter((l) => l.status === 'NEW').length),
+      totalSearches: Math.max(stats.totalSearches || 0, activeSearches.length, liveSessionSearches),
+      totalLeads: Math.max(stats.totalLeads || 0, activeLeads.length, liveDiscoveredCount),
+      newLeads: Math.max(stats.newLeads || 0, activeLeads.filter((l) => l.status === 'NEW').length, Math.max(0, liveDiscoveredCount - activeLeads.length)),
       approvedLeads: Math.max(stats.approvedLeads || 0, activeLeads.filter((l) => l.status === 'APPROVED').length),
       contactedLeads: Math.max(stats.contactedLeads || 0, activeLeads.filter((l) => l.status === 'CONTACTED').length),
       repliedLeads: Math.max(stats.repliedLeads || 0, activeLeads.filter((l) => l.status === 'REPLIED').length),
@@ -686,7 +704,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
       boostRulesCount: Math.max(stats.boostRulesCount || 0, rulesBoost),
       totalSuppressedHits: stats.totalSuppressedHits || 0
     };
-  }, [stats, searches, leads, learningRules]);
+  }, [stats, searches, leads, learningRules, liveDiscoveredCount, liveSessionSearches]);
 
   return (
     <div className="space-y-5">
@@ -996,7 +1014,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div className="text-xs text-[#0F294D]">
               <p className="font-bold flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-[#EA580C]" />
+                <BadgeCheck className="w-4 h-4 text-[#EA580C]" />
                 {targetRole === 'SUPPLIERS'
                   ? 'Live Web Search — Verified Manufacturers & Suppliers'
                   : 'Live Web Search Grounded Active Buyer Tenders'}
@@ -1574,7 +1592,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
 
             <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
               <h4 className="text-sm font-extrabold text-[#0F294D] flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-emerald-600" />
+                <BadgeCheck className="w-4 h-4 text-emerald-600" />
                 Positive Keyword Boosts ({learningRules.boosts.length})
               </h4>
               {learningRules.boosts.length === 0 ? (

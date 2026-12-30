@@ -80,6 +80,16 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   building: [
     ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.construction_building,
     'https://tradeheaven.net/assets/uploads/trade-heaven-infinity-edge-custom-swimming-pool-d-54d4f0f56654.webp'
+  ],
+  bamboo: [
+    '/assets/uploads/trade-heaven-Florida-Farm-Grown-Timber-Bamboo-Pole-1794153670110.webp',
+    '/assets/uploads/trade-heaven-bamboo-charcoal-39b7f4a195bf.webp',
+    '/assets/uploads/trade-heaven-eco-friendly-fsc-certified-bamboo-wo-25f70d67b5b9.webp',
+    '/assets/uploads/cat-bamboo-canes-wire-baskets-flower-sti-e6866a62109e.webp'
+  ],
+  audit: [
+    'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
+    ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.electronics_tech.slice(0, 2)
   ]
 };
 
@@ -144,8 +154,15 @@ function resolveProductPrimaryPhoto(prod: Product): string {
   if (lowerCandidate.includes('verified-belt-') || lowerCandidate.includes('leather_belt_')) {
     return pickVerifiedSectorImage('leather belt cowhide calfskin', prod.id || prod.title || 'leather');
   }
+  const prodHay = `${prod.title || ''} ${prod.category || ''}`.toLowerCase();
+  const isCrossSectorMismatch =
+    (/generator|genset/.test(prodHay) && /diesel-spot-vessel|bitumen|argan|vanilla|crab|shrimp/.test(lowerCandidate)) ||
+    (/en590|jet\s*a-?1|espo|blco|crude\s*oil|diesel\s*fuel|fuel\s*oil|ethical\s*oils/.test(prodHay) && /crab|lobster|shrimp|salmon|seafood|argan|vanilla|grain|wheat|rice|bamboo|used-clothing/.test(lowerCandidate)) ||
+    (/bamboo/.test(prodHay) && /vanilla|used-clothing|apple-powder|coffee-tea|aromatherapy|copper|cathode|diesel|crude/.test(lowerCandidate)) ||
+    (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice/.test(lowerCandidate));
   if (
     candidate &&
+    !isCrossSectorMismatch &&
     isGenuineUploadedSupplierImage(candidate) &&
     !isBlockedAdminUploadedAssetUrl(candidate) &&
     !isGenericOrPlaceholderImageUrl(candidate)
@@ -162,7 +179,12 @@ export function pickVerifiedSectorImage(
 ): string {
   const s = String(subjectText || '').toLowerCase();
   let pool: string[] = [];
-  if (/diesel|en590|jet\s*a1|avgas|petrol|crude|espo|bitumen|fuel|lng|lpg|gasoline|bunker|refiner|petroleum/.test(s)) {
+  let isStrictSector = true;
+  if (/audit\s*bureau|trade\s*audit|sgs\s*\/\s*tuv|inspection\s*bureau|testing\s*lab|certification\s*body|pre-shipment\s*inspection/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.audit;
+  } else if (/\bbamboo\b|timber\s*bamboo|bamboo\s*culm|bamboo\s*pole|bamboo\s*stick/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo;
+  } else if (/diesel|en590|jet\s*a-?1|avgas|petrol|crude|espo|bitumen|fuel|lng|lpg|gasoline|bunker|refiner|petroleum|ethical\s*oils/.test(s) && !/generator|genset|bladder|tank/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.fuel;
   } else if (/\bcoal\b|anthracite|coking|thermal\s*coal/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.coal;
@@ -182,7 +204,7 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.solar;
   } else if (/auto|vehicle|car|truck|tire|tyre|wheel|motorsport|ev\b|brake|engine/.test(s) && !/clearing|sewer|pool|construct/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.automotive;
-  } else if (/pcb|electronic|semiconductor|chip|led|sensor|server|laptop|cable|circuit|computer|tech/.test(s)) {
+  } else if (/pcb|microelectronic|electronic|semiconductor|chip|led|sensor|server|laptop|cable|circuit|computer|tech/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.electronics;
   } else if (/medical|surgical|pharma|hospital|glove|nitrile|mask|syringe|diagnostic|health/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.medical;
@@ -194,18 +216,19 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals;
   } else if (/brick|cement|concrete|building|construct|pipe|tile|pool|glass|timber|wood|plywood|marble|granite/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.building;
-  } else if (/cashew|nut|coffee|cocoa|sugar|fruit|veg|broccoli|avocado|garlic|jam|food|agro|agri|bamboo|corn|maize|soy|tea|honey|meat|beef|chicken|farm/.test(s)) {
+  } else if (/cashew|nut|coffee|cocoa|sugar|fruit|veg|broccoli|avocado|garlic|jam|food|agro|agri|corn|maize|soy|tea|honey|meat|beef|chicken|farm/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.agro;
-  } else if (/machin|excavat|cnc|mill|weld|crane|pump|valve|motor|generator|genset|turbine|compressor|conveyor|tractor|power\s*equip|industrial|manufactur/.test(s)) {
+  } else if (/machin|excavat|cnc|mill|weld|crane|pump|valve|motor|generator|genset|turbine|compressor|conveyor|tractor|power\s*equip|industrial|manufactur|bladder|tank/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.machinery;
   } else {
     pool = ALL_VERIFIED_FALLBACK_IMAGES;
+    isStrictSector = false;
   }
 
   const h = hashSeed(seed || subjectText || 'trade-heaven');
   if (usedImageUrls) {
     const normalizeTrack = (u: string) => String(u || '').split('?')[0];
-    // First search within the sector pool for an unused image
+    // Search strictly inside the matched sector pool first so unrelated sectors never cross-contaminate
     for (let i = 0; i < pool.length; i++) {
       const candidate = pool[(h + i) % pool.length];
       const base = normalizeTrack(candidate);
@@ -215,14 +238,16 @@ export function pickVerifiedSectorImage(
         return candidate;
       }
     }
-    // If all images in the specific sector pool are used on the page, pick a fresh image from the broader verified fallback pool
-    for (let i = 0; i < ALL_VERIFIED_FALLBACK_IMAGES.length; i++) {
-      const candidate = ALL_VERIFIED_FALLBACK_IMAGES[(h + i) % ALL_VERIFIED_FALLBACK_IMAGES.length];
-      const base = normalizeTrack(candidate);
-      if (!usedImageUrls.has(candidate) && !usedImageUrls.has(base)) {
-        usedImageUrls.add(candidate);
-        usedImageUrls.add(base);
-        return candidate;
+    // Only spill into ALL_VERIFIED_FALLBACK_IMAGES when no specific sector was matched!
+    if (!isStrictSector) {
+      for (let i = 0; i < ALL_VERIFIED_FALLBACK_IMAGES.length; i++) {
+        const candidate = ALL_VERIFIED_FALLBACK_IMAGES[(h + i) % ALL_VERIFIED_FALLBACK_IMAGES.length];
+        const base = normalizeTrack(candidate);
+        if (!usedImageUrls.has(candidate) && !usedImageUrls.has(base)) {
+          usedImageUrls.add(candidate);
+          usedImageUrls.add(base);
+          return candidate;
+        }
       }
     }
   }
@@ -333,10 +358,18 @@ export function getSupplierSupplyProducts(
     return { directProducts: [], matchedProducts: rotated.slice(0, 8) };
   }
 
-  // Deterministic slice from catalog as final fallback
-  const h = hashSeed(`${sid}::${sname}::supplier`);
-  const start = h % Math.max(1, pool.length - 6);
-  return { directProducts: [], matchedProducts: pool.slice(start, start + 6) };
+  // Deterministic strict-sector fallback (never return unrelated random products like crab for oil or jet for PCB)
+  const fallbackPool = (() => {
+    if (isOilFuelCompany) return pool.filter(p => /(en590|diesel|crude|espo|jet\s*a-?1|petroleum|fuel)/i.test(`${p.title || ''} ${p.category || ''}`));
+    if (/\b(audit|inspection|sgs|tuv)\b/i.test(haystack)) return [];
+    if (/\bbamboo\b/i.test(haystack)) return pool.filter(p => /bamboo/i.test(`${p.title || ''} ${p.category || ''}`));
+    if (/\b(microelectronic|semiconductor|pcb|electronics?)\b/i.test(haystack)) return pool.filter(p => /(pcb|microelectronic|semiconductor|electronic|sensor|led|circuit)/i.test(`${p.title || ''} ${p.category || ''}`));
+    return [];
+  })();
+  if (fallbackPool.length > 0) {
+    return { directProducts: [], matchedProducts: fallbackPool.slice(0, 6) };
+  }
+  return { directProducts: [], matchedProducts: [] };
 }
 
 export interface ResolvedSupplierMedia {
@@ -374,6 +407,11 @@ export function resolveSupplierProductMedia(
     sid === 'comp-reverse-energy-sa' ||
     sname.includes('reverse energy');
 
+  const isEthicalOils = sname.includes('ethical oils');
+  const isShenzhenApex = sname.includes('shenzhen apex');
+  const isSgsAudit = sname.includes('sgs / tuv') || (sname.includes('audit bureau') && sname.includes('trade'));
+  const isJoyBamboo = sname.includes('joy bamboo');
+
   const galleryMap = new Map<string, { url: string; title: string; category: string; productId?: string }>();
 
   if (isReverseEnergy) {
@@ -385,6 +423,39 @@ export function resolveSupplierProductMedia(
       productId: 'prod-reverse-energy-sa-coal'
     });
     if (usedImageUrls) usedImageUrls.add(coalImg);
+  } else if (isEthicalOils) {
+    const fuelImg = VERIFIED_SECTOR_PRODUCT_IMAGES.fuel[0];
+    galleryMap.set(fuelImg, {
+      url: fuelImg,
+      title: 'EN590 10ppm Diesel, Jet A-1 & Crude Petroleum Mandates',
+      category: 'Energy & Petroleum'
+    });
+    if (usedImageUrls) usedImageUrls.add(fuelImg);
+  } else if (isShenzhenApex) {
+    const elecImg = VERIFIED_SECTOR_PRODUCT_IMAGES.electronics[0];
+    galleryMap.set(elecImg, {
+      url: elecImg,
+      title: 'Industrial Microelectronics, PCBs & Semiconductor Assemblies',
+      category: 'Electronics & Electrical'
+    });
+    if (usedImageUrls) usedImageUrls.add(elecImg);
+  } else if (isSgsAudit) {
+    const auditImg = VERIFIED_SECTOR_PRODUCT_IMAGES.audit[0];
+    galleryMap.set(auditImg, {
+      url: auditImg,
+      title: 'Independent Pre-Shipment Inspection & Trade Audit Bureau',
+      category: 'Inspection & Compliance Services'
+    });
+    if (usedImageUrls) usedImageUrls.add(auditImg);
+  } else if (isJoyBamboo) {
+    const bambooImg = VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo[0];
+    galleryMap.set(bambooImg, {
+      url: bambooImg,
+      title: 'Florida Farm-Grown Timber Bamboo Poles & Culms',
+      category: 'Agriculture & Forestry',
+      productId: 'prod-joy-bamboo-01'
+    });
+    if (usedImageUrls) usedImageUrls.add(bambooImg);
   }
 
   // First pass: prefer matched products whose resolved photo is NOT yet in usedImageUrls

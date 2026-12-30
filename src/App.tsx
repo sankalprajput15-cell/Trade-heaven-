@@ -4688,8 +4688,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
                     currentUser={currentUser}
                     onOpenAuthModal={() => setIsAuthModalOpen(true)}
                     onNavigate={handleNavigate}
-                    title="Plan & Pricing Engine (Gemini & Subscriptions)"
-                    description="Configure SaaS membership tiers, Gemini context rate limits, and Stripe synchronization with verified administrator credentials."
+                    title="Plan & Pricing Engine (Tiers & Subscriptions)"
+                    description="Configure SaaS membership tiers, platform API rate limits, and Stripe synchronization with verified administrator credentials."
                     targetViewName="PLAN_PRICING_ADMIN"
                   >
                     <AdminDashboard
