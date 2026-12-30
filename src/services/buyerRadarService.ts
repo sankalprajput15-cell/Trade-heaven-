@@ -178,18 +178,26 @@ function buildHeaders(currentUser?: AuthUser | null, scope: BuyerRadarScope = 'A
   };
   let email = currentUser?.email || '';
   let role = currentUser?.role || '';
-  if (!email && typeof window !== 'undefined' && scope === 'ADMIN') {
+  let token = (currentUser as any)?.token || '';
+  if (typeof window !== 'undefined' && (!email || !token)) {
     try {
       const stored = localStorage.getItem('th_verified_otp_session_v5_strict_admin');
       if (stored) {
         const parsed = JSON.parse(stored);
-        email = parsed?.email || '';
-        role = parsed?.role || 'ADMIN';
+        if (!email) email = parsed?.email || '';
+        if (!role) role = parsed?.role || (scope === 'ADMIN' ? 'ADMIN' : '');
+        if (!token) token = parsed?.token || '';
+      }
+      if (!token) {
+        token = localStorage.getItem('th_auth_token') || '';
       }
     } catch {}
   }
   if (email) headers['x-user-email'] = String(email);
   if (role || scope === 'ADMIN') headers['x-user-role'] = String(role || 'ADMIN');
+  if (token && String(token).trim().length >= 8) {
+    headers['Authorization'] = `Bearer ${String(token).trim()}`;
+  }
   return headers;
 }
 
@@ -200,7 +208,7 @@ async function apiJson<T>(
   scope: BuyerRadarScope = 'ADMIN'
 ): Promise<T> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
+  const timer = setTimeout(() => controller.abort(), 25000);
   try {
     const res = await fetch(url, {
       ...opts,
@@ -217,6 +225,11 @@ async function apiJson<T>(
       throw err;
     }
     const data = await res.json().catch(() => ({}));
+    if (data?.service && data?.success === undefined) {
+      const err = new Error('Buyer Radar endpoint fell through to the generic API gateway. Ensure buyer-radar-engine.php and api.php are synced.');
+      (err as any).status = 501;
+      throw err;
+    }
     if (!res.ok || data?.success === false) {
       const err = new Error(data?.message || `Request failed (HTTP ${res.status})`);
       (err as any).status = res.status;
@@ -243,6 +256,7 @@ export const buyerRadarService = {
   geocode(address: string, region?: string, user?: AuthUser | null, scope: BuyerRadarScope = 'ADMIN') {
     return apiJson<{
       success: boolean;
+      source?: string;
       location: { lat: number; lng: number };
       formattedAddress: string;
       placeId?: string;
@@ -250,6 +264,43 @@ export const buyerRadarService = {
     }>(
       `${basePrefix(scope)}/geocode`,
       { method: 'POST', body: JSON.stringify({ address, region }) },
+      user,
+      scope
+    );
+  },
+
+  mapDiscover(
+    payload: {
+      productQuery: string;
+      market: string;
+      radiusKm?: number;
+      targetRole: BuyerRadarTargetRole;
+      waveNumber?: number;
+      lat?: number;
+      lng?: number;
+    },
+    user?: AuthUser | null,
+    scope: BuyerRadarScope = 'ADMIN'
+  ) {
+    return apiJson<{
+      success: boolean;
+      provider: string;
+      center: { lat: number; lng: number };
+      suppressedCount: number;
+      places: Array<{
+        placeId: string;
+        displayName: string;
+        formattedAddress?: string;
+        location: { lat: number; lng: number };
+        websiteURI?: string;
+        googleMapsURI?: string;
+        primaryTypeDisplayName?: string;
+        country: string;
+        waveNumber: number;
+      }>;
+    }>(
+      `${basePrefix(scope)}/map-discover`,
+      { method: 'POST', body: JSON.stringify(payload) },
       user,
       scope
     );

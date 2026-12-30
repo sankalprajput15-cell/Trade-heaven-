@@ -529,7 +529,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     if (!isStrictAdmin) return;
     setIsLoadingLiveUsers(true);
     try {
-      const res = await fetch('/api/v1/admin/active-users', { cache: 'no-cache' });
+      const headers: Record<string, string> = {};
+      if (currentUser?.token) {
+        headers.Authorization = `Bearer ${currentUser.token}`;
+      }
+      if (currentUser?.email) {
+        headers['x-user-email'] = currentUser.email;
+      }
+      if (currentUser?.role) {
+        headers['x-user-role'] = currentUser.role;
+      }
+      const res = await fetch('/api/v1/admin/active-users', {
+        cache: 'no-cache',
+        headers
+      });
       const data = await res.json();
       if (res.ok && data?.success) {
         setLiveUserSessions(Array.isArray(data.sessions) ? data.sessions : []);
@@ -555,9 +568,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     setIsTogglingAuthAlerts(true);
     try {
       const nextVal = !authEmailAlertsEnabled;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (currentUser?.token) {
+        headers.Authorization = `Bearer ${currentUser.token}`;
+      }
       const res = await fetch('/api/v1/admin/auth-alert-settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({ emailAlertsEnabled: nextVal })
       });
       const data = await res.json();
@@ -576,7 +593,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       void fetchLiveActiveUsers();
     }, 10000);
     return () => window.clearInterval(interval);
-  }, [isStrictAdmin, activeTab]);
+  }, [isStrictAdmin, activeTab, currentUser?.token]);
 
   const {
     notifications,

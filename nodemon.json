@@ -1,0 +1,17 @@
+{
+  "ignore": [
+    "data/**",
+    "public/data/**",
+    "public/assets/uploads/**",
+    "uploads/**",
+    "dist/**",
+    "dist-ssr/**",
+    ".th-image-cache/**",
+    ".playwright-shots/**",
+    "product_image_cache.json",
+    "public/sitemap*.xml",
+    "public/image-sitemap.xml",
+    "sitemap*.xml",
+    "image-sitemap.xml"
+  ]
+}

@@ -1,0 +1,586 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-30T10:56:55.752Z",
+  "searches": [
+    {
+      "id": "srch-mya0ste0-fr3i9",
+      "targetRole": "BUYERS",
+      "mode": "MAPS",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "refinedQuery": "copper powder Importer / Wholesaler in Dubai, United Arab Emirates (Wave 1)",
+      "radiusKm": 150,
+      "businessType": "Importer / Wholesaler",
+      "waveNumber": 1,
+      "rawResultCount": 9,
+      "filteredSuppressedCount": 0,
+      "savedNewLeadsCount": 9,
+      "appliedBoosts": [],
+      "appliedExclusions": [],
+      "createdAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "srch-mya0jv91-j8kyb",
+      "targetRole": "BUYERS",
+      "mode": "WEB_TENDER",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "refinedQuery": "copper powder Importer / Wholesaler / Procurement in United Arab Emirates (wave 1)",
+      "businessType": "Importer / Wholesaler / Procurement",
+      "waveNumber": 1,
+      "rawResultCount": 12,
+      "filteredSuppressedCount": 0,
+      "savedNewLeadsCount": 8,
+      "appliedBoosts": [],
+      "appliedExclusions": [],
+      "citations": [
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/254900HXOJA92TIO6V94",
+          "title": "GLEIF Global LEI Registry (254900HXOJA92TIO6V94)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/558600NUHGJ1T7K28R62",
+          "title": "GLEIF Global LEI Registry (558600NUHGJ1T7K28R62)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500CBY1090F2F4C63",
+          "title": "GLEIF Global LEI Registry (984500CBY1090F2F4C63)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/213800MDLAQD8SYOG352",
+          "title": "GLEIF Global LEI Registry (213800MDLAQD8SYOG352)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300RTWXOK2UCBOD55",
+          "title": "GLEIF Global LEI Registry (549300RTWXOK2UCBOD55)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/98450088075D661F7962",
+          "title": "GLEIF Global LEI Registry (98450088075D661F7962)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500E04CA5DA82EF08",
+          "title": "GLEIF Global LEI Registry (984500E04CA5DA82EF08)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/213800YJQY67U291CT97",
+          "title": "GLEIF Global LEI Registry (213800YJQY67U291CT97)"
+        }
+      ],
+      "summaryMarkdown": "Live non-Indian registry scan (osm_overpass+gleif_registry) discovered 12 verified buyer organizations matching \"copper powder\" in United Arab Emirates.",
+      "createdAt": "2026-12-30T10:49:58.261Z"
+    }
+  ],
+  "leads": [
+    {
+      "id": "lead-mya0ste0-swawv",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "JMB Onion Store",
+      "title": "JMB Onion Store — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "http://www.jmbgroup.co/",
+      "placeId": "ChIJdWTVgNxnXz4Rl-WiP1H3e4k",
+      "googleMapsUri": "https://maps.google.com/?cid=9906783733663589783&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=9906783733663589783&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijdwtvgnxnxz4rl-wip1h3e4k",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-q1c86",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "Irometal General Trading LLC",
+      "title": "Irometal General Trading LLC — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "http://www.irometal.com/",
+      "placeId": "ChIJX54Ghe1CXz4R6PWH7ROwwRQ",
+      "googleMapsUri": "https://maps.google.com/?cid=1495670150899693032&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=1495670150899693032&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijx54ghe1cxz4r6pwh7rowwrq",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-bomu6",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "SUNSHINE METAL WORKS LLC",
+      "title": "SUNSHINE METAL WORKS LLC — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "http://www.ssworks.ae/",
+      "placeId": "ChIJVVVVVaBpXz4RZqOpsHf_nFU",
+      "googleMapsUri": "https://maps.google.com/?cid=6169086479120835430&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=6169086479120835430&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijvvvvvabpxz4rzqopshf_nfu",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-uqng7",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "Reliance Aluminium & Copper Products Trading.",
+      "title": "Reliance Aluminium & Copper Products Trading. — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "http://reliancealloy.com/",
+      "placeId": "ChIJ2TkcfftbXz4RQlcbKDiClJk",
+      "googleMapsUri": "https://maps.google.com/?cid=11066613362058811202&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=11066613362058811202&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chij2tkcfftbxz4rqlcbkdicljk",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-5tnxl",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "MAISAM TRADING LLC",
+      "title": "MAISAM TRADING LLC — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "https://maisamdubai.com/",
+      "placeId": "ChIJMebXbUtDXz4RBhGT2-J7dBU",
+      "googleMapsUri": "https://maps.google.com/?cid=1545996786371596550&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=1545996786371596550&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijmebxbutdxz4rbhgt2-j7dbu",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-0g81j",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "سبيكة",
+      "title": "سبيكة — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "https://www.sabekacopper.com/en",
+      "placeId": "ChIJs8eVB_f59T4RTJ-O7isnX9M",
+      "googleMapsUri": "https://maps.google.com/?cid=15230935534429708108&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=15230935534429708108&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijs8evb_f59t4rtj-o7isnx9m",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-qu0u4",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "kayhan",
+      "title": "kayhan — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "https://kayhanmetal.ae/",
+      "placeId": "ChIJ92uYwJdpXz4RHkkOTotDYfo",
+      "googleMapsUri": "https://maps.google.com/?cid=18041775847811991838&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=18041775847811991838&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chij92uywjdpxz4rhkkototdyfo",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-lfkoy",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "SARSANWALA TRADING CO LLC",
+      "title": "SARSANWALA TRADING CO LLC — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "http://www.sarsanwala.com/",
+      "placeId": "ChIJeTsq5QJnXz4R7AeVrzhMCHo",
+      "googleMapsUri": "https://maps.google.com/?cid=8793362078788552684&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=8793362078788552684&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijetsq5qjnxz4r7aevrzhmcho",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0ste0-gl5u0",
+      "targetRole": "BUYERS",
+      "sourceMode": "MAPS_REF",
+      "companyName": "Copper Dubai - Copper Rod - Copper Cathode",
+      "title": "Copper Dubai - Copper Rod - Copper Cathode — copper powder (Buyer • Dubai, United Arab Emirates)",
+      "productQuery": "copper powder",
+      "market": "Dubai, United Arab Emirates",
+      "country": "Dubai, United Arab Emirates",
+      "category": "Importer / Wholesaler",
+      "website": "https://copperdubai.com/",
+      "placeId": "ChIJnwVHGk5dXz4R60LZuBBs1mI",
+      "googleMapsUri": "https://maps.google.com/?cid=7121998679809540843&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+      "sourceCitations": [
+        {
+          "url": "https://maps.google.com/?cid=7121998679809540843&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgBIAA&hl=en&source=apiv3",
+          "title": "Google Maps"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "pid:chijnwvhgk5dxz4r60lzubbs1mi",
+      "searchSessionId": "srch-mya0ste0-fr3i9",
+      "score": 75,
+      "createdAt": "2026-12-30T10:56:55.752Z",
+      "updatedAt": "2026-12-30T10:56:55.752Z"
+    },
+    {
+      "id": "lead-mya0jv92-kooas",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "AVR TRADING (FZC)",
+      "title": "AVR TRADING (FZC) — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "SHARJAH",
+      "category": "copper powder",
+      "summary": "AVR TRADING (FZC) (LEI 549300DIEV0UG3HDP853) is an active registered commercial entity in SHARJAH, United Arab Emirates operating in copper powder / Metals trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/549300DIEV0UG3HDP853",
+          "title": "GLEIF Global LEI Registry (549300DIEV0UG3HDP853)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:avr  fzc|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv92-p7e6p",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "GLENMET FZCO",
+      "title": "GLENMET FZCO — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "Jebel Ali",
+      "category": "copper powder",
+      "summary": "GLENMET FZCO (LEI 98450088075D661F7962) is an active registered commercial entity in Jebel Ali, United Arab Emirates operating in copper powder / Metals trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/98450088075D661F7962",
+          "title": "GLEIF Global LEI Registry (98450088075D661F7962)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:glenmet fzco|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv92-hg477",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "IGR METALS TRADING FZCO",
+      "title": "IGR METALS TRADING FZCO — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "Dubai",
+      "category": "copper powder",
+      "summary": "IGR METALS TRADING FZCO (LEI 549300RTWXOK2UCBOD55) is an active registered commercial entity in Dubai, United Arab Emirates operating in copper powder / Metals trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/549300RTWXOK2UCBOD55",
+          "title": "GLEIF Global LEI Registry (549300RTWXOK2UCBOD55)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:igr metals  fzco|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv92-e0q2l",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "COPPER SECURITIES (ME) LIMITED",
+      "title": "COPPER SECURITIES (ME) LIMITED — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "زيرة الريم",
+      "category": "copper powder",
+      "summary": "COPPER SECURITIES (ME) LIMITED (LEI 984500CBY1090F2F4C63) is an active registered commercial entity in زيرة الريم, United Arab Emirates operating in copper powder / copper trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/984500CBY1090F2F4C63",
+          "title": "GLEIF Global LEI Registry (984500CBY1090F2F4C63)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:copper securities me|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv92-g7emo",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "EMIRATES NATIONAL COPPER FACTORY LLC",
+      "title": "EMIRATES NATIONAL COPPER FACTORY LLC — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "Abu Dhabi",
+      "category": "copper powder",
+      "summary": "EMIRATES NATIONAL COPPER FACTORY LLC (LEI 558600NUHGJ1T7K28R62) is an active registered commercial entity in Abu Dhabi, United Arab Emirates operating in copper powder / copper trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/558600NUHGJ1T7K28R62",
+          "title": "GLEIF Global LEI Registry (558600NUHGJ1T7K28R62)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:emirates national copper factory|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv92-5264u",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "Copper Holding (DIFC) Limited",
+      "title": "Copper Holding (DIFC) Limited — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "Dubai",
+      "category": "copper powder",
+      "summary": "Copper Holding (DIFC) Limited (LEI 254900HXOJA92TIO6V94) is an active registered commercial entity in Dubai, United Arab Emirates operating in copper powder / copper trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/254900HXOJA92TIO6V94",
+          "title": "GLEIF Global LEI Registry (254900HXOJA92TIO6V94)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:copper holding difc|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv91-5jxwq",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "COPPER STAR GENERAL TRADING LLC",
+      "title": "COPPER STAR GENERAL TRADING LLC — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "DUBAI",
+      "category": "copper powder",
+      "summary": "COPPER STAR GENERAL TRADING LLC (LEI 549300D6O574TZ1UEY59) is an active registered commercial entity in DUBAI, United Arab Emirates operating in copper powder / copper trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/254900HXOJA92TIO6V94",
+          "title": "GLEIF Global LEI Registry (254900HXOJA92TIO6V94)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:copper star general|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    },
+    {
+      "id": "lead-mya0jv91-v8r14",
+      "targetRole": "BUYERS",
+      "sourceMode": "WEB_TENDER",
+      "companyName": "إريس ستريم كوبر مانيوفاكترينغ ذ.م.م - ال",
+      "title": "إريس ستريم كوبر مانيوفاكترينغ ذ.م.م - ال — copper powder (Verified Importer/Buyer)",
+      "productQuery": "copper powder",
+      "market": "United Arab Emirates",
+      "country": "United Arab Emirates",
+      "city": "Ras Al Khaimah",
+      "category": "copper powder",
+      "summary": "إريس ستريم كوبر مانيوفاكترينغ ذ.م.م - ال (LEI 984500889CDD807CI459) is an active registered commercial entity in Ras Al Khaimah, United Arab Emirates operating in copper powder / copper trade corridors.",
+      "sourceCitations": [
+        {
+          "url": "https://search.gleif.org/#/record/984500889CDD807CI459",
+          "title": "GLEIF Global LEI Registry (984500889CDD807CI459)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/549300D6O574TZ1UEY59",
+          "title": "GLEIF Global LEI Registry (549300D6O574TZ1UEY59)"
+        },
+        {
+          "url": "https://search.gleif.org/#/record/254900HXOJA92TIO6V94",
+          "title": "GLEIF Global LEI Registry (254900HXOJA92TIO6V94)"
+        }
+      ],
+      "status": "NEW",
+      "fingerprint": "name:|united arab emirates",
+      "searchSessionId": "srch-mya0jv91-j8kyb",
+      "score": 78,
+      "createdAt": "2026-12-30T10:49:58.261Z",
+      "updatedAt": "2026-12-30T10:49:58.261Z"
+    }
+  ],
+  "learningRules": {
+    "suppressions": [],
+    "boosts": []
+  }
+}

@@ -30,25 +30,17 @@ async function deploy() {
     process.exit(1);
   }
 
-  // Ensure latest public/api.php and public/.htaccess are synced to root and dist
-  const publicApiPhp = path.resolve(__dirname, '..', 'public', 'api.php');
-  const rootApiPhp = path.resolve(__dirname, '..', 'api.php');
-  const distApiPhp = path.join(distDir, 'api.php');
-  const srcApiPhp = fs.existsSync(publicApiPhp) ? publicApiPhp : rootApiPhp;
-  if (fs.existsSync(srcApiPhp)) {
-    fs.copyFileSync(srcApiPhp, distApiPhp);
-    if (srcApiPhp !== rootApiPhp) fs.copyFileSync(srcApiPhp, rootApiPhp);
-    console.log('[DEPLOY] Synced latest api.php into dist/ and root');
-  }
-
-  const publicHtaccess = path.resolve(__dirname, '..', 'public', '.htaccess');
-  const rootHtaccess = path.resolve(__dirname, '..', '.htaccess');
-  const distHtaccess = path.join(distDir, '.htaccess');
-  const srcHtaccess = fs.existsSync(publicHtaccess) ? publicHtaccess : rootHtaccess;
-  if (fs.existsSync(srcHtaccess)) {
-    fs.copyFileSync(srcHtaccess, distHtaccess);
-    if (srcHtaccess !== rootHtaccess) fs.copyFileSync(srcHtaccess, rootHtaccess);
-    console.log('[DEPLOY] Synced latest .htaccess into dist/ and root');
+  // Ensure latest PHP gateways & .htaccess are synced to root and dist
+  for (const relFile of ['api.php', 'buyer-radar-engine.php', 'seo-router.php', '.htaccess']) {
+    const publicFile = path.resolve(__dirname, '..', 'public', relFile);
+    const rootFile = path.resolve(__dirname, '..', relFile);
+    const distFile = path.join(distDir, relFile);
+    const srcFile = fs.existsSync(publicFile) ? publicFile : rootFile;
+    if (fs.existsSync(srcFile)) {
+      fs.copyFileSync(srcFile, distFile);
+      if (srcFile !== rootFile) fs.copyFileSync(srcFile, rootFile);
+      console.log(`[DEPLOY] Synced latest ${relFile} into dist/ and root`);
+    }
   }
 
   let connected = false;

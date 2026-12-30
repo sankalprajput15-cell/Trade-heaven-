@@ -3522,58 +3522,40 @@ export const api = {
   // CMS PERMISSIONS & ACCESS CONTROL REST API
   // ==========================================
   async getCmsPermissions(): Promise<{ authorizedUsers: CmsAuthorizedUser[]; accessRequests: CmsAccessRequest[] }> {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? window.setTimeout(() => controller.abort(), 6000) : null;
     try {
-      const res = await fetch('/api/cms/permissions');
-      if (res.ok) {
+      const headers: Record<string, string> = { Accept: 'application/json' };
+      try {
+        const rawSession = localStorage.getItem('th_verified_otp_session_v5_strict_admin');
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession);
+          if (parsed?.token && typeof parsed.token === 'string') {
+            headers.Authorization = `Bearer ${parsed.token}`;
+          }
+        }
+      } catch {}
+
+      const res = await fetch('/api/cms/permissions', {
+        headers,
+        cache: 'no-cache',
+        ...(controller ? { signal: controller.signal } : {})
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
-        if (data.success && data.data) {
+        if (data?.success && data?.data) {
           return data.data;
         }
       }
-    } catch (err) {
-      console.warn('Failed to fetch CMS permissions from server');
+    } catch {
+      // Safe preview/offline fallback without noisy console warning during server boot
+    } finally {
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
     }
     return {
-      authorizedUsers: [
-        {
-          id: 'perm-admin-001',
-          email: 'admin@tradeheaven.net',
-          name: 'Sarah Jenkins',
-          role: 'ADMIN',
-          companyName: 'Trade Heaven Global Operations & Treasury',
-          grantedBy: 'System Root',
-          grantedAt: '2025-01-01',
-          scopes: ['ALL_ADMIN', 'EDIT_CONTENT', 'EDIT_PRICING', 'EDIT_MEDIA', 'PUBLISH_PRODUCTS', 'MANAGE_PERMISSIONS'],
-          status: 'ACTIVE',
-          notes: 'Super Administrator with unconditional global rights'
-        },
-        {
-          id: 'perm-delegated-001',
-          email: 'marcus.vance@tradeheaven-audit.org',
-          name: 'Dr. Marcus Vance',
-          role: 'VERIFIER',
-          companyName: 'SGS / TUV Verified Trade Audit Bureau',
-          grantedBy: 'Sarah Jenkins (Super Admin)',
-          grantedAt: '2025-02-15',
-          scopes: ['EDIT_CONTENT', 'EDIT_MEDIA', 'PUBLISH_PRODUCTS'],
-          status: 'ACTIVE',
-          notes: 'Senior Verifier delegated to update audit notices and directory media'
-        }
-      ],
-      accessRequests: [
-        {
-          id: 'req-001',
-          userId: 'user-supp-001',
-          email: 'elena.zhao@apexmicro.cn',
-          name: 'Elena Zhao',
-          companyName: 'Shenzhen Apex Microelectronics Co., Ltd.',
-          role: 'SUPPLIER',
-          requestedScopes: ['EDIT_CONTENT', 'PUBLISH_PRODUCTS'],
-          reason: 'Requesting permission to maintain supplier directory copy and update factory certification media.',
-          requestedAt: new Date(Date.now() - 3600000 * 6).toISOString(),
-          status: 'PENDING'
-        }
-      ]
+      authorizedUsers: [],
+      accessRequests: []
     };
   },
 
@@ -3590,13 +3572,17 @@ export const api = {
     adminUser?: AuthUser | null
   ): Promise<{ success: boolean; message?: string; data?: CmsAuthorizedUser }> {
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'x-user-role': adminUser?.role || '',
+        'x-user-email': adminUser?.email || ''
+      };
+      if (adminUser?.token) {
+        headers.Authorization = `Bearer ${adminUser.token}`;
+      }
       const res = await fetch('/api/cms/permissions', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-user-role': adminUser?.role || 'ADMIN',
-          'x-user-email': adminUser?.email || 'admin@tradeheaven.net'
-        },
+        headers,
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -3611,12 +3597,16 @@ export const api = {
     adminUser?: AuthUser | null
   ): Promise<{ success: boolean; message?: string }> {
     try {
+      const headers: Record<string, string> = {
+        'x-user-role': adminUser?.role || '',
+        'x-user-email': adminUser?.email || ''
+      };
+      if (adminUser?.token) {
+        headers.Authorization = `Bearer ${adminUser.token}`;
+      }
       const res = await fetch(`/api/cms/permissions/${encodeURIComponent(idOrEmail)}`, {
         method: 'DELETE',
-        headers: {
-          'x-user-role': adminUser?.role || 'ADMIN',
-          'x-user-email': adminUser?.email || 'admin@tradeheaven.net'
-        }
+        headers
       });
       const data = await res.json();
       return data;

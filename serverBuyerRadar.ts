@@ -2,6 +2,12 @@ import type express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { GoogleGenAI } from '@google/genai';
+import {
+  discoverLiveWebCompanies,
+  geocodeNominatim,
+  isDirectoryOrSocialHost,
+  isStrictIndiaRecord
+} from './serverLiveDiscovery';
 
 export type BuyerRadarTargetRole = 'BUYERS' | 'SUPPLIERS';
 export type BuyerRadarSourceMode = 'MAPS_REF' | 'WEB_TENDER' | 'ADMIN_MANUAL';
@@ -544,7 +550,7 @@ export function normalizeDomain(rawUrl?: string): string {
       ? trimmed
       : `https://${trimmed}`;
     const host = new URL(withProto).hostname.replace(/^www\./, '').trim();
-    if (!host || host.includes('google.com') || host.includes('maps.app.goo.gl')) return '';
+    if (!host || host.includes('google.com') || host.includes('maps.app.goo.gl') || host.includes('gleif.org') || host.includes('openstreetmap.org')) return '';
     return host;
   } catch {
     return '';
@@ -792,7 +798,7 @@ function mountRadarHandlers(
     });
   });
 
-  // 2. POST server-side Geocoding REST proxy
+  // 2. POST server-side Geocoding REST proxy (Google Maps + OpenStreetMap Nominatim fallback)
   app.post(`${prefix}/geocode`, async (req, res) => {
     const owner = getOwner(req, res);
     if (!owner) return;
@@ -802,64 +808,142 @@ function mountRadarHandlers(
       return res.status(400).json({ success: false, message: 'Address or city is required for geocoding.' });
     }
     const apiKey = getMapsServerApiKey();
-    if (!apiKey) {
-      return res.status(503).json({
-        success: false,
-        message: 'Google Maps API key is not configured on the server.'
-      });
-    }
-    try {
-      const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
-      url.searchParams.set('address', address);
-      url.searchParams.set('language', 'en');
-      if (region && region.length === 2) url.searchParams.set('region', region.toLowerCase());
-      url.searchParams.set('key', apiKey);
+    if (apiKey) {
+      try {
+        const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
+        url.searchParams.set('address', address);
+        url.searchParams.set('language', 'en');
+        if (region && region.length === 2) url.searchParams.set('region', region.toLowerCase());
+        url.searchParams.set('key', apiKey);
 
-      const response = await fetch(url.toString(), { method: 'GET' });
-      if (response.status === 429) {
-        return res.status(429).json({
-          success: false,
-          quotaExceeded: true,
-          message: 'Google Maps Geocoding quota exceeded. Please try again shortly.'
-        });
+        const response = await fetch(url.toString(), { method: 'GET', signal: AbortSignal.timeout(6000) });
+        if (response.ok) {
+          const data: any = await response.json().catch(() => null);
+          if (Array.isArray(data?.results) && data.results.length > 0) {
+            const top = data.results[0];
+            return res.json({
+              success: true,
+              source: 'google_maps',
+              location: top.geometry?.location || null,
+              formattedAddress: top.formatted_address || address,
+              placeId: top.place_id || undefined,
+              viewport: top.geometry?.viewport || null
+            });
+          }
+        }
+      } catch {
+        // Fall back to OpenStreetMap Nominatim below
       }
-      const data: any = await response.json();
-      if (data?.status === 'OVER_QUERY_LIMIT' || data?.status === 'RESOURCE_EXHAUSTED') {
-        return res.status(429).json({
-          success: false,
-          quotaExceeded: true,
-          message: 'Google Maps Geocoding rate limit reached. No automatic retries will be performed.'
-        });
-      }
-      if (data?.status === 'REQUEST_DENIED') {
-        return res.status(403).json({
-          success: false,
-          message: data?.error_message || 'Google Maps Geocoding API request denied.'
-        });
-      }
-      if (!Array.isArray(data?.results) || data.results.length === 0) {
-        return res.status(404).json({
-          success: false,
-          message: `No geographic coordinates found for "${address}".`
-        });
-      }
-      const top = data.results[0];
+    }
+
+    const nom = await geocodeNominatim(address);
+    if (nom) {
       return res.json({
         success: true,
-        location: top.geometry?.location || null,
-        formattedAddress: top.formatted_address || address,
-        placeId: top.place_id || undefined,
-        viewport: top.geometry?.viewport || null
-      });
-    } catch (err: any) {
-      return res.status(502).json({
-        success: false,
-        message: err?.message || 'Failed to geocode destination.'
+        source: 'openstreetmap_nominatim',
+        location: nom.location,
+        formattedAddress: nom.formattedAddress,
+        placeId: undefined,
+        viewport: null
       });
     }
+    return res.status(404).json({
+      success: false,
+      message: `No geographic coordinates found for "${address}".`
+    });
   });
 
-  // 3. POST live web search (supports BUYERS tenders AND SUPPLIERS factories/exporters + multi-wave)
+  // 2b. POST live map discovery (OpenStreetMap Overpass + GLEIF non-India fallback for OSM Radar / no-Maps hosts)
+  app.post(`${prefix}/map-discover`, async (req, res) => {
+    const owner = getOwner(req, res);
+    if (!owner) return;
+    const productQuery = String(req.body?.productQuery || '').trim();
+    const market = String(req.body?.market || 'Dubai, United Arab Emirates').trim();
+    const targetRole: BuyerRadarTargetRole =
+      String(req.body?.targetRole || 'BUYERS').toUpperCase() === 'SUPPLIERS' ? 'SUPPLIERS' : 'BUYERS';
+    const radiusKm = Number(req.body?.radiusKm) || 50;
+    const waveNumber = Math.max(1, Number(req.body?.waveNumber) || 1);
+    const lat = Number(req.body?.lat);
+    const lng = Number(req.body?.lng);
+
+    if (!productQuery) {
+      return res.status(400).json({ success: false, message: 'Enter a product or commodity keyword.' });
+    }
+
+    const store = loadStore(owner);
+    const discovery = await discoverLiveWebCompanies({
+      commodity: productQuery,
+      market,
+      role: targetRole === 'SUPPLIERS' ? 'SUPPLIER' : 'BUYER',
+      wave: waveNumber,
+      lat: Number.isFinite(lat) ? lat : undefined,
+      lng: Number.isFinite(lng) ? lng : undefined,
+      radiusKm,
+      limit: 20
+    });
+
+    const places: any[] = [];
+    let suppressedCount = 0;
+    const hub = discovery.center || { lat: 25.2048, lng: 55.2708 };
+
+    discovery.candidates.forEach((cand, idx) => {
+      const indiaCheck = isStrictIndiaRecord({
+        companyName: cand.companyName,
+        country: cand.country,
+        city: cand.city,
+        address: cand.address,
+        website: cand.website,
+        email: cand.email,
+        phone: cand.phone,
+        sourceUrl: cand.sourceUrl
+      });
+      if (indiaCheck.excluded) return;
+      if (cand.website && isDirectoryOrSocialHost(cand.website)) return;
+
+      const suppressed = findMatchingSuppression(store, {
+        companyName: cand.companyName,
+        website: cand.website || cand.sourceUrl,
+        placeId: cand.placeId,
+        country: cand.country,
+        summary: cand.description
+      });
+      if (suppressed) {
+        suppressed.hits = (suppressed.hits || 0) + 1;
+        suppressedCount += 1;
+        return;
+      }
+
+      const angle = (idx / Math.max(1, discovery.candidates.length)) * Math.PI * 2;
+      const dist = 0.04 + (idx % 4) * 0.025;
+      const pLat = Number.isFinite(cand.lat) ? Number(cand.lat) : hub.lat + Math.sin(angle) * dist;
+      const pLng = Number.isFinite(cand.lng) ? Number(cand.lng) : hub.lng + Math.cos(angle) * dist;
+
+      places.push({
+        placeId: cand.placeId || `${cand.provider}:${idx}:${Date.now().toString(36)}`,
+        displayName: cand.companyName,
+        formattedAddress: cand.address || [cand.city, cand.country].filter(Boolean).join(', '),
+        location: { lat: pLat, lng: pLng },
+        websiteURI: cand.website || cand.sourceUrl || undefined,
+        googleMapsURI: cand.sourceUrl || undefined,
+        primaryTypeDisplayName:
+          cand.provider === 'gleif_registry'
+            ? `GLEIF Verified ${targetRole === 'SUPPLIERS' ? 'Supplier' : 'Buyer'} Entity`
+            : `OSM Commercial ${targetRole === 'SUPPLIERS' ? 'Supplier' : 'Buyer'}`,
+        country: cand.country,
+        waveNumber
+      });
+    });
+
+    return res.json({
+      success: true,
+      provider: discovery.provider,
+      center: hub,
+      suppressedCount,
+      places
+    });
+  });
+
+  // 3. POST live web search (supports BUYERS tenders AND SUPPLIERS factories/exporters + multi-wave + live registry fallback)
   app.post(`${prefix}/search-tenders`, async (req, res) => {
     const owner = getOwner(req, res);
     if (!owner) return;
@@ -876,13 +960,6 @@ function mountRadarHandlers(
       return res.status(400).json({ success: false, message: 'Enter a product or commodity keyword.' });
     }
     const geminiKey = String(process.env.GEMINI_API_KEY || '').trim();
-    if (!geminiKey) {
-      return res.status(503).json({
-        success: false,
-        message: 'Server-side Gemini API key (GEMINI_API_KEY) is not configured for live web search.'
-      });
-    }
-
     const store = loadStore(owner);
     const appliedBoosts = store.learningRules.boosts
       .sort((a, b) => (b.weight || 1) - (a.weight || 1))
@@ -899,180 +976,242 @@ function mountRadarHandlers(
       .map((l) => l.companyName);
 
     const refinedQuery = `${productQuery} ${businessType} in ${market} (wave ${waveNumber})`;
-    const targetGoal =
-      targetRole === 'SUPPLIERS'
-        ? `REAL, active manufacturers, verified exporters, bulk factories, wholesale suppliers, and OEM producers for "${productQuery}" in "${market}" (profile: ${businessType}).`
-        : `REAL, currently active public buyer tenders, RFQs, government or corporate procurement notices, trade fair buyer alerts, or verified importer buying requests for "${productQuery}" in "${market}" (profile: ${businessType}).`;
+    let rawCandidates: any[] = [];
+    let groundedCitations: BuyerRadarCitation[] = [];
+    let summaryLine = '';
+    let fallbackUsed = false;
+    let fallbackNote = '';
 
-    const prompt = [
-      `You are Trade Heaven Live Radar, a B2B global sourcing research engine.`,
-      `Search the live web (Wave ${waveNumber} — return NEW unique results) for ${targetGoal}`,
-      existingNames.length > 0 ? `Skip companies already discovered: ${existingNames.join(', ')}.` : '',
-      appliedBoosts.length > 0 ? `Prioritize matches with: ${appliedBoosts.join(', ')}.` : '',
-      appliedExclusions.length > 0 ? `Strictly exclude suppressed terms/domains: ${appliedExclusions.join(', ')}.` : '',
-      `Never invent fake companies, fake emails, fake phone numbers, or placeholder tenders. Return ONLY real organizations found in search results with their real source URL.`,
-      `Return ONLY a JSON array (inside a \`\`\`json code block) of up to 12 objects with these fields:`,
-      `companyName, title, country, city, category, summary (1-2 factual sentences), quantityHint, deadline, website, sourceUrl, sourceTitle.`,
-      `After the JSON block, write a 1-sentence factual market summary.`
-    ].filter(Boolean).join('\n');
+    if (geminiKey) {
+      const targetGoal =
+        targetRole === 'SUPPLIERS'
+          ? `REAL, active non-Indian manufacturers, verified exporters, bulk factories, wholesale suppliers, and OEM producers for "${productQuery}" in "${market}" (profile: ${businessType}).`
+          : `REAL, currently active non-Indian buyer tenders, RFQs, government or corporate procurement notices, trade fair buyer alerts, or verified importer buying requests for "${productQuery}" in "${market}" (profile: ${businessType}).`;
 
-    try {
-      const ai = new GoogleGenAI({
-        apiKey: geminiKey,
-        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
-      });
+      const prompt = [
+        `You are Trade Heaven Live Radar, a B2B global sourcing research engine.`,
+        `Search the live web (Wave ${waveNumber} — return NEW unique results) for ${targetGoal}`,
+        `STRICTLY NO INDIA: Exclude all Indian companies, .in/.co.in domains, and +91 phone numbers. Exclude third-party B2B directories (TradeIndia, IndiaMART, Alibaba, Kompass, Yellow Pages).`,
+        existingNames.length > 0 ? `Skip companies already discovered: ${existingNames.join(', ')}.` : '',
+        appliedBoosts.length > 0 ? `Prioritize matches with: ${appliedBoosts.join(', ')}.` : '',
+        appliedExclusions.length > 0 ? `Strictly exclude suppressed terms/domains: ${appliedExclusions.join(', ')}.` : '',
+        `Never invent fake companies, fake emails, fake phone numbers, or placeholder tenders. Return ONLY real organizations found in search results with their real source URL.`,
+        `Return ONLY a JSON array (inside a \`\`\`json code block) of up to 12 objects with these fields:`,
+        `companyName, title, country, city, category, summary (1-2 factual sentences), quantityHint, deadline, website, sourceUrl, sourceTitle.`,
+        `After the JSON block, write a 1-sentence factual market summary.`
+      ].filter(Boolean).join('\n');
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-helium',
-        input: prompt,
-        tools: [{ type: 'google_search' }],
-        store: false
-      });
-
-      const outputText = String((interaction as any)?.output_text || '').trim();
-      const groundedCitations = extractCitationsFromInteraction(interaction);
-      const parsedItems = parseTenderJsonArray(outputText);
-
-      const sessionId = safeId('srch');
-      const nowIso = new Date().toISOString();
-      let filteredSuppressedCount = 0;
-      let savedNewLeadsCount = 0;
-      const returnedLeads: BuyerRadarLead[] = [];
-      const existingFingerprints = new Set(store.leads.map((l) => l.fingerprint));
-
-      const rawCandidates = parsedItems.length > 0
-        ? parsedItems
-        : groundedCitations.slice(0, 10).map((c) => ({
-            companyName: c.title ? c.title.split(/[|\-–—]/)[0].trim().slice(0, 80) : (targetRole === 'SUPPLIERS' ? 'Verified Supplier Notice' : 'Public Tender Notice'),
-            title: c.title || `${productQuery} ${targetRole === 'SUPPLIERS' ? 'supplier' : 'sourcing tender'}`,
-            country: market,
-            city: '',
-            category: productQuery,
-            summary: `Grounded web result discovered for ${productQuery} (${market}). Open the source link to review full details.`,
-            sourceUrl: c.url,
-            sourceTitle: c.title || c.url
-          }));
-
-      for (const raw of rawCandidates) {
-        const companyName = String(raw?.companyName || raw?.buyer || raw?.organization || 'Verified Partner').trim();
-        const title = String(raw?.title || `${productQuery} — ${targetRole === 'SUPPLIERS' ? 'Supplier Listing' : 'Active Requirement'}`).trim();
-        const country = String(raw?.country || market || 'International').trim();
-        const website = String(raw?.website || '').trim();
-        const sourceUrl = String(raw?.sourceUrl || raw?.url || '').trim();
-        const sourceTitle = String(raw?.sourceTitle || title).trim();
-        const summary = String(raw?.summary || '').trim();
-
-        const suppressed = findMatchingSuppression(store, {
-          companyName,
-          title,
-          website: website || sourceUrl,
-          country,
-          summary
+      try {
+        const ai = new GoogleGenAI({
+          apiKey: geminiKey,
+          httpOptions: { headers: { 'User-Agent': 'aistudio-build' } }
+        });
+        let gTimer: ReturnType<typeof setTimeout> | undefined;
+        const interaction = await Promise.race([
+          ai.interactions.create({
+            model: 'gemini-helium',
+            input: prompt,
+            tools: [{ type: 'google_search' }],
+            store: false
+          }),
+          new Promise<never>((_, rej) => {
+            gTimer = setTimeout(() => rej(new Error('Gemini Google Search timed out')), 18000);
+          })
+        ]).finally(() => {
+          if (gTimer) clearTimeout(gTimer);
         });
 
-        if (suppressed) {
-          suppressed.hits = (suppressed.hits || 0) + 1;
-          filteredSuppressedCount += 1;
-          continue;
-        }
+        const outputText = String((interaction as any)?.output_text || '').trim();
+        groundedCitations = extractCitationsFromInteraction(interaction);
+        const parsedItems = parseTenderJsonArray(outputText);
+        rawCandidates = parsedItems.length > 0
+          ? parsedItems
+          : groundedCitations.slice(0, 10).map((c) => ({
+              companyName: c.title ? c.title.split(/[|\-–—]/)[0].trim().slice(0, 80) : (targetRole === 'SUPPLIERS' ? 'Verified Supplier Notice' : 'Public Tender Notice'),
+              title: c.title || `${productQuery} ${targetRole === 'SUPPLIERS' ? 'supplier' : 'sourcing tender'}`,
+              country: market,
+              city: '',
+              category: productQuery,
+              summary: `Grounded web result discovered for ${productQuery} (${market}). Open the source link to review full details.`,
+              sourceUrl: c.url,
+              sourceTitle: c.title || c.url
+            }));
+        summaryLine = outputText
+          .replace(/```(?:json)?[\s\S]*?```/gi, '')
+          .trim()
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(-2)
+          .join(' ');
+      } catch (gErr: any) {
+        fallbackUsed = true;
+        fallbackNote = String(gErr?.message || 'Gemini search unavailable');
+      }
+    } else {
+      fallbackUsed = true;
+      fallbackNote = 'GEMINI_API_KEY unset on host — used live global registries';
+    }
 
-        const itemCitations: BuyerRadarCitation[] = [];
-        if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) itemCitations.push({ url: sourceUrl, title: sourceTitle });
-        for (const gc of groundedCitations) {
-          if (itemCitations.length >= 3) break;
-          if (!itemCitations.some((ic) => ic.url === gc.url) && sourceUrl && normalizeDomain(sourceUrl) === normalizeDomain(gc.url)) {
-            itemCitations.push(gc);
-          }
-        }
-        if (itemCitations.length === 0 && groundedCitations.length > 0) itemCitations.push(groundedCitations[0]);
+    if (rawCandidates.length === 0) {
+      const reg = await discoverLiveWebCompanies({
+        commodity: productQuery,
+        market,
+        role: targetRole === 'SUPPLIERS' ? 'SUPPLIER' : 'BUYER',
+        wave: waveNumber,
+        limit: 12
+      });
+      rawCandidates = reg.candidates.map((c) => ({
+        companyName: c.companyName,
+        title: `${c.companyName} — ${productQuery} (${targetRole === 'SUPPLIERS' ? 'Verified Exporter/Producer' : 'Verified Importer/Buyer'})`,
+        country: c.country,
+        city: c.city,
+        category: productQuery,
+        summary: c.description,
+        website: c.website,
+        sourceUrl: c.sourceUrl,
+        sourceTitle: c.sourceTitle
+      }));
+      groundedCitations = reg.candidates
+        .filter((c) => c.sourceUrl)
+        .map((c) => ({ url: c.sourceUrl, title: c.sourceTitle }));
+      fallbackUsed = true;
+      if (!summaryLine) {
+        summaryLine = `Live non-Indian registry scan (${reg.provider}) discovered ${rawCandidates.length} verified ${targetRole === 'SUPPLIERS' ? 'supplier' : 'buyer'} organizations matching "${productQuery}" in ${market}.`;
+      }
+    }
 
-        const fingerprint = buildLeadFingerprint(companyName, country, website || sourceUrl);
-        if (existingFingerprints.has(fingerprint)) {
-          const existing = store.leads.find((l) => l.fingerprint === fingerprint);
-          if (existing) returnedLeads.push(existing);
-          continue;
-        }
+    const sessionId = safeId('srch');
+    const nowIso = new Date().toISOString();
+    let filteredSuppressedCount = 0;
+    let savedNewLeadsCount = 0;
+    const returnedLeads: BuyerRadarLead[] = [];
+    const existingFingerprints = new Set(store.leads.map((l) => l.fingerprint));
 
-        const kwHits = appliedBoosts.filter((kw) =>
-          normalizeToken(`${title} ${summary} ${companyName}`).includes(kw)
-        ).length;
+    for (const raw of rawCandidates) {
+      const companyName = String(raw?.companyName || raw?.buyer || raw?.organization || 'Verified Partner').trim();
+      const title = String(raw?.title || `${productQuery} — ${targetRole === 'SUPPLIERS' ? 'Supplier Listing' : 'Active Requirement'}`).trim();
+      const country = String(raw?.country || market || 'International').trim();
+      const website = String(raw?.website || '').trim();
+      const sourceUrl = String(raw?.sourceUrl || raw?.url || '').trim();
+      const sourceTitle = String(raw?.sourceTitle || title).trim();
+      const summary = String(raw?.summary || '').trim();
 
-        const lead: BuyerRadarLead = {
-          id: safeId('lead'),
-          targetRole,
-          sourceMode: 'WEB_TENDER',
-          companyName,
-          title,
-          productQuery,
-          market,
-          country,
-          city: raw?.city ? String(raw.city).trim() : undefined,
-          category: raw?.category ? String(raw.category).trim() : productQuery,
-          summary: summary || undefined,
-          website: website && /^https?:\/\//i.test(website) ? website : undefined,
-          quantityHint: raw?.quantityHint ? String(raw.quantityHint).trim() : undefined,
-          deadline: raw?.deadline ? String(raw.deadline).trim() : undefined,
-          sourceCitations: itemCitations,
-          status: 'NEW',
-          fingerprint,
-          searchSessionId: sessionId,
-          score: Math.min(100, 68 + kwHits * 8 + (itemCitations.length > 0 ? 10 : 0)),
-          createdAt: nowIso,
-          updatedAt: nowIso
-        };
-
-        store.leads.unshift(lead);
-        existingFingerprints.add(fingerprint);
-        returnedLeads.push(lead);
-        savedNewLeadsCount += 1;
+      const indiaCheck = isStrictIndiaRecord({
+        companyName,
+        country,
+        city: raw?.city,
+        website,
+        description: summary,
+        sourceUrl
+      });
+      if (indiaCheck.excluded) {
+        filteredSuppressedCount += 1;
+        continue;
       }
 
-      const summaryLine = outputText
-        .replace(/```(?:json)?[\s\S]*?```/gi, '')
-        .trim()
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(-2)
-        .join(' ');
+      if ((website && isDirectoryOrSocialHost(website)) || (sourceUrl && isDirectoryOrSocialHost(sourceUrl))) {
+        filteredSuppressedCount += 1;
+        continue;
+      }
 
-      const session: BuyerRadarSearchSession = {
-        id: sessionId,
+      const suppressed = findMatchingSuppression(store, {
+        companyName,
+        title,
+        website: website || sourceUrl,
+        country,
+        summary
+      });
+
+      if (suppressed) {
+        suppressed.hits = (suppressed.hits || 0) + 1;
+        filteredSuppressedCount += 1;
+        continue;
+      }
+
+      const itemCitations: BuyerRadarCitation[] = [];
+      if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) itemCitations.push({ url: sourceUrl, title: sourceTitle });
+      for (const gc of groundedCitations) {
+        if (itemCitations.length >= 3) break;
+        if (!itemCitations.some((ic) => ic.url === gc.url) && sourceUrl && normalizeDomain(sourceUrl) === normalizeDomain(gc.url)) {
+          itemCitations.push(gc);
+        }
+      }
+      if (itemCitations.length === 0 && groundedCitations.length > 0) itemCitations.push(groundedCitations[0]);
+
+      const fingerprint = buildLeadFingerprint(companyName, country, website || sourceUrl);
+      if (existingFingerprints.has(fingerprint)) {
+        const existing = store.leads.find((l) => l.fingerprint === fingerprint);
+        if (existing) returnedLeads.push(existing);
+        continue;
+      }
+
+      const kwHits = appliedBoosts.filter((kw) =>
+        normalizeToken(`${title} ${summary} ${companyName}`).includes(kw)
+      ).length;
+
+      const lead: BuyerRadarLead = {
+        id: safeId('lead'),
         targetRole,
-        mode: 'WEB_TENDER',
+        sourceMode: 'WEB_TENDER',
+        companyName,
+        title,
         productQuery,
         market,
-        refinedQuery,
-        businessType,
-        waveNumber,
-        rawResultCount: rawCandidates.length,
-        filteredSuppressedCount,
-        savedNewLeadsCount,
-        appliedBoosts,
-        appliedExclusions,
-        citations: groundedCitations.slice(0, 10),
-        summaryMarkdown: summaryLine || undefined,
-        createdAt: nowIso
+        country,
+        city: raw?.city ? String(raw.city).trim() : undefined,
+        category: raw?.category ? String(raw.category).trim() : productQuery,
+        summary: summary || undefined,
+        website: website && /^https?:\/\//i.test(website) ? website : undefined,
+        quantityHint: raw?.quantityHint ? String(raw.quantityHint).trim() : undefined,
+        deadline: raw?.deadline ? String(raw.deadline).trim() : undefined,
+        sourceCitations: itemCitations,
+        status: 'NEW',
+        fingerprint,
+        searchSessionId: sessionId,
+        score: Math.min(100, 68 + kwHits * 8 + (itemCitations.length > 0 ? 10 : 0)),
+        createdAt: nowIso,
+        updatedAt: nowIso
       };
 
-      store.searches.unshift(session);
-      saveStore(store, owner);
-
-      return res.json({
-        success: true,
-        session,
-        leads: returnedLeads,
-        citations: groundedCitations,
-        stats: computeStats(store),
-        learningRules: store.learningRules
-      });
-    } catch (err: any) {
-      const status = Number(err?.status || err?.code || 500);
-      return res.status(status === 429 ? 429 : 500).json({
-        success: false,
-        message: err?.message || 'Live web search failed. Please verify Gemini API quota and try again.'
-      });
+      store.leads.unshift(lead);
+      existingFingerprints.add(fingerprint);
+      returnedLeads.push(lead);
+      savedNewLeadsCount += 1;
     }
+
+    const session: BuyerRadarSearchSession = {
+      id: sessionId,
+      targetRole,
+      mode: 'WEB_TENDER',
+      productQuery,
+      market,
+      refinedQuery,
+      businessType,
+      waveNumber,
+      rawResultCount: rawCandidates.length,
+      filteredSuppressedCount,
+      savedNewLeadsCount,
+      appliedBoosts,
+      appliedExclusions,
+      citations: groundedCitations.slice(0, 10),
+      summaryMarkdown: summaryLine || undefined,
+      createdAt: nowIso
+    };
+
+    store.searches.unshift(session);
+    saveStore(store, owner);
+
+    return res.json({
+      success: true,
+      fallbackUsed,
+      fallbackNote: fallbackUsed ? fallbackNote : undefined,
+      session,
+      leads: returnedLeads,
+      citations: groundedCitations,
+      stats: computeStats(store),
+      learningRules: store.learningRules
+    });
   });
 
   // 4. POST auto-save Map search wave (unlimited accumulation!)

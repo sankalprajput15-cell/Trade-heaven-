@@ -15,6 +15,8 @@ export const WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/calendar.events'
 ] as const;
 
+export type WorkspaceAuthMode = 'GOOGLE_WORKSPACE' | 'PORTAL_CRM';
+
 let appInstance: FirebaseApp | null = null;
 // Strictly IN-MEMORY ONLY access token cache (never localStorage or sessionStorage)
 let cachedAccessToken: string | null = null;
@@ -35,25 +37,43 @@ export interface WorkspaceAuthState {
   hasToken: boolean;
   email: string | null;
   displayName: string | null;
+  mode?: WorkspaceAuthMode;
+}
+
+export class WorkspaceUnauthorizedDomainError extends Error {
+  public readonly code = 'auth/unauthorized-domain';
+  public readonly hostname: string;
+  constructor(hostname: string) {
+    super(
+      `Firebase Google Sign-In is not yet authorized on domain "${hostname}". Switched cleanly to Trade Heaven Portal CRM Mode (Excel/CSV Export, Direct Outreach Desk, and Calendar .ics Download).`
+    );
+    this.name = 'WorkspaceUnauthorizedDomainError';
+    this.hostname = hostname;
+  }
 }
 
 export function initWorkspaceAuth(onChange: (state: WorkspaceAuthState) => void): () => void {
-  const auth = getFirebaseAuth();
-  return onAuthStateChanged(auth, (user) => {
-    if (!user) {
-      cachedAccessToken = null;
-      cachedTokenExpiresAt = 0;
-      onChange({ user: null, hasToken: false, email: null, displayName: null });
-      return;
-    }
-    const tokenValid = Boolean(cachedAccessToken && Date.now() < cachedTokenExpiresAt - 60_000);
-    onChange({
-      user,
-      hasToken: tokenValid,
-      email: user.email,
-      displayName: user.displayName
+  try {
+    const auth = getFirebaseAuth();
+    return onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        cachedAccessToken = null;
+        cachedTokenExpiresAt = 0;
+        onChange({ user: null, hasToken: false, email: null, displayName: null });
+        return;
+      }
+      const tokenValid = Boolean(cachedAccessToken && Date.now() < cachedTokenExpiresAt - 60_000);
+      onChange({
+        user,
+        hasToken: tokenValid,
+        email: user.email,
+        displayName: user.displayName,
+        mode: tokenValid ? 'GOOGLE_WORKSPACE' : undefined
+      });
     });
-  });
+  } catch {
+    return () => {};
+  }
 }
 
 export function getCachedWorkspaceAccessToken(): string | null {
@@ -61,6 +81,18 @@ export function getCachedWorkspaceAccessToken(): string | null {
     return cachedAccessToken;
   }
   return null;
+}
+
+export function activatePortalCrmSession(email?: string | null, displayName?: string | null): WorkspaceAuthState {
+  cachedAccessToken = null;
+  cachedTokenExpiresAt = 0;
+  return {
+    user: null,
+    hasToken: true,
+    email: email || 'crm-desk@tradeheaven.net',
+    displayName: displayName || 'Portal CRM Desk',
+    mode: 'PORTAL_CRM'
+  };
 }
 
 export async function signInWithGoogleWorkspace(): Promise<WorkspaceAuthState> {
@@ -71,27 +103,39 @@ export async function signInWithGoogleWorkspace(): Promise<WorkspaceAuthState> {
   }
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  const result = await signInWithPopup(auth, provider);
-  const credential = GoogleAuthProvider.credentialFromResult(result);
-  const token = credential?.accessToken || null;
-  if (!token) {
-    throw new Error('Google sign-in completed but no Workspace access token was returned. Please grant the requested permissions and try again.');
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const token = credential?.accessToken || null;
+    if (!token) {
+      throw new Error('Google sign-in completed but no Workspace access token was returned. Please grant the requested permissions and try again.');
+    }
+    cachedAccessToken = token;
+    cachedTokenExpiresAt = Date.now() + 55 * 60 * 1000;
+    return {
+      user: result.user,
+      hasToken: true,
+      email: result.user.email,
+      displayName: result.user.displayName,
+      mode: 'GOOGLE_WORKSPACE'
+    };
+  } catch (err: any) {
+    const msg = String(err?.message || err?.code || '');
+    if (err?.code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+      const host = typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+      throw new WorkspaceUnauthorizedDomainError(host);
+    }
+    throw err;
   }
-  cachedAccessToken = token;
-  cachedTokenExpiresAt = Date.now() + 55 * 60 * 1000;
-  return {
-    user: result.user,
-    hasToken: true,
-    email: result.user.email,
-    displayName: result.user.displayName
-  };
 }
 
 export async function signOutGoogleWorkspace(): Promise<void> {
-  const auth = getFirebaseAuth();
   cachedAccessToken = null;
   cachedTokenExpiresAt = 0;
-  await signOut(auth);
+  try {
+    const auth = getFirebaseAuth();
+    await signOut(auth);
+  } catch {}
 }
 
 export class WorkspaceAuthRequiredError extends Error {

@@ -770,14 +770,14 @@ class SeoEcosystemEngine {
 
   startScheduler(): void {
     if (this.selfHealTimer) return;
-    // Initial non-blocking self-heal warm-up
+    // Initial non-blocking self-heal warm-up (debounced so restarts settle first)
     setTimeout(() => {
       try {
         this.runSelfHealingAudit('startup');
       } catch (err) {
         console.warn('[SEO Ecosystem] Startup audit warning:', err instanceof Error ? err.message : err);
       }
-    }, 1500);
+    }, 2500);
     this.selfHealTimer = setInterval(() => {
       try {
         this.runSelfHealingAudit('hourly');
@@ -795,7 +795,7 @@ class SeoEcosystemEngine {
     return /^[a-zA-Z0-9-]{8,128}$/.test(envKey) ? envKey : DEFAULT_INDEXNOW_KEY;
   }
 
-  private ensureAutoBackupSnapshot(): { created: boolean; dirName: string | null; count: number } {
+  private ensureAutoBackupSnapshot(force: boolean = false): { created: boolean; dirName: string | null; count: number } {
     try {
       const filesToSnapshot = [
         path.resolve(process.cwd(), 'public', 'assets', 'uploads', 'registered-users.json'),
@@ -806,6 +806,23 @@ class SeoEcosystemEngine {
         REDIRECT_REGISTRY_FILE,
       ];
       fs.mkdirSync(BACKUP_ROOT_DIR, { recursive: true });
+      // Cooldown guard: avoid writing a brand-new backup snapshot on every quick server restart
+      if (!force) {
+        const BACKUP_COOLDOWN_MS = 10 * 60 * 1000;
+        const existingSnaps = fs
+          .readdirSync(BACKUP_ROOT_DIR, { withFileTypes: true })
+          .filter((d) => d.isDirectory() && d.name.startsWith('snap-'))
+          .map((d) => d.name)
+          .sort()
+          .reverse();
+        if (existingSnaps.length > 0) {
+          const newestPath = path.join(BACKUP_ROOT_DIR, existingSnaps[0]);
+          const newestMtime = fs.statSync(newestPath).mtimeMs;
+          if (Date.now() - newestMtime < BACKUP_COOLDOWN_MS) {
+            return { created: false, dirName: existingSnaps[0], count: Math.min(existingSnaps.length, MAX_AUTO_BACKUPS) };
+          }
+        }
+      }
       const stamp = new Date().toISOString().replace(/[:.]/g, '-');
       const targetDir = path.join(BACKUP_ROOT_DIR, `snap-${stamp}`);
       let copied = 0;
@@ -2567,13 +2584,26 @@ class SeoEcosystemEngine {
   // ==========================================================================
 
   runSelfHealingAudit(trigger: 'startup' | 'hourly' | 'manual' = 'manual'): { repairedRedirects: number; warmedSitemaps: number; backupCreated: boolean; snapshotAt: string } {
+    // Guard non-manual audits so startup/scheduler never execute redundantly within 60 seconds
+    if (trigger !== 'manual' && this.lastSelfHealAt) {
+      const elapsedMs = Date.now() - new Date(this.lastSelfHealAt).getTime();
+      if (Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs < 60 * 1000) {
+        return {
+          repairedRedirects: 0,
+          warmedSitemaps: 0,
+          backupCreated: false,
+          snapshotAt: this.lastSelfHealAt,
+        };
+      }
+    }
+
     let repairedRedirects = 0;
     const now = new Date().toISOString();
 
-    // Auto-backup live runtime stores on startup & manual sync (keeps latest 5 snapshots)
+    // Auto-backup live runtime stores on startup (cooldown-guarded) & manual sync (forced), keeping latest 5 snapshots
     let backupCreated = false;
     if (trigger === 'startup' || trigger === 'manual') {
-      const bk = this.ensureAutoBackupSnapshot();
+      const bk = this.ensureAutoBackupSnapshot(trigger === 'manual');
       backupCreated = bk.created;
     }
 

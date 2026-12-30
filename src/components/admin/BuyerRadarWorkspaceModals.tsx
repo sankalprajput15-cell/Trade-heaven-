@@ -13,18 +13,21 @@ import type { BuyerRadarLead } from '../../services/buyerRadarService';
 
 interface SheetExportModalProps {
   leads: BuyerRadarLead[];
+  crmMode?: 'GOOGLE_WORKSPACE' | 'PORTAL_CRM';
   onClose: () => void;
   onConfirm: (existingSheetUrlOrId: string) => Promise<void>;
 }
 
 export const SheetExportConfirmModal: React.FC<SheetExportModalProps> = ({
   leads,
+  crmMode = 'GOOGLE_WORKSPACE',
   onClose,
   onConfirm
 }) => {
   const [sheetInput, setSheetInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isPortal = crmMode === 'PORTAL_CRM';
 
   return (
     <div className="fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -32,7 +35,9 @@ export const SheetExportConfirmModal: React.FC<SheetExportModalProps> = ({
         <div className="px-5 py-4 bg-[#0F294D] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <FileSpreadsheet className="w-5 h-5 text-emerald-300" />
-            <h3 className="font-bold text-sm">Confirm Export to Google Sheets CRM</h3>
+            <h3 className="font-bold text-sm">
+              {isPortal ? 'Export Buyer Leads to Excel (.xlsx)' : 'Confirm Export to Google Sheets CRM'}
+            </h3>
           </div>
           <button type="button" onClick={onClose} className="text-white/80 hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
@@ -41,7 +46,15 @@ export const SheetExportConfirmModal: React.FC<SheetExportModalProps> = ({
 
         <div className="p-5 space-y-4">
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700">
-            Ready to append <strong>{leads.length}</strong> buyer lead{leads.length === 1 ? '' : 's'} into your Google Sheet. Existing Lead IDs in Column A are skipped automatically to prevent duplicates.
+            {isPortal ? (
+              <>
+                Ready to download <strong>{leads.length}</strong> buyer lead{leads.length === 1 ? '' : 's'} as a clean duplicate-free Excel workbook (<code className="font-mono">.xlsx</code>).
+              </>
+            ) : (
+              <>
+                Ready to append <strong>{leads.length}</strong> buyer lead{leads.length === 1 ? '' : 's'} into your Google Sheet. Existing Lead IDs in Column A are skipped automatically to prevent duplicates.
+              </>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -100,15 +113,18 @@ export const SheetExportConfirmModal: React.FC<SheetExportModalProps> = ({
 
 interface GmailPitchModalProps {
   lead: BuyerRadarLead;
+  crmMode?: 'GOOGLE_WORKSPACE' | 'PORTAL_CRM';
   onClose: () => void;
   onConfirm: (payload: { to: string; subject: string; bodyText: string }) => Promise<void>;
 }
 
 export const GmailPitchConfirmModal: React.FC<GmailPitchModalProps> = ({
   lead,
+  crmMode = 'GOOGLE_WORKSPACE',
   onClose,
   onConfirm
 }) => {
+  const isPortal = crmMode === 'PORTAL_CRM';
   const [to, setTo] = useState(lead.contactEmail || '');
   const [subject, setSubject] = useState(
     `Wholesale Supply Partnership: ${lead.productQuery} — Trade Heaven`
@@ -137,7 +153,9 @@ export const GmailPitchConfirmModal: React.FC<GmailPitchModalProps> = ({
         <div className="px-5 py-4 bg-[#0F294D] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Mail className="w-5 h-5 text-orange-300" />
-            <h3 className="font-bold text-sm">Confirm & Send Buyer Pitch via Gmail</h3>
+            <h3 className="font-bold text-sm">
+              {isPortal ? 'Send Buyer Pitch via Portal Outreach Desk' : 'Confirm & Send Buyer Pitch via Gmail'}
+            </h3>
           </div>
           <button type="button" onClick={onClose} className="text-white/80 hover:text-white cursor-pointer">
             <X className="w-4 h-4" />
@@ -146,7 +164,9 @@ export const GmailPitchConfirmModal: React.FC<GmailPitchModalProps> = ({
 
         <div className="p-5 space-y-3">
           <div className="text-xs text-slate-600 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-            This email will be sent directly from your connected Google account to the recipient below.
+            {isPortal
+              ? 'This message will be dispatched/queued through Trade Heaven Portal Outreach Desk and logged in your CRM.'
+              : 'This email will be sent directly from your connected Google account to the recipient below.'}
           </div>
 
           <div>
@@ -223,6 +243,7 @@ export const GmailPitchConfirmModal: React.FC<GmailPitchModalProps> = ({
 
 interface CalendarFollowUpModalProps {
   lead: BuyerRadarLead;
+  crmMode?: 'GOOGLE_WORKSPACE' | 'PORTAL_CRM';
   onClose: () => void;
   onConfirm: (payload: {
     summary: string;
@@ -242,9 +263,11 @@ function getDefaultFollowUpDateTime(): string {
 
 export const CalendarFollowUpConfirmModal: React.FC<CalendarFollowUpModalProps> = ({
   lead,
+  crmMode = 'GOOGLE_WORKSPACE',
   onClose,
   onConfirm
 }) => {
+  const isPortal = crmMode === 'PORTAL_CRM';
   const [summary, setSummary] = useState(`Follow-Up: ${lead.companyName} (${lead.productQuery})`);
   const [dateTimeLocal, setDateTimeLocal] = useState(getDefaultFollowUpDateTime());
   const [durationMinutes, setDurationMinutes] = useState(30);
@@ -261,7 +284,9 @@ export const CalendarFollowUpConfirmModal: React.FC<CalendarFollowUpModalProps> 
         <div className="px-5 py-4 bg-[#0F294D] text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <CalendarClock className="w-5 h-5 text-sky-300" />
-            <h3 className="font-bold text-sm">Confirm Google Calendar Follow-Up</h3>
+            <h3 className="font-bold text-sm">
+              {isPortal ? 'Download Calendar Follow-Up (.ics)' : 'Confirm Google Calendar Follow-Up'}
+            </h3>
           </div>
           <button type="button" onClick={onClose} className="text-white/80 hover:text-white cursor-pointer">
             <X className="w-4 h-4" />

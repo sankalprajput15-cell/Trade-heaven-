@@ -16,6 +16,11 @@ import { WebSocketServer, WebSocket } from 'ws';
 import multer from 'multer';
 import { registerBuyerRadarRoutes } from './serverBuyerRadar';
 import {
+  discoverLiveWebCompanies,
+  isStrictIndiaRecord,
+  isDirectoryOrSocialHost
+} from './serverLiveDiscovery';
+import {
   TradeHeavenMediatorEngine,
   TradeHeavenSqlPoolAdapter,
   TradeHeavenBankRailsClient,
@@ -10320,6 +10325,23 @@ app.get('/api/v1/admin/active-users', (req, res) => {
 
   // Automatically expire any sessions with 30+ minutes of inactivity
   expireInactiveSessions(now);
+
+  // If the caller holds a valid, non-expired Bearer JWT (e.g. admin session restored across server restart),
+  // ensure that active session is registered passively before counting online users.
+  const authHeader = String(req.headers.authorization || '');
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const payload = token ? verifyServerJwt(token) : null;
+    if (payload?.email && !isSessionExpiredForInactivity(payload, now)) {
+      touchActivePlatformSession(
+        req,
+        payload,
+        payload.role === 'ADMIN' ? 'ADMIN_PORTAL' : undefined,
+        undefined,
+        true
+      );
+    }
+  }
 
   const activeSessions = Array.from(activePlatformSessions.values())
     .filter(s => now - (s.lastActionAt || s.lastActiveAt) < ACTIVE_SESSION_WINDOW_MS)
@@ -26056,6 +26078,23 @@ app.put('/api/site-content', async (req, res) => {
 });
 
 function isCustomPageAdminRequest(req: express.Request): boolean {
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const token = authHeader.slice(7).trim();
+    const payload = verifyServerJwt(token);
+    const jwtEmail = String(payload?.email || '').trim().toLowerCase();
+    const jwtRole = String(payload?.role || '').trim().toUpperCase();
+    if (
+      payload &&
+      (jwtRole === 'ADMIN' ||
+        (jwtEmail &&
+          (AUTHORIZED_ROOT_ADMIN_EMAILS.has(jwtEmail) ||
+            jwtEmail === 'sankalprajput15@gmail.com' ||
+            jwtEmail === 'yr943334@gmail.com')))
+    ) {
+      return true;
+    }
+  }
   const userRole = String(req.headers['x-user-role'] || req.body?.user?.role || '').trim().toUpperCase();
   const userEmail = String(req.headers['x-user-email'] || req.body?.user?.email || '').trim().toLowerCase();
   return Boolean(
@@ -26646,21 +26685,33 @@ app.get('/api/cms/permissions', (req, res) => {
   });
 });
 
-// POST /api/cms/permissions/grant
-app.post('/api/cms/permissions/grant', (req, res) => {
+// POST /api/cms/permissions & /api/cms/permissions/grant
+const handleGrantCmsPermission = (req: express.Request, res: express.Response) => {
   const newPerm = req.body;
   if (!newPerm || !newPerm.email) {
     return res.status(400).json({ success: false, message: 'Invalid permission payload' });
   }
-  serverAuthorizedUsers = serverAuthorizedUsers.filter(u => u.email.toLowerCase() !== newPerm.email.toLowerCase());
+  const cleanEmail = String(newPerm.email).toLowerCase();
+  serverAuthorizedUsers = serverAuthorizedUsers.filter(u => String(u.email || '').toLowerCase() !== cleanEmail);
   serverAuthorizedUsers.push(newPerm);
-  res.json({ success: true, message: 'Permission granted', data: serverAuthorizedUsers });
-});
+  return res.json({ success: true, message: 'Permission granted', data: serverAuthorizedUsers });
+};
+app.post('/api/cms/permissions/grant', handleGrantCmsPermission);
+app.post('/api/cms/permissions', handleGrantCmsPermission);
 
-// POST /api/cms/permissions/revoke
+// POST /api/cms/permissions/revoke & DELETE /api/cms/permissions/:idOrEmail
 app.post('/api/cms/permissions/revoke', (req, res) => {
-  const { id, email } = req.body;
-  serverAuthorizedUsers = serverAuthorizedUsers.filter(u => u.id !== id && u.email.toLowerCase() !== (email || '').toLowerCase());
+  const { id, email } = req.body || {};
+  const cleanEmail = String(email || '').toLowerCase();
+  serverAuthorizedUsers = serverAuthorizedUsers.filter(u => u.id !== id && String(u.email || '').toLowerCase() !== cleanEmail);
+  res.json({ success: true, message: 'Permission revoked', data: serverAuthorizedUsers });
+});
+app.delete('/api/cms/permissions/:idOrEmail', (req, res) => {
+  const idOrEmail = decodeURIComponent(String(req.params.idOrEmail || '')).trim();
+  const lower = idOrEmail.toLowerCase();
+  serverAuthorizedUsers = serverAuthorizedUsers.filter(
+    u => String(u.id || '') !== idOrEmail && String(u.email || '').toLowerCase() !== lower
+  );
   res.json({ success: true, message: 'Permission revoked', data: serverAuthorizedUsers });
 });
 
@@ -35205,11 +35256,42 @@ STRICT MANDATORY RULES:
         }
       } catch (gErr: any) {
         const msg = String(gErr?.message || 'API quota/timeout');
-        if (/429|RESOURCE_EXHAUSTED|quota|rate limit/i.test(msg)) rateLimited = true;
-        errors.push(`Google Search Grounding error for ${role} "${commodity}" (${market}) wave #${wave}: ${msg}`);
+        errors.push(`Gemini Search notice (${role} "${commodity}" wave #${wave}): ${msg} — switched to live non-Indian registry discovery.`);
       }
-    } else {
-      errors.push('GEMINI_API_KEY is not configured on the server — add it to enable live Google Search Grounding discovery.');
+    }
+
+    let fallbackUsed = false;
+    if (rawCandidates.length === 0) {
+      const reg = await discoverLiveWebCompanies({
+        commodity,
+        market,
+        role,
+        wave,
+        limit: 12
+      });
+      fallbackUsed = true;
+      providerUsed = 'gleif_osm_live_web';
+      rateLimited = false;
+      rawCandidates = reg.candidates.map((c) => ({
+        companyName: c.companyName,
+        website: c.website,
+        email: c.email,
+        phone: c.phone,
+        contactFormUrl: c.contactFormUrl,
+        contactName: c.contactName,
+        country: c.country,
+        city: c.city,
+        address: c.address,
+        description: c.description,
+        sourceUrl: c.sourceUrl,
+        sourceTitle: c.sourceTitle
+      }));
+      for (const c of reg.candidates) {
+        if (c.sourceUrl && !seenCitationUrls.has(c.sourceUrl)) {
+          seenCitationUrls.add(c.sourceUrl);
+          citations.push({ title: c.sourceTitle, url: c.sourceUrl });
+        }
+      }
     }
 
     const records: Array<{
@@ -35401,10 +35483,17 @@ STRICT MANDATORY RULES:
         let imageUrl = '';
         let websiteVerified = false;
         let matchedCitation: { title: string; url: string } | undefined;
+        const candSourceUrl = sanitizeOfficialWebsiteServer(String(cand?.sourceUrl || ''));
+        if (candSourceUrl) {
+          matchedCitation = citations.find((c) => c.url === candSourceUrl) || {
+            title: String(cand?.sourceTitle || 'Official Registry Record'),
+            url: candSourceUrl
+          };
+        }
 
         if (safeSite) {
           const host = normalizeDomainKey(safeSite);
-          matchedCitation = citations.find((c) => normalizeDomainKey(c.url) === host);
+          matchedCitation = citations.find((c) => normalizeDomainKey(c.url) === host) || matchedCitation;
         }
 
         // Layer 2: Live official website probe + verbatim contacts, contact form URL & logo
@@ -35588,7 +35677,7 @@ STRICT MANDATORY RULES:
         }
 
         const verifiedSourceUrl = matchedCitation?.url || safeSite;
-        const verifiedSourceTitle = matchedCitation?.title || (websiteVerified ? 'Official Corporate Website' : 'Google Search Grounding');
+        const verifiedSourceTitle = matchedCitation?.title || (websiteVerified ? 'Official Corporate Website' : 'Verified Registry Source');
         const prefix = role === 'SUPPLIER' ? 'sup' : 'buy';
         const compId = `${prefix}-auto-${slug.slice(0, 22)}-${Date.now().toString(36).slice(-4)}-${idx + 1}`;
         const entityUrl = `/company/${slug}`;
@@ -35724,6 +35813,7 @@ STRICT MANDATORY RULES:
       market,
       wave,
       provider: providerUsed,
+      fallbackUsed,
       rateLimited,
       startedAt,
       finishedAt: new Date().toISOString(),
@@ -48253,6 +48343,374 @@ app.post('/api/v1/admin/speed-optimizer/settings', async (req, res) => {
 
 syncAutomaticSpeedOptimizerSchedule();
 
+// -------------------------------------------------------------
+// LEAD DISCOVERY CENTER & OUTREACH PARITY ENDPOINTS (Node Dev + SSR)
+// -------------------------------------------------------------
+const LEAD_DB_FILE = path.join(process.cwd(), 'data', 'lead-discovery-db.json');
+const LEAD_OUTREACH_LOG_FILE = path.join(process.cwd(), 'data', 'lead-outreach-log.json');
+
+function ensureLeadDbFile(): { buyers: any[]; suppliers: any[] } {
+  try {
+    fs.mkdirSync(path.dirname(LEAD_DB_FILE), { recursive: true });
+    if (fs.existsSync(LEAD_DB_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LEAD_DB_FILE, 'utf8'));
+      return {
+        buyers: Array.isArray(parsed?.buyers) ? parsed.buyers : [],
+        suppliers: Array.isArray(parsed?.suppliers) ? parsed.suppliers : []
+      };
+    }
+  } catch {}
+  return { buyers: [], suppliers: [] };
+}
+
+function saveLeadDbFile(db: { buyers: any[]; suppliers: any[] }): void {
+  fs.mkdirSync(path.dirname(LEAD_DB_FILE), { recursive: true });
+  fs.writeFileSync(LEAD_DB_FILE, JSON.stringify(db, null, 2), 'utf8');
+}
+
+function loadOutreachLogFile(): any[] {
+  try {
+    fs.mkdirSync(path.dirname(LEAD_OUTREACH_LOG_FILE), { recursive: true });
+    if (fs.existsSync(LEAD_OUTREACH_LOG_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(LEAD_OUTREACH_LOG_FILE, 'utf8'));
+      return Array.isArray(parsed) ? parsed : [];
+    }
+  } catch {}
+  return [];
+}
+
+function saveOutreachLogFile(entries: any[]): void {
+  fs.mkdirSync(path.dirname(LEAD_OUTREACH_LOG_FILE), { recursive: true });
+  fs.writeFileSync(LEAD_OUTREACH_LOG_FILE, JSON.stringify(entries.slice(0, 5000), null, 2), 'utf8');
+}
+
+app.post('/api/bulk_import_leads.php', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!isCustomPageAdminRequest(req)) {
+    return res.status(401).json({ success: false, error: 'Admin authentication required.' });
+  }
+  const mode = String(req.body?.mode || 'commit') === 'check_only' ? 'check_only' : 'commit';
+  const duplicateAction = String(req.body?.duplicate_action || 'skip') === 'merge_missing' ? 'merge_missing' : 'skip';
+  const rawLeads = Array.isArray(req.body?.leads) ? req.body.leads : [];
+  if (rawLeads.length === 0) {
+    return res.status(400).json({ success: false, error: 'Provide a non-empty leads array.' });
+  }
+  if (rawLeads.length > 250) {
+    return res.status(400).json({ success: false, error: 'Batch limit exceeded (max 250 leads).' });
+  }
+
+  const db = ensureLeadDbFile();
+  const catalogStore = loadCustomCatalogFromDisk();
+  if (!Array.isArray(catalogStore.companies)) catalogStore.companies = [];
+
+  let inserted = 0;
+  let skipped_duplicates = 0;
+  let updated = 0;
+  const errors: string[] = [];
+  const results: any[] = [];
+  let catalogChanged = false;
+  const today = new Date().toISOString().split('T')[0];
+
+  for (let i = 0; i < rawLeads.length; i++) {
+    const raw = rawLeads[i] || {};
+    const companyName = String(raw.company_name || raw.companyName || '').trim();
+    const role: 'buyer' | 'supplier' = String(raw.role || 'buyer').toLowerCase() === 'supplier' ? 'supplier' : 'buyer';
+    const country = String(raw.country || '').trim();
+    const city = String(raw.city || '').trim();
+    const category = String(raw.category || 'Global Commodities').trim();
+    const productsTraded = String(raw.products_traded || '').trim();
+    const emailRaw = String(raw.email || '').trim().toLowerCase();
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailRaw) ? emailRaw : '';
+    const phoneDigits = String(raw.whatsapp_number || '').replace(/\D+/g, '');
+    const whatsapp = phoneDigits.length >= 7 && phoneDigits.length <= 16 ? phoneDigits : '';
+    const website = sanitizeOfficialWebsiteServer(String(raw.website || '').trim());
+    const sourceUrl = String(raw.source_url || '').trim();
+    const verificationStatus = String(raw.verification_status || '').toLowerCase() === 'verified' ? 'Verified' : 'Pending';
+    const tradePreferences = String(raw.trade_preferences || '').trim();
+    const notes = String(raw.notes || '').trim();
+
+    if (!companyName || !country) {
+      errors.push(`Row ${i + 1}: Missing company_name or country.`);
+      results.push({ index: i, company_name: companyName || 'Unknown', status: 'error', message: 'Missing company_name or country' });
+      continue;
+    }
+
+    const indiaCheck = isStrictIndiaRecord({
+      companyName,
+      country,
+      city,
+      website,
+      email,
+      phone: whatsapp ? `+${whatsapp}` : '',
+      sourceUrl
+    });
+    if (indiaCheck.excluded) {
+      errors.push(`Row ${i + 1} (${companyName}): ${indiaCheck.reason}`);
+      results.push({ index: i, company_name: companyName, status: 'india_rejected', message: indiaCheck.reason });
+      continue;
+    }
+
+    if (website && isDirectoryOrSocialHost(website)) {
+      errors.push(`Row ${i + 1} (${companyName}): Third-party directory URLs are blocked.`);
+      results.push({ index: i, company_name: companyName, status: 'directory_rejected', message: 'Third-party directory URLs are blocked.' });
+      continue;
+    }
+
+    const list = role === 'supplier' ? db.suppliers : db.buyers;
+    const normComp = companyName.toLowerCase().replace(/\s+/g, ' ');
+    const normCountry = country.toLowerCase().replace(/\s+/g, ' ');
+
+    const existingLead = list.find((row) => {
+      if (email && row.email_normalized && row.email_normalized === email) return true;
+      if (whatsapp && row.whatsapp_number && row.whatsapp_number === whatsapp) return true;
+      return row.company_name_norm === normComp && row.country_norm === normCountry;
+    });
+
+    const catalogDup = catalogStore.companies.find((c: any) => {
+      const cName = String(c?.companyName || c?.name || '').trim().toLowerCase();
+      const cCountry = String(c?.country || '').trim().toLowerCase();
+      const cEmail = String(c?.contactEmail || '').trim().toLowerCase();
+      const cPhone = String(c?.whatsapp || c?.contactPhone || '').replace(/\D+/g, '');
+      if (email && cEmail && cEmail === email) return true;
+      if (whatsapp && cPhone && cPhone === whatsapp) return true;
+      return cName === normComp && cCountry === normCountry;
+    });
+
+    if (existingLead || catalogDup) {
+      const dupReason = email && (existingLead?.email_normalized === email || catalogDup?.contactEmail === email)
+        ? 'email'
+        : whatsapp
+          ? 'whatsapp_number'
+          : 'company_name+country';
+
+      if (mode === 'check_only') {
+        skipped_duplicates++;
+        results.push({ index: i, company_name: companyName, role, status: 'duplicate', reason: dupReason, existing_id: existingLead?.id || catalogDup?.id || null });
+        continue;
+      }
+
+      if (duplicateAction === 'merge_missing' && existingLead) {
+        if (!existingLead.city && city) existingLead.city = city;
+        if (!existingLead.email && email) {
+          existingLead.email = email;
+          existingLead.email_normalized = email;
+        }
+        if (!existingLead.whatsapp_number && whatsapp) existingLead.whatsapp_number = whatsapp;
+        if (!existingLead.website && website) existingLead.website = website;
+        if (!existingLead.products_traded && productsTraded) existingLead.products_traded = productsTraded;
+        if (!existingLead.trade_preferences && tradePreferences) existingLead.trade_preferences = tradePreferences;
+        if (!existingLead.notes && notes) existingLead.notes = notes;
+        existingLead.updated_at = new Date().toISOString();
+        updated++;
+        results.push({ index: i, company_name: companyName, role, status: 'updated', message: `Merged missing fields (${dupReason})` });
+      } else {
+        skipped_duplicates++;
+        results.push({ index: i, company_name: companyName, role, status: 'skipped_duplicate', message: `Skipped duplicate (${dupReason})` });
+      }
+      continue;
+    }
+
+    if (mode === 'check_only') {
+      results.push({ index: i, company_name: companyName, role, status: 'ready' });
+      continue;
+    }
+
+    const newRow = {
+      id: `${role === 'supplier' ? 'sup' : 'buy'}-imp-${Date.now().toString(36)}-${i}`,
+      company_name: companyName,
+      company_name_norm: normComp,
+      role,
+      country,
+      country_norm: normCountry,
+      city,
+      category,
+      products_traded: productsTraded,
+      email,
+      email_normalized: email,
+      whatsapp_number: whatsapp,
+      website,
+      verification_status: verificationStatus,
+      source_url: sourceUrl,
+      trade_preferences: tradePreferences,
+      notes,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    list.unshift(newRow);
+    inserted++;
+
+    if (verificationStatus === 'Verified') {
+      const slug = slugifyCompanyNameServer(companyName);
+      catalogStore.companies.unshift({
+        id: newRow.id,
+        slug,
+        companyUrl: `/company/${slug}`,
+        role: role === 'supplier' ? 'SUPPLIER' : 'BUYER',
+        companyName,
+        primaryCategory: category,
+        categories: [category, productsTraded].filter(Boolean),
+        country,
+        city: city || country,
+        address: [city, country].filter(Boolean).join(', '),
+        businessType: role === 'supplier' ? 'Verified Exporter / Supplier' : 'Verified Bulk Buyer / Importer',
+        tier: 'SILVER',
+        status: 'ACTIVE',
+        isVerifiedKYC: true,
+        kycVerificationDate: today,
+        trustScore: 92,
+        description: notes || `${companyName} specializes in ${productsTraded || category} in ${country}. ${tradePreferences}`.trim(),
+        contactEmail: email,
+        contactPhone: whatsapp ? `+${whatsapp}` : '',
+        whatsapp: whatsapp ? `+${whatsapp}` : '',
+        website,
+        verifiedSourceUrl: sourceUrl || website,
+        products: productsTraded ? productsTraded.split(',').map((s) => s.trim()).filter(Boolean) : [category],
+        source: 'bulk_import_leads',
+        createdAt: new Date().toISOString()
+      });
+      catalogChanged = true;
+    }
+    results.push({ index: i, company_name: companyName, role, status: 'inserted', id: newRow.id, message: 'Saved cleanly' });
+  }
+
+  if (mode === 'commit') {
+    saveLeadDbFile(db);
+    if (catalogChanged) {
+      saveCustomCatalogToDisk(catalogStore);
+      servedDistHtmlCache = null;
+      invalidatePublicBootstrapCache();
+    }
+  }
+
+  return res.json({
+    success: true,
+    mode,
+    inserted,
+    skipped_duplicates,
+    updated,
+    errors,
+    results
+  });
+});
+
+app.post('/api/send_outreach_email.php', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!isCustomPageAdminRequest(req)) {
+    return res.status(401).json({ success: false, error: 'Admin authentication required.' });
+  }
+
+  const confirmed = Boolean(req.body?.confirmed);
+  const mode = String(req.body?.mode || 'queue') === 'send' ? 'send' : 'queue';
+  const messages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+  if (!confirmed) {
+    return res.status(400).json({ success: false, error: 'Explicit confirmation required before dispatching outreach.' });
+  }
+  if (messages.length === 0) {
+    return res.status(400).json({ success: false, error: 'Provide at least one email message.' });
+  }
+  if (messages.length > 20) {
+    return res.status(400).json({ success: false, error: 'Batch exceeds max limit of 20 emails per run.' });
+  }
+
+  const logEntries = loadOutreachLogFile();
+  const oneHourAgo = Date.now() - 3600_000;
+  const sentLastHour = logEntries.filter(
+    (e) => (e.status === 'sent' || e.status === 'queued') && new Date(e.created_at).getTime() >= oneHourAgo
+  ).length;
+  if (sentLastHour + messages.length > 60) {
+    return res.status(429).json({
+      success: false,
+      error: `Hourly outreach safety cap reached (${sentLastHour}/60).`
+    });
+  }
+
+  const dayAgo = Date.now() - 86400_000;
+  const batchId = `out_${Date.now().toString(36)}`;
+  let queued = 0;
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
+  const results: any[] = [];
+
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i] || {};
+    const toEmail = String(m.to_email || '').replace(/[\r\n\0]/g, '').trim().toLowerCase();
+    const subject = String(m.subject || '').replace(/[\r\n\0]/g, ' ').trim();
+    const textBody = String(m.body || '').trim();
+    const companyName = String(m.company_name || 'Trade Partner').trim();
+    const country = String(m.country || '').trim();
+    const role = String(m.role || 'buyer').toLowerCase() === 'supplier' ? 'supplier' : 'buyer';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail) || !subject || !textBody) {
+      failed++;
+      results.push({ index: i, email: toEmail, status: 'failed', error: 'Invalid recipient email, subject, or body.' });
+      continue;
+    }
+
+    const recentDup = logEntries.some(
+      (e) => e.to_email === toEmail && new Date(e.created_at).getTime() >= dayAgo && (e.status === 'sent' || e.status === 'queued')
+    );
+    if (recentDup) {
+      skipped++;
+      results.push({ index: i, email: toEmail, status: 'skipped_24h_dedupe' });
+      continue;
+    }
+
+    let status: 'queued' | 'sent' | 'failed' = 'queued';
+    let dispatchError = '';
+    if (mode === 'send') {
+      try {
+        const receipt = await automatedSmtpService.sendPlatformEmail({
+          to: toEmail,
+          subject,
+          html: `<div style="font-family:Arial,sans-serif;white-space:pre-line;">${textBody.replace(/</g, '&lt;')}</div>`,
+          category: 'BUYER_OUTREACH' as EmailHistoryCategory
+        });
+        if (receipt?.success) {
+          status = 'sent';
+          sent++;
+        } else {
+          status = 'failed';
+          failed++;
+          dispatchError = receipt?.error || 'SMTP send failed';
+        }
+      } catch (err: any) {
+        status = 'failed';
+        failed++;
+        dispatchError = err?.message || 'SMTP error';
+      }
+    } else {
+      queued++;
+    }
+
+    logEntries.unshift({
+      id: `${batchId}_${i}`,
+      batch_id: batchId,
+      to_email: toEmail,
+      company_name: companyName,
+      role,
+      country,
+      subject,
+      status,
+      error: dispatchError || undefined,
+      created_at: new Date().toISOString()
+    });
+    results.push({ index: i, email: toEmail, status, error: dispatchError || undefined });
+  }
+
+  saveOutreachLogFile(logEntries);
+  return res.json({
+    success: true,
+    batch_id: batchId,
+    mode,
+    queued,
+    sent,
+    skipped,
+    failed,
+    results
+  });
+});
+
 registerBuyerRadarRoutes(app, {
   isAdminRequest: isCustomPageAdminRequest,
   loadImportedRfqs: loadImportedRealRfqsFromDisk,
@@ -48879,7 +49337,8 @@ async function startServer() {
   });
 
   let prewarmVite: (() => void) | null = null;
-  if (process.env.NODE_ENV !== 'production') {
+  const hasBuiltDistIndex = fs.existsSync(path.join(distPath, 'index.html'));
+  if (process.env.NODE_ENV !== 'production' || !hasBuiltDistIndex) {
     let viteMiddleware: any = null;
     let vitePromise: Promise<any> | null = null;
 
@@ -48894,9 +49353,11 @@ async function startServer() {
           )
           .then((vite) => {
             viteMiddleware = vite.middlewares;
-            // Pre-transform entry module in background so first browser visit doesn't stall
+            // Pre-transform entry module, App shell, and CSS in background so first browser visit doesn't stall
             setTimeout(() => {
               void vite.transformRequest('/src/main.tsx').catch(() => {});
+              void vite.transformRequest('/src/App.tsx').catch(() => {});
+              void vite.transformRequest('/src/index.css').catch(() => {});
             }, 50);
             return vite;
           })
@@ -48916,6 +49377,30 @@ async function startServer() {
     app.use(async (req, res, next) => {
       try {
         const vite = await getOrCreateVite();
+        // When HMR/WS are disabled behind the AI Studio preview proxy, Vite 6 still injects /@vite/client
+        // which attempts a dead wss://<host>:24678 connection and logs console errors.
+        // Serve Vite's real transformed client with only the WebSocket connect calls neutralized so all exports remain intact.
+        if (vite && req.method === 'GET' && (req.path === '/@vite/client' || req.originalUrl.startsWith('/@vite/client?'))) {
+          const transformedClient = await vite.transformRequest('/@vite/client');
+          if (transformedClient?.code) {
+            const patchedCode = transformedClient.code
+              .replace(
+                /transport\.connect\(createHMRHandler\(handleMessage\)\);?/g,
+                '/* HMR disabled in preview proxy */'
+              )
+              .replace(
+                /async function waitForSuccessfulPing\([^)]*\)\s*\{/,
+                'async function waitForSuccessfulPing() { return;'
+              )
+              .replace(
+                /createConnection:\s*\(\)\s*=>\s*new WebSocket\([^)]*\)/g,
+                'createConnection: () => ({ addEventListener() {}, removeEventListener() {}, send() {}, close() {}, readyState: 3 })'
+              );
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+            res.setHeader('Cache-Control', 'no-cache');
+            return res.status(200).send(patchedCode);
+          }
+        }
         if (
           vite &&
           req.method === 'GET' &&
@@ -49341,14 +49826,6 @@ async function startServer() {
         }
       });
       seoEcosystem.startScheduler();
-
-      // Keep public/ & dist/ sitemap.xml + image-sitemap.xml fresh immediately after boot
-      setTimeout(() => {
-        void syncGoogleImageSitemapsAndNotify({
-          reason: 'startup_sync',
-          skipNetworkPing: true
-        }).catch(() => {});
-      }, 1200);
     }, 600);
   });
 

@@ -413,11 +413,16 @@ function th_render_page(array $opts, array $ds): void {
             . '<a href="/?view=POST_BUY_REQUIREMENT" class="th-ssr-cta">Post Free RFQ</a>'
             . '</nav></div></header>';
         $ssrWrap = '<div id="root"><div class="th-ssr-shell">' . $topHeader . '<div class="th-ssr-in">' . $bodyHtml . $mesh . '</div></div></div>' . "\n";
-        // Preserve any trailing <script> tags placed after <div id="root">...</div> so the React app always boots
-        if (preg_match('/<div\s+id=["\']root["\'][^>]*>([\s\S]*)(?=<\/body>)/i', $html, $tailMatch)) {
+        // Preserve any trailing <script> tags placed after <div id="root">...</div> without greedy PCRE backtracking
+        $rootPos = stripos($html, '<div id="root"');
+        if ($rootPos === false) {
+            $rootPos = stripos($html, "<div id='root'");
+        }
+        $bodyEndPos = strripos($html, '</body>');
+        if ($rootPos !== false && $bodyEndPos !== false && $bodyEndPos > $rootPos) {
+            $tailChunk = substr($html, $rootPos, $bodyEndPos - $rootPos);
             $preservedScripts = '';
-            if (preg_match_all('/<script\b[^>]*>[\s\S]*?<\/script>/i', (string)$tailMatch[1], $scriptMatches)) {
-                // Only preserve module/external bootstrap scripts, not inline JSON-LD fragments inside root
+            if (preg_match_all('/<script\b[^>]*>[\s\S]*?<\/script>/i', $tailChunk, $scriptMatches)) {
                 $bootScripts = array_filter($scriptMatches[0], function($tag) {
                     return stripos($tag, 'application/ld+json') === false;
                 });
@@ -425,13 +430,9 @@ function th_render_page(array $opts, array $ds): void {
                     $preservedScripts = implode("\n", $bootScripts) . "\n";
                 }
             }
-            $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap, $preservedScripts) {
-                return $ssrWrap . $preservedScripts;
-            }, $html, 1);
-        } elseif (stripos($html, '</body>') !== false) {
-            $html = (string)preg_replace_callback('/<\/body>/i', function() use ($ssrWrap) {
-                return $ssrWrap . '</body>';
-            }, $html, 1);
+            $html = substr($html, 0, $rootPos) . $ssrWrap . $preservedScripts . substr($html, $bodyEndPos);
+        } elseif ($bodyEndPos !== false) {
+            $html = substr($html, 0, $bodyEndPos) . $ssrWrap . substr($html, $bodyEndPos);
         }
     }
 

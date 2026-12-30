@@ -2290,12 +2290,55 @@ function th_match_platform_offer_route($pathStr, $httpMethod, &$offerIdOut) {
     return '';
 }
 
+function th_match_buyer_radar_route($route, $method, &$leadIdOut, &$ruleIdOut, &$scopeOut) {
+    $clean = trim((string)$route, '/');
+    $m = strtoupper(trim((string)$method ?: 'GET'));
+    $leadIdOut = '';
+    $ruleIdOut = '';
+    if (preg_match('#^bulk_import_leads\.php$#i', $clean)) return 'bulk_import_leads_action';
+    if (preg_match('#^send_outreach_email\.php$#i', $clean)) return 'send_outreach_email_action';
+    if (preg_match('#^v1/admin/auto-buyers/discover-and-verify$#i', $clean)) return 'auto_buyers_discover_and_verify';
+
+    $prefix = '';
+    if (stripos($clean, 'v1/admin/buyer-radar/') === 0) {
+        $prefix = substr($clean, strlen('v1/admin/buyer-radar/'));
+        $scopeOut = 'admin';
+    } elseif (stripos($clean, 'v1/radar/') === 0) {
+        $prefix = substr($clean, strlen('v1/radar/'));
+        $scopeOut = 'member';
+    } else {
+        return '';
+    }
+    if ($prefix === 'state') return 'radar_state';
+    if ($prefix === 'geocode') return 'radar_geocode';
+    if ($prefix === 'map-discover') return 'radar_map_discover';
+    if ($prefix === 'search-tenders') return 'radar_search_tenders';
+    if ($prefix === 'save-search') return 'radar_save_search';
+    if (preg_match('#^leads/([^/]+)/decision$#', $prefix, $matches)) {
+        $leadIdOut = urldecode($matches[1]);
+        return 'radar_lead_decision';
+    }
+    if (preg_match('#^leads/([^/]+)/publish-seo$#', $prefix, $matches)) {
+        $leadIdOut = urldecode($matches[1]);
+        return 'radar_publish_seo';
+    }
+    if ($prefix === 'learning-rules' && $m === 'POST') return 'radar_learning_rules_add';
+    if (preg_match('#^learning-rules/([^/]+)$#', $prefix, $matches) && $m === 'DELETE') {
+        $ruleIdOut = urldecode($matches[1]);
+        return 'radar_learning_rules_delete';
+    }
+    return '';
+}
+
 // Parse request action & payload (supporting ?action=, ?__route=, and direct /api/* paths)
 $raw_action = isset($_GET['action']) ? trim($_GET['action']) : '';
 $route_param = isset($_GET['__route']) ? trim($_GET['__route']) : '';
 $route_product_id = '';
 $route_blog_slug = '';
 $route_offer_id = '';
+$radar_lead_id = '';
+$radar_rule_id = '';
+$radar_scope = 'admin';
 
 if (empty($raw_action) && !empty($route_param)) {
     $clean_route = trim($route_param, '/');
@@ -2335,6 +2378,8 @@ if (empty($raw_action) && !empty($route_param)) {
         $raw_action = 'auto_upload_product_image';
     } elseif (strpos($clean_route, 'admin/upload-product-image') !== false) {
         $raw_action = 'upload_product_image';
+    } elseif ($matched_radar_action = th_match_buyer_radar_route($clean_route, $_SERVER['REQUEST_METHOD'] ?? 'GET', $radar_lead_id, $radar_rule_id, $radar_scope)) {
+        $raw_action = $matched_radar_action;
     } elseif ($matched_offer_action = th_match_platform_offer_route($clean_route, $_SERVER['REQUEST_METHOD'] ?? 'GET', $route_offer_id)) {
         $raw_action = $matched_offer_action;
     } elseif (strpos($clean_route, 'public/bootstrap') !== false) {
@@ -2491,6 +2536,8 @@ if (empty($raw_action)) {
             $raw_action = 'auto_upload_product_image';
         } elseif (strpos($sub, 'admin/upload-product-image') !== false) {
             $raw_action = 'upload_product_image';
+        } elseif ($matched_radar_action = th_match_buyer_radar_route($sub, $_SERVER['REQUEST_METHOD'] ?? 'GET', $radar_lead_id, $radar_rule_id, $radar_scope)) {
+            $raw_action = $matched_radar_action;
         } elseif ($matched_offer_action = th_match_platform_offer_route($sub, $_SERVER['REQUEST_METHOD'] ?? 'GET', $route_offer_id)) {
             $raw_action = $matched_offer_action;
         } elseif (strpos($sub, 'public/bootstrap') !== false) {
@@ -16123,6 +16170,27 @@ HTML;
         if (empty($res['ok'])) http_response_code(400);
         echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
+
+    case 'radar_state':
+    case 'radar_geocode':
+    case 'radar_map_discover':
+    case 'radar_search_tenders':
+    case 'radar_save_search':
+    case 'radar_lead_decision':
+    case 'radar_learning_rules_add':
+    case 'radar_learning_rules_delete':
+    case 'radar_publish_seo':
+    case 'auto_buyers_discover_and_verify':
+    case 'bulk_import_leads_action':
+    case 'send_outreach_email_action':
+        $radarEngine = __DIR__ . '/buyer-radar-engine.php';
+        if (is_file($radarEngine)) {
+            require_once $radarEngine;
+            th_handle_buyer_radar_action($action, $db_connected ? $pdo : null, (bool)$db_connected, is_array($input) ? $input : [], $radar_lead_id, $radar_rule_id, $radar_scope);
+        }
+        http_response_code(503);
+        echo json_encode(['status' => 'error', 'success' => false, 'message' => 'buyer-radar-engine.php missing on server.']);
+        break;
 
     // -------------------------------------------------------------
     // Default fallback

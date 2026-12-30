@@ -39,10 +39,12 @@ import {
   type BuyerRadarTargetRole
 } from '../../services/buyerRadarService';
 import {
+  activatePortalCrmSession,
   initWorkspaceAuth,
   signInWithGoogleWorkspace,
   signOutGoogleWorkspace,
   WorkspaceAuthRequiredError,
+  WorkspaceUnauthorizedDomainError,
   type WorkspaceAuthState
 } from '../../services/googleWorkspaceAuth';
 import {
@@ -187,7 +189,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
   const [newRuleValue, setNewRuleValue] = useState('');
   const [newRuleReason, setNewRuleReason] = useState('Manual Filter');
 
-  // Google Workspace Auth state (in-memory token only)
+  // Google Workspace / Portal CRM Auth state (in-memory token only)
   const [workspaceAuth, setWorkspaceAuth] = useState<WorkspaceAuthState>({
     user: null,
     hasToken: false,
@@ -195,6 +197,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
     displayName: null
   });
   const [isConnectingWorkspace, setIsConnectingWorkspace] = useState(false);
+  const [workspaceDomainWarning, setWorkspaceDomainWarning] = useState<string | null>(null);
 
   // Confirmation modals
   const [sheetModalLeads, setSheetModalLeads] = useState<BuyerRadarLead[] | null>(null);
@@ -224,19 +227,34 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
 
   useEffect(() => {
     const unsubscribe = initWorkspaceAuth((authState) => {
-      setWorkspaceAuth(authState);
+      setWorkspaceAuth((prev) => (prev.mode === 'PORTAL_CRM' && !authState.user ? prev : authState));
     });
     return () => unsubscribe();
   }, []);
 
+  const handleActivatePortalCrm = () => {
+    setWorkspaceDomainWarning(null);
+    const crm = activatePortalCrmSession(currentUser?.email, currentUser?.name);
+    setWorkspaceAuth(crm);
+    triggerToast('info', 'Portal CRM Mode active (Excel .xlsx export, Portal Outreach Desk, Calendar .ics).');
+  };
+
   const handleConnectWorkspace = async () => {
     setIsConnectingWorkspace(true);
+    setWorkspaceDomainWarning(null);
     try {
       const state = await signInWithGoogleWorkspace();
       setWorkspaceAuth(state);
       triggerToast('success', `Connected Google Workspace as ${state.email || 'Google user'}.`);
     } catch (err: any) {
-      triggerToast('error', err?.message || 'Google Workspace sign-in cancelled or failed.');
+      if (err instanceof WorkspaceUnauthorizedDomainError) {
+        const crm = activatePortalCrmSession(currentUser?.email, currentUser?.name);
+        setWorkspaceAuth(crm);
+        setWorkspaceDomainWarning(err.message);
+        triggerToast('warning', err.message);
+      } else {
+        triggerToast('error', err?.message || 'Google Workspace sign-in cancelled or failed.');
+      }
     } finally {
       setIsConnectingWorkspace(false);
     }
@@ -244,13 +262,14 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
 
   const handleDisconnectWorkspace = async () => {
     await signOutGoogleWorkspace();
-    triggerToast('info', 'Disconnected Google Workspace session.');
+    setWorkspaceAuth({ user: null, hasToken: false, email: null, displayName: null });
+    triggerToast('info', 'Disconnected CRM / Workspace session.');
   };
 
   const ensureWorkspaceToken = (): boolean => {
     if (!workspaceAuth.hasToken) {
-      triggerToast('warning', 'Please click "Sign in with Google" first to authorize Sheets, Gmail, or Calendar.');
-      return false;
+      const crm = activatePortalCrmSession(currentUser?.email, currentUser?.name);
+      setWorkspaceAuth(crm);
     }
     return true;
   };
@@ -446,6 +465,38 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
 
   const handleConfirmSheetExport = async (sheetInput: string) => {
     if (!sheetModalLeads) return;
+    if (workspaceAuth.mode === 'PORTAL_CRM') {
+      const XLSX = await import('xlsx');
+      const rows = sheetModalLeads.map((l) => ({
+        Lead_ID: l.id,
+        Role: l.targetRole || 'BUYERS',
+        Company: l.companyName,
+        Title: l.title,
+        Commodity: l.productQuery,
+        Country: l.country,
+        City: l.city || '',
+        Email: l.contactEmail || '',
+        Phone: l.contactPhone || '',
+        Website: l.website || '',
+        Status: l.status,
+        Source_URL: l.sourceCitations?.[0]?.url || l.googleMapsUri || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Verified_Leads');
+      XLSX.writeFile(wb, `tradeheaven-radar-leads-${Date.now()}.xlsx`);
+      const nowIso = new Date().toISOString();
+      await Promise.all(
+        sheetModalLeads.map((l) =>
+          buyerRadarService.decideLead(l.id, { action: 'WORKSPACE_META', sheetSyncedAt: nowIso }, currentUser, scope)
+        )
+      );
+      await loadState();
+      setSheetModalLeads(null);
+      setSelectedLeadIds({});
+      triggerToast('success', `Downloaded Excel workbook with ${sheetModalLeads.length} lead row(s).`);
+      return;
+    }
     try {
       const result = await exportLeadsToGoogleSheet(sheetModalLeads, sheetInput);
       const nowIso = new Date().toISOString();
@@ -476,6 +527,41 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
 
   const handleConfirmGmailSend = async (payload: { to: string; subject: string; bodyText: string }) => {
     if (!gmailModalLead) return;
+    if (workspaceAuth.mode === 'PORTAL_CRM') {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (currentUser?.email) headers['x-user-email'] = currentUser.email;
+      headers['x-user-role'] = currentUser?.role || 'ADMIN';
+      if ((currentUser as any)?.token) headers['Authorization'] = `Bearer ${(currentUser as any).token}`;
+      const res = await fetch('/api/send_outreach_email.php', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          mode: 'send',
+          confirmed: true,
+          messages: [
+            {
+              to_email: payload.to,
+              company_name: gmailModalLead.companyName,
+              role: gmailModalLead.targetRole === 'SUPPLIERS' ? 'supplier' : 'buyer',
+              country: gmailModalLead.country,
+              subject: payload.subject,
+              body: payload.bodyText
+            }
+          ]
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data?.success === false) {
+        throw new Error(data?.error || 'Outreach dispatch failed.');
+      }
+      await handleLeadDecision(
+        gmailModalLead.id,
+        { action: 'CONTACTED', emailSubject: payload.subject, contactEmail: payload.to },
+        `Outreach dispatched to ${payload.to} via Portal Outreach Desk.`
+      );
+      setGmailModalLead(null);
+      return;
+    }
     try {
       await sendGmailBuyerPitch(payload);
       await handleLeadDecision(
@@ -500,6 +586,39 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
     attendeeEmail?: string;
   }) => {
     if (!calendarModalLead) return;
+    if (workspaceAuth.mode === 'PORTAL_CRM') {
+      const start = new Date(payload.dateTimeLocal);
+      const end = new Date(start.getTime() + payload.durationMinutes * 60000);
+      const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Trade Heaven//Buyer Radar//EN',
+        'BEGIN:VEVENT',
+        `UID:${calendarModalLead.id}@tradeheaven.net`,
+        `DTSTAMP:${fmt(new Date())}`,
+        `DTSTART:${fmt(start)}`,
+        `DTEND:${fmt(end)}`,
+        `SUMMARY:${payload.summary.replace(/\n/g, ' ')}`,
+        `DESCRIPTION:${payload.description.replace(/\n/g, '\\n')}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `followup-${calendarModalLead.id}.ics`;
+      a.click();
+      URL.revokeObjectURL(url);
+      await handleLeadDecision(
+        calendarModalLead.id,
+        { action: 'WORKSPACE_META', calendarEventId: `ics-${Date.now()}` },
+        'Downloaded Calendar .ics follow-up reminder.'
+      );
+      setCalendarModalLead(null);
+      return;
+    }
     try {
       const created = await scheduleCalendarFollowUp(payload);
       await handleLeadDecision(
@@ -590,13 +709,14 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           </div>
         </div>
 
-        {/* Google Workspace Connect / Status */}
-        <div className="shrink-0 bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-3 flex items-center gap-3 self-start lg:self-center">
+        {/* Google Workspace / Portal CRM Connect */}
+        <div className="shrink-0 bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-3 flex flex-wrap items-center gap-2.5 self-start lg:self-center">
           {workspaceAuth.hasToken ? (
             <>
               <div className="text-xs">
                 <p className="font-bold text-emerald-300 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" /> Workspace Connected
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {workspaceAuth.mode === 'PORTAL_CRM' ? 'Portal CRM Desk Active' : 'Workspace Connected'}
                 </p>
                 <p className="text-white/90 max-w-[190px] truncate">{workspaceAuth.email}</p>
               </div>
@@ -605,31 +725,56 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
                 onClick={handleDisconnectWorkspace}
                 className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" /> Sign Out
+                <LogOut className="w-3.5 h-3.5" /> Reset
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              disabled={isConnectingWorkspace}
-              onClick={handleConnectWorkspace}
-              className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-70"
-            >
-              {isConnectingWorkspace ? (
-                <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-              ) : (
-                <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                  <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
-                  <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
-                  <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
-                  <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
-                </svg>
-              )}
-              Sign in with Google
-            </button>
+            <>
+              <button
+                type="button"
+                disabled={isConnectingWorkspace}
+                onClick={handleConnectWorkspace}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-900 font-bold text-xs shadow-sm transition-colors cursor-pointer disabled:opacity-70"
+              >
+                {isConnectingWorkspace ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                ) : (
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z" />
+                    <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z" />
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z" />
+                  </svg>
+                )}
+                Sign in with Google
+              </button>
+              <button
+                type="button"
+                onClick={handleActivatePortalCrm}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+              >
+                Portal CRM Mode
+              </button>
+            </>
           )}
         </div>
       </div>
+
+      {workspaceDomainWarning && (
+        <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <span>{workspaceDomainWarning}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setWorkspaceDomainWarning(null)}
+            className="text-xs font-bold text-amber-800 hover:underline cursor-pointer shrink-0"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -814,6 +959,8 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           targetRole={targetRole}
           center={mapCenter}
           learningRules={learningRules}
+          currentUser={currentUser}
+          scope={scope}
           onPlacesDiscovered={handleMapPlacesDiscovered}
           onSavePlaceLead={handleSaveMapPlaceLead}
           onRejectPlaceLead={handleRejectMapPlaceLead}
@@ -1453,6 +1600,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
       {sheetModalLeads && (
         <SheetExportConfirmModal
           leads={sheetModalLeads}
+          crmMode={workspaceAuth.mode || 'GOOGLE_WORKSPACE'}
           onClose={() => setSheetModalLeads(null)}
           onConfirm={handleConfirmSheetExport}
         />
@@ -1460,6 +1608,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
       {gmailModalLead && (
         <GmailPitchConfirmModal
           lead={gmailModalLead}
+          crmMode={workspaceAuth.mode || 'GOOGLE_WORKSPACE'}
           onClose={() => setGmailModalLead(null)}
           onConfirm={handleConfirmGmailSend}
         />
@@ -1467,6 +1616,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
       {calendarModalLead && (
         <CalendarFollowUpConfirmModal
           lead={calendarModalLead}
+          crmMode={workspaceAuth.mode || 'GOOGLE_WORKSPACE'}
           onClose={() => setCalendarModalLead(null)}
           onConfirm={handleConfirmCalendarEvent}
         />
