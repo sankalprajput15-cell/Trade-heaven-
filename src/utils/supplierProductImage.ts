@@ -158,8 +158,9 @@ function resolveProductPrimaryPhoto(prod: Product): string {
   const isCrossSectorMismatch =
     (/generator|genset/.test(prodHay) && /diesel-spot-vessel|bitumen|argan|vanilla|crab|shrimp/.test(lowerCandidate)) ||
     (/en590|jet\s*a-?1|espo|blco|crude\s*oil|diesel\s*fuel|fuel\s*oil|ethical\s*oils/.test(prodHay) && /crab|lobster|shrimp|salmon|seafood|argan|vanilla|grain|wheat|rice|bamboo|used-clothing/.test(lowerCandidate)) ||
-    (/bamboo/.test(prodHay) && /vanilla|used-clothing|apple-powder|coffee-tea|aromatherapy|copper|cathode|diesel|crude/.test(lowerCandidate)) ||
-    (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice/.test(lowerCandidate));
+    (/rice|basmati|paddy|grain|wheat|flour/.test(prodHay) && !/\bbamboo\b/.test(prodHay) && /bamboo|forest|timber|wood|cane|charcoal|diesel|en590|jet[-_]?a1|crude|crab|shrimp|lobster|copper|cathode/.test(lowerCandidate)) ||
+    (/bamboo/.test(prodHay) && /vanilla|used-clothing|apple-powder|coffee-tea|aromatherapy|copper|cathode|diesel|crude|rice|basmati/.test(lowerCandidate)) ||
+    (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice|bamboo/.test(lowerCandidate));
   if (
     candidate &&
     !isCrossSectorMismatch &&

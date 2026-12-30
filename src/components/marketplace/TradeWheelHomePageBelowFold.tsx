@@ -21,6 +21,12 @@ import {
 } from '../../utils/b2bTradeSanitizer';
 import { sortRfqsRealFirst } from '../../utils/rfqSortLite';
 import {
+  isEffectivelyVerifiedEntity,
+  getDisplayTrustScore,
+  isPaidPlanTier,
+  isSampleOrGeneratedRfq
+} from '../../utils/verificationBadgeUtils';
+import {
   fetchLiveExternalRfqFeedCached,
   clearClientLiveExternalRfqCache
 } from '../../services/liveExternalRfqFetcher';
@@ -485,8 +491,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     if (upper === 'VIP' || upper === 'PLATINUM') return 'VIP Business';
     if (upper === 'GOLD') return 'Premium Partner';
     if (upper === 'SILVER') return 'Basic Plan';
-    if (upper === 'FREE') return 'Free Member';
-    return rawTier || 'Verified';
+    return 'Free Member';
   };
 
   // 6 Industry Sector Showcases (strictly compact: 4 products + up to 5 verified suppliers per sector)
@@ -611,7 +616,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                 <TrendingUp className="w-3.5 h-3.5" />
-                <span>{sectionStyles.recentRfqs?.customEyebrow || 'Live Verified Global Buyer RFQs'}</span>
+                <span>{sectionStyles.recentRfqs?.customEyebrow || 'Global Buyer RFQs & Market Leads'}</span>
               </div>
               <h2 className="text-lg sm:text-xl font-black text-[#0F294D] tracking-tight">
                 {sectionStyles.recentRfqs?.customHeading || 'Active International Purchase Requirements'}
@@ -675,9 +680,15 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                           <Globe2 className="w-3 h-3 shrink-0" />
                           <span className="truncate">{rfq.category || 'Bulk Sourcing'}</span>
                         </span>
-                        <span className="font-bold text-emerald-700 shrink-0 tabular-nums">
-                          {safeBids} Quotes
-                        </span>
+                        {isSampleOrGeneratedRfq(rfq) ? (
+                          <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0">
+                            Sample
+                          </span>
+                        ) : (
+                          <span className="font-bold text-emerald-700 shrink-0 tabular-nums">
+                            {safeBids} Quotes
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#0F294D] line-clamp-2 leading-snug min-h-[2.25rem]">
@@ -804,7 +815,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                     </h3>
                     <div className="pt-2 space-y-1.5 border-t border-white/20">
                       <div className="text-[10px] font-bold uppercase tracking-wider text-slate-200">
-                        Verified Sector Exporters
+                        Featured Sector Suppliers
                       </div>
                       {sector.suppliers.map(sup => (
                         <button
@@ -929,18 +940,18 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-5 space-y-2.5">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                <span>One Request · Multiple Verified Quotes</span>
+                <span>One Request · Multiple Supplier Quotes</span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black tracking-tight leading-tight">
                 Let The Right Supplier Find You
               </h2>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                Tell audited global manufacturers your exact target product, volume, and delivery terms. Compare direct FOB/CIF factory proposals with zero broker markup.
+                Tell global manufacturers your exact target product, volume, and delivery terms. Compare direct FOB/CIF proposals without broker markup.
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-200 font-semibold">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Verified Exporters Only</span>
+                  <span>Direct Supplier Inquiries</span>
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="w-4 h-4 text-amber-300" />
@@ -1060,15 +1071,6 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
               </h2>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {onOpenRegisterFree && (
-                <button
-                  type="button"
-                  onClick={onOpenRegisterFree}
-                  className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors cursor-pointer"
-                >
-                  List Your Company Free
-                </button>
-              )}
               <button
                 type="button"
                 onClick={() => (onNavigateToSuppliers ? onNavigateToSuppliers('') : onNavigate('SUPPLIERS_DIRECTORY'))}
@@ -1094,15 +1096,19 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       <CountryFlag country={comp.country} size="xs" />
                       <span className="truncate">{comp.country}</span>
                     </span>
-                    <span className="text-[10px] font-bold text-emerald-700">
-                      {comp.tier === 'FREE' ? 'Free Member' : `${formatPlanLabel(comp.tier)} Verified`}
+                    <span className="text-[10px] font-bold text-slate-700">
+                      {!isPaidPlanTier(comp.tier)
+                        ? 'Free Member'
+                        : isEffectivelyVerifiedEntity({ tier: comp.tier, isVerifiedKYC: comp.isVerifiedKYC })
+                          ? `${formatPlanLabel(comp.tier)} · KYC`
+                          : formatPlanLabel(comp.tier)}
                     </span>
                   </div>
                   <div className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-1">
                     {comp.companyName}
                   </div>
                   <div className="text-[11px] text-slate-500 line-clamp-1">
-                    {comp.businessType || comp.city || 'Verified Exporter'}
+                    {comp.businessType || comp.city || 'Global Supplier'}
                   </div>
                 </div>
                 <div className="text-[11px] font-bold text-[#0F294D] inline-flex items-center gap-1">
@@ -1126,10 +1132,10 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
             <div className="space-y-1">
               <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-700">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>KYC Audited Manufacturers &amp; Exporters</span>
+                <span>Global Manufacturers &amp; Exporters</span>
               </div>
               <h2 className="text-lg sm:text-xl font-black text-[#0F294D] tracking-tight">
-                Verified Global Suppliers
+                Featured Global Suppliers
               </h2>
             </div>
             <button
@@ -1195,10 +1201,23 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                 </div>
 
                 <div className="px-3.5 py-2.5 bg-[#F8FAFC] border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
-                  <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Trust {Math.max(85, Number(comp.trustScore || 95))}%</span>
-                  </span>
+                  {(() => {
+                    const trust = getDisplayTrustScore({
+                      tier: comp.tier,
+                      isVerifiedKYC: comp.isVerifiedKYC,
+                      trustScore: comp.trustScore
+                    });
+                    return trust !== null ? (
+                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>KYC Verified · Trust {trust}%</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
+                        <span>{isPaidPlanTier(comp.tier) ? 'Unverified' : 'Free Member · Unverified'}</span>
+                      </span>
+                    );
+                  })()}
                   <span className="inline-flex items-center gap-1 text-slate-500">
                     <MapPin className="w-3 h-3" />
                     <span className="truncate max-w-[110px]">{comp.city || comp.country}</span>
@@ -1233,12 +1252,12 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                 {siteContent?.homepage?.onboardingBannerTitle || 'Ready to Connect With'}{' '}
                 <span className="text-amber-300">
                   {siteContent?.homepage?.onboardingBannerHighlight ||
-                    'Direct Global Buyers & Audited Factories?'}
+                    'Global Buyers & Export Suppliers?'}
                 </span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
                 {siteContent?.homepage?.onboardingBannerDesc ||
-                  'List your factory catalog, respond to live verified global buyer leads, and transact securely under verified FOB/CIF LC & TT procedures.'}
+                  'List your company catalog, browse active buyer RFQs, and connect directly under transparent FOB/CIF LC & TT terms.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">

@@ -6,6 +6,7 @@ import { CountryFlag } from '../common/CountryFlag';
 import { getResponsiveGridColsClass, clampGridInt } from '../../utils/gridLayoutUtils';
 import { optimizeImageUrl } from '../../services/productImageManagerService';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
+import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
 
 const PREFETCHED_DETAIL_URLS = new Set<string>();
 import {
@@ -308,11 +309,10 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
     const safeMoq = realisticSpec.moq;
     const imgUrl = prod.images && prod.images[0] ? prod.images[0] : '';
     const unitLabel = realisticSpec.unit;
-    const isVerifiedExporter =
-      Boolean(prod.supplierIsVerified) ||
-      prod.supplierTier === 'GOLD' ||
-      prod.supplierTier === 'PLATINUM' ||
-      prod.supplierTier === 'VIP';
+    const isVerifiedExporter = isEffectivelyVerifiedEntity({
+      tier: prod.supplierTier,
+      supplierIsVerified: prod.supplierIsVerified
+    });
     const isCardFixing = Boolean(fixingProductIds[prod.id]);
     const isCardUploading = Boolean(uploadingProductIds[prod.id]);
 

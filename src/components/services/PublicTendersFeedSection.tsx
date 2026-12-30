@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Globe2, ExternalLink, Calendar, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, AlertCircle } from 'lucide-react';
+import { Globe2, ExternalLink, Calendar, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
 
 interface PublicTenderItem {
   id: string;
@@ -14,6 +14,7 @@ interface PublicTenderItem {
   postedDate?: string;
   sourceUrl: string;
   sourcePlatform: string;
+  sourceId?: 'world_bank' | 'eu_ted';
   freshnessIso: string;
 }
 
@@ -34,11 +35,14 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
   const [degraded, setDegraded] = useState(false);
   const [freshnessIso, setFreshnessIso] = useState<string>('');
   const [countryFacets, setCountryFacets] = useState<Record<string, number>>({});
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'world_bank' | 'eu_ted'>('all');
+  const [futureOnly, setFutureOnly] = useState(true);
+  const [sourceStatus, setSourceStatus] = useState<Record<string, string>>({});
   const limit = 12;
 
   useEffect(() => {
     setPage(1);
-  }, [searchQuery, selectedCountry]);
+  }, [searchQuery, selectedCountry, sourceFilter, futureOnly]);
 
   const fetchTenders = useCallback(async (targetPage: number) => {
     setLoading(true);
@@ -47,7 +51,8 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
       const qs = new URLSearchParams({
         page: String(targetPage),
         limit: String(limit),
-        futureOnly: 'true'
+        source: sourceFilter,
+        futureOnly: futureOnly ? 'true' : 'false'
       });
       if (searchQuery.trim()) qs.set('q', searchQuery.trim());
       if (selectedCountry && selectedCountry !== 'ALL') qs.set('country', selectedCountry);
@@ -60,6 +65,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
       setDegraded(Boolean(data?.degraded));
       setFreshnessIso(String(data?.freshnessIso || ''));
       setCountryFacets(data?.facets?.countryTotals || {});
+      setSourceStatus(data?.sourceStatus || {});
     } catch {
       setItems([]);
       setTotalAvailable(0);
@@ -68,7 +74,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, selectedCountry]);
+  }, [searchQuery, selectedCountry, sourceFilter, futureOnly]);
 
   useEffect(() => {
     void fetchTenders(page);
@@ -88,13 +94,13 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Legitimate Open Public Tender Source • World Bank Procurement Notices</span>
+            <span>Open Public Tender APIs • World Bank &amp; EU TED v3</span>
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold tracking-tight">
-            Global Active Public Tenders ({totalAvailable > 0 ? totalAvailable.toLocaleString() : 'Live Feed'})
+            Global Active Public Tenders ({totalAvailable > 0 ? totalAvailable.toLocaleString() : '0'})
           </h3>
           <p className="text-xs text-slate-300">
-            Verified future-deadline procurement notices streamed directly from the World Bank open API (separate from Sample / AI Market Demand).
+            Live public procurement notices from official APIs (isolated from Sample / AI Market Demand).
             {freshnessIso ? ` • Synced ${new Date(freshnessIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
           </p>
         </div>
@@ -109,13 +115,62 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         </button>
       </div>
 
+      {/* Source Tabs, Deadline Toggle & Honest Source Health */}
+      <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-[11px]">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {([
+            ['all', 'All Open APIs'],
+            ['world_bank', 'World Bank'],
+            ['eu_ted', 'EU TED']
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setSourceFilter(key)}
+              className={`px-2.5 py-1 rounded-lg font-bold border transition-colors cursor-pointer ${
+                sourceFilter === key
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setFutureOnly(prev => !prev)}
+            className={`px-2.5 py-1 rounded-lg font-bold border transition-colors cursor-pointer ${
+              futureOnly
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-amber-50 text-amber-800 border-amber-200'
+            }`}
+          >
+            {futureOnly ? 'Future Deadlines Only' : 'Including Recent / Closed'}
+          </button>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap text-[10px] font-semibold">
+          <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+            World Bank: {sourceStatus.world_bank || 'live'}
+          </span>
+          <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+            EU TED: {sourceStatus.eu_ted || 'live'}
+          </span>
+          <span
+            className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-500"
+            title="UNGM /Public/Notice/Search returns HTTP 404 HTML — no open JSON API available."
+          >
+            UNGM: unavailable (no public JSON API)
+          </span>
+        </div>
+      </div>
+
       {topCountries.length > 0 && (
-        <div className="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 flex-wrap text-[11px]">
+        <div className="px-5 py-2 bg-white border-b border-slate-100 flex items-center gap-2 flex-wrap text-[11px]">
           <span className="font-bold text-slate-500 uppercase tracking-wider">Page Country Counts:</span>
           {topCountries.map(([country, count]) => (
             <span
               key={country}
-              className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-semibold"
+              className="px-2 py-0.5 rounded-md bg-slate-50 border border-slate-200 text-slate-700 font-semibold"
             >
               {country}: {count}
             </span>
@@ -133,11 +188,24 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         ) : degraded ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-            <span>The World Bank public tender API is temporarily unreachable. No fabricated or sample tenders are displayed in this section.</span>
+            <span>The open public tender APIs are temporarily unreachable. No fabricated or sample tenders are displayed here.</span>
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center text-sm text-slate-600">
-            No open future-deadline public tenders matched this filter right now. Try broadening your keyword or selecting All Countries.
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-3">
+            <p className="text-sm text-slate-700 font-medium">
+              {futureOnly
+                ? 'No open future-deadline public tenders matched this filter right now.'
+                : 'No public tender notices matched this filter right now.'}
+            </p>
+            {futureOnly && (
+              <button
+                type="button"
+                onClick={() => setFutureOnly(false)}
+                className="px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+              >
+                Include Recent / Closed Notices
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -148,8 +216,12 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wide">
-                    <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
-                      Public Tender • Verified
+                    <span className={`px-2 py-0.5 rounded border ${
+                      tender.sourceId === 'eu_ted'
+                        ? 'bg-blue-50 text-blue-800 border-blue-200'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    }`}>
+                      {tender.sourceId === 'eu_ted' ? 'EU TED • Public' : 'World Bank • Public'}
                     </span>
                     <span className="text-slate-500 truncate">{tender.category}</span>
                   </div>
@@ -194,7 +266,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         {totalAvailable > limit && (
           <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
             <span className="text-slate-600 font-medium">
-              Page <strong>{page}</strong> of <strong>{totalPages.toLocaleString()}</strong> ({totalAvailable.toLocaleString()} total live public tenders)
+              Page <strong>{page}</strong> of <strong>{totalPages.toLocaleString()}</strong> ({totalAvailable.toLocaleString()} matching public tender notices)
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -220,6 +292,16 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
             </div>
           </div>
         )}
+
+        {/* Guest-visible Buyer Radar sign-in gate (no fabricated stats) */}
+        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+          <div className="inline-flex items-center gap-2">
+            <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+            <span>
+              <strong>Buyer Radar (Live Map &amp; Company Registry Lookup)</strong> requires an authenticated admin/member session. Public tender feeds above remain open to all visitors.
+            </span>
+          </div>
+        </div>
       </div>
     </section>
   );

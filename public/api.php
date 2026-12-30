@@ -2352,6 +2352,10 @@ if (empty($raw_action) && !empty($route_param)) {
         $raw_action = 'commodity_indices';
     } elseif (strpos($clean_route, 'flash-deals') !== false) {
         $raw_action = 'flash_deals';
+    } elseif (strpos($clean_route, 'v1/tenders/search') !== false) {
+        $raw_action = 'tenders_search';
+    } elseif (strpos($clean_route, 'v1/admin/tenders/source-health') !== false) {
+        $raw_action = 'tenders_source_health';
     } elseif (strpos($clean_route, 'stats') !== false) {
         $raw_action = 'stats';
     } elseif (strpos($clean_route, 'admin/site-images/replace') !== false || strpos($clean_route, 'site-images/replace') !== false) {
@@ -16193,6 +16197,186 @@ HTML;
         http_response_code(503);
         echo json_encode(['status' => 'error', 'success' => false, 'message' => 'buyer-radar-engine.php missing on server.']);
         break;
+
+    case 'tenders_source_health':
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo json_encode([
+            'success' => true,
+            'checkedAtIso' => gmdate('Y-m-d\TH:i:s\Z'),
+            'sources' => [
+                ['id' => 'world_bank_procnotices', 'name' => 'World Bank Procurement Notices (Open API)', 'type' => 'PUBLIC_TENDER_API', 'status' => 'configured'],
+                ['id' => 'eu_ted_v3', 'name' => 'EU Tenders Electronic Daily (TED v3 Open API)', 'type' => 'PUBLIC_TENDER_API', 'status' => 'configured'],
+                ['id' => 'ungm', 'name' => 'UNGM (United Nations Global Marketplace)', 'type' => 'PUBLIC_TENDER_API', 'status' => 'unavailable', 'lastError' => 'HTTP 404 HTML on /Public/Notice/Search — no open JSON API.']
+            ]
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        exit;
+
+    case 'tenders_search':
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        $tq = trim((string)($_GET['q'] ?? $_GET['keyword'] ?? ''));
+        $tCountry = trim((string)($_GET['country'] ?? ''));
+        $tSource = strtolower(trim((string)($_GET['source'] ?? 'all')));
+        if (!in_array($tSource, ['all', 'world_bank', 'eu_ted'], true)) $tSource = 'all';
+        $tPage = max(1, min(500, intval($_GET['page'] ?? 1)));
+        $tLimit = max(1, min(100, intval($_GET['limit'] ?? 12)));
+        $tFutureOnly = strtolower((string)($_GET['futureOnly'] ?? 'true')) !== 'false';
+        $tOffset = ($tPage - 1) * $tLimit;
+        $todayIso = gmdate('Y-m-d');
+        $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+        $items = [];
+        $wbTotal = 0; $tedTotal = 0;
+        $wbStatus = 'skipped'; $tedStatus = 'skipped';
+
+        if (($tSource === 'all' || $tSource === 'world_bank') && function_exists('curl_init')) {
+            $wbRows = ($tFutureOnly && $tOffset === 0) ? max($tLimit, 100) : $tLimit;
+            $qParts = [];
+            if ($tq !== '') $qParts[] = $tq;
+            if ($tCountry !== '' && strtoupper($tCountry) !== 'ALL') $qParts[] = $tCountry;
+            $wbParams = [
+                'format' => 'json',
+                'rows' => $wbRows,
+                'os' => $tOffset,
+                'apilang' => 'en',
+                'notice_type' => 'Invitation for Bids',
+                'srt' => 'submission_deadline_date',
+                'order' => 'desc'
+            ];
+            if (!empty($qParts)) $wbParams['qterm'] = implode(' ', $qParts);
+            $ch = curl_init('https://search.worldbank.org/api/v2/procnotices?' . http_build_query($wbParams));
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 8,
+                CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0']
+            ]);
+            $wbBody = curl_exec($ch);
+            $wbCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+            curl_close($ch);
+            if ($wbBody && $wbCode >= 200 && $wbCode < 300) {
+                $wbJson = json_decode($wbBody, true);
+                $wbList = is_array($wbJson['procnotices'] ?? null) ? $wbJson['procnotices'] : [];
+                $wbTotal = intval($wbJson['total'] ?? count($wbList));
+                $wbStatus = 'healthy';
+                foreach ($wbList as $doc) {
+                    $rid = trim((string)($doc['id'] ?? $doc['notice_id'] ?? ''));
+                    $desc = trim(strip_tags((string)($doc['bid_description'] ?? $doc['notice_text'] ?? $doc['project_name'] ?? '')));
+                    if ($rid === '' || strlen($desc) < 8) continue;
+                    $dl = !empty($doc['submission_deadline_date']) ? substr((string)$doc['submission_deadline_date'], 0, 10) : '';
+                    if ($tFutureOnly && $dl !== '' && $dl < $todayIso) continue;
+                    $ctry = trim((string)($doc['project_ctry_name'] ?? $doc['countryshortname'] ?? $doc['country'] ?? 'International'));
+                    if ($tCountry !== '' && strtoupper($tCountry) !== 'ALL' && stripos($ctry, $tCountry) === false) continue;
+                    $items[] = [
+                        'id' => 'wb-' . $rid,
+                        'noticeId' => $rid,
+                        'title' => substr($desc, 0, 220),
+                        'category' => 'Public Procurement & Trade',
+                        'country' => $ctry ?: 'International',
+                        'noticeType' => (string)($doc['notice_type'] ?? 'Invitation for Bids'),
+                        'buyerCompany' => (string)($doc['contact_organization'] ?? $doc['borrower'] ?? ($ctry . ' Procurement Unit')),
+                        'submissionDeadline' => $dl ?: null,
+                        'postedDate' => !empty($doc['noticedate']) ? substr((string)$doc['noticedate'], 0, 10) : null,
+                        'sourceUrl' => 'https://projects.worldbank.org/en/projects-operations/procurement/notice/' . rawurlencode($rid),
+                        'sourcePlatform' => 'World Bank Procurement Notices',
+                        'sourceId' => 'world_bank',
+                        'provenance' => 'public_tender_api',
+                        'isVerifiedPublicTender' => true,
+                        'isSample' => false,
+                        'freshnessIso' => $nowIso
+                    ];
+                }
+            } else {
+                $wbStatus = 'degraded';
+            }
+        }
+
+        if (($tSource === 'all' || $tSource === 'eu_ted') && function_exists('curl_init')) {
+            $since = gmdate('Ymd', time() - 30 * 86400);
+            $safeQ = trim(preg_replace('/[^a-zA-Z0-9\s-]/', ' ', $tq));
+            $tedQuery = 'PD>=' . $since . ($safeQ !== '' ? (' AND FT~"' . $safeQ . '"') : '');
+            $ch = curl_init('https://api.ted.europa.eu/v3/notices/search');
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_POST => true,
+                CURLOPT_TIMEOUT => 8,
+                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0'],
+                CURLOPT_POSTFIELDS => json_encode([
+                    'query' => $tedQuery,
+                    'fields' => ['ND', 'TI', 'PD', 'DT', 'CY', 'buyer-name', 'links'],
+                    'limit' => max(10, min(50, $tLimit * 2)),
+                    'page' => $tPage
+                ])
+            ]);
+            $tedBody = curl_exec($ch);
+            $tedCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+            curl_close($ch);
+            if ($tedBody && $tedCode >= 200 && $tedCode < 300) {
+                $tedJson = json_decode($tedBody, true);
+                $tedList = is_array($tedJson['notices'] ?? null) ? $tedJson['notices'] : [];
+                $tedTotal = intval($tedJson['totalNoticeCount'] ?? count($tedList));
+                $tedStatus = 'healthy';
+                foreach ($tedList as $doc) {
+                    $nid = trim((string)($doc['ND'] ?? $doc['publication-number'] ?? ''));
+                    $tiObj = $doc['TI'] ?? '';
+                    $title = is_array($tiObj) ? (string)($tiObj['eng'] ?? $tiObj['ENG'] ?? reset($tiObj)) : (string)$tiObj;
+                    if ($nid === '' || strlen(trim($title)) < 6) continue;
+                    $dlRaw = is_array($doc['DT'] ?? null) ? ($doc['DT'][0] ?? '') : (string)($doc['DT'] ?? '');
+                    $dl = $dlRaw !== '' ? substr((string)$dlRaw, 0, 10) : '';
+                    if ($tFutureOnly && $dl !== '' && $dl < $todayIso) continue;
+                    $cy = is_array($doc['CY'] ?? null) ? (string)($doc['CY'][0] ?? 'EU') : (string)($doc['CY'] ?? 'EU');
+                    if ($tCountry !== '' && strtoupper($tCountry) !== 'ALL' && stripos($cy, $tCountry) === false) continue;
+                    $bRaw = $doc['buyer-name'] ?? '';
+                    $buyer = is_array($bRaw) ? (is_array(reset($bRaw)) ? (string)reset($bRaw)[0] : (string)reset($bRaw)) : (string)$bRaw;
+                    $link = (string)($doc['links']['html']['ENG'] ?? ('https://ted.europa.eu/en/notice/-/detail/' . rawurlencode($nid)));
+                    $items[] = [
+                        'id' => 'ted-' . $nid,
+                        'noticeId' => $nid,
+                        'title' => substr(trim($title), 0, 220),
+                        'category' => 'Public Procurement & Trade',
+                        'country' => $cy ?: 'EU',
+                        'noticeType' => 'EU Public Notice (TED)',
+                        'buyerCompany' => $buyer ?: ($cy . ' Contracting Authority'),
+                        'submissionDeadline' => $dl ?: null,
+                        'postedDate' => !empty($doc['PD']) ? substr((string)$doc['PD'], 0, 10) : null,
+                        'sourceUrl' => $link,
+                        'sourcePlatform' => 'EU Tenders Electronic Daily (TED)',
+                        'sourceId' => 'eu_ted',
+                        'provenance' => 'public_tender_api',
+                        'isVerifiedPublicTender' => true,
+                        'isSample' => false,
+                        'freshnessIso' => $nowIso
+                    ];
+                }
+            } else {
+                $tedStatus = 'degraded';
+            }
+        }
+
+        $pageItems = array_slice($items, 0, $tLimit);
+        $countryTotals = [];
+        foreach ($pageItems as $it) {
+            $c = (string)($it['country'] ?? '');
+            if ($c !== '') $countryTotals[$c] = ($countryTotals[$c] ?? 0) + 1;
+        }
+        $totalAvail = $wbTotal + $tedTotal;
+        $degraded = ($wbStatus === 'degraded' || $wbStatus === 'skipped') && ($tedStatus === 'degraded' || $tedStatus === 'skipped');
+        echo json_encode([
+            'success' => true,
+            'source' => $tSource === 'world_bank' ? 'World Bank Procurement Notices' : ($tSource === 'eu_ted' ? 'EU Tenders Electronic Daily (TED)' : 'World Bank + EU TED Open APIs'),
+            'sourceFilter' => $tSource,
+            'futureOnly' => $tFutureOnly,
+            'degraded' => $degraded,
+            'freshnessIso' => $nowIso,
+            'page' => $tPage,
+            'limit' => $tLimit,
+            'totalAvailable' => $totalAvail,
+            'realCount' => count($pageItems),
+            'sampleCount' => 0,
+            'hasMore' => ($tOffset + $tLimit) < $totalAvail,
+            'nextPage' => (($tOffset + $tLimit) < $totalAvail) ? ($tPage + 1) : null,
+            'facets' => ['countryTotals' => $countryTotals],
+            'sourceStatus' => ['world_bank' => $wbStatus, 'eu_ted' => $tedStatus, 'ungm' => 'unavailable'],
+            'items' => $pageItems
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        exit;
 
     // -------------------------------------------------------------
     // Default fallback

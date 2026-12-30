@@ -1,0 +1,82 @@
+/**
+ * Shared badge integrity rules for Trade Heaven.
+ * Free/unpaid accounts must NEVER display KYC Verified, Verified Supplier, Audited,
+ * or fabricated/inflated Trust % badges.
+ */
+
+const PAID_PLAN_TOKENS = new Set([
+  'BASIC',
+  'SILVER',
+  'GOLD',
+  'PLATINUM',
+  'VIP',
+  'PRO',
+  'ENTERPRISE',
+  'PAID',
+  'PREMIUM',
+  'FOUNDING_PARTNER'
+]);
+
+export function isPaidPlanTier(tier?: string | null): boolean {
+  const norm = String(tier || '')
+    .trim()
+    .toUpperCase()
+    .replace(/[\s-]+/g, '_');
+  if (!norm) return false;
+  if (norm.includes('FREE') || norm === 'UNVERIFIED' || norm === 'GUEST') return false;
+  if (PAID_PLAN_TOKENS.has(norm)) return true;
+  return /\b(BASIC|SILVER|GOLD|PLATINUM|VIP|PRO|ENTERPRISE|PREMIUM)\b/.test(norm);
+}
+
+export function isEffectivelyVerifiedEntity(input: {
+  tier?: string | null;
+  isVerifiedKYC?: boolean | null;
+  supplierIsVerified?: boolean | null;
+}): boolean {
+  if (!isPaidPlanTier(input.tier)) return false;
+  return Boolean(input.isVerifiedKYC ?? input.supplierIsVerified);
+}
+
+export function getDisplayTrustScore(input: {
+  tier?: string | null;
+  isVerifiedKYC?: boolean | null;
+  supplierIsVerified?: boolean | null;
+  trustScore?: number | null;
+}): number | null {
+  if (!isEffectivelyVerifiedEntity(input)) return null;
+  const n = Number(input.trustScore);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+export function isRealProvenanceRfq(rfq: Record<string, any> | null | undefined): boolean {
+  if (!rfq) return false;
+  const prov = String(rfq.provenance || '').toLowerCase();
+  const src = String(rfq.source || '').toLowerCase();
+  if (prov === 'ai_generated_sample' || rfq.isSample === true) return false;
+  if (src === 'auto_generated' || src === 'sample') return false;
+  if (String(rfq.reviewStatus || '').toUpperCase() === 'PENDING_ADMIN_REVIEW') return false;
+  const hasExternalProvenance =
+    Boolean(rfq.sourceUrl && /^https?:\/\//i.test(String(rfq.sourceUrl))) &&
+    Boolean(rfq.fetchedAt || rfq.freshnessIso || rfq.postedDate);
+  const isPlatformReal =
+    src === 'platform_submitted' ||
+    src === 'user_submitted' ||
+    prov === 'public_tender_api' ||
+    rfq.isVerifiedPublicTender === true;
+  return hasExternalProvenance || (isPlatformReal && Boolean(rfq.buyerVerified));
+}
+
+export function isSampleOrGeneratedRfq(rfq: Record<string, any> | null | undefined): boolean {
+  if (!rfq) return false;
+  const prov = String(rfq.provenance || '').toLowerCase();
+  const src = String(rfq.source || '').toLowerCase();
+  return (
+    prov === 'ai_generated_sample' ||
+    rfq.isSample === true ||
+    src === 'auto_generated' ||
+    src === 'sample' ||
+    String(rfq.id || '').startsWith('rfq-auto-') ||
+    String(rfq.reviewStatus || '').toUpperCase() === 'PENDING_ADMIN_REVIEW'
+  );
+}

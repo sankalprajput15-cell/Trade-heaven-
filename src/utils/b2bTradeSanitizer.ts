@@ -73,7 +73,7 @@ const STORAGE_BLADDER_TANK_REGEX =
   /\b(fuel\s*bladders?|oil\s*bladders?|storage\s*bladders?|collapsible\s*(?:closed\s*)?(?:fuel|oil|water|liquid)?\s*bladder(?:\s*tanks?)?|pillow\s*tanks?|flexi\s*tanks?|fuel\s*tanks?|oil\s*tanks?|storage\s*tanks?|diesel\s*tanks?|water\s*tanks?|ibc\s*tanks?|bladder\s*tanks?|bladders?|fuel\s*hoses?|dispenser\s*nozzles?|flow\s*meters?|pressure\s*gauges?)\b/i;
 
 const SOLAR_PANEL_REGEX = /\b(solar\s*panels?|pv\s*panels?|photovoltaic\s*modules?|monocrystalline\s*solar|polycrystalline\s*solar|topcon.*solar|bifacial.*solar)\b/i;
-const SOLAR_INVERTER_BATTERY_REGEX = /\b(solar\s*(?:hybrid\s*)?inverters?|hybrid\s*inverters?|lifepo4|lithium\s*batter(?:y|ies)|server\s*rack\s*batter(?:y|ies)|energy\s*storage\s*systems?|ups\s*systems?)\b/i;
+const SOLAR_INVERTER_BATTERY_REGEX = /\b(solar\s*(?:hybrid\s*)?inverters?|hybrid\s*inverters?|power\s*inverters?|grid[- ]?tie\s*inverters?|micro[- ]?inverters?|ac\/?dc\s*inverters?|vfd\s*inverters?|\binverters?\b|lifepo4|lithium\s*batter(?:y|ies)|server\s*rack\s*batter(?:y|ies)|energy\s*storage\s*systems?|ups\s*systems?)\b/i;
 const PRECISION_METAL_FLANGE_REGEX = /\b(titanium\s*(?:flanges?|valves?|fittings?|bolts?|pipes?|tubes?|rods?|bars?|sheets?|plates?)|industrial\s*flanges?|stainless\s*flanges?|pipe\s*flanges?)\b/i;
 const LIGHT_MACHINERY_REGEX =
   /\b(welder|welding\s*machine|welding\s*generator|air\s*compressor|compressor|water\s*pump|submersible\s*pump|centrifugal\s*pump|transformer|switchgear|lawn\s*mower|mower|chopper|shredder|sheller|grinder|threshing\s*machine)\b/i;
@@ -127,13 +127,14 @@ const ASEPTIC_DRUM_PULP_REGEX = /\b(aseptic\s*drum|250\s*kg\s*drum|200\s*kg\s*dr
 const LIQUID_BEVERAGE_REGEX =
   /\b(alcoholic\s*concentrate|vinegar|cider|beer|ale|wine|whisky|vodka|spirits?|fruit\s*juice|orange\s*juice|apple\s*juice|mango\s*juice|coconut\s*water|bottled\s*water|mineral\s*water|spring\s*water|energy\s*drink|soft\s*drink|beverage|milk|liquid\s*cream|syrup|liquid\s*soap|hand\s*wash|hand\s*sanitizer|shampoo|hair\s*conditioner|body\s*wash|perfume|cologne|fragrance|liquid\s*detergent|laundry\s*liquid|dishwash\s*liquid|floor\s*degreaser|cleaning\s*liquid|wood\s*stain|sealant|emulsion\s*paint|wall\s*paint|acrylic\s*paint|coating|varnish|primer|printing\s*ink)\b/i;
 
-const VANILLA_SAFFRON_REGEX = /\b(vanilla\s*bean|saffron)\b/i;
+const VANILLA_SAFFRON_REGEX = /\b(vanilla(?:\s*(?:beans?|pods?|extract|powder|paste|caviar|essence|grade\s*[ab]))?|saffron)\b/i;
 const HIGH_VALUE_SPICE_REGEX = /\b(cardamom|clove|cinnamon|black\s*pepper|white\s*pepper|nutmeg|mace|star\s*anise|turmeric|cumin|coriander|ginger\s*powder|essential\s*oil|truffle)\b/i;
 const RAW_CASHEW_SHELL_REGEX = /\b(raw\s*cashew\s*nuts?\s*in\s*shell|rcn\b|cashew.*in\s*shell)\b/i;
 const CASHEW_KERNEL_NUTS_REGEX = /\b(cashew\s*kernels?|cashew\s*nuts?|cashews?|almonds?|walnuts?|pistachios?|macadamia|hazelnuts?|pecans?|pine\s*nuts?)\b/i;
 const COFFEE_COCOA_REGEX = /\b(coffee\s*beans?|arabica|robusta|cocoa\s*beans?|cocoa\s*butter|cocoa\s*powder)\b/i;
 const SEAFOOD_REGEX = /\b(lobster|king\s*crab|snow\s*crab|salmon|shrimp|prawns?|tuna|mackerel|sardines?|squid|octopus|tilapia|pangasius|cod\s*fillet|seafood|fish\s*fillet)\b/i;
-const MEAT_POULTRY_REGEX = /\b(beef\s*cuts?|frozen\s*beef|chicken\s*paws?|chicken\s*breast|poultry|lamb|mutton|pork)\b/i;
+const MEAT_POULTRY_REGEX = /\b(beef(?:\s*cuts?|\s*carcass|\s*quarter|\s*brisket|\s*loin|\s*trim)?|frozen\s*beef|steak|veal|chicken\s*paws?|chicken\s*breast|chicken|poultry|lamb|mutton|pork)\b/i;
+const MATTRESS_BEDDING_REGEX = /\b(mattress(?:es)?|spring\s*mattress|foam\s*mattress|memory\s*foam\s*mattress|hotel\s*mattress|orthopedic\s*mattress)\b/i;
 
 const BASMATI_RICE_REGEX = /\b(basmati|1121\s*steam|golden\s*sella|sella\s*basmati)\b/i;
 const BULK_RICE_REGEX = /\b(white\s*rice|parboiled\s*rice|jasmine\s*rice|long\s*grain\s*rice|broken\s*rice|brown\s*rice|\brice\b)\b/i;
@@ -391,11 +392,15 @@ export function resolveRealisticB2bMoq(item: {
       price = clampOrPickPrice(rawPrice, 28, 88, seed);
     }
   }
-  // 12. Conveyor Belts (New = Meters/Rolls, Used Scrap = Metric Tons)
-  else if (CONVEYOR_BELT_NEW_REGEX.test(titleText)) {
-    if (isScrap || /\bused\b/i.test(titleText)) {
+  // 12. Conveyor Belts & Mattresses (Never tens of thousands of MT or $/KG!)
+  else if (MATTRESS_BEDDING_REGEX.test(titleText) && !isScrap) {
+    unit = 'Units';
+    moq = clampOrPickQty(existingQty, 20, 500, [30, 50, 100, 200], seed);
+    price = clampOrPickPrice(rawPrice, 65, 680, seed);
+  } else if (CONVEYOR_BELT_NEW_REGEX.test(titleText)) {
+    if (isScrap) {
       unit = 'Metric Tons';
-      moq = clampOrPickQty(existingQty, 25, 600, [50, 100, 250, 500], seed);
+      moq = clampOrPickQty(existingQty, 25, 400, [50, 100, 200, 300], seed);
       price = clampOrPickPrice(rawPrice, 165, 290, seed);
     } else if (/serpentine|v-?belt|drive\s*belt/i.test(titleText)) {
       unit = 'Pieces';
@@ -531,8 +536,12 @@ export function resolveRealisticB2bMoq(item: {
       price = clampOrPickPrice(rawPrice, 1.32, 2.15, seed);
     }
   } else if (!isFuelOrLiquidEquipment && JET_FUEL_REGEX.test(titleText)) {
-    // Jet A1 / JP54 trades primarily in Barrels (BBL), or Metric Tons if explicitly MT
-    if (rawUnit === 'Metric Tons' && !/\bbbl\b|\bbarrels?\b/i.test(String(item.quantityUnit || item.unit || ''))) {
+    // Jet A1 / JP54: strictly match unit & price-per-unit so Barrels ($78-$112) and MT ($740-$960) never conflate
+    const rawUnitStr = String(item.quantityUnit || item.unit || '').trim().toLowerCase();
+    const wantsMt =
+      (/\bmt\b|metric\s*ton/i.test(rawUnitStr) || rawPrice >= 350) &&
+      !/\bbbl\b|\bbarrels?\b/i.test(rawUnitStr);
+    if (wantsMt) {
       unit = 'Metric Tons';
       moq = clampOrPickQty(existingQty, 5000, 100000, [10000, 25000, 50000, 100000], seed);
       price = clampOrPickPrice(rawPrice, 740, 960, seed);
@@ -1177,6 +1186,24 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     .replace(/United States\s*-\s*Singapore/gi, 'United States')
     .trim() || 'United Arab Emirates';
 
+  const plausibilityAudit = auditListingPlausibility({
+    title: cleanTitle,
+    productName: cleanProductName,
+    category: resolvedRfqCategory,
+    unit: quantityUnit,
+    priceUsd: targetPriceUsd,
+    quantity: targetQuantity
+  });
+
+  const rawPlausibilityAudit = auditListingPlausibility({
+    title: rfq.title || cleanTitle,
+    productName: rfq.productName || cleanProductName,
+    category: rfq.category || resolvedRfqCategory,
+    unit: rfq.quantityUnit || rfq.unit,
+    priceUsd: parseLeadingNumber(rfq.targetPriceUsd ?? rfq.targetPrice),
+    quantity: parseLeadingNumber(rfq.targetQuantity ?? rfq.quantity)
+  });
+
   const result = {
     ...rfq,
     ...(resolvedRfqCategory ? { category: resolvedRfqCategory } : {}),
@@ -1194,11 +1221,73 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     buyerCountry: rawBuyerCountry,
     destinationPort: String(rfq.destinationPort || `Port of ${rawBuyerCountry || 'Rotterdam'}`).trim(),
     preferredIncoterm: (rfq.preferredIncoterm || 'CIF') as any,
-    status: rfq.status || 'OPEN'
+    status: rfq.status || 'OPEN',
+    ...(!plausibilityAudit.plausible
+      ? { plausibilityFlag: plausibilityAudit.flagReason }
+      : !rawPlausibilityAudit.plausible
+        ? { adminSanitizedFrom: rawPlausibilityAudit.flagReason }
+        : {})
   };
   sanitizedRfqCache.set(rfq, result);
   sanitizedRfqCache.set(result, result);
   return result;
+}
+
+export function auditListingPlausibility(input: {
+  title?: string;
+  productName?: string;
+  category?: string;
+  unit?: string;
+  priceUsd?: number;
+  quantity?: number;
+}): { plausible: boolean; flagReason?: string } {
+  const hay = `${input.productName || ''} ${input.title || ''}`.toLowerCase();
+  const unit = String(input.unit || '').trim().toLowerCase();
+  const price = Number(input.priceUsd || 0);
+  const qty = Number(input.quantity || 0);
+
+  if (!hay.trim()) return { plausible: true };
+
+  if (/\bbeef\b|\blamb\b|\bmutton\b|\bpork\b|\bpoultry\b|\bchicken\b/.test(hay) && /barrel|bbl|liter|litre/.test(unit)) {
+    return { plausible: false, flagReason: `Meat/poultry listed with liquid unit "${input.unit}"` };
+  }
+  if (/\binverter\b/.test(hay) && /liter|litre|barrel|bbl|metric\s*ton|\bmt\b/.test(unit)) {
+    return { plausible: false, flagReason: `Inverter listed with incompatible unit "${input.unit}"` };
+  }
+  if (/\bvanilla\b/.test(hay)) {
+    if (/metric\s*ton|\bmt\b/.test(unit) && qty >= 50) {
+      return { plausible: false, flagReason: `Vanilla MOQ ${qty} ${input.unit} is implausibly high` };
+    }
+    if (price > 0 && price < 25) {
+      return { plausible: false, flagReason: `Vanilla unit price $${price}/${input.unit || 'unit'} is implausibly low` };
+    }
+  }
+  if (/\b(generator|genset|conveyor|belt)\b/.test(hay) && !/scrap/.test(hay)) {
+    if (/metric\s*ton|\bmt\b/.test(unit) && qty >= 1000) {
+      return { plausible: false, flagReason: `Equipment/belt volume ${qty} ${input.unit} is implausibly high` };
+    }
+    if (/\b(generator|genset)\b/.test(hay) && price > 0 && price < 150) {
+      return { plausible: false, flagReason: `Generator unit price $${price} is implausibly low` };
+    }
+  }
+  if (/\bmattress(?:es)?\b/.test(hay)) {
+    if (/\bkg\b|kilogram|metric\s*ton|\bmt\b/.test(unit)) {
+      return { plausible: false, flagReason: `Mattress listed by weight "${input.unit}" instead of Units/Pieces` };
+    }
+    if (price > 1500) {
+      return { plausible: false, flagReason: `Mattress unit price $${price} is implausibly high` };
+    }
+  }
+  if (/jet\s*a-?1|jet\s*fuel|jp54/.test(hay)) {
+    if (/barrel|bbl/.test(unit) && price > 250) {
+      return { plausible: false, flagReason: `Jet fuel Barrel price $${price}/BBL looks like MT pricing` };
+    }
+    if (/metric\s*ton|\bmt\b/.test(unit) && price > 0 && price < 300) {
+      return { plausible: false, flagReason: `Jet fuel MT price $${price}/MT looks like Barrel pricing` };
+    }
+  }
+
+  return { plausible: true };
 }
 
 const CITY_CANONICAL_COUNTRY_MAP: Record<string, { country: string; accepted?: RegExp }> = {
@@ -1258,7 +1347,7 @@ const CITY_CANONICAL_COUNTRY_MAP: Record<string, { country: string; accepted?: R
 };
 
 export function cleanDoubledCompanyName(name?: string | null): string {
-  let out = String(name || 'Verified Global Supplier').trim();
+  let out = String(name || 'Global Supplier').trim();
   for (let i = 0; i < 2; i++) {
     out = out
       .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')

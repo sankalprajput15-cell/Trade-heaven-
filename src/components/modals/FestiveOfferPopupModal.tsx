@@ -139,8 +139,13 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
   // Auto-open on the main Homepage and Subscription pages only when enabled in Admin Controls.
   useEffect(() => {
     if (manualOpen) return;
+    const isSearchOrRfqUrl =
+      typeof window !== 'undefined' &&
+      (/\/rfq|\/search/i.test(window.location.pathname) ||
+        /[?&](q|search|keyword)=/i.test(window.location.search));
     if (
       !isTargetPage ||
+      isSearchOrRfqUrl ||
       isAuthModalOpen ||
       !displaySettings.popupModalEnabled ||
       !activeAutoOffer
@@ -160,7 +165,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
 
     const timer = setTimeout(() => {
       setIsOpen(true);
-    }, 8500);
+    }, 18000);
     return () => clearTimeout(timer);
   }, [isTargetPage, isAuthModalOpen, displaySettings.popupModalEnabled, activeAutoOffer, manualOpen]);
 

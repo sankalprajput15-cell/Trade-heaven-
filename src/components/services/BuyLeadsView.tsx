@@ -10,6 +10,7 @@ import { DEFAULT_SITE_SECTION_LAYOUTS } from '../../data/defaultSiteContent';
 import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../utils/gridLayoutUtils';
 import { singularizeUnit } from '../../utils/b2bTradeSanitizer';
 import { filterFreshListings } from '../../utils/catalogIntegrity';
+import { isRealProvenanceRfq, isSampleOrGeneratedRfq } from '../../utils/verificationBadgeUtils';
 import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { useAuth } from '../../context/AuthContext';
@@ -562,46 +563,76 @@ export const BuyLeadsView: React.FC<Props> = ({
     return () => clearTimeout(timer);
   }, [searchTerm, activeClarification, selectedCountry, selectedIncoterm, triggerMarketDemandSearch]);
 
-  // Dynamic Category Counts
+  // Deduplicated, fresh, plausible base RFQ pool — ALL facet counts derive strictly from this pool
+  const baseDedupedRfqs = useMemo(() => {
+    const todayIso = new Date().toISOString().split('T')[0];
+    const isAdminViewer = currentUser?.role === 'ADMIN';
+    const seenIds = new Set<string>();
+    const seenTitleCountryProv = new Set<string>();
+    return filterFreshListings([...rfqs]).filter(r => {
+      if (!r || !r.id || seenIds.has(r.id)) return false;
+      const statusUpper = String(r.status || 'OPEN').toUpperCase();
+      if (statusUpper === 'CLOSED' || statusUpper === 'EXPIRED' || statusUpper === 'CANCELLED') return false;
+      const expStr = String((r as any).expiryDate || (r as any).deadline || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(expStr) && expStr.slice(0, 10) < todayIso) return false;
+      // Hide implausible flagged listings from public cards (never deleted from data store)
+      if (!isAdminViewer && (r as any).plausibilityFlag) return false;
+      const normTitle = String(r.productName || r.title || '')
+        .toLowerCase()
+        .replace(/^wanted:\s*/i, '')
+        .replace(/\b\d[\d,]*\s*(mt|metric tons?|barrels?|bbl|kg|liters?|units?|pieces?|pcs|meters?|drums?|gallons?)\b/gi, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      const normCountry = String(r.buyerCountry || '').toLowerCase().trim();
+      const provKey = isSampleOrGeneratedRfq(r) ? 'sample' : isRealProvenanceRfq(r) ? 'real' : 'unverified';
+      const sig = `${normTitle}::${normCountry}::${provKey}`;
+      if (normTitle && seenTitleCountryProv.has(sig)) return false;
+      seenIds.add(r.id);
+      if (normTitle) seenTitleCountryProv.add(sig);
+      return true;
+    });
+  }, [rfqs, currentUser?.role]);
+
+  // Dynamic Category Counts (from deduped base pool)
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: rfqs.length };
-    rfqs.forEach(r => {
+    const counts: Record<string, number> = { ALL: baseDedupedRfqs.length };
+    baseDedupedRfqs.forEach(r => {
       if (r.category) {
         counts[r.category] = (counts[r.category] || 0) + 1;
       }
     });
     return counts;
-  }, [rfqs]);
+  }, [baseDedupedRfqs]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
-    rfqs.forEach(r => {
+    baseDedupedRfqs.forEach(r => {
       if (r.category) set.add(r.category);
     });
     return ['ALL', ...Array.from(set)];
-  }, [rfqs]);
+  }, [baseDedupedRfqs]);
 
-  // Dynamic Country List & Counts
+  // Dynamic Country List & Counts (strictly from deduped base pool)
   const countries = useMemo(() => {
     const set = new Set<string>();
-    rfqs.forEach(r => {
+    baseDedupedRfqs.forEach(r => {
       if (r.buyerCountry && r.buyerCountry.trim()) {
         set.add(r.buyerCountry.trim());
       }
     });
     return ['ALL', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
-  }, [rfqs]);
+  }, [baseDedupedRfqs]);
 
   const countryCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: rfqs.length };
-    rfqs.forEach(r => {
+    const counts: Record<string, number> = { ALL: baseDedupedRfqs.length };
+    baseDedupedRfqs.forEach(r => {
       if (r.buyerCountry && r.buyerCountry.trim()) {
         const c = r.buyerCountry.trim();
         counts[c] = (counts[c] || 0) + 1;
       }
     });
     return counts;
-  }, [rfqs]);
+  }, [baseDedupedRfqs]);
 
   // Helper to compute total deal value in USD
   const getDealBudgetUsd = (r: RfqRequirement): number => {
@@ -613,10 +644,10 @@ export const BuyLeadsView: React.FC<Props> = ({
     return r.targetPriceUsd || 0;
   };
 
-  // Dynamic Budget Range Counts
+  // Dynamic Budget Range Counts (strictly from deduped base pool)
   const budgetCounts = useMemo(() => {
-    const counts: Record<string, number> = { ALL: rfqs.length };
-    rfqs.forEach(r => {
+    const counts: Record<string, number> = { ALL: baseDedupedRfqs.length };
+    baseDedupedRfqs.forEach(r => {
       const val = getDealBudgetUsd(r);
       if (val > 0 && val < 25000) counts['UNDER_25K'] = (counts['UNDER_25K'] || 0) + 1;
       else if (val >= 25000 && val <= 100000) counts['25K_100K'] = (counts['25K_100K'] || 0) + 1;
@@ -625,27 +656,11 @@ export const BuyLeadsView: React.FC<Props> = ({
       else if (val > 2000000) counts['OVER_2M'] = (counts['OVER_2M'] || 0) + 1;
     });
     return counts;
-  }, [rfqs]);
+  }, [baseDedupedRfqs]);
 
-  // Robust multi-token filtering, deduplication & sorting (hides >60-day stale & expired/closed listings from default feed)
+  // Robust multi-token filtering & sorting built from deduped base pool
   const filtered = useMemo(() => {
-    const todayIso = new Date().toISOString().split('T')[0];
-    const seenIds = new Set<string>();
-    const seenRfqSigs = new Set<string>();
-    let list = filterFreshListings([...rfqs]).filter(r => {
-      if (!r || !r.id || seenIds.has(r.id)) return false;
-      const statusUpper = String(r.status || 'OPEN').toUpperCase();
-      if (statusUpper === 'CLOSED' || statusUpper === 'EXPIRED' || statusUpper === 'CANCELLED') return false;
-      const expStr = String((r as any).expiryDate || (r as any).deadline || '').trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(expStr) && expStr.slice(0, 10) < todayIso) {
-        return false;
-      }
-      const sig = `${String(r.productName || r.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}::${String(r.buyerCompany || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}::${String(r.buyerCountry || '').toLowerCase().trim()}`;
-      if (sig !== '::::' && seenRfqSigs.has(sig)) return false;
-      seenIds.add(r.id);
-      if (sig !== '::::') seenRfqSigs.add(sig);
-      return true;
-    });
+    let list = [...baseDedupedRfqs];
 
     const q = sanitizeSearchKeyword(searchTerm).trim();
     if (q) {
@@ -753,7 +768,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     });
 
     return list;
-  }, [rfqs, searchTerm, selectedCategory, selectedCountry, selectedIncoterm, selectedBudgetRange, minBudget, maxBudget, urgentOnly, sortBy, curr]);
+  }, [baseDedupedRfqs, searchTerm, selectedCategory, selectedCountry, selectedIncoterm, selectedBudgetRange, minBudget, maxBudget, urgentOnly, sortBy, curr]);
 
   // STRICT REAL-DATA POLICY: Never synthesize fake next-page buy leads when paginating or searching.
   const ensurePageHorizon = useCallback((_targetPage: number) => {}, []);
@@ -763,61 +778,8 @@ export const BuyLeadsView: React.FC<Props> = ({
     setShowFreePageLimitGate(false);
   }, [searchTerm, selectedCategory, selectedCountry, selectedIncoterm, selectedBudgetRange, minBudget, maxBudget, urgentOnly, sortBy]);
 
-  // Continuous background Alibaba live RFQ fetching for currentPage (plus deferred currentPage + 1)
-  useEffect(() => {
-    const cleanQ = sanitizeSearchKeyword(searchTerm);
-    if (cleanQ.length >= 2 && needsSearchClarification(cleanQ, activeClarification)) {
-      return;
-    }
-    const effectiveKw =
-      cleanQ.length >= 2
-        ? cleanQ
-        : selectedCategory !== 'ALL'
-          ? selectedCategory
-          : selectedCountry !== 'ALL'
-            ? selectedCountry
-            : '';
-    const pagesToPrefetch = [currentPage, currentPage + 1];
-    let cancelled = false;
-    let nextTimer: number | null = null;
-
-    const loadPage = async (p: number) => {
-      if (cancelled) return;
-      const pageKey = `${effectiveKw.toLowerCase()}::p${p}`;
-      if (fetchedLiveFeedPagesRef.current.has(pageKey)) return;
-      fetchedLiveFeedPagesRef.current.add(pageKey);
-      try {
-        const incoming: RfqRequirement[] = await fetchLiveExternalRfqFeedCached({
-          keyword: effectiveKw.length >= 2 ? effectiveKw : undefined,
-          limit: 10,
-          page: p
-        });
-        if (incoming.length > 0 && !cancelled) {
-          setRfqs(prev => {
-            const existingIds = new Set(prev.map(r => r.id));
-            const fresh = incoming.filter(r => r?.id && !existingIds.has(r.id));
-            if (fresh.length === 0) return prev;
-            return [...prev, ...fresh];
-          });
-        }
-      } catch {}
-    };
-
-    void loadPage(pagesToPrefetch[0]).then(() => {
-      if (!cancelled) {
-        nextTimer = window.setTimeout(() => {
-          void loadPage(pagesToPrefetch[1]);
-        }, 450);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      if (nextTimer !== null) {
-        window.clearTimeout(nextTimer);
-      }
-    };
-  }, [currentPage, searchTerm, activeClarification, selectedCategory, selectedCountry]);
+  // Disabled automatic background prefetch-appending into rfqs state to prevent inflating public RFQ/country counts.
+  // Real-time public tenders are fetched separately inside PublicTendersFeedSection via /api/v1/tenders/search.
   
   const isUserPremium = currentUser?.role === 'ADMIN' || currentUser?.isPremium === true;
   const isUserPaidMember = isPaidMemberUser(currentUser);
@@ -1167,7 +1129,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <option value="ALL">All Countries / Global ({rfqs.length})</option>
+                <option value="ALL">All Countries / Global ({countryCounts.ALL || 0})</option>
                 {countries.filter(c => c !== 'ALL').map(country => (
                   <option key={country} value={country}>
                     {country} ({countryCounts[country] || 0})
@@ -1672,26 +1634,29 @@ export const BuyLeadsView: React.FC<Props> = ({
                         </div>
                       </div>
 
-                      {/* Verified Market Demand / Urgency Badges */}
+                      {/* Honest Provenance & Urgency Badges */}
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {isAutoDemand && (
+                          {isAutoDemand || isSampleOrGeneratedRfq(rfq) ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
                               <TrendingUp className="w-3 h-3 text-amber-600" />
-                              <span>Sample / AI Market Demand</span>
+                              <span>Sample — not a real buyer</span>
                             </span>
-                          )}
-                          {!isAutoDemand && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[10px] font-bold">
-                              <ShieldCheck className="w-3 h-3 text-blue-600" />
-                              <span>Direct Buyer RFQ</span>
+                          ) : isRealProvenanceRfq(rfq) ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                              <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                              <span>Verified Source RFQ</span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold">
+                              <span>Buyer Inquiry (Unverified)</span>
                             </span>
                           )}
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold max-w-[190px] truncate">
-                            {!isAutoDemand && rfq.buyerVerified && (
+                            {!isAutoDemand && !isSampleOrGeneratedRfq(rfq) && isRealProvenanceRfq(rfq) && rfq.buyerVerified && (
                               <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                             )}
-                            <span className="truncate">{rfq.buyerCompany || (isAutoDemand ? 'Sample Demand Profile' : 'Buyer Inquiry')}</span>
+                            <span className="truncate">{isAutoDemand || isSampleOrGeneratedRfq(rfq) ? 'Sample Demand Profile' : (rfq.buyerCompany || 'Buyer Inquiry')}</span>
                           </span>
                           {rfq.urgency === 'URGENT' && (
                             <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
@@ -1744,7 +1709,11 @@ export const BuyLeadsView: React.FC<Props> = ({
                           Requirement Description
                         </div>
                         <p className="text-xs text-slate-700 line-clamp-4 leading-relaxed font-medium">
-                          {rfq.detailedDescription || rfq.detailedRequirements || 'Verified bulk procurement tender with standard export packaging and pre-shipment quality inspection.'}
+                          {isSampleOrGeneratedRfq(rfq)
+                            ? String(rfq.detailedDescription || rfq.detailedRequirements || '')
+                                .replace(/\[?verified\s+[^\]]*\]?/gi, '[Sample — not a real buyer]')
+                                .replace(/\bverified\s+(buyer|importer|exporter|tender)s?\b/gi, 'sample estimate') || 'Sample — not a real buyer. Illustrative market demand profile.'
+                            : (rfq.detailedDescription || rfq.detailedRequirements || 'Standard export inquiry — confirm specifications and terms directly with the buyer.')}
                         </p>
                       </div>
 
@@ -1915,7 +1884,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                               setActiveChatLead({
                                 leadId: rfq.id,
                                 buyerName: rfq.buyerName || rfq.buyerCompany || 'Procurement Desk',
-                                companyName: rfq.buyerCompany || rfq.buyerName || 'Verified Importer',
+                                companyName: rfq.buyerCompany || rfq.buyerName || 'Buyer Inquiry',
                                 country: rfq.buyerCountry || 'Global',
                                 productInterest: rfq.productName,
                                 quantityLabel: rfq.targetQuantity
@@ -1946,7 +1915,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                         setActiveChatLead({
                           leadId: rfq.id,
                           buyerName: rfq.buyerName || rfq.buyerCompany || 'Procurement Desk',
-                          companyName: rfq.buyerCompany || rfq.buyerName || 'Verified Importer',
+                          companyName: rfq.buyerCompany || rfq.buyerName || 'Buyer Inquiry',
                           country: rfq.buyerCountry || 'Global',
                           productInterest: rfq.productName,
                           quantityLabel: rfq.targetQuantity
@@ -2056,10 +2025,10 @@ export const BuyLeadsView: React.FC<Props> = ({
                   <span>Free Preview Limit Reached (5 Pages)</span>
                 </div>
                 <h4 className="text-base sm:text-lg font-black text-white">
-                  Sign Up to Unlock Endless Global Buy Orders &amp; Direct Buyer RFQs
+                  Sign Up to Unlock Full Global Buy Orders &amp; RFQ History
                 </h4>
                 <p className="text-xs text-slate-300 max-w-xl">
-                  You have browsed 5 pages of verified global buy orders. Register or upgrade your account to continue moving through unlimited live tenders and unlock direct buyer procurement contacts.
+                  You have browsed 5 pages of global buy orders. Register or upgrade your account to browse additional live tenders and view available buyer procurement contacts.
                 </p>
               </div>
               <div className="flex items-center gap-2.5 shrink-0">

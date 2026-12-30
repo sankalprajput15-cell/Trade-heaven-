@@ -6,6 +6,7 @@ import { SafeImage } from '../common/SafeImage';
 import { resolveRealisticB2bMoq, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
 import { resolveCommodityUnitSpec } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
+import { isEffectivelyVerifiedEntity, getDisplayTrustScore } from '../../utils/verificationBadgeUtils';
 import {
   Building2,
   MapPin,
@@ -124,11 +125,19 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
   const completedOrders = supplier?.completedOrdersCount;
   const responseRate = supplier?.responseRate || '96%';
   const avgResponseTime = supplier?.avgResponseTime || '< 3h';
-  const trustScore = supplier?.trustScore || product.supplierTrustScore || 92;
-  const isVerifiedKyc = Boolean(
-    supplier?.isVerifiedKYC ?? product.supplierIsVerified
-  );
-  const tradeAssuranceUsd = supplier?.tradeAssuranceLimitUsd;
+  const effectiveTier = supplier?.tier || product.supplierTier;
+  const isVerifiedKyc = isEffectivelyVerifiedEntity({
+    tier: effectiveTier,
+    isVerifiedKYC: supplier?.isVerifiedKYC,
+    supplierIsVerified: product.supplierIsVerified
+  });
+  const trustScore = getDisplayTrustScore({
+    tier: effectiveTier,
+    isVerifiedKYC: supplier?.isVerifiedKYC,
+    supplierIsVerified: product.supplierIsVerified,
+    trustScore: supplier?.trustScore ?? product.supplierTrustScore
+  });
+  const tradeAssuranceUsd = isVerifiedKyc ? supplier?.tradeAssuranceLimitUsd : undefined;
 
   const keySpecs = Array.isArray(product.specifications)
     ? product.specifications
@@ -184,9 +193,13 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-mono shrink-0">
-            <span className="font-bold text-slate-800">Trust {trustScore}/100</span>
+            {trustScore !== null ? (
+              <span className="font-bold text-slate-800">Trust {trustScore}/100</span>
+            ) : (
+              <span className="font-semibold text-slate-500">Unverified</span>
+            )}
             <span className="text-slate-300">·</span>
-            <span className="text-emerald-700 font-bold">{responseRate} Reply</span>
+            <span className="text-slate-600 font-semibold">{responseRate} Reply</span>
           </div>
         </div>
 

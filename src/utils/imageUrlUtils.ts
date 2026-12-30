@@ -345,6 +345,9 @@ export function isMismatchedProductImageUrl(
   if (/(coffee|arabica|robusta)/i.test(target) && !/vanilla/i.test(target) && /(vanilla|sidath-vimukthi)/i.test(lowerUrl)) {
     return true;
   }
+  if (/(rice|basmati|paddy|jasmine\s*rice|sella|grain|wheat)/i.test(target) && !/\bbamboo\b/i.test(target) && /(bamboo|forest|timber|wood|cane|charcoal|diesel|en590|jet[-_]?a1|crude|seafood|crab|shrimp|lobster|copper)/i.test(lowerUrl)) {
+    return true;
+  }
   if (/(corn|maize)/i.test(target) && !/(fish|tuna|shrimp|seafood|prawn)/i.test(target) && /(yellowfin|tuna|fish|shrimp|lobster|crab|seafood|salmon)/i.test(lowerUrl)) {
     return true;
   }

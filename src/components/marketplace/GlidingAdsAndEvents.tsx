@@ -65,7 +65,7 @@ const AD_TAGLINES = [
     accentClass: 'from-[#0F294D]/92 via-[#0F294D]/78 to-[#0F294D]/25'
   },
   {
-    tag: 'Verified VIP Manufacturer',
+    tag: 'Featured VIP Manufacturer',
     headline: 'Global Export Partner for Bulk Agro, Industrial & Mineral Contracts',
     subline: 'Dedicated export documentation desk with L/C, T/T, and Trade Assurance milestone protection.',
     offerHighlight: '7-Day Express Port Loading',
@@ -74,8 +74,8 @@ const AD_TAGLINES = [
   {
     tag: 'Featured Trade Assurance Brand',
     headline: 'Custom Private Label & Multi-Port Logistics Fulfillment',
-    subline: 'Serving enterprise buyers across 60+ countries with verified warehouse stock and sample dispatch.',
-    offerHighlight: 'Free Sample Kit for Verified Buyers',
+    subline: 'Serving enterprise buyers across 60+ countries with warehouse stock and sample dispatch.',
+    offerHighlight: 'Sample Kit Available on Request',
     accentClass: 'from-[#0B1F3A]/92 via-[#1E3A5F]/78 to-[#0F294D]/25'
   },
   {
@@ -398,8 +398,16 @@ export const GlidingTradeEventsSection: React.FC<GlidingTradeEventsProps> = ({
 }) => {
   const [isGlidePaused, setIsGlidePaused] = useState(false);
 
-  // Duplicate event list once for seamless infinite GPU marquee glide
-  const loopedEvents = [...GLOBAL_TRADE_EVENTS, ...GLOBAL_TRADE_EVENTS];
+  // Dedupe events by id + name — never duplicate cards in the visible DOM strip
+  const uniqueEvents = React.useMemo(() => {
+    const seen = new Set<string>();
+    return GLOBAL_TRADE_EVENTS.filter((evt) => {
+      const key = `${evt.id}::${evt.name.toLowerCase().trim()}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, []);
 
   return (
     <section
@@ -412,7 +420,7 @@ export const GlidingTradeEventsSection: React.FC<GlidingTradeEventsProps> = ({
         <div className="min-w-0">
           <div className="text-[11px] font-bold uppercase tracking-wider text-blue-700 inline-flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-[#EA580C] shrink-0" />
-            <span>Global Trade Shows · Live Gliding Calendar</span>
+            <span>Global Trade Shows · Annual Calendar</span>
           </div>
           <h2 className="text-base sm:text-lg font-black text-[#0F294D] mt-0.5">
             Upcoming International Trade Events &amp; Expos
@@ -420,16 +428,6 @@ export const GlidingTradeEventsSection: React.FC<GlidingTradeEventsProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setIsGlidePaused(prev => !prev)}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-            title={isGlidePaused ? 'Resume gliding events' : 'Pause gliding events'}
-          >
-            {isGlidePaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-            <span>{isGlidePaused ? 'Resume Glide' : 'Pause'}</span>
-          </button>
-
           <button
             type="button"
             onClick={() => onNavigate('ONBOARD_WITH_US')}
@@ -441,12 +439,12 @@ export const GlidingTradeEventsSection: React.FC<GlidingTradeEventsProps> = ({
         </div>
       </div>
 
-      {/* Seamless Gliding Event Strip (Zero Flicker / Glitter-Free) */}
-      <div className="th-glide-container relative overflow-hidden py-1 -mx-1">
-        <div className={`th-glide-track gap-3.5 px-1 ${isGlidePaused ? 'th-glide-paused' : ''}`}>
-          {loopedEvents.map((evt, idx) => (
+      {/* Deduplicated Horizontal Scroll Event Strip */}
+      <div className="overflow-x-auto pb-1 -mx-1">
+        <div className="flex items-stretch gap-3.5 px-1 min-w-max">
+          {uniqueEvents.map((evt) => (
             <article
-              key={`${evt.id}-${idx}`}
+              key={evt.id}
               onClick={onOpenCreateRfq}
               className="w-[260px] sm:w-[295px] shrink-0 bg-white rounded-xl border border-slate-200 hover:border-[#0F294D] hover:shadow-md transition-all duration-200 overflow-hidden cursor-pointer flex flex-col justify-between group"
             >

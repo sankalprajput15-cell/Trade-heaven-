@@ -25,6 +25,7 @@ import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndM
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyMonogram, normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
+import { isEffectivelyVerifiedEntity, isPaidPlanTier } from '../../utils/verificationBadgeUtils';
 import { useAuth } from '../../context/AuthContext';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
@@ -287,7 +288,8 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
       const matchesTier =
         selectedTier === 'ALL' ||
         c.tier === selectedTier ||
-        (selectedTier === 'VERIFIED' && Boolean(c.isVerifiedKYC)) ||
+        (selectedTier === 'VERIFIED' &&
+          isEffectivelyVerifiedEntity({ tier: c.tier, isVerifiedKYC: c.isVerifiedKYC })) ||
         (selectedTier === 'PLATINUM' && (c.tier === 'PLATINUM' || c.tier === 'VIP'));
       return matchesSearch && matchesTier;
     });
@@ -329,7 +331,8 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
           c =>
             selectedTier === 'ALL' ||
             c.tier === selectedTier ||
-            (selectedTier === 'VERIFIED' && Boolean(c.isVerifiedKYC)) ||
+            (selectedTier === 'VERIFIED' &&
+              isEffectivelyVerifiedEntity({ tier: c.tier, isVerifiedKYC: c.isVerifiedKYC })) ||
             (selectedTier === 'PLATINUM' && (c.tier === 'PLATINUM' || c.tier === 'VIP'))
         )
         .sort(compareSuppliers);
@@ -370,15 +373,15 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
       {/* Top Header */}
       <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold border border-slate-200">
             <Award className="w-3.5 h-3.5" />
-            <span>Audited Global Manufacturers &amp; Tier-1 Exporters (ISO / CE / SGS)</span>
+            <span>Global Manufacturers &amp; Export Suppliers Index</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Audited Exporter &amp; Factory Directory
+            Global Supplier &amp; Exporter Directory
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl font-normal leading-relaxed">
-            Inspect on-site factory audit certificates, production capacity, machine lines, and verified export supply desks across global manufacturing hubs.
+            Browse free and paid exporter profiles across global hubs. KYC Verified badges are shown strictly for paid members with completed verification.
           </p>
         </div>
       </div>
@@ -389,8 +392,8 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
           <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
           <span className="font-semibold">
             {isUserPremium
-              ? 'Verified Trade Clearance Active: Direct factory street addresses, executive emails, telephone desks, and banking coordinates are enabled.'
-              : 'Verified Supplier Directory: Browse audited factory capabilities, trade limits, and certifications. Open any supplier desk to request quotes or inspect full audit files.'}
+              ? 'Direct Trade Contact Access Active: View available supplier addresses, business emails, and export desks for listed companies.'
+              : 'Global Supplier Directory: Free Member listings are labeled Unverified. Paid members with completed KYC review carry Verified status.'}
           </span>
         </div>
       </div>
@@ -496,7 +499,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                 const isBookmarked = savedSupplierIds.includes(company.id);
                 const categoryLabel = isMelissaCompany
                   ? 'Fuel & Petroleum'
-                  : (company.businessType || 'Verified Exporter');
+                  : (company.businessType || 'Global Supplier');
 
                 // Always display a unique, cross-page deduplicated Product of Supply image
                 const supplierMedia = resolveSupplierProductMedia(company, allKnownProducts);
@@ -520,16 +523,28 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       usedSupplierImagesAcrossPages
                     );
               const rawTierUpper = String(company.tier || '').toUpperCase();
-              const isFreeMemberCard = rawTierUpper === 'FREE' || (company as any).membershipStatus === 'free';
+              const isVerifiedPaidMember = isEffectivelyVerifiedEntity({
+                tier: company.tier,
+                isVerifiedKYC: company.isVerifiedKYC
+              });
+              const isPaidMember = isPaidPlanTier(company.tier);
+              const isFreeMemberCard =
+                !isPaidMember || (company as any).membershipStatus === 'free';
               const memberBadgeText = isFreeMemberCard
-                ? 'Free Member'
-                : rawTierUpper === 'PLATINUM' || rawTierUpper === 'VIP'
-                  ? 'VIP Business'
-                  : rawTierUpper === 'GOLD'
-                    ? 'Premium Partner'
-                    : rawTierUpper === 'SILVER'
-                      ? 'Basic Plan'
-                      : 'Verified Member';
+                ? 'Free Member · Unverified'
+                : isVerifiedPaidMember
+                  ? `${
+                      rawTierUpper === 'PLATINUM' || rawTierUpper === 'VIP'
+                        ? 'VIP Business'
+                        : rawTierUpper === 'GOLD'
+                          ? 'Premium Partner'
+                          : 'Basic Plan'
+                    } · KYC Verified`
+                  : rawTierUpper === 'PLATINUM' || rawTierUpper === 'VIP'
+                    ? 'VIP Business'
+                    : rawTierUpper === 'GOLD'
+                      ? 'Premium Partner'
+                      : 'Basic Plan';
 
                 const cleanResolvedBase = String(resolvedSupplierSrc || '').trim().split('?')[0].toLowerCase();
                 const showMonogramTile =
@@ -663,7 +678,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                     {/* Readable Specifications & Capabilities Summary (No Blur Shield) */}
                     <div className="space-y-2 flex-1 flex flex-col justify-between">
                       <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
-                        {company.description || 'Audited global manufacturer and bulk export supplier offering ISO-certified quality control, SGS pre-shipment inspection, and flexible L/C or T/T settlement.'}
+                        {company.description || 'Global trade supplier profile listed on Trade Heaven. Request current product specs, MOQ, and compliance documentation directly from the exporter.'}
                       </p>
 
                       {(company.certifications && company.certifications.length > 0) && (
