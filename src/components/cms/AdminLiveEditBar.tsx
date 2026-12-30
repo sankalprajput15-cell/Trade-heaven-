@@ -107,9 +107,15 @@ export const AdminLiveEditBar: React.FC<AdminLiveEditBarProps> = ({ currentPageK
     window.location.assign(url.toString());
   };
 
+  const isAdminSidebarView = currentPageKey === 'client_admin' || currentPageKey === 'product_image_admin';
+
   return (
     <>
-      <div className="fixed bottom-20 sm:bottom-4 left-3 sm:left-4 z-50 flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-900/95 text-white border border-slate-700 shadow-2xl px-2.5 py-2 backdrop-blur">
+      <div
+        className={`fixed bottom-20 sm:bottom-4 z-50 flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-900/95 text-white border border-slate-700 shadow-2xl px-2.5 py-2 backdrop-blur ${
+          isAdminSidebarView ? 'right-3 sm:right-4' : 'left-3 sm:left-4'
+        }`}
+      >
         <button
           type="button"
           onClick={toggleLiveEditMode}

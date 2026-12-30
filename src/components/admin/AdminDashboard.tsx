@@ -16,8 +16,45 @@ import {
   PlatformAuthEventItem
 } from './ActiveUsersPanel';
 import { WholeSiteImageStudio } from './WholeSiteImageStudio';
+import { DirectInquiriesAdminModule } from './DirectInquiriesAdminModule';
 import { useNotifications } from '../../context/NotificationContext';
 import { FOCUS_IMAGE_STUDIO_ITEM_EVENT } from '../../utils/adminImageInspectorEvent';
+
+class AdminTabErrorBoundary extends React.Component<
+  { resetKey: string; children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { resetKey: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Module failed to load.' };
+  }
+  componentDidUpdate(prevProps: { resetKey: string }) {
+    if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false, message: '' });
+    }
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 space-y-3">
+          <div className="text-sm font-bold">This admin module could not load (cached build chunk may be outdated).</div>
+          <p className="text-xs text-amber-800">{this.state.message}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#0F294D] px-4 py-2 text-xs font-bold text-white hover:bg-blue-900 cursor-pointer"
+          >
+            Reload Page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const ClientAdminView = React.lazy(() => import('../services/ClientAdminView').then(m => ({ default: m.ClientAdminView })));
 const SiteContentCmsEditor = React.lazy(() => import('../cms/SiteContentCmsEditor').then(m => ({ default: m.SiteContentCmsEditor })));
@@ -55,7 +92,6 @@ const AdminCategoryTagExplorer = React.lazy(() => import('./AdminCategoryTagExpl
 const BuyerRadarModule = React.lazy(() => import('./BuyerRadarModule').then(m => ({ default: m.BuyerRadarModule })));
 const SmartImporterAdminModule = React.lazy(() => import('./SmartImporterAdminModule').then(m => ({ default: m.SmartImporterAdminModule })));
 const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule').then(m => ({ default: m.SiteBackupsAdminModule })));
-const DirectInquiriesAdminModule = React.lazy(() => import('./DirectInquiriesAdminModule').then(m => ({ default: m.DirectInquiriesAdminModule })));
 const UniversalCmsAdminModule = React.lazy(() => import('./UniversalCmsAdminModule').then(m => ({ default: m.UniversalCmsAdminModule })));
 const AutoBuyerDiscoveryModule = React.lazy(() => import('./AutoBuyerDiscoveryModule').then(m => ({ default: m.AutoBuyerDiscoveryModule })));
 const LeadDiscoveryCenter = React.lazy(() => import('./LeadDiscoveryCenter').then(m => ({ default: m.LeadDiscoveryCenter })));
@@ -1063,7 +1099,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         </button>
 
         {/* NAVIGATION LINKS */}
-        <nav aria-label="Admin Console Navigation" className="flex-1 px-3 py-1 space-y-1 overflow-y-auto max-h-[65vh] lg:max-h-none">
+        <nav aria-label="Admin Console Navigation" className="flex-1 px-3 py-1 pb-16 space-y-1 overflow-y-auto max-h-[65vh] lg:max-h-none">
           {navigationItems.map(item => {
             const isActive = activeTab === item.id;
             const Icon = item.icon;
@@ -1491,6 +1527,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
         )}
 
+        <AdminTabErrorBoundary resetKey={activeTab}>
         <Suspense
           fallback={
             <div className="bg-white rounded-2xl border border-slate-200 p-8 flex items-center justify-center">
@@ -1865,6 +1902,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           />
         )}
         </Suspense>
+        </AdminTabErrorBoundary>
 
       </main>
     </div>

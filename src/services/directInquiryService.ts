@@ -383,9 +383,12 @@ export async function deleteSupplierTradeAsset(
 }
 
 export async function adminListDirectInquiries(authToken?: string): Promise<DirectInquiryRecord[]> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
     const res = await fetch('/inquiry-engine.php?action=admin_list_inquiries', {
       method: 'GET',
+      signal: controller.signal,
       headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
     });
     const data = await safeParseJsonResponse(res);
@@ -394,6 +397,8 @@ export async function adminListDirectInquiries(authToken?: string): Promise<Dire
     }
   } catch {
     // fallback
+  } finally {
+    clearTimeout(timer);
   }
   return getLocalInquiries();
 }

@@ -299,31 +299,16 @@ function th_render_page(array $opts, array $ds): void {
         . '.th-ssr-ft-t{font-size:13px;font-weight:700;color:#0F294D;margin-bottom:8px}'
         . '</style>';
 
-    $stylesFirstBlock = "\n"
-        . ($extractedAssetLinks !== '' ? '  ' . $extractedAssetLinks . "\n" : '')
-        . '  ' . $ssrCriticalCss . "\n";
-
-    // Place stylesheets and critical CSS in <head> strictly before the first <script> tag
-    if (preg_match('/<script\b/i', $html)) {
-        $html = (string)preg_replace('/<script\b/i', $stylesFirstBlock . '<script', $html, 1);
-    } elseif (stripos($html, '</head>') !== false) {
-        $html = (string)preg_replace('/<\/head>/i', $stylesFirstBlock . '</head>', $html, 1);
-    } else {
-        $html = $stylesFirstBlock . $html;
-    }
-
-    if (stripos($html, '</head>') !== false) {
-        $html = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $html, 1);
-    } else {
-        $html = $headTags . $html;
-    }
-
+    // Detect a real prerendered React homepage BEFORE injecting $ssrCriticalCss
+    // (previously injecting .th-ssr-shell CSS first caused this check to ALWAYS return false!).
     $isPrerenderedHomepage = false;
     if ($routeType === 'home') {
-        $rootOpenPos = stripos($html, '<div id="root">');
-        $bodyEndPos = stripos($html, '</body>');
-        if ($rootOpenPos !== false && $bodyEndPos !== false && ($bodyEndPos - $rootOpenPos) > 2000) {
-            if (stripos($html, 'th-ssr-shell') === false && stripos($html, '<!--ssr-outlet-->') === false) {
+        if (preg_match('/<div\s+id=["\']root["\'][^>]*>([\s\S]*)/i', $html, $rootMatch)) {
+            $rootTail = (string)$rootMatch[1];
+            $hasRealMarkup = strlen($rootTail) > 2000;
+            $hasFallbackShell = (bool)preg_match('/\bclass=["\'][^"\']*\bth-ssr-shell\b/i', $rootTail);
+            $hasEmptyOutlet = stripos($rootTail, '<!--ssr-outlet-->') !== false;
+            if ($hasRealMarkup && !$hasFallbackShell && !$hasEmptyOutlet) {
                 $isPrerenderedHomepage = true;
             }
         }
@@ -357,10 +342,14 @@ function th_render_page(array $opts, array $ds): void {
     if ($prerenderedRouteFile !== '') {
         // Serve the real prerendered React page with authoritative SEO headers & CSS-first head ordering
         $routeHtml = (string)@file_get_contents($prerenderedRouteFile);
-        if (stripos($routeHtml, 'th-ssr-shell') === false && stripos($routeHtml, 'id="root"') !== false) {
+        if (!preg_match('/\bclass=["\'][^"\']*\bth-ssr-shell\b/i', $routeHtml) && stripos($routeHtml, 'id="root"') !== false) {
             $routeHtml = (string)preg_replace('/<title[^>]*>.*?<\/title>/is', '', $routeHtml);
             $routeHtml = (string)preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $routeHtml);
             $routeHtml = (string)preg_replace('/<meta[^>]+name=["\'](?:description|robots|googlebot)["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<meta[^>]+property=["\']og:(?:title|description|url|image|image:width|image:height|image:alt|type)["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image|image:alt)["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<script[^>]+id=["\']th-[a-z-]+jsonld["\'][^>]*>.*?<\/script>/is', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<script[^>]+id=["\']th-jsonld-breadcrumb["\'][^>]*>.*?<\/script>/is', '', $routeHtml);
             $routeCssLinks = '';
             if (preg_match_all('/<link\b[^>]*>/i', $routeHtml, $rLinks)) {
                 $rMatched = [];
@@ -388,6 +377,28 @@ function th_render_page(array $opts, array $ds): void {
         }
     }
 
+    // Only inject .th-ssr-critical CSS when we are actually rendering the SSR fallback shell
+    $stylesFirstBlock = "\n"
+        . ($extractedAssetLinks !== '' ? '  ' . $extractedAssetLinks . "\n" : '')
+        . (!$isPrerenderedHomepage && $bodyHtml !== '' ? '  ' . $ssrCriticalCss . "\n" : '');
+
+    // Place stylesheets (and fallback critical CSS) in <head> strictly before the first <script> tag
+    if (trim($stylesFirstBlock) !== '') {
+        if (preg_match('/<script\b/i', $html)) {
+            $html = (string)preg_replace('/<script\b/i', $stylesFirstBlock . '<script', $html, 1);
+        } elseif (stripos($html, '</head>') !== false) {
+            $html = (string)preg_replace('/<\/head>/i', $stylesFirstBlock . '</head>', $html, 1);
+        } else {
+            $html = $stylesFirstBlock . $html;
+        }
+    }
+
+    if (stripos($html, '</head>') !== false) {
+        $html = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $html, 1);
+    } else {
+        $html = $headTags . $html;
+    }
+
     if (!$isPrerenderedHomepage && $bodyHtml !== '') {
         $mesh = th_cornerstone_nav_html($ds);
         $topHeader = '<header class="th-ssr-hdr"><div class="th-ssr-in th-ssr-hdr-r">'
@@ -402,10 +413,20 @@ function th_render_page(array $opts, array $ds): void {
             . '<a href="/?view=POST_BUY_REQUIREMENT" class="th-ssr-cta">Post Free RFQ</a>'
             . '</nav></div></header>';
         $ssrWrap = '<div id="root"><div class="th-ssr-shell">' . $topHeader . '<div class="th-ssr-in">' . $bodyHtml . $mesh . '</div></div></div>' . "\n";
-        // Replace empty OR pre-rendered non-homepage <div id="root">...</div> completely up to </body>
-        if (preg_match('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', $html)) {
-            $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap) {
-                return $ssrWrap;
+        // Preserve any trailing <script> tags placed after <div id="root">...</div> so the React app always boots
+        if (preg_match('/<div\s+id=["\']root["\'][^>]*>([\s\S]*)(?=<\/body>)/i', $html, $tailMatch)) {
+            $preservedScripts = '';
+            if (preg_match_all('/<script\b[^>]*>[\s\S]*?<\/script>/i', (string)$tailMatch[1], $scriptMatches)) {
+                // Only preserve module/external bootstrap scripts, not inline JSON-LD fragments inside root
+                $bootScripts = array_filter($scriptMatches[0], function($tag) {
+                    return stripos($tag, 'application/ld+json') === false;
+                });
+                if (!empty($bootScripts)) {
+                    $preservedScripts = implode("\n", $bootScripts) . "\n";
+                }
+            }
+            $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap, $preservedScripts) {
+                return $ssrWrap . $preservedScripts;
             }, $html, 1);
         } elseif (stripos($html, '</body>') !== false) {
             $html = (string)preg_replace_callback('/<\/body>/i', function() use ($ssrWrap) {

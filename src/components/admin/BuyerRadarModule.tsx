@@ -77,7 +77,7 @@ const MARKET_PRESETS: Array<{
   { label: 'UK', market: 'United Kingdom', region: 'gb', center: { lat: 52.3555, lng: -1.1743 } },
   { label: 'EU (Rotterdam)', market: 'Rotterdam, Netherlands', region: 'nl', center: { lat: 51.9244, lng: 4.4777 } },
   { label: 'UAE / GCC', market: 'Dubai, United Arab Emirates', region: 'ae', center: { lat: 25.2048, lng: 55.2708 } },
-  { label: 'India', market: 'Mumbai, India', region: 'in', center: { lat: 19.076, lng: 72.8777 } }
+  { label: 'Singapore', market: 'Singapore', region: 'sg', center: { lat: 1.3521, lng: 103.8198 } }
 ];
 
 const BUYER_TYPES = [
@@ -654,8 +654,8 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           onSubmit={handleRunSearch}
           className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3"
         >
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-3">
+            <div className="min-w-0 xl:col-span-3">
               <label className="text-[11px] font-bold text-[#0F294D] uppercase tracking-wide block mb-1">
                 Product / Commodity
               </label>
@@ -668,7 +668,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               />
             </div>
 
-            <div className="md:col-span-3">
+            <div className="min-w-0 xl:col-span-3">
               <label className="text-[11px] font-bold text-[#0F294D] uppercase tracking-wide block mb-1">
                 Target City / Country
               </label>
@@ -681,7 +681,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               />
             </div>
 
-            <div className="md:col-span-2">
+            <div className="min-w-0 xl:col-span-2">
               <label className="text-[11px] font-bold text-[#0F294D] uppercase tracking-wide block mb-1">
                 {targetRole === 'SUPPLIERS' ? 'Supplier Type' : 'Buyer Type'}
               </label>
@@ -696,14 +696,14 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               </select>
             </div>
 
-            <div className="md:col-span-1">
+            <div className="min-w-[110px] xl:col-span-2">
               <label className="text-[11px] font-bold text-[#0F294D] uppercase tracking-wide block mb-1">
                 Radius
               </label>
               <select
                 value={radiusKm}
                 onChange={(e) => setRadiusKm(Number(e.target.value))}
-                className="w-full px-2 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white"
               >
                 <option value={25}>25 km</option>
                 <option value={50}>50 km</option>
@@ -712,11 +712,11 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               </select>
             </div>
 
-            <div className="md:col-span-2 flex items-end">
+            <div className="sm:col-span-2 xl:col-span-2 flex items-end">
               <button
                 type="submit"
                 disabled={searchingTenders}
-                className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-white font-bold text-sm shadow-xs transition-colors cursor-pointer disabled:opacity-60 ${
+                className={`w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-white font-bold text-sm shadow-xs transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap ${
                   targetRole === 'SUPPLIERS' ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-[#EA580C] hover:bg-orange-700'
                 }`}
               >
@@ -817,6 +817,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           onPlacesDiscovered={handleMapPlacesDiscovered}
           onSavePlaceLead={handleSaveMapPlaceLead}
           onRejectPlaceLead={handleRejectMapPlaceLead}
+          onSwitchToWebSearch={() => setActiveTab('TENDERS')}
         />
       )}
 

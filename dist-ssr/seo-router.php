@@ -161,11 +161,7 @@ function th_render_page(array $opts, array $ds): void {
     http_response_code($status);
     header('Content-Type: text/html; charset=utf-8');
     header('X-Robots-Tag: ' . $robots);
-    if ($status === 404 || $hasSearchParam) {
-        header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
-    } else {
-        header('Cache-Control: public, max-age=300, s-maxage=900');
-    }
+    header('Cache-Control: no-cache, no-store, must-revalidate, max-age=0');
 
     $indexFile = __DIR__ . '/index.html';
     $html = is_file($indexFile)
@@ -180,6 +176,24 @@ function th_render_page(array $opts, array $ds): void {
     $html = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image|image:alt)["\'][^>]*>/i', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-[a-z-]+jsonld["\'][^>]*>.*?<\/script>/is', '', $html);
     $html = (string)preg_replace('/<script[^>]+id=["\']th-jsonld-breadcrumb["\'][^>]*>.*?<\/script>/is', '', $html);
+
+    // Extract built stylesheet <link> tags from index.html (regardless of attribute order) so CSS always precedes <script> tags in <head>
+    $extractedAssetLinks = '';
+    if (preg_match_all('/<link\b[^>]*>/i', $html, $allLinkTags)) {
+        $matchedCssLinks = [];
+        foreach ($allLinkTags[0] as $linkTag) {
+            if (
+                preg_match('/\brel\s*=\s*["\']stylesheet["\']/i', $linkTag)
+                && preg_match('/\bhref\s*=\s*["\'][^"\']*assets\/[^"\']+\.css[^"\']*["\']/i', $linkTag)
+            ) {
+                $matchedCssLinks[] = $linkTag;
+                $html = str_replace($linkTag, '', $html);
+            }
+        }
+        if (!empty($matchedCssLinks)) {
+            $extractedAssetLinks = implode("\n  ", array_unique($matchedCssLinks));
+        }
+    }
 
     $headTags = "\n"
         . '  <title>' . th_html_esc($title) . '</title>' . "\n"
@@ -237,50 +251,147 @@ function th_render_page(array $opts, array $ds): void {
         'canonical' => ($status !== 404 && !$hasSearchParam) ? $canonical : '',
         'robots' => $robots,
     ];
+    if (!empty($opts['productId'])) $ssrRoutePayload['productId'] = (string)$opts['productId'];
+    if (!empty($opts['rfqId'])) $ssrRoutePayload['rfqId'] = (string)$opts['rfqId'];
+    if (!empty($opts['supplierId'])) $ssrRoutePayload['supplierId'] = (string)$opts['supplierId'];
     $ssrRouteJson = json_encode($ssrRoutePayload, $jsonFlags);
     if (is_string($ssrRouteJson) && $ssrRouteJson !== '') {
         $headTags .= '  <script id="th-ssr-route-data">window.__TH_SSR_ROUTE__ = ' . $ssrRouteJson . ';</script>' . "\n";
     }
 
     $ssrCriticalCss = '<style id="th-ssr-critical">'
-        . '.th-ssr-shell{min-height:100vh;background:#f8fafc;color:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}'
-        . '.th-ssr-in{max-width:1160px;margin:0 auto;padding:0 16px}'
-        . '.th-ssr-hdr{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid #e2e8f0}'
+        . '.th-ssr-shell{min-height:100vh;background:#F8FAFC;color:#0F172A;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}'
+        . '.th-ssr-in{max-width:1280px;margin:0 auto;padding:0 16px}'
+        . '.th-ssr-hdr{position:sticky;top:0;z-index:20;background:#FFFFFF;border-bottom:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(15,41,77,.04)}'
         . '.th-ssr-hdr-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;flex-wrap:wrap;padding:8px 0}'
-        . '.th-ssr-br{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#0f172a}'
-        . '.th-ssr-mk{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#0f172a;color:#fff;font-weight:800;font-size:14px;letter-spacing:.03em}'
-        . '.th-ssr-nm{display:block;font-size:15px;font-weight:800;letter-spacing:.02em;color:#0f172a;line-height:1.1}'
-        . '.th-ssr-sb{display:block;font-size:11px;color:#64748b;font-weight:600}'
+        . '.th-ssr-br{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#0F294D}'
+        . '.th-ssr-mk{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#0F294D;color:#FFFFFF;font-weight:800;font-size:14px;letter-spacing:.03em;border-bottom:2px solid #EA580C}'
+        . '.th-ssr-nm{display:block;font-size:15px;font-weight:800;letter-spacing:.02em;color:#0F294D;line-height:1.1}'
+        . '.th-ssr-sb{display:block;font-size:11px;color:#64748B;font-weight:600}'
         . '.th-ssr-nav{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}'
         . '.th-ssr-nav a{font-size:13px;font-weight:600;color:#334155;text-decoration:none}'
-        . '.th-ssr-nav a:hover{color:#1d4ed8}'
-        . '.th-ssr-nav a.th-ssr-cta{background:#1d4ed8;color:#fff;padding:7px 14px;border-radius:8px;font-weight:700}'
-        . '.th-ssr-shell main{padding:18px 0 12px}'
-        . '.th-ssr-hero{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:22px 24px;margin:0 0 22px;box-shadow:0 1px 2px rgba(15,23,42,.04)}'
-        . '.th-ssr-shell h1{margin:0 0 10px;font-size:26px;line-height:1.25;font-weight:800;color:#0f172a}'
-        . '.th-ssr-shell h2{margin:0 0 12px;font-size:18px;font-weight:700;color:#0f172a}'
+        . '.th-ssr-nav a:hover{color:#0F294D}'
+        . '.th-ssr-nav a.th-ssr-cta{background:#EA580C;color:#FFFFFF;padding:8px 14px;border-radius:8px;font-weight:700}'
+        . '.th-ssr-nav a.th-ssr-cta:hover{background:#C2410C;color:#FFFFFF}'
+        . '.th-ssr-shell main{padding:20px 0 16px}'
+        . '.th-ssr-hero{background:linear-gradient(135deg,#FFFFFF 0%,#F8FAFC 100%);border:1px solid #E2E8F0;border-left:4px solid #0F294D;border-radius:16px;padding:24px 26px;margin:0 0 22px;box-shadow:0 1px 3px rgba(15,41,77,.05)}'
+        . '.th-ssr-shell h1{margin:0 0 10px;font-size:26px;line-height:1.25;font-weight:800;color:#0F294D}'
+        . '.th-ssr-shell h2{margin:0 0 12px;font-size:18px;font-weight:800;color:#0F294D}'
         . '.th-ssr-shell p{margin:0 0 12px;color:#334155;font-size:15px}'
-        . '.th-ssr-shell a{color:#1d4ed8}'
-        . '.th-ssr-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}'
-        . '.th-ssr-pills a{display:inline-flex;align-items:center;padding:6px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;font-size:13px;font-weight:600;text-decoration:none}'
-        . '.th-ssr-pills a:hover{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}'
+        . '.th-ssr-shell a{color:#1D4ED8}'
+        . '.th-ssr-pills{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}'
+        . '.th-ssr-pills a{display:inline-flex;align-items:center;padding:7px 12px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#0F294D;font-size:13px;font-weight:600;text-decoration:none}'
+        . '.th-ssr-pills a:hover{border-color:#0F294D;color:#EA580C;background:#FFF7ED}'
         . '.th-ssr-sec{margin:24px 0}'
         . '.th-ssr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}'
-        . '.th-ssr-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:14px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:#0f172a}'
-        . '.th-ssr-card:hover{border-color:#93c5fd;box-shadow:0 4px 12px rgba(37,99,235,.08)}'
-        . '.th-ssr-card-t{font-size:14px;font-weight:700;color:#0f172a;line-height:1.35}'
-        . '.th-ssr-card-m{font-size:12px;color:#64748b}'
-        . '.th-ssr-shell nav[aria-label="Breadcrumb"]{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 14px;margin:0 0 16px;background:#fff;border:1px solid #e2e8f0;border-radius:10px;font-size:13px;color:#475569}'
-        . '.th-ssr-shell nav[aria-label="Breadcrumb"] a{text-decoration:none;font-weight:600}'
-        . '.th-ssr-shell table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;margin:12px 0;font-size:14px}'
-        . '.th-ssr-shell th,.th-ssr-shell td{padding:10px 12px;border:none;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}'
-        . '.th-ssr-shell th{background:#f1f5f9;font-weight:700;color:#0f172a}'
+        . '.th-ssr-card{display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:14px 16px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;text-decoration:none;color:#0F172A}'
+        . '.th-ssr-card:hover{border-color:#0F294D;box-shadow:0 4px 12px rgba(15,41,77,.08)}'
+        . '.th-ssr-card-t{font-size:14px;font-weight:700;color:#0F294D;line-height:1.35}'
+        . '.th-ssr-card-m{font-size:12px;color:#64748B}'
+        . '.th-ssr-shell nav[aria-label="Breadcrumb"]{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:9px 14px;margin:0 0 16px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:10px;font-size:13px;color:#475569}'
+        . '.th-ssr-shell nav[aria-label="Breadcrumb"] a{text-decoration:none;font-weight:600;color:#0F294D}'
+        . '.th-ssr-shell table{width:100%;border-collapse:collapse;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;overflow:hidden;margin:12px 0;font-size:14px}'
+        . '.th-ssr-shell th,.th-ssr-shell td{padding:10px 12px;border:none;border-bottom:1px solid #E2E8F0;text-align:left;vertical-align:top}'
+        . '.th-ssr-shell th{background:#F1F5F9;font-weight:700;color:#0F294D}'
         . '.th-ssr-shell ul{padding-left:18px;margin:8px 0}'
         . '.th-ssr-shell li{margin:6px 0}'
-        . '.th-ssr-footer{margin:28px 0 24px;padding:18px;background:#fff;border:1px solid #e2e8f0;border-radius:14px}'
-        . '.th-ssr-ft-t{font-size:13px;font-weight:700;color:#0f172a;margin-bottom:8px}'
+        . '.th-ssr-footer{margin:28px 0 24px;padding:18px 20px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:14px}'
+        . '.th-ssr-ft-t{font-size:13px;font-weight:700;color:#0F294D;margin-bottom:8px}'
         . '</style>';
-    $headTags .= '  ' . $ssrCriticalCss . "\n";
+
+    // Detect a real prerendered React homepage BEFORE injecting $ssrCriticalCss
+    // (previously injecting .th-ssr-shell CSS first caused this check to ALWAYS return false!).
+    $isPrerenderedHomepage = false;
+    if ($routeType === 'home') {
+        if (preg_match('/<div\s+id=["\']root["\'][^>]*>([\s\S]*)/i', $html, $rootMatch)) {
+            $rootTail = (string)$rootMatch[1];
+            $hasRealMarkup = strlen($rootTail) > 2000;
+            $hasFallbackShell = (bool)preg_match('/\bclass=["\'][^"\']*\bth-ssr-shell\b/i', $rootTail);
+            $hasEmptyOutlet = stripos($rootTail, '<!--ssr-outlet-->') !== false;
+            if ($hasRealMarkup && !$hasFallbackShell && !$hasEmptyOutlet) {
+                $isPrerenderedHomepage = true;
+            }
+        }
+    }
+
+    // For statically prerendered sub-routes (e.g. /shop, /suppliers, /about-us), load their real prerendered HTML if present
+    $prerenderedRouteFile = '';
+    if (!$isPrerenderedHomepage && $status === 200 && $routeType !== 'home') {
+        $reqPathClean = trim((string)(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'), '/');
+        if (
+            $reqPathClean !== ''
+            && strpos($reqPathClean, '..') === false
+            && preg_match('/^[a-z0-9\/-]+$/i', $reqPathClean)
+        ) {
+            $baseDirReal = realpath(__DIR__);
+            $candidateReal = realpath(__DIR__ . '/' . $reqPathClean . '/index.html');
+            if (
+                $baseDirReal !== false
+                && $candidateReal !== false
+                && strpos($candidateReal, $baseDirReal . DIRECTORY_SEPARATOR) === 0
+                && is_file($candidateReal)
+            ) {
+                $candSize = @filesize($candidateReal);
+                if (is_int($candSize) && $candSize > 6000) {
+                    $prerenderedRouteFile = $candidateReal;
+                }
+            }
+        }
+    }
+
+    if ($prerenderedRouteFile !== '') {
+        // Serve the real prerendered React page with authoritative SEO headers & CSS-first head ordering
+        $routeHtml = (string)@file_get_contents($prerenderedRouteFile);
+        if (!preg_match('/\bclass=["\'][^"\']*\bth-ssr-shell\b/i', $routeHtml) && stripos($routeHtml, 'id="root"') !== false) {
+            $routeHtml = (string)preg_replace('/<title[^>]*>.*?<\/title>/is', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<link[^>]+rel=["\']canonical["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<meta[^>]+name=["\'](?:description|robots|googlebot)["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<meta[^>]+property=["\']og:(?:title|description|url|image|image:width|image:height|image:alt|type)["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<meta[^>]+name=["\']twitter:(?:card|title|description|image|image:alt)["\'][^>]*>/i', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<script[^>]+id=["\']th-[a-z-]+jsonld["\'][^>]*>.*?<\/script>/is', '', $routeHtml);
+            $routeHtml = (string)preg_replace('/<script[^>]+id=["\']th-jsonld-breadcrumb["\'][^>]*>.*?<\/script>/is', '', $routeHtml);
+            $routeCssLinks = '';
+            if (preg_match_all('/<link\b[^>]*>/i', $routeHtml, $rLinks)) {
+                $rMatched = [];
+                foreach ($rLinks[0] as $rLinkTag) {
+                    if (
+                        preg_match('/\brel\s*=\s*["\']stylesheet["\']/i', $rLinkTag)
+                        && preg_match('/\bhref\s*=\s*["\'][^"\']*assets\/[^"\']+\.css[^"\']*["\']/i', $rLinkTag)
+                    ) {
+                        $rMatched[] = $rLinkTag;
+                        $routeHtml = str_replace($rLinkTag, '', $routeHtml);
+                    }
+                }
+                if (!empty($rMatched)) {
+                    $routeCssLinks = implode("\n  ", array_unique($rMatched));
+                }
+            }
+            if ($routeCssLinks !== '' && preg_match('/<script\b/i', $routeHtml)) {
+                $routeHtml = (string)preg_replace('/<script\b/i', "\n  " . $routeCssLinks . "\n<script", $routeHtml, 1);
+            }
+            if (stripos($routeHtml, '</head>') !== false) {
+                $routeHtml = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $routeHtml, 1);
+            }
+            echo $routeHtml;
+            exit();
+        }
+    }
+
+    // Only inject .th-ssr-critical CSS when we are actually rendering the SSR fallback shell
+    $stylesFirstBlock = "\n"
+        . ($extractedAssetLinks !== '' ? '  ' . $extractedAssetLinks . "\n" : '')
+        . (!$isPrerenderedHomepage && $bodyHtml !== '' ? '  ' . $ssrCriticalCss . "\n" : '');
+
+    // Place stylesheets (and fallback critical CSS) in <head> strictly before the first <script> tag
+    if (trim($stylesFirstBlock) !== '') {
+        if (preg_match('/<script\b/i', $html)) {
+            $html = (string)preg_replace('/<script\b/i', $stylesFirstBlock . '<script', $html, 1);
+        } elseif (stripos($html, '</head>') !== false) {
+            $html = (string)preg_replace('/<\/head>/i', $stylesFirstBlock . '</head>', $html, 1);
+        } else {
+            $html = $stylesFirstBlock . $html;
+        }
+    }
 
     if (stripos($html, '</head>') !== false) {
         $html = (string)preg_replace('/<\/head>/i', $headTags . '</head>', $html, 1);
@@ -288,7 +399,7 @@ function th_render_page(array $opts, array $ds): void {
         $html = $headTags . $html;
     }
 
-    if ($bodyHtml !== '') {
+    if (!$isPrerenderedHomepage && $bodyHtml !== '') {
         $mesh = th_cornerstone_nav_html($ds);
         $topHeader = '<header class="th-ssr-hdr"><div class="th-ssr-in th-ssr-hdr-r">'
             . '<a href="/" class="th-ssr-br"><span class="th-ssr-mk">TH</span><span><span class="th-ssr-nm">TRADE HEAVEN</span><span class="th-ssr-sb">Global B2B Wholesale</span></span></a>'
@@ -302,10 +413,20 @@ function th_render_page(array $opts, array $ds): void {
             . '<a href="/?view=POST_BUY_REQUIREMENT" class="th-ssr-cta">Post Free RFQ</a>'
             . '</nav></div></header>';
         $ssrWrap = '<div id="root"><div class="th-ssr-shell">' . $topHeader . '<div class="th-ssr-in">' . $bodyHtml . $mesh . '</div></div></div>' . "\n";
-        // Replace empty OR pre-rendered homepage <div id="root">...</div> completely up to </body>
-        if (preg_match('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', $html)) {
-            $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap) {
-                return $ssrWrap;
+        // Preserve any trailing <script> tags placed after <div id="root">...</div> so the React app always boots
+        if (preg_match('/<div\s+id=["\']root["\'][^>]*>([\s\S]*)(?=<\/body>)/i', $html, $tailMatch)) {
+            $preservedScripts = '';
+            if (preg_match_all('/<script\b[^>]*>[\s\S]*?<\/script>/i', (string)$tailMatch[1], $scriptMatches)) {
+                // Only preserve module/external bootstrap scripts, not inline JSON-LD fragments inside root
+                $bootScripts = array_filter($scriptMatches[0], function($tag) {
+                    return stripos($tag, 'application/ld+json') === false;
+                });
+                if (!empty($bootScripts)) {
+                    $preservedScripts = implode("\n", $bootScripts) . "\n";
+                }
+            }
+            $html = (string)preg_replace_callback('/<div\s+id=["\']root["\'][^>]*>[\s\S]*(?=<\/body>)/i', function() use ($ssrWrap, $preservedScripts) {
+                return $ssrWrap . $preservedScripts;
             }, $html, 1);
         } elseif (stripos($html, '</body>') !== false) {
             $html = (string)preg_replace_callback('/<\/body>/i', function() use ($ssrWrap) {
@@ -368,8 +489,9 @@ $qRfq = trim((string)($_GET['rfq'] ?? ($_GET['rfqId'] ?? ($_GET['lead'] ?? '')))
 $qSup = trim((string)($_GET['supplier'] ?? ($_GET['supplierId'] ?? ($_GET['company'] ?? ($_GET['vendor'] ?? '')))));
 $qCat = trim((string)($_GET['category'] ?? ''));
 $isPaymentAction = (strtolower((string)($_GET['action'] ?? '')) === 'renew-membership' || ((string)($_GET['pay_zac'] ?? '') === '1'));
+$isIncognitoCheck = ((string)($_GET['incognito_check'] ?? '') === '1' || (string)($_GET['incognito_check'] ?? '') === 'true');
 
-if (!$isPaymentAction && ($lowerPath === '/' || $lowerPath === '/shop')) {
+if (!$isPaymentAction && !$isIncognitoCheck && ($lowerPath === '/' || $lowerPath === '/shop')) {
     if ($qSup !== '') {
         $supKey = strtolower($qSup);
         if (isset($ds['supById'][$supKey])) th_redirect_301($ds['suppliers'][$ds['supById'][$supKey]]['canonicalPath']);
@@ -1098,6 +1220,7 @@ if (preg_match('#^/company/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'status' => 200,
             'routeType' => 'company',
             'slug' => $sup['slug'],
+            'supplierId' => $sup['id'],
             'h1' => $sup['name'] . ' — Verified Supplier in ' . $locLabel,
             'title' => $sup['name'] . ' — ' . $sup['countryLabel'],
             'description' => th_trunc($sup['publicDescription'], 160),
@@ -1206,6 +1329,7 @@ if (preg_match('#^/product/([a-z0-9][a-z0-9-]*)$#i', $lowerPath, $m)) {
             'status' => 200,
             'routeType' => 'product',
             'slug' => $prod['slug'],
+            'productId' => $prod['id'],
             'h1' => $prod['name'],
             'title' => th_trunc($prod['name'], 48) . ' | Trade Heaven',
             'description' => th_trunc($summary, 160),
@@ -1521,6 +1645,9 @@ if (preg_match('#^/rfq/([a-z0-9-]+)(?:/([a-z0-9-]+))?$#i', $lowerPath, $m)) {
 
         th_render_page([
             'status' => 200,
+            'routeType' => 'rfq',
+            'slug' => $rfq['slug'],
+            'rfqId' => $rfq['id'],
             'title' => th_trunc($rfq['title'], 48) . ' — Buyer RFQ | Trade Heaven',
             'description' => th_trunc($descText, 160),
             'canonical' => $canonical,
@@ -1586,6 +1713,8 @@ $staticPages = [
     '/verification-standards' => ['title' => 'Supplier Verification Standards | Trade Heaven', 'h1' => 'Supplier Verification Standards', 'desc' => 'Review Trade Heaven onboarding verification steps, product specification checks, and inspection best practices for global trade.'],
     '/corridors' => ['title' => 'Global Trade Corridors | Trade Heaven', 'h1' => 'Global B2B Trade Corridors', 'desc' => 'Explore major wholesale sourcing and export corridors linking the United States, Europe, Middle East, Asia, Africa, and South America.'],
     '/us-wholesale' => ['title' => 'US Wholesale Suppliers & Importers Hub | Trade Heaven', 'h1' => 'US Wholesale Suppliers & Importers Hub', 'desc' => 'Source verified United States wholesale exporters, distributors, and active US buyer RFQs on Trade Heaven.'],
+    '/premium-services' => ['title' => 'Premium Services & Supplier Membership Plans | Trade Heaven', 'h1' => 'Premium B2B Services & Membership Plans', 'desc' => 'Compare Trade Heaven Verified Supplier, Gold, and Corporate membership plans, export brochures, trade desk support, and verified client video stories.'],
+    '/success-stories' => ['title' => 'Client Video Success Stories & Testimonials | Trade Heaven', 'h1' => 'Client Video Success Stories', 'desc' => 'Watch real exporters, manufacturers, and global buyers share verified sourcing and export growth stories with Trade Heaven.'],
     '/blog' => ['title' => 'Trade Heaven Blog — B2B Sourcing & Import Compliance Guides', 'h1' => 'Trade Heaven B2B Sourcing & Compliance Blog', 'desc' => 'Practical import clearance guides, customs compliance checklists, commodity specifications, and global B2B trade insights from Trade Heaven.'],
 ];
 

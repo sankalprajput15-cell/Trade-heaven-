@@ -25,6 +25,7 @@ import {
   Users,
   X
 } from 'lucide-react';
+import { WORLD_COUNTRIES_LIST } from '../../data/worldCountriesAndBuyOrders';
 
 export interface LeadRecord {
   uid: string;
@@ -68,32 +69,29 @@ type DuplicateAction = 'skip' | 'merge_missing';
 
 const BATCH_SIZES = [10, 25, 50, 100] as const;
 
-const FALLBACK_COUNTRIES = [
-  'United States',
-  'United Kingdom',
-  'United Arab Emirates',
-  'Germany',
-  'Singapore',
-  'Netherlands',
-  'Saudi Arabia',
-  'Canada',
-  'Australia',
-  'Japan',
-  'South Korea',
-  'Brazil',
-  'France',
-  'Italy',
-  'Spain',
-  'Republic of Türkiye',
-  'Qatar',
-  'Malaysia',
-  'Indonesia',
-  'Vietnam',
-  'Thailand',
-  'Poland',
-  'Switzerland',
-  'Finland'
-];
+const FALLBACK_COUNTRIES: string[] = WORLD_COUNTRIES_LIST.filter(
+  (c) => c.code !== 'IN' && !/\bindia\b/i.test(c.name)
+).map((c) => c.name);
+
+async function fetchJsonSafeLead(
+  url: string,
+  opts?: RequestInit,
+  timeoutMs = 6000
+): Promise<{ ok: boolean; status: number; data: any | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...opts, signal: opts?.signal || controller.signal });
+    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ctype.includes('application/json')) return { ok: false, status: res.status, data: null };
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok && data !== null, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function sanitizeWhatsappDigits(raw: unknown): string {
   const digits = String(raw ?? '').replace(/\D+/g, '');
@@ -359,50 +357,79 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
 
   // Load portal metadata + existing saved companies for preview deduplication
   const loadPortalContext = useCallback(async () => {
-    try {
-      const res = await fetch('/api/v1/admin/auto-buyers/commodities', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data?.countries) && data.countries.length > 0) {
-          setCountries(data.countries.map((c: any) => String(c.name || '')).filter(Boolean));
-        }
-        if (Array.isArray(data?.commodities) && data.commodities.length > 0) {
-          setCommoditySuggestions(data.commodities.map((c: any) => String(c.name || '')).filter(Boolean));
-        }
+    const metaRes = await fetchJsonSafeLead('/api/v1/admin/auto-buyers/commodities', { cache: 'no-store' });
+    if (metaRes.ok && metaRes.data) {
+      if (Array.isArray(metaRes.data?.countries) && metaRes.data.countries.length > 0) {
+        setCountries(
+          metaRes.data.countries
+            .map((c: any) => String(c.name || ''))
+            .filter((n: string) => Boolean(n) && !/\bindia\b/i.test(n))
+        );
       }
-    } catch {
-      // Fallback lists remain active
+      if (Array.isArray(metaRes.data?.commodities) && metaRes.data.commodities.length > 0) {
+        setCommoditySuggestions(metaRes.data.commodities.map((c: any) => String(c.name || '')).filter(Boolean));
+      }
     }
 
-    try {
-      const catRes = await fetch('/assets/uploads/custom-catalog-store.json', { cache: 'no-store' });
-      if (catRes.ok) {
-        const store = await catRes.json();
-        const comps = Array.isArray(store?.companies) ? store.companies : [];
-        const mapped: LeadRecord[] = comps
-          .filter((c: any) => c && (c.companyName || c.name))
-          .map((c: any, idx: number) => ({
-            uid: String(c.id || `portal_${idx}`),
-            company_name: String(c.companyName || c.name || '').trim(),
-            role: String(c.role || 'BUYER').toUpperCase() === 'SUPPLIER' ? 'supplier' : 'buyer',
-            country: String(c.country || '').trim(),
-            city: String(c.city || '').trim(),
-            category: String(c.primaryCategory || '').trim(),
-            products_traded: Array.isArray(c.products) ? c.products.join(', ') : String(c.products || ''),
-            email: sanitizeEmail(c.contactEmail || c.email),
-            whatsapp_number: sanitizeWhatsappDigits(c.whatsapp || c.contactPhone || c.phone),
-            website: sanitizeSafeHttpUrl(c.website),
-            verification_status: c.isVerifiedKYC ? 'Verified' : 'Pending',
-            source_url: sanitizeSafeHttpUrl(c.verifiedSourceUrl || c.website),
-            trade_preferences: Array.isArray(c.certifications) ? c.certifications.join(', ') : '',
-            notes: String(c.description || '').slice(0, 400),
-            selected: true
-          }));
-        setExistingPortalLeads(mapped);
-      }
-    } catch {
-      // Non-fatal
+    let mapped: LeadRecord[] = [];
+    const catRes = await fetchJsonSafeLead('/assets/uploads/custom-catalog-store.json', { cache: 'no-store' });
+    if (catRes.ok && Array.isArray(catRes.data?.companies)) {
+      mapped = catRes.data.companies
+        .filter((c: any) => c && (c.companyName || c.name))
+        .map((c: any, idx: number) => ({
+          uid: String(c.id || `portal_${idx}`),
+          company_name: String(c.companyName || c.name || '').trim(),
+          role: String(c.role || 'BUYER').toUpperCase() === 'SUPPLIER' ? 'supplier' : 'buyer',
+          country: String(c.country || '').trim(),
+          city: String(c.city || '').trim(),
+          category: String(c.primaryCategory || '').trim(),
+          products_traded: Array.isArray(c.products) ? c.products.join(', ') : String(c.products || ''),
+          email: sanitizeEmail(c.contactEmail || c.email),
+          whatsapp_number: sanitizeWhatsappDigits(c.whatsapp || c.contactPhone || c.phone),
+          website: sanitizeSafeHttpUrl(c.website),
+          verification_status: c.isVerifiedKYC ? 'Verified' : 'Pending',
+          source_url: sanitizeSafeHttpUrl(c.verifiedSourceUrl || c.website),
+          trade_preferences: Array.isArray(c.certifications) ? c.certifications.join(', ') : '',
+          notes: String(c.description || '').slice(0, 400),
+          selected: true
+        }));
     }
+
+    // Secondary fallback: extract verified saved records from autoBuyerRuns.json on static/cPanel hosts
+    if (mapped.length === 0) {
+      const runsRes = await fetchJsonSafeLead('/data/autoBuyerRuns.json', { cache: 'no-store' });
+      if (runsRes.ok && Array.isArray(runsRes.data?.reports)) {
+        const seen = new Set<string>();
+        runsRes.data.reports.forEach((rep: any) => {
+          const recs = Array.isArray(rep?.records) ? rep.records : [];
+          recs.forEach((r: any, idx: number) => {
+            if (r?.status !== 'google_verified_saved' || !r?.companyName) return;
+            const key = `${String(r.role || '').toLowerCase()}|${normKey(r.companyName)}|${normKey(r.country || '')}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            mapped.push({
+              uid: String(r.entityId || `run_${idx}`),
+              company_name: String(r.companyName || '').trim(),
+              role: String(r.role || 'BUYER').toUpperCase() === 'SUPPLIER' ? 'supplier' : 'buyer',
+              country: String(r.country || '').trim(),
+              city: String(r.city || '').trim(),
+              category: String(r.commodity || '').trim(),
+              products_traded: String(r.commodity || '').trim(),
+              email: sanitizeEmail(r.email),
+              whatsapp_number: sanitizeWhatsappDigits(r.phone),
+              website: sanitizeSafeHttpUrl(r.website),
+              verification_status: 'Verified',
+              source_url: sanitizeSafeHttpUrl(r.verifiedSourceUrl || r.website),
+              trade_preferences: '',
+              notes: String(r.note || '').slice(0, 400),
+              selected: true
+            });
+          });
+        });
+      }
+    }
+
+    setExistingPortalLeads(mapped);
   }, []);
 
   useEffect(() => {
@@ -423,7 +450,8 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
             leads: rows.map(({ uid, isDuplicate, duplicateReason, existingId, selected, saveResult, saveMessage, ...payload }) => payload)
           })
         });
-        if (res.ok) {
+        const ctype = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && ctype.includes('application/json')) {
           const data = await res.json();
           setPhpBackendMode('php_mysql');
           const resArr = Array.isArray(data?.results) ? data.results : [];
@@ -437,9 +465,7 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
             };
           });
         }
-        if (res.status === 404) {
-          setPhpBackendMode('preview_node');
-        }
+        setPhpBackendMode('preview_node');
       } catch {
         setPhpBackendMode('preview_node');
       } finally {
@@ -600,7 +626,10 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
   // Load real verified records already on Trade Heaven portal for instant testing/outreach
   const handleLoadExistingPortal = async () => {
     if (existingPortalLeads.length === 0) {
-      notify('info', 'No saved portal companies found yet.');
+      notify(
+        'info',
+        'No saved portal companies found on this host yet. Upload public/assets/uploads/custom-catalog-store.json (or public/data/autoBuyerRuns.json) to cPanel, or use the CSV/Excel uploader below.'
+      );
       return;
     }
     const subset = existingPortalLeads.slice(0, batchSize).map((item) => ({
@@ -705,7 +734,8 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
         })
       });
 
-      if (res.ok) {
+      const ctype = (res.headers.get('content-type') || '').toLowerCase();
+      if (res.ok && ctype.includes('application/json')) {
         const data = await res.json();
         setPhpBackendMode('php_mysql');
         const resultSummary: BulkImportResult = {
@@ -738,11 +768,11 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
         return;
       }
 
-      if (res.status === 404) {
+      if (res.status === 404 || !ctype.includes('application/json')) {
         setPhpBackendMode('preview_node');
         setStatusBanner({
           type: 'warning',
-          text: 'PHP endpoint /api/bulk_import_leads.php is not mounted in this Node preview. Deploy backend/api/bulk_import_leads.php and backend/migrations/2026_lead_discovery_center.sql to your BigRock cPanel server to save directly into MySQL. Use "Export Clean CSV" below anytime.'
+          text: 'PHP endpoint /api/bulk_import_leads.php is not active on this host. Upload backend/api/bulk_import_leads.php and backend/migrations/2026_lead_discovery_center.sql to your BigRock cPanel server to save directly into MySQL. Use "Export Clean CSV" below anytime.'
         });
         return;
       }
@@ -913,7 +943,7 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
   const allFilteredSelected = filteredLeads.length > 0 && filteredLeads.every((l) => l.selected);
 
   return (
-    <div className="space-y-6" data-testid="lead-discovery-center">
+    <div className="space-y-6 scroll-mt-4" data-testid="lead-discovery-center">
       {/* Header */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -1023,8 +1053,8 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-slate-700">Country</label>
               <select
                 value={selectedCountry}
@@ -1038,7 +1068,7 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
                 ))}
               </select>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-slate-700">Category / Commodity</label>
               <input
                 type="text"
@@ -1054,15 +1084,15 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
                 ))}
               </datalist>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-slate-700">Role Toggle</label>
-              <div className="grid grid-cols-3 gap-1">
+              <div className="grid grid-cols-3 gap-1.5">
                 {(['buyer', 'supplier', 'both'] as RoleToggle[]).map((r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setRoleToggle(r)}
-                    className={`rounded-lg border px-2 py-2 text-[11px] font-semibold capitalize ${
+                    className={`rounded-lg border px-2 py-2 text-xs font-semibold capitalize whitespace-nowrap ${
                       roleToggle === r
                         ? 'border-blue-600 bg-blue-50 text-blue-700'
                         : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
@@ -1073,7 +1103,7 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
                 ))}
               </div>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="mb-1 block text-xs font-semibold text-slate-700">Batch Size</label>
               <select
                 value={batchSize}

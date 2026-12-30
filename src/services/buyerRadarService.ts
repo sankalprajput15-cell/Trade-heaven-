@@ -199,22 +199,40 @@ async function apiJson<T>(
   currentUser?: AuthUser | null,
   scope: BuyerRadarScope = 'ADMIN'
 ): Promise<T> {
-  const res = await fetch(url, {
-    ...opts,
-    headers: {
-      ...buildHeaders(currentUser, scope),
-      ...(opts.headers || {})
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  try {
+    const res = await fetch(url, {
+      ...opts,
+      signal: opts.signal || controller.signal,
+      headers: {
+        ...buildHeaders(currentUser, scope),
+        ...(opts.headers || {})
+      }
+    });
+    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ctype.includes('application/json')) {
+      const err = new Error('Buyer Radar live backend API is not active on this host. View saved leads in Auto Buyer & Supplier Engine or Lead Discovery & Outreach Center.');
+      (err as any).status = res.status;
+      throw err;
     }
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data?.success === false) {
-    const err = new Error(data?.message || `Request failed (HTTP ${res.status})`);
-    (err as any).status = res.status;
-    (err as any).quotaExceeded = Boolean(data?.quotaExceeded || res.status === 429);
-    (err as any).tosBlocked = Boolean(data?.tosBlocked);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data?.success === false) {
+      const err = new Error(data?.message || `Request failed (HTTP ${res.status})`);
+      (err as any).status = res.status;
+      (err as any).quotaExceeded = Boolean(data?.quotaExceeded || res.status === 429);
+      (err as any).tosBlocked = Boolean(data?.tosBlocked);
+      throw err;
+    }
+    return data as T;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new Error('Buyer Radar backend request timed out on this host.');
+    }
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
-  return data as T;
 }
 
 export const buyerRadarService = {

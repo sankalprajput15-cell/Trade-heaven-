@@ -53,6 +53,7 @@ interface BuyerRadarMapPaneProps {
   onPlacesDiscovered: (places: TransientMapBuyer[], suppressedCount: number, waveNumber: number) => void;
   onSavePlaceLead: (place: TransientMapBuyer, autoApprove: boolean) => Promise<void>;
   onRejectPlaceLead: (place: TransientMapBuyer, reasonTag: string, negativeKeyword?: string) => Promise<void>;
+  onSwitchToWebSearch?: () => void;
 }
 
 const BUYER_WAVE_SYNONYMS = [
@@ -382,7 +383,8 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
   learningRules,
   onPlacesDiscovered,
   onSavePlaceLead,
-  onRejectPlaceLead
+  onRejectPlaceLead,
+  onSwitchToWebSearch
 }) => {
   const mapsApiKey = String(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
   const [places, setPlaces] = useState<TransientMapBuyer[]>([]);
@@ -426,14 +428,26 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
   if (!mapsApiKey) {
     return (
       <div className="bg-amber-50 border border-amber-200 rounded-2xl p-6 text-amber-900">
-        <div className="flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-          <div>
-            <h4 className="font-bold text-sm">Google Maps API Key Not Available</h4>
-            <p className="text-xs mt-1 text-amber-800">
-              VITE_GOOGLE_MAPS_API_KEY is missing in this runtime. You can still use Live Web Search, Saved Pipeline, and Auto-Learning Rules.
-            </p>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <h4 className="font-bold text-sm">Interactive Map Unavailable (API Key Not Set)</h4>
+              <p className="text-xs mt-1 text-amber-800 max-w-2xl">
+                To load live Google Maps pins on this domain, set <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-[11px]">VITE_GOOGLE_MAPS_API_KEY</code> in your build environment before rebuilding. You can still run Live Web Search, review your Saved Pipeline, and manage Auto-Learning Rules right now.
+              </p>
+            </div>
           </div>
+          {onSwitchToWebSearch && (
+            <button
+              type="button"
+              onClick={onSwitchToWebSearch}
+              className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F294D] hover:bg-[#1a3d6d] px-4 py-2 text-xs font-bold text-white cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              Switch to Live Web Search
+            </button>
+          )}
         </div>
       </div>
     );

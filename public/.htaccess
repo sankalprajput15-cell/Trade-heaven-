@@ -1,5 +1,9 @@
 DirectoryIndex index.php index.html
 
+<IfModule mod_dir.c>
+  DirectorySlash Off
+</IfModule>
+
 <IfModule mod_mime.c>
   AddType text/javascript .js .mjs
   AddType application/wasm .wasm

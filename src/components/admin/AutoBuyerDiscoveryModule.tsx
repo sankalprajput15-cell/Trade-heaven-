@@ -31,6 +31,7 @@ import {
   Users,
   XCircle
 } from 'lucide-react';
+import { WORLD_COUNTRIES_LIST } from '../../data/worldCountriesAndBuyOrders';
 
 type DiscoveryRole = 'BUYER' | 'SUPPLIER';
 type RoleMode = 'BOTH' | 'BUYER' | 'SUPPLIER';
@@ -226,6 +227,91 @@ const TOP_25_HUBS = [
   'Switzerland',
   'Poland'
 ];
+
+const CORE_FALLBACK_COMMODITIES: Array<{ name: string; category: string }> = [
+  { name: 'EN590 diesel', category: 'Energy & Petroleum' },
+  { name: 'Jet Fuel A1', category: 'Energy & Petroleum' },
+  { name: 'Crude Oil', category: 'Energy & Petroleum' },
+  { name: 'LNG', category: 'Energy & Petroleum' },
+  { name: 'Bitumen', category: 'Energy & Petroleum' },
+  { name: 'Steam Coal', category: 'Energy & Petroleum' },
+  { name: 'Copper Cathode', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Copper Powder', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Aluminum Ingot', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Steel Rebar', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Stainless Steel Coil', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Iron Ore', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Metal Scrap', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Gold Bullion', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'Germanium Ingot', category: 'Metals, Minerals & Metallurgy' },
+  { name: 'ICUMSA 45 Sugar', category: 'Food & Agriculture' },
+  { name: 'Sunflower Oil', category: 'Food & Agriculture' },
+  { name: 'Palm Oil', category: 'Food & Agriculture' },
+  { name: 'Soybean Meal', category: 'Food & Agriculture' },
+  { name: 'Wheat Flour', category: 'Food & Agriculture' },
+  { name: 'Basmati & White Rice', category: 'Food & Agriculture' },
+  { name: 'Cashew Nuts', category: 'Food & Agriculture' },
+  { name: 'Arabica Coffee Beans', category: 'Food & Agriculture' },
+  { name: 'Cocoa Beans', category: 'Food & Agriculture' },
+  { name: 'Vanilla Beans', category: 'Food & Agriculture' },
+  { name: 'Frozen Broccoli', category: 'Food & Agriculture' },
+  { name: 'Fresh Avocados', category: 'Food & Agriculture' },
+  { name: 'Seafood', category: 'Food & Agriculture' },
+  { name: 'Lobster', category: 'Food & Agriculture' },
+  { name: 'Fruit Jam', category: 'Food & Agriculture' },
+  { name: 'Urea Fertilizer', category: 'Chemicals & Fertilizers' },
+  { name: 'Caustic Soda', category: 'Chemicals & Fertilizers' },
+  { name: 'HDPE Resin', category: 'Plastics & Polymers' },
+  { name: 'PET Resin', category: 'Plastics & Polymers' },
+  { name: 'PVC Resin', category: 'Plastics & Polymers' },
+  { name: 'Portland Cement', category: 'Construction & Building' },
+  { name: 'Solar Panels', category: 'Renewable Energy' },
+  { name: 'Gas Turbines', category: 'Industrial Machinery' },
+  { name: 'Excavators', category: 'Industrial Machinery' },
+  { name: 'Welding Machines', category: 'Industrial Machinery' },
+  { name: 'Conveyor Belts', category: 'Industrial Machinery' },
+  { name: 'Truck Tires', category: 'Automotive & Parts' },
+  { name: 'Used Clothes Bales', category: 'Textiles & Apparel' },
+  { name: 'Leather Belts', category: 'Apparel & Accessories' },
+  { name: 'Hotel Supplies', category: 'Hospitality & Retail' },
+  { name: 'Bamboo Sticks', category: 'Forestry & Eco Products' },
+  { name: 'Rice Husk Briquettes', category: 'Biomass & Energy' }
+];
+
+function isIndiaEntry(c: { code?: string; name?: string; country?: string; email?: string; website?: string; phone?: string }): boolean {
+  const code = String(c.code || '').toUpperCase();
+  if (code === 'IN') return true;
+  const hay = `${c.name || ''} ${c.country || ''}`.toLowerCase();
+  if (/\bindia\b/.test(hay)) return true;
+  const host = String(c.website || '').toLowerCase();
+  if (/\.in(\/|$)|\.co\.in(\/|$)/.test(host)) return true;
+  const email = String(c.email || '').toLowerCase();
+  if (/\.in$|\.co\.in$/.test(email)) return true;
+  if (/^\+?91\d{8,}/.test(String(c.phone || '').replace(/[\s\-()]/g, ''))) return true;
+  return false;
+}
+
+async function fetchJsonSafe(
+  url: string,
+  opts?: RequestInit,
+  timeoutMs = 6000
+): Promise<{ ok: boolean; status: number; data: any | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...opts, signal: opts?.signal || controller.signal });
+    const ctype = (res.headers.get('content-type') || '').toLowerCase();
+    if (!ctype.includes('application/json')) {
+      return { ok: false, status: res.status, data: null };
+    }
+    const data = await res.json().catch(() => null);
+    return { ok: res.ok && data !== null, status: res.status, data };
+  } catch {
+    return { ok: false, status: 0, data: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const EMPTY_TOTALS: RunTotals = {
   discovered: 0,
@@ -436,21 +522,127 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
     return h;
   }, [authToken]);
 
+  const loadStaticFallbackIndex = useCallback(async () => {
+    const [catRes, runsRes, snapRes] = await Promise.all([
+      fetchJsonSafe('/assets/uploads/custom-catalog-store.json', { cache: 'no-store' }),
+      fetchJsonSafe('/data/autoBuyerRuns.json', { cache: 'no-store' }),
+      fetchJsonSafe('/data/fullCatalogSnapshot.json', { cache: 'no-store' })
+    ]);
+
+    let companies: any[] = [];
+    if (catRes.ok && Array.isArray(catRes.data?.companies)) {
+      companies = catRes.data.companies.filter(
+        (c: any) =>
+          !isIndiaEntry({
+            name: c?.companyName || c?.name,
+            country: c?.country,
+            website: c?.website,
+            email: c?.contactEmail || c?.email,
+            phone: c?.contactPhone || c?.phone
+          })
+      );
+    } else if (runsRes.ok && Array.isArray(runsRes.data?.reports)) {
+      const seen = new Set<string>();
+      for (const rep of runsRes.data.reports) {
+        const recs = Array.isArray(rep?.records) ? rep.records : [];
+        for (const r of recs) {
+          if (r?.status !== 'google_verified_saved') continue;
+          if (isIndiaEntry({ name: r.companyName, country: r.country, website: r.website, email: r.email, phone: r.phone })) continue;
+          const k = `${String(r.role || '').toUpperCase()}|${String(r.companyName || '').toLowerCase()}|${String(r.country || '').toLowerCase()}`;
+          if (seen.has(k)) continue;
+          seen.add(k);
+          companies.push({
+            role: r.role,
+            country: r.country,
+            primaryCategory: r.commodity,
+            products: r.commodity ? [r.commodity] : []
+          });
+        }
+      }
+    }
+
+    const buyers = companies.filter((c: any) => String(c?.role || '').toUpperCase() === 'BUYER');
+    const suppliers = companies.filter((c: any) => String(c?.role || '').toUpperCase() !== 'BUYER');
+
+    const countByCountry = (arr: any[], countryName: string) =>
+      arr.filter((c: any) => String(c?.country || '').toLowerCase() === countryName.toLowerCase()).length;
+
+    const ctryList: CountryItem[] = WORLD_COUNTRIES_LIST.filter(
+      (c) => c.code !== 'IN' && !/\bindia\b/i.test(c.name)
+    ).map((c) => ({
+      code: c.code,
+      name: c.name,
+      region: c.region,
+      existingBuyerCount: countByCountry(buyers, c.name),
+      existingSupplierCount: countByCountry(suppliers, c.name)
+    }));
+
+    const seenComm = new Map<string, CommodityItem>();
+    const addComm = (rawName: string, rawCat: string, source: string) => {
+      const name = String(rawName || '').trim().slice(0, 64);
+      if (!name || name.length < 3 || /\b(india|indian|bharat)\b/i.test(name)) return;
+      const key = name.toLowerCase();
+      if (seenComm.has(key)) return;
+      const countMatch = (arr: any[]) =>
+        arr.filter((b: any) => {
+          const hay = `${b?.primaryCategory || ''} ${(Array.isArray(b?.categories) ? b.categories.join(' ') : '')} ${(Array.isArray(b?.products) ? b.products.join(' ') : '')} ${b?.description || ''}`.toLowerCase();
+          return hay.includes(key);
+        }).length;
+      seenComm.set(key, {
+        name,
+        category: rawCat || 'Global Wholesale Commodities',
+        existingBuyerCount: countMatch(buyers),
+        existingSupplierCount: countMatch(suppliers),
+        source
+      });
+    };
+
+    for (const item of CORE_FALLBACK_COMMODITIES) {
+      addComm(item.name, item.category, 'core_fallback');
+    }
+    if (catRes.ok && Array.isArray(catRes.data?.products)) {
+      for (const p of catRes.data.products) {
+        const label = String(p?.title || p?.name || '').split(/[-–—|,(]/)[0].trim();
+        addComm(label, String(p?.category || ''), 'catalog_store');
+      }
+    }
+    if (snapRes.ok && Array.isArray(snapRes.data)) {
+      for (const s of snapRes.data.slice(0, 250)) {
+        const label = String(s?.title || '').split(/[-–—|,(]/)[0].trim();
+        if (label) addComm(label, String(s?.category || ''), 'catalog_snapshot');
+      }
+    }
+    const commList = Array.from(seenComm.values());
+
+    setCommodities(commList);
+    setCountries(ctryList);
+    setTotalExistingBuyers(buyers.length);
+    setTotalExistingSuppliers(suppliers.length);
+    setSelectedCommodities((prev) => (prev.size > 0 ? prev : new Set(commList.map((c) => c.name))));
+    setSelectedCountries((prev) => {
+      if (prev.size > 0) return prev;
+      const validTop = TOP_12_HUBS.filter((name) => ctryList.some((c) => c.name === name));
+      return new Set(validTop.length > 0 ? validTop : ctryList.slice(0, 12).map((c) => c.name));
+    });
+  }, []);
+
   const loadIndex = useCallback(async () => {
     setLoadingIndex(true);
     setLoadError('');
     try {
-      const res = await fetch('/api/v1/admin/auto-buyers/commodities', {
+      const apiRes = await fetchJsonSafe('/api/v1/admin/auto-buyers/commodities', {
         headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
         cache: 'no-store'
       });
-      if (res.status === 404) {
+      if (!apiRes.ok || !apiRes.data) {
         setBackendAvailable(false);
-        setLoadError('The Auto B2B Discovery backend endpoint is not active on this host. Start the Node server to run live Google Search Grounding discovery.');
+        await loadStaticFallbackIndex();
+        setLoadError(
+          'Live discovery backend (/api/v1) is not active on this host — showing all non-Indian countries, portal commodities, and saved verified records from static data. Run the Node server to launch new Google Search Grounding discovery waves.'
+        );
         return;
       }
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const data = apiRes.data;
       setBackendAvailable(true);
       const commList: CommodityItem[] = Array.isArray(data?.commodities) ? data.commodities : [];
       const ctryList: CountryItem[] = (Array.isArray(data?.countries) ? data.countries : []).filter(
@@ -467,39 +659,40 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
         const validTop = TOP_12_HUBS.filter((name) => ctryList.some((c) => c.name === name));
         return new Set(validTop.length > 0 ? validTop : ctryList.slice(0, 12).map((c) => c.name));
       });
-    } catch (err: any) {
-      setLoadError(err?.message || 'Failed to load listed commodities and active non-Indian countries.');
+    } catch {
+      setBackendAvailable(false);
+      await loadStaticFallbackIndex();
+      setLoadError('Could not reach live discovery backend — loaded saved portal data directly.');
     } finally {
       setLoadingIndex(false);
     }
-  }, [authToken]);
+  }, [authToken, loadStaticFallbackIndex]);
 
   const loadCheckpoint = useCallback(async () => {
-    try {
-      const res = await fetch('/api/v1/admin/auto-buyers/checkpoint', {
-        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
-        cache: 'no-store'
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      setSavedCheckpoint(data?.checkpoint || null);
-    } catch {
-      // Non-fatal
+    const apiRes = await fetchJsonSafe('/api/v1/admin/auto-buyers/checkpoint', {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+      cache: 'no-store'
+    });
+    if (apiRes.ok && apiRes.data) {
+      setSavedCheckpoint(apiRes.data?.checkpoint || null);
     }
   }, [authToken]);
 
   const loadSavedReports = useCallback(async () => {
     setLoadingReports(true);
     try {
-      const res = await fetch('/api/v1/admin/auto-buyers/reports', {
+      const apiRes = await fetchJsonSafe('/api/v1/admin/auto-buyers/reports', {
         headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
         cache: 'no-store'
       });
-      if (!res.ok) return;
-      const data = await res.json();
-      setSavedReports(Array.isArray(data?.reports) ? data.reports : []);
-    } catch {
-      // Non-fatal
+      if (apiRes.ok && Array.isArray(apiRes.data?.reports)) {
+        setSavedReports(apiRes.data.reports);
+        return;
+      }
+      const staticRes = await fetchJsonSafe('/data/autoBuyerRuns.json', { cache: 'no-store' });
+      if (staticRes.ok && Array.isArray(staticRes.data?.reports)) {
+        setSavedReports(staticRes.data.reports);
+      }
     } finally {
       setLoadingReports(false);
     }
