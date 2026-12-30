@@ -593,13 +593,25 @@ export const BuyLeadsView: React.FC<Props> = ({
     });
   }, [rfqs, currentUser?.role]);
 
-  // Dynamic Category Counts (from deduped base pool)
+  // Provenance breakdown (real public tenders / verified platform vs sample vs unverified)
+  const provenanceCounts = useMemo(() => {
+    let real = 0;
+    let sample = 0;
+    let unverified = 0;
+    baseDedupedRfqs.forEach(r => {
+      if (isSampleOrGeneratedRfq(r)) sample += 1;
+      else if (isRealProvenanceRfq(r)) real += 1;
+      else unverified += 1;
+    });
+    return { real, sample, unverified };
+  }, [baseDedupedRfqs]);
+
+  // Dynamic Category Counts (from deduped base pool — sum strictly equals ALL)
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: baseDedupedRfqs.length };
     baseDedupedRfqs.forEach(r => {
-      if (r.category) {
-        counts[r.category] = (counts[r.category] || 0) + 1;
-      }
+      const cat = String(r.category || '').trim() || 'General';
+      counts[cat] = (counts[cat] || 0) + 1;
     });
     return counts;
   }, [baseDedupedRfqs]);
@@ -607,18 +619,18 @@ export const BuyLeadsView: React.FC<Props> = ({
   const categories = useMemo(() => {
     const set = new Set<string>();
     baseDedupedRfqs.forEach(r => {
-      if (r.category) set.add(r.category);
+      const cat = String(r.category || '').trim() || 'General';
+      set.add(cat);
     });
-    return ['ALL', ...Array.from(set)];
+    return ['ALL', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
   }, [baseDedupedRfqs]);
 
-  // Dynamic Country List & Counts (strictly from deduped base pool)
+  // Dynamic Country List & Counts (strictly from deduped base pool — sum strictly equals ALL)
   const countries = useMemo(() => {
     const set = new Set<string>();
     baseDedupedRfqs.forEach(r => {
-      if (r.buyerCountry && r.buyerCountry.trim()) {
-        set.add(r.buyerCountry.trim());
-      }
+      const c = String(r.buyerCountry || '').trim() || 'Unspecified / Global';
+      set.add(c);
     });
     return ['ALL', ...Array.from(set).sort((a, b) => a.localeCompare(b))];
   }, [baseDedupedRfqs]);
@@ -626,10 +638,8 @@ export const BuyLeadsView: React.FC<Props> = ({
   const countryCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: baseDedupedRfqs.length };
     baseDedupedRfqs.forEach(r => {
-      if (r.buyerCountry && r.buyerCountry.trim()) {
-        const c = r.buyerCountry.trim();
-        counts[c] = (counts[c] || 0) + 1;
-      }
+      const c = String(r.buyerCountry || '').trim() || 'Unspecified / Global';
+      counts[c] = (counts[c] || 0) + 1;
     });
     return counts;
   }, [baseDedupedRfqs]);
@@ -678,13 +688,18 @@ export const BuyLeadsView: React.FC<Props> = ({
 
     // Category filter
     if (selectedCategory !== 'ALL') {
-      list = list.filter(r => (r.category || '').toLowerCase() === selectedCategory.toLowerCase());
+      list = list.filter(r => (String(r.category || '').trim() || 'General').toLowerCase() === selectedCategory.toLowerCase());
     }
 
     // Country filter
     if (selectedCountry !== 'ALL') {
       const targetCountryLower = selectedCountry.trim().toLowerCase();
-      list = list.filter(r => (r.buyerCountry || '').trim().toLowerCase().includes(targetCountryLower));
+      list = list.filter(r => {
+        const normalized = (String(r.buyerCountry || '').trim() || 'Unspecified / Global').toLowerCase();
+        return targetCountryLower === 'unspecified / global'
+          ? normalized === 'unspecified / global'
+          : normalized.includes(targetCountryLower);
+      });
     }
 
     // Budget range filter
@@ -871,7 +886,7 @@ export const BuyLeadsView: React.FC<Props> = ({
             Global Buy Leads &amp; RFQ Tender Hub
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl font-normal leading-relaxed">
-            Direct buyer procurement requirements from verified international importers. Contact channels are protected to prevent spam—verify your business to connect directly for free.
+            Mixed directory of real public procurement tenders (World Bank &amp; EU TED), user-submitted buyer inquiries, unverified entries, and clearly labeled sample market demand estimates. Real provenance is shown on each card.
           </p>
         </div>
 
@@ -908,8 +923,8 @@ export const BuyLeadsView: React.FC<Props> = ({
                       ? `"${cleanSearch}" — Active Wholesale Buy Leads & Buyer RFQs | Trade Heaven`
                       : 'Global Buy Leads & RFQ Tender Hub | Trade Heaven',
                     subtitle: cleanSearch
-                      ? `Browse ${filtered.length} verified international buyer RFQs and procurement tenders for "${cleanSearch}" on Trade Heaven.`
-                      : 'Live international purchase requests and verified importer sourcing tenders.'
+                      ? `Browse ${filtered.length} international RFQ entries (real, unverified, and labeled sample estimates) for "${cleanSearch}" on Trade Heaven.`
+                      : 'International purchase requests, official public tenders, and clearly labeled sample market demand.'
                   }
                 })
               );
@@ -936,10 +951,10 @@ export const BuyLeadsView: React.FC<Props> = ({
               type="button"
               onClick={handleRefreshVerifiedLeads}
               className="px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-xs flex items-center gap-2 border border-emerald-300 transition-all cursor-pointer shadow-2xs"
-              title="Refresh verified real buy leads"
+              title="Refresh buy leads directory"
             >
               <RefreshCw className="w-4 h-4 text-emerald-600" />
-              <span>Refresh Verified Leads</span>
+              <span>Refresh Leads</span>
             </button>
           )}
 
@@ -960,7 +975,18 @@ export const BuyLeadsView: React.FC<Props> = ({
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
           <span className="font-semibold">
-            Live Global Buy Leads Directory: Browse verified international buyer tenders, target quantities, and destination ports to submit quotes directly.
+            Global Buy Leads Directory: Includes real public tenders, unverified submitted inquiries, and clearly labeled sample estimates. Only cards with an official source link or verified platform KYC represent verified buyers.
+          </span>
+        </div>
+        <div className="flex items-center gap-2 flex-wrap font-mono text-[11px] font-bold">
+          <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-200">
+            Real: {provenanceCounts.real}
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-800 border border-slate-300">
+            Unverified: {provenanceCounts.unverified}
+          </span>
+          <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300">
+            Sample: {provenanceCounts.sample}
           </span>
         </div>
       </div>
@@ -1170,7 +1196,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <option value="ALL">All Product Categories ({rfqs.length})</option>
+                <option value="ALL">All Product Categories ({categoryCounts.ALL || 0})</option>
                 {categories.filter(c => c !== 'ALL').map(cat => (
                   <option key={cat} value={cat}>
                     {cat} ({categoryCounts[cat] || 0})

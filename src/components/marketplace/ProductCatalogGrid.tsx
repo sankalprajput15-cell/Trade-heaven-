@@ -3,8 +3,7 @@ import { cleanPortLabel, cleanRegionLabel } from '../../utils/socialLinks';
 import { Product, Currency, CompanyProfile } from '../../types';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { SafeImage } from '../common/SafeImage';
-import { resolveRealisticB2bMoq, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
-import { resolveCommodityUnitSpec } from '../../utils/commodityUnits';
+import { resolveRealisticB2bMoq, isPriceRangePlausibleForSpec, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
 import { getCompanyPath } from '../../utils/companySeo';
 import { isEffectivelyVerifiedEntity, getDisplayTrustScore } from '../../utils/verificationBadgeUtils';
 import {
@@ -77,29 +76,25 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
   getTierBadge,
   formatPrice
 }) => {
-  const realisticSpec = resolveCommodityUnitSpec(product);
+  const realisticSpec = resolveRealisticB2bMoq(product);
   const productUnit = realisticSpec.unit;
   const productUnitSingular = realisticSpec.unitSingular;
-  const productMoq =
-    realisticSpec.neverPieces && /\b(pcs?|pieces?|piece)\b/i.test(String(product.moqUnit || product.unit || ''))
-      ? realisticSpec.moq
-      : Number(product.moq || 0) >= realisticSpec.moqMin && Number(product.moq || 0) <= realisticSpec.moqMax
-        ? Number(product.moq)
-        : realisticSpec.moq;
+  const productMoq = realisticSpec.moq;
 
+  const bench = Math.max(0.04, Number(realisticSpec.benchmarkUnitPriceUsd || 0));
   const rawFob = Number(product.fobPriceUsd || 0);
   const safeFob =
-    rawFob > 0 && rawFob >= realisticSpec.fobMinUsd * 0.35 && rawFob <= realisticSpec.fobMaxUsd * 3.5
+    rawFob > 0 && rawFob >= bench * 0.28 && rawFob <= bench * 3.8
       ? rawFob
-      : realisticSpec.fobPriceUsd;
-  const validRange =
-    product.priceRangeUsd &&
-    !/\$0\b/.test(product.priceRangeUsd) &&
-    !(realisticSpec.neverPieces && /\bpieces?\b/i.test(product.priceRangeUsd))
-      ? product.priceRangeUsd
-      : null;
+      : bench;
+  const validRange = isPriceRangePlausibleForSpec(product.priceRangeUsd, realisticSpec)
+    ? product.priceRangeUsd
+    : null;
   const validTiers = (product.priceTiers || []).filter(
-    t => Number(t?.priceUsd || 0) > 0 && Number(t?.priceUsd || 0) >= realisticSpec.fobMinUsd * 0.35
+    t => {
+      const p = Number(t?.priceUsd || 0);
+      return p > 0 && p >= bench * 0.28 && p <= bench * 3.8;
+    }
   );
   const displayPrice = validRange
     ? validRange
@@ -108,7 +103,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       : `${formatPrice(safeFob)} / ${productUnitSingular}`;
 
   const rawCompanyName =
-    supplier?.companyName || product.supplierName || 'Verified Global Supplier';
+    supplier?.companyName || product.supplierName || 'Global Supplier';
   const rawCountry = supplier?.country || product.supplierCountry || 'Global';
   const rawCity = supplier?.city || '';
   const sanitizedLoc = sanitizeCompanyAndLocation(rawCompanyName, rawCity, rawCountry);
@@ -181,7 +176,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         {/* Top Row: Supplier Tier, KYC Status, Business Type & Trust Score */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 min-h-[28px]">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            {getTierBadge(product.supplierTier)}
+            {getTierBadge(effectiveTier)}
             {isVerifiedKyc && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                 <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
@@ -349,11 +344,6 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
               <div className="text-xs sm:text-sm font-extrabold text-slate-900 truncate">
                 {productMoq.toLocaleString()} {productUnit}
               </div>
-              {realisticSpec.packagingNote && (
-                <div className="text-[10px] text-slate-500 truncate mt-0.5" title={realisticSpec.packagingNote}>
-                  {realisticSpec.packagingNote}
-                </div>
-              )}
             </div>
           </div>
 

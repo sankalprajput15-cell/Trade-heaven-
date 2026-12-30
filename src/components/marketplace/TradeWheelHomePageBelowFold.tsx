@@ -235,13 +235,27 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     [curr]
   );
 
-  // Full sanitized product pool (with latest image overrides applied + 60-day freshness filter)
+  // Full sanitized product pool (with latest image overrides applied + 60-day freshness filter + baseTitle+supplier+volume dedupe)
   const sanitizedProductsPool = useMemo(() => {
     const hidden = new Set(displayCfg.hiddenProductIds || []);
     const base = productImageManagerService.applyOverridesToProductList(products || []);
+    const seenSig = new Set<string>();
     return filterFreshListings(base)
       .filter(p => p && p.id && !hidden.has(p.id))
-      .map(p => sanitizeProductForB2B(p));
+      .map(p => sanitizeProductForB2B(p))
+      .filter(p => {
+        const baseTitle = String(p.title || '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()
+          .slice(0, 48);
+        const supplierKey = String(p.supplierId || p.supplierName || '').toLowerCase().trim();
+        const volKey = `${p.moq || ''}${String(p.moqUnit || p.unit || '').toLowerCase().trim()}`;
+        const sig = `${baseTitle}::${supplierKey}::${volKey}`;
+        if (baseTitle && seenSig.has(sig)) return false;
+        if (baseTitle) seenSig.add(sig);
+        return true;
+      });
   }, [products, displayCfg.hiddenProductIds]);
 
   // Strictly bounded Featured Wholesale Products respecting CMS pinned/mode/grid layout
@@ -265,6 +279,8 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       const t = text.toLowerCase();
       if (/\b(en\s*-?\s*590|ulsd|automotive\s*diesel|diesel\s*fuel)\b/.test(t) && !/generator|genset|pump|tank|bladder/.test(t)) return 'en590';
       if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*fuel|aviation\s*kerosene)\b/.test(t)) return 'jet-a1';
+      if (/\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white\s*)?sugar|brazilian\s*sugar)\b/.test(t)) return 'icumsa';
+      if (/\b(basmati|1121\s*steam|golden\s*sella)\b/.test(t)) return 'basmati';
       if (/\bvanilla\b/.test(t)) return 'vanilla';
       if (/\b(espo|blco|bonny\s*light|crude\s*oil|wti\s*crude|brent\s*crude)\b/.test(t)) return 'crude-oil';
       if (/\b(virgin\s*(?:fuel\s*)?oil\s*d6|fuel\s*oil\s*d6)\b/.test(t)) return 'fuel-d6';
@@ -272,22 +288,25 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     };
 
     const dedupeByVisualSignature = (list: Product[]): Product[] => {
-      const seenTitle = new Set<string>();
+      const seenSig = new Set<string>();
       const seenImg = new Set<string>();
       const familyCounts = new Map<string, number>();
       return list.filter(p => {
         const rawTitle = String(p.title || '');
-        const normTitle = rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
+        const normTitle = rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 48);
+        const supplierKey = String(p.supplierId || p.supplierName || '').toLowerCase().trim();
+        const volKey = `${p.moq || ''}${String(p.moqUnit || p.unit || '').toLowerCase().trim()}`;
+        const sig = `${normTitle}::${supplierKey}::${volKey}`;
         const normImg = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim();
         const fam = getCommodityFamily(`${rawTitle} ${p.category || ''}`);
-        if (normTitle && seenTitle.has(normTitle)) return false;
+        if (normTitle && seenSig.has(sig)) return false;
         if (normImg && !normImg.includes('placeholder') && seenImg.has(normImg)) return false;
         if (fam) {
           const count = familyCounts.get(fam) || 0;
-          if (count >= 2) return false;
+          if (count >= 1) return false;
           familyCounts.set(fam, count + 1);
         }
-        if (normTitle) seenTitle.add(normTitle);
+        if (normTitle) seenSig.add(sig);
         if (normImg && !normImg.includes('placeholder')) seenImg.add(normImg);
         return true;
       });
@@ -334,23 +353,32 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const mode = displayCfg.featuredRfqsMode || 'PINNED_FIRST';
 
     const dedupeRfqList = (list: RfqRequirement[]): RfqRequirement[] => {
-      const seenTitle = new Set<string>();
+      const seenTitleVol = new Set<string>();
       const famCount = new Map<string, number>();
       return list.filter(r => {
         const text = `${r.productName || r.title || ''}`.toLowerCase();
-        const norm = text.replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 56);
-        if (norm && seenTitle.has(norm)) return false;
+        const norm = text
+          .replace(/^wanted:\s*/i, '')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .trim()
+          .slice(0, 48);
+        const supplierKey = String(r.buyerCompany || r.buyerName || '').toLowerCase().trim();
+        const volKey = `${r.targetQuantity || ''}${String(r.quantityUnit || '').toLowerCase().trim()}`;
+        const sig = `${norm}::${supplierKey}::${volKey}`;
+        if (norm && seenTitleVol.has(sig)) return false;
         let fam = '';
         if (/\b(en\s*-?\s*590|ulsd|diesel\s*fuel)\b/.test(text) && !/generator|genset|tank|bladder/.test(text)) fam = 'en590';
         else if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*fuel)\b/.test(text)) fam = 'jet-a1';
+        else if (/\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white\s*)?sugar)\b/.test(text)) fam = 'icumsa';
+        else if (/\b(basmati|1121\s*steam|golden\s*sella)\b/.test(text)) fam = 'basmati';
         else if (/\bvanilla\b/.test(text)) fam = 'vanilla';
         else if (/\b(crude\s*oil|espo|blco)\b/.test(text)) fam = 'crude-oil';
         if (fam) {
           const c = famCount.get(fam) || 0;
-          if (c >= 2) return false;
+          if (c >= 1) return false;
           famCount.set(fam, c + 1);
         }
-        if (norm) seenTitle.add(norm);
+        if (norm) seenTitleVol.add(sig);
         return true;
       });
     };

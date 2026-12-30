@@ -5,6 +5,8 @@ import { getCountryData, resolveWorldCountryMeta } from '../../data/countriesDat
 import { MOCK_PRODUCTS } from '../../data/mockData';
 import { Product, RfqRequirement } from '../../types';
 import { SafeImage } from '../common/SafeImage';
+import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
+import { resolveRealisticB2bMoq, isPriceRangePlausibleForSpec } from '../../utils/b2bTradeSanitizer';
 import {
   Globe2,
   Search,
@@ -269,6 +271,10 @@ export const CountryTradeHubView: React.FC<CountryTradeHubViewProps> = ({
         const key = `${hub.id}:${prod.title.toLowerCase()}`;
         if (seenTitles.has(key)) return;
         seenTitles.add(key);
+        const spec = resolveRealisticB2bMoq(prod);
+        const bench = Math.max(0.04, Number(spec.benchmarkUnitPriceUsd || 0));
+        const rawFob = Number(prod.fobPriceUsd || 0);
+        const safeFob = rawFob > 0 && rawFob >= bench * 0.28 && rawFob <= bench * 3.8 ? rawFob : bench;
         list.push({
           id: prod.id,
           title: prod.title,
@@ -276,14 +282,15 @@ export const CountryTradeHubView: React.FC<CountryTradeHubViewProps> = ({
           image: prod.images?.[0] || '',
           countryName: hub.name,
           countryId: hub.id,
-          supplierName: prod.supplierName || `${hub.name} Verified Exporter`,
-          priceLabel: prod.fobPriceUsd
-            ? `$${prod.fobPriceUsd.toLocaleString()} / ${prod.moqUnit || prod.unit || 'Unit'}`
-            : prod.priceRangeUsd || 'FOB Direct Quote',
-          moqLabel: prod.moq
-            ? `${prod.moq.toLocaleString()} ${prod.moqUnit || 'Units'}`
-            : prod.minOrderQuantity || '1 Container',
-          verified: prod.supplierIsVerified !== false,
+          supplierName: prod.supplierName || `${hub.name} Exporter`,
+          priceLabel: isPriceRangePlausibleForSpec(prod.priceRangeUsd, spec)
+            ? prod.priceRangeUsd!
+            : `$${safeFob.toLocaleString()} / ${spec.unitSingular}`,
+          moqLabel: spec.minOrderQuantity,
+          verified: isEffectivelyVerifiedEntity({
+            tier: prod.supplierTier,
+            supplierIsVerified: prod.supplierIsVerified
+          }),
           sourceProduct: prod
         });
       });

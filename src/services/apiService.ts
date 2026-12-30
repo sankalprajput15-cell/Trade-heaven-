@@ -266,6 +266,20 @@ const SUPPLIERS_STORAGE_KEY = 'th_suppliers_store';
 const BUYERS_STORAGE_KEY = 'th_buyers_store';
 const RFQS_STORAGE_KEY = 'th_rfqs_store';
 const QUOTES_STORAGE_KEY = 'th_quotes_store';
+const TH_DATA_CACHE_VERSION_KEY = 'th_data_cache_version';
+const TH_DATA_CACHE_VERSION = 'v20261230b';
+
+try {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    if (localStorage.getItem(TH_DATA_CACHE_VERSION_KEY) !== TH_DATA_CACHE_VERSION) {
+      // Only evict cached catalog snapshots — never touch auth tokens, real server DB data, or deleted-id tombstones
+      localStorage.removeItem(SUPPLIERS_STORAGE_KEY);
+      localStorage.removeItem(BUYERS_STORAGE_KEY);
+      localStorage.removeItem(RFQS_STORAGE_KEY);
+      localStorage.setItem(TH_DATA_CACHE_VERSION_KEY, TH_DATA_CACHE_VERSION);
+    }
+  }
+} catch {}
 
 export function getPermanentlyDeletedUsers(): { ids: Set<string>; emails: Set<string> } {
   const ids = new Set<string>();

@@ -66,8 +66,14 @@ const AIRCRAFT_ENGINE_REGEX = /\b(aircraft\s*engine|jet\s*engine|turbine\s*engin
 const SPARES_OR_PARTS_REGEX = /\b(spares?|spare\s*parts?|parts?|attachments?|buckets?|filters?|brake\s*discs?|suspension\s*kits?|components?|accessories|fittings|cartridges?|valves?|nozzles?|bearings?|seals?|gaskets?)\b/i;
 const SCRAP_REGEX = /\b(scrap|waste|recycl(?:ed|ing)|offcuts?|shredded|ubc|hms\s*1|elmo|meatball|e-?waste|used\s*steel\s*rail)\b/i;
 
+const CAT_EARTHMOVING_REGEX =
+  /\b(cat\s*(?:earth|320|323|325|330|336|340|349|374|390|395|d\d|9\d\d|120|140|160)|caterpillar\b|earth\s*mov(?:ing|er)|earthmoving\s*(?:machine|equipment|unit|fleet)|komatsu\s*(?:pc|d\d|wa)|hitachi\s*zx|volvo\s*ec\d|jcb\s*(?:3cx|4cx|js))\b/i;
+
+const JADE_GEMSTONE_REGEX =
+  /\b(jade(?:ite)?|nephrite|emerald|ruby|sapphire|topaz|amethyst|tourmaline|opal|cabochon|precious\s*stone|semi-?precious\s*stone|gemstone|raw\s*jade|jade\s*(?:boulder|rough|carving|bead|pendant|bangle))\b/i;
+
 const HEAVY_EQUIPMENT_REGEX =
-  /\b(excavators?|bulldozers?|wheel\s*loaders?|backhoes?|motor\s*graders?|tower\s*cranes?|mobile\s*cranes?|crawler\s*cranes?|drilling\s*rigs?|concrete\s*pumps?|dump\s*trucks?|cargo\s*trucks?|combine\s*harvesters?|agricultural\s*harvesters?|farm\s*tractors?|tractors?|forklifts?|diesel\s*generators?|gas\s*generators?|power\s*generators?|standby\s*generators?|industrial\s*generators?|portable\s*generators?|generator\s*sets?|gensets?|generators?|cnc\s*machin(?:e|ing|ery)|injection\s*molding|packaging\s*machines?|printing\s*machines?|refinery\s*machin(?:e|ery)|oil\s*press\s*machin(?:e|ery)|extraction\s*machin(?:e|ery)|processing\s*machin(?:e|ery)|distillation\s*machin(?:e|ery)|making\s*machin(?:e|ery)|filling\s*machin(?:e|ery)|crushing\s*machin(?:e|ery)|milling\s*machin(?:e|ery)|laser\s*cutting|weaving\s*looms?|industrial\s*boilers?|industrial\s*chillers?|elevators?|escalators?)\b/i;
+  /\b(excavators?|bulldozers?|wheel\s*loaders?|backhoes?|motor\s*graders?|skid\s*steers?|earth\s*mov(?:ing|ers?)|tower\s*cranes?|mobile\s*cranes?|crawler\s*cranes?|drilling\s*rigs?|concrete\s*pumps?|dump\s*trucks?|cargo\s*trucks?|combine\s*harvesters?|agricultural\s*harvesters?|farm\s*tractors?|tractors?|forklifts?|diesel\s*generators?|gas\s*generators?|power\s*generators?|standby\s*generators?|industrial\s*generators?|portable\s*generators?|generator\s*sets?|gensets?|generators?|cnc\s*machin(?:e|ing|ery)|injection\s*molding|packaging\s*machines?|printing\s*machines?|refinery\s*machin(?:e|ery)|oil\s*press\s*machin(?:e|ery)|extraction\s*machin(?:e|ery)|processing\s*machin(?:e|ery)|distillation\s*machin(?:e|ery)|making\s*machin(?:e|ery)|filling\s*machin(?:e|ery)|crushing\s*machin(?:e|ery)|milling\s*machin(?:e|ery)|laser\s*cutting|weaving\s*looms?|industrial\s*boilers?|industrial\s*chillers?|elevators?|escalators?)\b/i;
 
 const STORAGE_BLADDER_TANK_REGEX =
   /\b(fuel\s*bladders?|oil\s*bladders?|storage\s*bladders?|collapsible\s*(?:closed\s*)?(?:fuel|oil|water|liquid)?\s*bladder(?:\s*tanks?)?|pillow\s*tanks?|flexi\s*tanks?|fuel\s*tanks?|oil\s*tanks?|storage\s*tanks?|diesel\s*tanks?|water\s*tanks?|ibc\s*tanks?|bladder\s*tanks?|bladders?|fuel\s*hoses?|dispenser\s*nozzles?|flow\s*meters?|pressure\s*gauges?)\b/i;
@@ -423,11 +429,23 @@ export function resolveRealisticB2bMoq(item: {
       price = clampOrPickPrice(rawPrice, 480, 18500, seed);
     }
   }
-  // 13. Heavy Earthmoving / Construction / Industrial Equipment (NOT spares/scrap)
-  else if (HEAVY_EQUIPMENT_REGEX.test(titleText) && !isSpares && !isScrap) {
+  // 12c. Jade & Gemstones (KG / Pieces — NEVER 250 MT bulk cargo!)
+  else if (JADE_GEMSTONE_REGEX.test(titleText) && !isScrap) {
+    if (/\b(bangle|pendant|bead|ring|bracelet|necklace|carving|statue|cabochon)\b/i.test(titleText)) {
+      unit = 'Pieces';
+      moq = clampOrPickQty(existingQty, 5, 200, [10, 20, 50, 100], seed);
+      price = clampOrPickPrice(rawPrice, 28, 850, seed);
+    } else {
+      unit = 'KG';
+      moq = clampOrPickQty(existingQty, 1, 50, [2, 5, 10, 25], seed);
+      price = clampOrPickPrice(rawPrice, 85, 1800, seed);
+    }
+  }
+  // 13. Heavy Earthmoving / CAT / Construction / Industrial Equipment (NOT spares/scrap)
+  else if ((CAT_EARTHMOVING_REGEX.test(titleText) || HEAVY_EQUIPMENT_REGEX.test(titleText)) && !isSpares && !isScrap) {
     unit = 'Units';
-    if (/excavators?|bulldozers?|wheel\s*loaders?|cranes?|drilling\s*rigs?|concrete\s*pumps?|dump\s*trucks?|harvesters?/i.test(titleText)) {
-      moq = clampOrPickQty(existingQty, 1, 15, [1, 2, 3, 5, 8], seed);
+    if (CAT_EARTHMOVING_REGEX.test(titleText) || /excavators?|bulldozers?|wheel\s*loaders?|backhoes?|skid\s*steers?|earth\s*mov(?:ing|ers?)|cranes?|drilling\s*rigs?|concrete\s*pumps?|dump\s*trucks?|harvesters?/i.test(titleText)) {
+      moq = clampOrPickQty(existingQty, 1, 10, [1, 2, 3, 5], seed);
       price = clampOrPickPrice(rawPrice, 24000, 185000, seed);
     } else if (/diesel\s*generators?|gas\s*generators?|industrial\s*generators?|generator\s*sets?|gensets?|generators?/i.test(titleText)) {
       const isPortableSmall = /\b(portable|inverter\s*generator|camping|home\s*backup|[1-9]kw|1[0-5]kw)\b/i.test(titleText);
@@ -1286,8 +1304,61 @@ export function auditListingPlausibility(input: {
       return { plausible: false, flagReason: `Jet fuel MT price $${price}/MT looks like Barrel pricing` };
     }
   }
+  if (CAT_EARTHMOVING_REGEX.test(hay) && !SPARES_OR_PARTS_REGEX.test(hay)) {
+    if (price > 0 && price < 5000) {
+      return { plausible: false, flagReason: `Heavy earthmoving equipment price $${price}/${input.unit || 'unit'} is implausibly low` };
+    }
+    if (qty >= 50) {
+      return { plausible: false, flagReason: `Heavy earthmoving equipment MOQ ${qty} ${input.unit || 'units'} is implausibly high` };
+    }
+    if (/piece|\bpcs?\b|metric\s*ton|\bmt\b|\bkg\b|liter|litre|barrel/.test(unit)) {
+      return { plausible: false, flagReason: `Heavy earthmoving equipment listed with incompatible unit "${input.unit}"` };
+    }
+  }
+  if (JADE_GEMSTONE_REGEX.test(hay)) {
+    if (/metric\s*ton|\bmt\b|ton\b|barrel|bbl|liter|litre/.test(unit)) {
+      return { plausible: false, flagReason: `Jade/gemstone listed in bulk unit "${input.unit}" instead of KG/Pieces` };
+    }
+    if (/\bkg\b|kilogram/.test(unit) && qty >= 200) {
+      return { plausible: false, flagReason: `Jade/gemstone MOQ ${qty} KG is implausibly high` };
+    }
+  }
 
   return { plausible: true };
+}
+
+/**
+ * Checks whether a raw product.priceRangeUsd string is compatible with the
+ * sanitized RealisticB2bSpec unit and benchmark price range so stale/implausible
+ * strings like "$2.81 / kg" on vanilla or "$2.14 / Liter" on inverters are never displayed.
+ */
+export function isPriceRangePlausibleForSpec(
+  priceRangeUsd: string | null | undefined,
+  spec: RealisticB2bSpec
+): boolean {
+  const raw = String(priceRangeUsd || '').trim();
+  if (!raw || /\$0\b/.test(raw)) return false;
+  const nums = raw.replace(/,/g, '').match(/\d+(?:\.\d+)?/g);
+  if (!nums || nums.length === 0) return false;
+  const values = nums.map(Number).filter(n => Number.isFinite(n) && n > 0);
+  if (values.length === 0) return false;
+  const avg = values.reduce((a, b) => a + b, 0) / values.length;
+  const bench = Math.max(0.04, Number(spec.benchmarkUnitPriceUsd || 0));
+  if (avg < bench * 0.28 || avg > bench * 3.8) return false;
+  // Reject explicit unit mismatches (e.g. "/ Liter" on a Unit/Piece item, "/ Piece" on MT/BBL)
+  const slashUnitMatch = raw.match(/\/\s*([a-zA-Z.]+(?:\s+[a-zA-Z.]+)?)\s*$/);
+  if (slashUnitMatch) {
+    const rawUnit = slashUnitMatch[1].trim().toLowerCase();
+    const specUnit = String(spec.unit || '').trim().toLowerCase();
+    const specSing = String(spec.unitSingular || '').trim().toLowerCase();
+    const isLiquidRaw = /^(l|liter|litre|liters|litres|gal|gallon|gallons|bbl|barrel|barrels)$/.test(rawUnit);
+    const isLiquidSpec = /(liter|litre|gallon|barrel)/.test(specUnit) || /(liter|litre|gallon|barrel)/.test(specSing);
+    if (isLiquidRaw !== isLiquidSpec) return false;
+    const isWeightRaw = /^(mt|metric\s*ton|metric\s*tons|ton|tons|tonne|tonnes|kg|kgs|kilogram|kilograms)$/.test(rawUnit);
+    const isWeightSpec = /(metric\s*ton|\bmt\b|\bkg\b|kilogram)/.test(specUnit) || /(metric\s*ton|\bmt\b|\bkg\b|kilogram)/.test(specSing);
+    if (isWeightRaw !== isWeightSpec) return false;
+  }
+  return true;
 }
 
 const CITY_CANONICAL_COUNTRY_MAP: Record<string, { country: string; accepted?: RegExp }> = {

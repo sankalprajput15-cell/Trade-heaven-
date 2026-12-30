@@ -11,10 +11,12 @@ import { mergeHomepageDisplayConfig } from '../../utils/gridLayoutUtils';
 import { isPaidMemberUser } from '../../services/freeLeadService';
 import {
   resolveRealisticB2bMoq,
+  isPriceRangePlausibleForSpec,
   sanitizeProductForB2B,
   sanitizeCompanyAndLocation,
   normalizeIndustrySector
 } from '../../utils/b2bTradeSanitizer';
+import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
 import { doesProductBelongToStorefront, resolveUserStorefrontId } from '../../utils/storefrontUtils';
 import { filterFreshListings, isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyPath } from '../../utils/companySeo';
@@ -1692,7 +1694,7 @@ export const ProductCatalog: React.FC<Props> = ({
             {/* Only show Recommended Suppliers on general unfiltered catalog view — NEVER on commodity/hub/category routes */}
             {!searchTerm.trim() && !routeHubScope.isStrictRoute && activeCategory === 'ALL' && (
               <div className="mt-8">
-                <h3 className="text-lg font-bold text-slate-900 mb-4 px-2">Recommended Verified Suppliers</h3>
+                <h3 className="text-lg font-bold text-slate-900 mb-4 px-2">Recommended Global Suppliers</h3>
                 <ProductCatalogGrid
                   products={productImageManagerService.sortProductsLatestUploadedFirst(cachedProducts).slice(0, 8)}
                   suppliersById={suppliersById}
@@ -1744,15 +1746,16 @@ export const ProductCatalog: React.FC<Props> = ({
                     const itemUnit = realisticSpec.unit;
                     const itemUnitSingular = realisticSpec.unitSingular;
                     const itemMoq = realisticSpec.moq;
+                    const bench = Math.max(0.04, Number(realisticSpec.benchmarkUnitPriceUsd || 0));
+                    const rawFob = Number(product.fobPriceUsd || 0);
                     const safeFob =
-                      Number(product.fobPriceUsd || 0) > 0
-                        ? Number(product.fobPriceUsd)
-                        : realisticSpec.benchmarkUnitPriceUsd;
-                    const displayPrice =
-                      product.priceRangeUsd && !/\$0\b/.test(product.priceRangeUsd)
-                        ? product.priceRangeUsd
-                        : `${formatPrice(safeFob)} / ${itemUnitSingular}`;
-                    const rawCompanyName = supplier?.companyName || product.supplierName || 'Verified Global Supplier';
+                      rawFob > 0 && rawFob >= bench * 0.28 && rawFob <= bench * 3.8
+                        ? rawFob
+                        : bench;
+                    const displayPrice = isPriceRangePlausibleForSpec(product.priceRangeUsd, realisticSpec)
+                      ? product.priceRangeUsd!
+                      : `${formatPrice(safeFob)} / ${itemUnitSingular}`;
+                    const rawCompanyName = supplier?.companyName || product.supplierName || 'Global Supplier';
                     const rawCountry = supplier?.country || product.supplierCountry || 'Global';
                     const rawCity = supplier?.city || '';
                     const sanitizedLoc = sanitizeCompanyAndLocation(rawCompanyName, rawCity, rawCountry);
@@ -1762,6 +1765,12 @@ export const ProductCatalog: React.FC<Props> = ({
                       ? `${sanitizedLoc.city}, ${country}`
                       : country;
                     const businessType = supplier?.businessType || 'Manufacturer & Exporter';
+                    const effectiveTier = supplier?.tier || product.supplierTier;
+                    const isVerifiedKyc = isEffectivelyVerifiedEntity({
+                      tier: effectiveTier,
+                      isVerifiedKYC: supplier?.isVerifiedKYC,
+                      supplierIsVerified: product.supplierIsVerified
+                    });
                     const keySpecs = Array.isArray(product.specifications)
                       ? product.specifications
                           .filter(s => s && s.name && s.value && !/membership|source/i.test(s.name))
@@ -1776,8 +1785,8 @@ export const ProductCatalog: React.FC<Props> = ({
                       >
                         <div className="space-y-2 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            {getTierBadge(product.supplierTier)}
-                            {(supplier?.isVerifiedKYC ?? product.supplierIsVerified) && (
+                            {getTierBadge(effectiveTier)}
+                            {isVerifiedKyc && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" /> KYC Verified
                               </span>

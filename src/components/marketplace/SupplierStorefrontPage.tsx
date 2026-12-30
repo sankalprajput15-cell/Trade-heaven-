@@ -35,6 +35,7 @@ import {
   findRelatedCompaniesByCategory,
 } from '../../utils/companySeo';
 import { sanitizeCommodityListing, getCompanyMonogram } from '../../utils/commodityUnits';
+import { isEffectivelyVerifiedEntity, getDisplayTrustScore } from '../../utils/verificationBadgeUtils';
 import {
   doesProductBelongToStorefront,
   resolveCompanyForStorefront,
@@ -309,12 +310,21 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               </div>
               <div className="space-y-2 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    KYC Verified {resolvedCompany.businessType || 'Supplier'}
-                  </span>
+                  {isEffectivelyVerifiedEntity({
+                    tier: resolvedCompany.tier,
+                    isVerifiedKYC: resolvedCompany.isVerifiedKYC
+                  }) ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      KYC Verified {resolvedCompany.businessType || 'Supplier'}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/25 text-slate-200 text-[11px] font-semibold">
+                      Unverified {resolvedCompany.businessType || 'Member'}
+                    </span>
+                  )}
                   <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold uppercase">
-                    {resolvedCompany.tier || 'GOLD'} Tier Partner
+                    {resolvedCompany.tier || 'Free Member'}
                   </span>
                 </div>
 
@@ -381,10 +391,19 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                       {resolvedCompany.responseRate || '98%'} Response ({resolvedCompany.avgResponseTime || '< 2h'})
                     </span>
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-white">
-                    <Award className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Trust Score {resolvedCompany.trustScore || 95}/100</span>
-                  </span>
+                  {(() => {
+                    const trustScore = getDisplayTrustScore({
+                      tier: resolvedCompany.tier,
+                      isVerifiedKYC: resolvedCompany.isVerifiedKYC,
+                      trustScore: resolvedCompany.trustScore
+                    });
+                    return trustScore !== null ? (
+                      <span className="inline-flex items-center gap-1 font-bold text-white">
+                        <Award className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Trust Score {trustScore}/100</span>
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             </div>

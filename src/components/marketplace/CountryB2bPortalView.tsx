@@ -22,6 +22,8 @@ import { formatRequirementDate } from '../../utils/rfqDateUtils';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { getCompanyPath } from '../../utils/companySeo';
 import { api, getAllSuppliersWithUsers } from '../../services/apiService';
+import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
+import { resolveRealisticB2bMoq, isPriceRangePlausibleForSpec } from '../../utils/b2bTradeSanitizer';
 import {
   CountryPortalCmsManager,
   CountryCmsSectionTab
@@ -271,7 +273,10 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
           city: comp.city && comp.city !== comp.country ? comp.city : profile.primaryPort.split('/')[0].trim(),
           country: profile.name,
           tier: mappedTier,
-          verified: Boolean(comp.isVerifiedKYC) && !isFree,
+          verified: isEffectivelyVerifiedEntity({
+            tier: comp.tier,
+            isVerifiedKYC: comp.isVerifiedKYC
+          }),
           isNewlyRegistered: isNewlyReg,
           isFreeMember: isFree,
           mainProduct: comp.description
@@ -321,20 +326,24 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
     const realMatches = (products || [])
       .filter(p => p && matchesCountryName(p.supplierCountry, profile))
       .slice(0, 12)
-      .map(p => ({
-        id: p.id,
-        title: p.title,
-        category: p.category || 'Wholesale Export',
-        image: p.images?.[0] || '',
-        moq: p.moq
-          ? `${p.moq.toLocaleString()} ${p.moqUnit || p.unit || 'Units'}`
-          : p.minOrderQuantity || '1 Container',
-        priceLabel: p.fobPriceUsd
-          ? `$${p.fobPriceUsd.toLocaleString()} / ${p.moqUnit || p.unit || 'Unit'}`
-          : p.priceRangeUsd || 'Request FOB Quote',
-        supplierName: p.supplierName || `${profile.name} Verified Exporter`,
-        sourceProduct: p
-      }));
+      .map(p => {
+        const spec = resolveRealisticB2bMoq(p);
+        const bench = Math.max(0.04, Number(spec.benchmarkUnitPriceUsd || 0));
+        const rawFob = Number(p.fobPriceUsd || 0);
+        const safeFob = rawFob > 0 && rawFob >= bench * 0.28 && rawFob <= bench * 3.8 ? rawFob : bench;
+        return {
+          id: p.id,
+          title: p.title,
+          category: p.category || 'Wholesale Export',
+          image: p.images?.[0] || '',
+          moq: spec.minOrderQuantity,
+          priceLabel: isPriceRangePlausibleForSpec(p.priceRangeUsd, spec)
+            ? p.priceRangeUsd!
+            : `$${safeFob.toLocaleString()} / ${spec.unitSingular}`,
+          supplierName: p.supplierName || `${profile.name} Exporter`,
+          sourceProduct: p
+        };
+      });
 
     const seen = new Set(realMatches.map(m => m.title.toLowerCase()));
     const fallbackItems = profile.latestProducts

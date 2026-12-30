@@ -731,7 +731,7 @@ export function generateContextualPageRfqs(options: ContextualPageRfqOptions): R
 
   for (let i = 0; i < count; i++) {
     const idx = baseSeed + i;
-    const country = countryPool[(idx * 3 + i) % countryPool.length];
+    const country = countryPool[(idx * 7 + i * 11 + baseSeed * 13) % countryPool.length];
     const baseTemplate = commodityPool[(idx + i) % commodityPool.length];
     const qualifier = PRODUCT_VARIANT_QUALIFIERS[(idx + i * 2) % PRODUCT_VARIANT_QUALIFIERS.length];
 

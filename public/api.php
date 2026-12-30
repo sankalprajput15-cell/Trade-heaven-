@@ -2333,6 +2333,12 @@ function th_match_buyer_radar_route($route, $method, &$leadIdOut, &$ruleIdOut, &
 // Parse request action & payload (supporting ?action=, ?__route=, and direct /api/* paths)
 $raw_action = isset($_GET['action']) ? trim($_GET['action']) : '';
 $route_param = isset($_GET['__route']) ? trim($_GET['__route']) : '';
+if (empty($route_param) && !empty($_SERVER['REQUEST_URI'])) {
+    $parsed_req_path = parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH);
+    if (is_string($parsed_req_path) && preg_match('#(?:^|/)(?:api/)?(v1/(?:tenders/search|admin/tenders/source-health))/?$#i', $parsed_req_path, $m_tender)) {
+        $route_param = $m_tender[1];
+    }
+}
 $route_product_id = '';
 $route_blog_slug = '';
 $route_offer_id = '';
@@ -16200,15 +16206,117 @@ HTML;
 
     case 'tenders_source_health':
         header('Cache-Control: no-store, no-cache, must-revalidate');
-        echo json_encode([
+        $th_probe_cache = rtrim(sys_get_temp_dir(), '/\\') . '/th_tenders_health_v1.json';
+        if (is_file($th_probe_cache) && (time() - @filemtime($th_probe_cache)) < 300) {
+            $cached_health = @file_get_contents($th_probe_cache);
+            if ($cached_health) {
+                echo $cached_health;
+                exit;
+            }
+        }
+        $th_probe = function ($url, $method = 'GET', $body = null, $headers = [], $timeout = 6) {
+            $code = 0; $resp = ''; $err = '';
+            if (function_exists('curl_init')) {
+                $ch = curl_init($url);
+                $opts = [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => $timeout,
+                    CURLOPT_CONNECTTIMEOUT => 4,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_HTTPHEADER => $headers
+                ];
+                if (strtoupper($method) === 'POST') {
+                    $opts[CURLOPT_POST] = true;
+                    $opts[CURLOPT_POSTFIELDS] = (string)$body;
+                }
+                curl_setopt_array($ch, $opts);
+                $raw = curl_exec($ch);
+                $code = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+                $err = (string)curl_error($ch);
+                curl_close($ch);
+                if ($raw !== false) $resp = (string)$raw;
+            }
+            if (($code === 0 || $resp === '') && filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+                $ctxOpts = [
+                    'http' => [
+                        'method' => strtoupper($method),
+                        'timeout' => $timeout,
+                        'ignore_errors' => true,
+                        'header' => implode("\r\n", $headers)
+                    ]
+                ];
+                if ($body !== null) $ctxOpts['http']['content'] = (string)$body;
+                $raw2 = @file_get_contents($url, false, stream_context_create($ctxOpts));
+                if ($raw2 !== false) {
+                    $resp = (string)$raw2;
+                    if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $hm)) {
+                        $code = intval($hm[1]);
+                    } elseif ($code === 0) {
+                        $code = 200;
+                    }
+                    $err = '';
+                } elseif ($err === '') {
+                    $err = 'Stream fallback failed';
+                }
+            }
+            return ['ok' => ($resp !== '' && $code >= 200 && $code < 300), 'httpCode' => $code, 'body' => $resp, 'error' => $err];
+        };
+
+        $wbProbe = $th_probe(
+            'https://search.worldbank.org/api/v2/procnotices?format=json&rows=1&apilang=en',
+            'GET',
+            null,
+            ['Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0'],
+            6
+        );
+        $wbProbeJson = $wbProbe['ok'] ? json_decode($wbProbe['body'], true) : null;
+        $wbOk = $wbProbe['ok'] && is_array($wbProbeJson);
+
+        $tedProbe = $th_probe(
+            'https://api.ted.europa.eu/v3/notices/search',
+            'POST',
+            json_encode(['query' => 'PD>=' . gmdate('Ymd', time() - 7 * 86400), 'fields' => ['ND'], 'limit' => 1, 'page' => 1]),
+            ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0'],
+            6
+        );
+        $tedProbeJson = $tedProbe['ok'] ? json_decode($tedProbe['body'], true) : null;
+        $tedOk = $tedProbe['ok'] && is_array($tedProbeJson);
+
+        $healthPayload = json_encode([
             'success' => true,
             'checkedAtIso' => gmdate('Y-m-d\TH:i:s\Z'),
+            'curlAvailable' => function_exists('curl_init'),
+            'allowUrlFopen' => (bool)filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN),
             'sources' => [
-                ['id' => 'world_bank_procnotices', 'name' => 'World Bank Procurement Notices (Open API)', 'type' => 'PUBLIC_TENDER_API', 'status' => 'configured'],
-                ['id' => 'eu_ted_v3', 'name' => 'EU Tenders Electronic Daily (TED v3 Open API)', 'type' => 'PUBLIC_TENDER_API', 'status' => 'configured'],
-                ['id' => 'ungm', 'name' => 'UNGM (United Nations Global Marketplace)', 'type' => 'PUBLIC_TENDER_API', 'status' => 'unavailable', 'lastError' => 'HTTP 404 HTML on /Public/Notice/Search — no open JSON API.']
+                [
+                    'id' => 'world_bank_procnotices',
+                    'name' => 'World Bank Procurement Notices (Open API)',
+                    'type' => 'PUBLIC_TENDER_API',
+                    'status' => $wbOk ? 'healthy' : 'error',
+                    'httpCode' => $wbProbe['httpCode'],
+                    'totalAvailable' => $wbOk ? intval($wbProbeJson['total'] ?? 0) : 0,
+                    'lastError' => $wbOk ? null : ($wbProbe['error'] ?: ('HTTP ' . $wbProbe['httpCode']))
+                ],
+                [
+                    'id' => 'eu_ted_v3',
+                    'name' => 'EU Tenders Electronic Daily (TED v3 Open API)',
+                    'type' => 'PUBLIC_TENDER_API',
+                    'status' => $tedOk ? 'healthy' : 'error',
+                    'httpCode' => $tedProbe['httpCode'],
+                    'totalAvailable' => $tedOk ? intval($tedProbeJson['totalNoticeCount'] ?? 0) : 0,
+                    'lastError' => $tedOk ? null : ($tedProbe['error'] ?: ('HTTP ' . $tedProbe['httpCode']))
+                ],
+                [
+                    'id' => 'ungm',
+                    'name' => 'UNGM (United Nations Global Marketplace)',
+                    'type' => 'PUBLIC_TENDER_API',
+                    'status' => 'unavailable',
+                    'lastError' => 'HTTP 404 HTML on /Public/Notice/Search — no open JSON API.'
+                ]
             ]
         ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        @file_put_contents($th_probe_cache, $healthPayload);
+        echo $healthPayload;
         exit;
 
     case 'tenders_search':
@@ -16223,11 +16331,76 @@ HTML;
         $tOffset = ($tPage - 1) * $tLimit;
         $todayIso = gmdate('Y-m-d');
         $nowIso = gmdate('Y-m-d\TH:i:s\Z');
+
+        $th_cache_key = md5($tq . '|' . $tCountry . '|' . $tSource . '|' . $tPage . '|' . $tLimit . '|' . ($tFutureOnly ? '1' : '0'));
+        $th_cache_file = rtrim(sys_get_temp_dir(), '/\\') . '/th_tenders_cache_' . $th_cache_key . '.json';
+        if (empty($_GET['nocache']) && is_file($th_cache_file) && (time() - @filemtime($th_cache_file)) < 600) {
+            $cached_body = @file_get_contents($th_cache_file);
+            if ($cached_body) {
+                $cached_json = json_decode($cached_body, true);
+                if (is_array($cached_json) && isset($cached_json['items'])) {
+                    $cached_json['cacheHit'] = true;
+                    echo json_encode($cached_json, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
+            }
+        }
+
+        $th_http_fetch = function ($url, $method = 'GET', $body = null, $headers = [], $timeout = 10) {
+            $code = 0; $resp = ''; $err = '';
+            if (function_exists('curl_init')) {
+                $ch = curl_init($url);
+                $opts = [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => $timeout,
+                    CURLOPT_CONNECTTIMEOUT => 5,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_HTTPHEADER => $headers
+                ];
+                if (strtoupper($method) === 'POST') {
+                    $opts[CURLOPT_POST] = true;
+                    $opts[CURLOPT_POSTFIELDS] = (string)$body;
+                }
+                curl_setopt_array($ch, $opts);
+                $raw = curl_exec($ch);
+                $code = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
+                $err = (string)curl_error($ch);
+                curl_close($ch);
+                if ($raw !== false) $resp = (string)$raw;
+            }
+            if (($code === 0 || $resp === '') && filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOLEAN)) {
+                $ctxOpts = [
+                    'http' => [
+                        'method' => strtoupper($method),
+                        'timeout' => $timeout,
+                        'ignore_errors' => true,
+                        'header' => implode("\r\n", $headers)
+                    ]
+                ];
+                if ($body !== null) $ctxOpts['http']['content'] = (string)$body;
+                $raw2 = @file_get_contents($url, false, stream_context_create($ctxOpts));
+                if ($raw2 !== false) {
+                    $resp = (string)$raw2;
+                    if (!empty($http_response_header[0]) && preg_match('/\s(\d{3})\s/', $http_response_header[0], $hm)) {
+                        $code = intval($hm[1]);
+                    } elseif ($code === 0) {
+                        $code = 200;
+                    }
+                    $err = '';
+                } elseif ($err === '') {
+                    $err = 'Neither curl nor stream wrapper could reach upstream API';
+                }
+            }
+            return ['ok' => ($resp !== '' && $code >= 200 && $code < 300), 'httpCode' => $code, 'body' => $resp, 'error' => $err];
+        };
+
         $items = [];
         $wbTotal = 0; $tedTotal = 0;
         $wbStatus = 'skipped'; $tedStatus = 'skipped';
+        $sourceErrors = [];
+        $expiredFilteredCount = 0;
 
-        if (($tSource === 'all' || $tSource === 'world_bank') && function_exists('curl_init')) {
+        if ($tSource === 'all' || $tSource === 'world_bank') {
             $wbRows = ($tFutureOnly && $tOffset === 0) ? max($tLimit, 100) : $tLimit;
             $qParts = [];
             if ($tq !== '') $qParts[] = $tq;
@@ -16242,17 +16415,15 @@ HTML;
                 'order' => 'desc'
             ];
             if (!empty($qParts)) $wbParams['qterm'] = implode(' ', $qParts);
-            $ch = curl_init('https://search.worldbank.org/api/v2/procnotices?' . http_build_query($wbParams));
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 8,
-                CURLOPT_HTTPHEADER => ['Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0']
-            ]);
-            $wbBody = curl_exec($ch);
-            $wbCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
-            curl_close($ch);
-            if ($wbBody && $wbCode >= 200 && $wbCode < 300) {
-                $wbJson = json_decode($wbBody, true);
+            $wbRes = $th_http_fetch(
+                'https://search.worldbank.org/api/v2/procnotices?' . http_build_query($wbParams),
+                'GET',
+                null,
+                ['Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0'],
+                10
+            );
+            $wbJson = $wbRes['ok'] ? json_decode($wbRes['body'], true) : null;
+            if ($wbRes['ok'] && is_array($wbJson)) {
                 $wbList = is_array($wbJson['procnotices'] ?? null) ? $wbJson['procnotices'] : [];
                 $wbTotal = intval($wbJson['total'] ?? count($wbList));
                 $wbStatus = 'healthy';
@@ -16261,7 +16432,10 @@ HTML;
                     $desc = trim(strip_tags((string)($doc['bid_description'] ?? $doc['notice_text'] ?? $doc['project_name'] ?? '')));
                     if ($rid === '' || strlen($desc) < 8) continue;
                     $dl = !empty($doc['submission_deadline_date']) ? substr((string)$doc['submission_deadline_date'], 0, 10) : '';
-                    if ($tFutureOnly && $dl !== '' && $dl < $todayIso) continue;
+                    if ($tFutureOnly && $dl !== '' && $dl < $todayIso) {
+                        $expiredFilteredCount++;
+                        continue;
+                    }
                     $ctry = trim((string)($doc['project_ctry_name'] ?? $doc['countryshortname'] ?? $doc['country'] ?? 'International'));
                     if ($tCountry !== '' && strtoupper($tCountry) !== 'ALL' && stripos($ctry, $tCountry) === false) continue;
                     $items[] = [
@@ -16284,32 +16458,29 @@ HTML;
                     ];
                 }
             } else {
-                $wbStatus = 'degraded';
+                $wbStatus = 'error';
+                $sourceErrors['world_bank'] = $wbRes['error'] ?: ('HTTP ' . $wbRes['httpCode']);
             }
         }
 
-        if (($tSource === 'all' || $tSource === 'eu_ted') && function_exists('curl_init')) {
+        if ($tSource === 'all' || $tSource === 'eu_ted') {
             $since = gmdate('Ymd', time() - 30 * 86400);
             $safeQ = trim(preg_replace('/[^a-zA-Z0-9\s-]/', ' ', $tq));
             $tedQuery = 'PD>=' . $since . ($safeQ !== '' ? (' AND FT~"' . $safeQ . '"') : '');
-            $ch = curl_init('https://api.ted.europa.eu/v3/notices/search');
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST => true,
-                CURLOPT_TIMEOUT => 8,
-                CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0'],
-                CURLOPT_POSTFIELDS => json_encode([
+            $tedRes = $th_http_fetch(
+                'https://api.ted.europa.eu/v3/notices/search',
+                'POST',
+                json_encode([
                     'query' => $tedQuery,
                     'fields' => ['ND', 'TI', 'PD', 'DT', 'CY', 'buyer-name', 'links'],
                     'limit' => max(10, min(50, $tLimit * 2)),
                     'page' => $tPage
-                ])
-            ]);
-            $tedBody = curl_exec($ch);
-            $tedCode = intval(curl_getinfo($ch, CURLINFO_HTTP_CODE));
-            curl_close($ch);
-            if ($tedBody && $tedCode >= 200 && $tedCode < 300) {
-                $tedJson = json_decode($tedBody, true);
+                ]),
+                ['Content-Type: application/json', 'Accept: application/json', 'User-Agent: TradeHeaven-PublicTenderReader/1.0'],
+                10
+            );
+            $tedJson = $tedRes['ok'] ? json_decode($tedRes['body'], true) : null;
+            if ($tedRes['ok'] && is_array($tedJson)) {
                 $tedList = is_array($tedJson['notices'] ?? null) ? $tedJson['notices'] : [];
                 $tedTotal = intval($tedJson['totalNoticeCount'] ?? count($tedList));
                 $tedStatus = 'healthy';
@@ -16320,7 +16491,10 @@ HTML;
                     if ($nid === '' || strlen(trim($title)) < 6) continue;
                     $dlRaw = is_array($doc['DT'] ?? null) ? ($doc['DT'][0] ?? '') : (string)($doc['DT'] ?? '');
                     $dl = $dlRaw !== '' ? substr((string)$dlRaw, 0, 10) : '';
-                    if ($tFutureOnly && $dl !== '' && $dl < $todayIso) continue;
+                    if ($tFutureOnly && $dl !== '' && $dl < $todayIso) {
+                        $expiredFilteredCount++;
+                        continue;
+                    }
                     $cy = is_array($doc['CY'] ?? null) ? (string)($doc['CY'][0] ?? 'EU') : (string)($doc['CY'] ?? 'EU');
                     if ($tCountry !== '' && strtoupper($tCountry) !== 'ALL' && stripos($cy, $tCountry) === false) continue;
                     $bRaw = $doc['buyer-name'] ?? '';
@@ -16346,7 +16520,8 @@ HTML;
                     ];
                 }
             } else {
-                $tedStatus = 'degraded';
+                $tedStatus = 'error';
+                $sourceErrors['eu_ted'] = $tedRes['error'] ?: ('HTTP ' . $tedRes['httpCode']);
             }
         }
 
@@ -16357,13 +16532,15 @@ HTML;
             if ($c !== '') $countryTotals[$c] = ($countryTotals[$c] ?? 0) + 1;
         }
         $totalAvail = $wbTotal + $tedTotal;
-        $degraded = ($wbStatus === 'degraded' || $wbStatus === 'skipped') && ($tedStatus === 'degraded' || $tedStatus === 'skipped');
-        echo json_encode([
+        $degraded = ($wbStatus !== 'healthy') && ($tedStatus !== 'healthy');
+        $outPayload = [
             'success' => true,
             'source' => $tSource === 'world_bank' ? 'World Bank Procurement Notices' : ($tSource === 'eu_ted' ? 'EU Tenders Electronic Daily (TED)' : 'World Bank + EU TED Open APIs'),
             'sourceFilter' => $tSource,
             'futureOnly' => $tFutureOnly,
             'degraded' => $degraded,
+            'cacheHit' => false,
+            'expiredFilteredCount' => $expiredFilteredCount,
             'freshnessIso' => $nowIso,
             'page' => $tPage,
             'limit' => $tLimit,
@@ -16374,8 +16551,14 @@ HTML;
             'nextPage' => (($tOffset + $tLimit) < $totalAvail) ? ($tPage + 1) : null,
             'facets' => ['countryTotals' => $countryTotals],
             'sourceStatus' => ['world_bank' => $wbStatus, 'eu_ted' => $tedStatus, 'ungm' => 'unavailable'],
+            'sourceErrors' => (object)$sourceErrors,
             'items' => $pageItems
-        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        ];
+        $encoded = json_encode($outPayload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if (!$degraded && $encoded) {
+            @file_put_contents($th_cache_file, $encoded);
+        }
+        echo $encoded;
         exit;
 
     // -------------------------------------------------------------

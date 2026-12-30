@@ -38,6 +38,9 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
   const [sourceFilter, setSourceFilter] = useState<'all' | 'world_bank' | 'eu_ted'>('all');
   const [futureOnly, setFutureOnly] = useState(true);
   const [sourceStatus, setSourceStatus] = useState<Record<string, string>>({});
+  const [sourceErrors, setSourceErrors] = useState<Record<string, string>>({});
+  const [errorDetail, setErrorDetail] = useState<string>('');
+  const [expiredFilteredCount, setExpiredFilteredCount] = useState<number>(0);
   const limit = 12;
 
   useEffect(() => {
@@ -47,6 +50,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
   const fetchTenders = useCallback(async (targetPage: number) => {
     setLoading(true);
     setDegraded(false);
+    setErrorDetail('');
     try {
       const qs = new URLSearchParams({
         page: String(targetPage),
@@ -59,18 +63,32 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
       const res = await fetch(`/api/v1/tenders/search?${qs.toString()}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setItems(Array.isArray(data?.items) ? data.items : []);
-      setTotalAvailable(Number(data?.totalAvailable) || 0);
-      setHasMore(Boolean(data?.hasMore));
-      setDegraded(Boolean(data?.degraded));
-      setFreshnessIso(String(data?.freshnessIso || ''));
-      setCountryFacets(data?.facets?.countryTotals || {});
-      setSourceStatus(data?.sourceStatus || {});
-    } catch {
+      if (!data || !Array.isArray(data.items) || !data.sourceStatus) {
+        setItems([]);
+        setTotalAvailable(0);
+        setHasMore(false);
+        setDegraded(true);
+        setSourceStatus({ world_bank: 'unavailable', eu_ted: 'unavailable', ungm: 'unavailable' });
+        setSourceErrors({});
+        setErrorDetail('API endpoint did not return a valid tender feed payload (live gateway route mismatch or outdated server deploy).');
+        return;
+      }
+      setItems(data.items);
+      setTotalAvailable(Number(data.totalAvailable) || 0);
+      setHasMore(Boolean(data.hasMore));
+      setDegraded(Boolean(data.degraded));
+      setFreshnessIso(String(data.freshnessIso || ''));
+      setCountryFacets(data.facets?.countryTotals || {});
+      setSourceStatus(data.sourceStatus);
+      setSourceErrors(data.sourceErrors && typeof data.sourceErrors === 'object' ? data.sourceErrors : {});
+      setExpiredFilteredCount(Number(data.expiredFilteredCount) || 0);
+    } catch (err: any) {
       setItems([]);
       setTotalAvailable(0);
       setHasMore(false);
       setDegraded(true);
+      setSourceStatus({ world_bank: 'error', eu_ted: 'error', ungm: 'unavailable' });
+      setErrorDetail(err?.message ? `Request failed: ${err.message}` : 'Unable to reach public tender API.');
     } finally {
       setLoading(false);
     }
@@ -149,11 +167,17 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
           </button>
         </div>
         <div className="flex items-center gap-2 flex-wrap text-[10px] font-semibold">
-          <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-            World Bank: {sourceStatus.world_bank || 'live'}
+          <span
+            className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
+            title={sourceErrors.world_bank || undefined}
+          >
+            World Bank: {loading ? 'checking...' : (sourceStatus.world_bank || 'unavailable')}
           </span>
-          <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
-            EU TED: {sourceStatus.eu_ted || 'live'}
+          <span
+            className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700"
+            title={sourceErrors.eu_ted || undefined}
+          >
+            EU TED: {loading ? 'checking...' : (sourceStatus.eu_ted || 'unavailable')}
           </span>
           <span
             className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-500"
@@ -188,13 +212,15 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         ) : degraded ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-            <span>The open public tender APIs are temporarily unreachable. No fabricated or sample tenders are displayed here.</span>
+            <span>
+              {errorDetail || 'The open public tender APIs are temporarily unreachable.'} No fabricated or sample tenders are displayed here.
+            </span>
           </div>
         ) : items.length === 0 ? (
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-6 text-center space-y-3">
             <p className="text-sm text-slate-700 font-medium">
               {futureOnly
-                ? 'No open future-deadline public tenders matched this filter right now.'
+                ? `No open future-deadline public tenders matched this filter right now${expiredFilteredCount > 0 ? ` (${expiredFilteredCount} closed notices hidden by deadline filter).` : '.'}`
                 : 'No public tender notices matched this filter right now.'}
             </p>
             {futureOnly && (

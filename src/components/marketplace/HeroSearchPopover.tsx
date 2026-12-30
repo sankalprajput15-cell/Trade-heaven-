@@ -23,6 +23,7 @@ import { getFreshRfqDate } from '../../utils/rfqDateUtils';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
 import { getCompanyPath } from '../../utils/companySeo';
+import { isEffectivelyVerifiedEntity, getDisplayTrustScore } from '../../utils/verificationBadgeUtils';
 import { SafeImage } from '../common/SafeImage';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -1106,16 +1107,32 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                                     Supplier: <HighlightedMatch text={supp.contactPerson} query={searchQuery} />
                                   </span>
                                 </div>
+                              ) : isEffectivelyVerifiedEntity({
+                                tier: supp.tier,
+                                isVerifiedKYC: supp.isVerifiedKYC
+                              }) ? (
+                                <div className="text-[10px] text-emerald-600 font-semibold">KYC Verified Export Supplier</div>
                               ) : (
-                                <div className="text-[10px] text-emerald-600 font-semibold">Verified Export Supplier</div>
+                                <div className="text-[10px] text-slate-500 font-semibold">Global Member · Unverified</div>
                               )}
                               <div className="text-[10px] text-slate-500 flex items-center gap-1.5 min-w-0">
                                 <span className="truncate">{supp.country}</span>
-                                <span>•</span>
-                                <span className="font-semibold text-emerald-600 shrink-0 flex items-center gap-0.5">
-                                  <CheckCircle2 className="w-3 h-3" />
-                                  {supp.trustScore}% Trust Score
-                                </span>
+                                {(() => {
+                                  const ts = getDisplayTrustScore({
+                                    tier: supp.tier,
+                                    isVerifiedKYC: supp.isVerifiedKYC,
+                                    trustScore: supp.trustScore
+                                  });
+                                  return ts !== null ? (
+                                    <>
+                                      <span>•</span>
+                                      <span className="font-semibold text-emerald-600 shrink-0 flex items-center gap-0.5">
+                                        <CheckCircle2 className="w-3 h-3" />
+                                        {ts}% Trust Score
+                                      </span>
+                                    </>
+                                  ) : null;
+                                })()}
                               </div>
                             </div>
                           </div>
