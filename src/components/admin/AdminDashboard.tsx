@@ -58,6 +58,7 @@ const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule
 const DirectInquiriesAdminModule = React.lazy(() => import('./DirectInquiriesAdminModule').then(m => ({ default: m.DirectInquiriesAdminModule })));
 const UniversalCmsAdminModule = React.lazy(() => import('./UniversalCmsAdminModule').then(m => ({ default: m.UniversalCmsAdminModule })));
 const AutoBuyerDiscoveryModule = React.lazy(() => import('./AutoBuyerDiscoveryModule').then(m => ({ default: m.AutoBuyerDiscoveryModule })));
+const LeadDiscoveryCenter = React.lazy(() => import('./LeadDiscoveryCenter').then(m => ({ default: m.LeadDiscoveryCenter })));
 import { 
   Layout, 
   Database, 
@@ -142,7 +143,8 @@ export type AdminDashboardTabId =
   | 'SMART_IMPORTER'
   | 'DIRECT_INQUIRIES'
   | 'UNIVERSAL_CMS'
-  | 'AUTO_BUYERS_ENGINE';
+  | 'AUTO_BUYERS_ENGINE'
+  | 'LEAD_DISCOVERY_CENTER';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -190,12 +192,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE', 'LEAD_DISCOVERY_CENTER'
         ];
 
         // Direct match
         if (validTabs.includes(normalized)) {
           return normalized as AdminDashboardTabId;
+        }
+        if (
+          normalized === 'LEAD_CENTER' ||
+          normalized === 'LEAD_DISCOVERY' ||
+          normalized === 'OUTREACH_CENTER'
+        ) {
+          return 'LEAD_DISCOVERY_CENTER';
         }
         if (
           normalized === 'AUTO_BUYERS' ||
@@ -351,11 +360,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE', 'LEAD_DISCOVERY_CENTER'
         ];
 
         if (validTabs.includes(normalized)) {
           setActiveTab(normalized as AdminDashboardTabId);
+          return;
+        }
+        if (
+          normalized === 'LEAD_CENTER' ||
+          normalized === 'LEAD_DISCOVERY' ||
+          normalized === 'OUTREACH_CENTER'
+        ) {
+          setActiveTab('LEAD_DISCOVERY_CENTER');
           return;
         }
         if (
@@ -822,7 +839,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'ACTIVE_USERS', label: '🟢 Active Users', icon: Users },
     { id: 'WALLET_MANAGER', label: '💰 Financial Management', icon: Wallet },
     { id: 'BUYER_RADAR', label: '📡 Buyer Radar (Maps & Google)', icon: Radar },
-    { id: 'AUTO_BUYERS_ENGINE', label: 'Auto Buyer Fetch & Google Verify', icon: Globe },
+    { id: 'AUTO_BUYERS_ENGINE', label: 'Auto Buyer & Supplier Engine (NO India)', icon: Globe },
+    { id: 'LEAD_DISCOVERY_CENTER', label: 'Lead Discovery & Outreach Center', icon: ShieldCheck },
     { id: 'DIRECT_INQUIRIES', label: 'Direct Inquiries & Catalogues Desk', icon: MessagesSquare },
     { id: 'UNIVERSAL_CMS', label: 'Universal CMS & Video Stories', icon: Layers },
     { id: 'BUYER_CHAT_DESK', label: '💬 Buyer Identities & Live Chat Desk', icon: MessagesSquare },
@@ -1740,8 +1758,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <AutoBuyerDiscoveryModule
               authToken={effectiveAdminUser?.token || ''}
               onBuyersSaved={(count) =>
-                triggerToast('success', `Verified & saved ${count} buyer(s) live to /buyers!`)
+                triggerToast('success', `Verified & saved ${count} non-Indian record(s) live to portal!`)
               }
+            />
+          </div>
+        )}
+
+        {activeTab === 'LEAD_DISCOVERY_CENTER' && (
+          <div className="space-y-4" data-testid="admin-lead-discovery-center-section">
+            <LeadDiscoveryCenter
+              authToken={effectiveAdminUser?.token || ''}
+              onNotify={triggerToast}
             />
           </div>
         )}

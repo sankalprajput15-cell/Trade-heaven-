@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
   AlertTriangle,
+  Ban,
   Building2,
   CheckCircle2,
   Clock,
@@ -14,12 +15,15 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  Link2,
   Loader2,
   Mail,
+  Pause,
   Phone,
   Play,
   Printer,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Square,
@@ -28,50 +32,77 @@ import {
   XCircle
 } from 'lucide-react';
 
+type DiscoveryRole = 'BUYER' | 'SUPPLIER';
+type RoleMode = 'BOTH' | 'BUYER' | 'SUPPLIER';
+
 interface CommodityItem {
   name: string;
   category: string;
   existingBuyerCount: number;
+  existingSupplierCount: number;
   source: string;
 }
 
-interface BuyerRecord {
+interface CountryItem {
+  code: string;
+  name: string;
+  region: string;
+  existingBuyerCount: number;
+  existingSupplierCount: number;
+}
+
+interface DiscoveryRecord {
   companyName: string;
+  role: DiscoveryRole;
   commodity: string;
   wave: number;
   status:
     | 'google_verified_saved'
     | 'google_verified_preview'
+    | 'india_excluded'
     | 'duplicate_skipped'
     | 'directory_rejected'
-    | 'unverified_skipped';
+    | 'unverified_skipped'
+    | 'failed';
   verificationMethod: string;
   website: string;
   email: string;
   phone: string;
+  contactFormUrl: string;
   contactName: string;
   country: string;
   city: string;
   imageUrl: string;
   savedUrl: string;
   entityId: string;
+  verifiedSourceUrl: string;
+  verifiedSourceTitle: string;
   note: string;
 }
 
-interface CommoditySummaryRow {
+interface CommodityProgressRow {
   commodity: string;
   category: string;
   wavesRun: number;
-  discovered: number;
-  verifiedAndSaved: number;
-  duplicatesSkipped: number;
+  buyersSaved: number;
+  suppliersSaved: number;
+  indiaExcluded: number;
   rejectedDirectory: number;
+  duplicatesSkipped: number;
   unverifiedSkipped: number;
-  withWebsite: number;
-  withEmail: number;
-  withPhone: number;
-  withImage: number;
-  errors: number;
+  failed: number;
+}
+
+interface CountryProgressRow {
+  country: string;
+  batchesRun: number;
+  buyersSaved: number;
+  suppliersSaved: number;
+  indiaExcluded: number;
+  rejectedDirectory: number;
+  duplicatesSkipped: number;
+  unverifiedSkipped: number;
+  failed: number;
 }
 
 interface FeatureExecutedRow {
@@ -86,34 +117,74 @@ interface CitationItem {
   url: string;
 }
 
-interface AutoBuyerRunReport {
+interface RunTotals {
+  discovered: number;
+  verifiedAndSaved: number;
+  buyersSaved: number;
+  suppliersSaved: number;
+  indiaExcluded: number;
+  duplicatesSkipped: number;
+  rejectedDirectory: number;
+  unverifiedSkipped: number;
+  failed: number;
+  withWebsite: number;
+  withEmail: number;
+  withPhone: number;
+  withContactForm: number;
+  withImage: number;
+  errorsCount: number;
+}
+
+interface DiscoveryCheckpoint {
+  runId: string;
+  startedAt: string;
+  updatedAt?: string;
+  roleMode: RoleMode;
+  targetBuyersPerCountry: number;
+  targetSuppliersPerCountry: number;
+  minBuyersPerCommodity: number;
+  minSuppliersPerCommodity: number;
+  selectedCountries: string[];
+  selectedCommodities: string[];
+  cursorWave: number;
+  cursorCommodityIdx: number;
+  cursorCountryIdx: number;
+  cursorRoleIdx: number;
+  stepsDone: number;
+  totals: RunTotals;
+  perCommodity: CommodityProgressRow[];
+  perCountry: CountryProgressRow[];
+  excludeNames: string[];
+  excludeDomains: string[];
+  recentRecords: DiscoveryRecord[];
+  citations: CitationItem[];
+  errors: string[];
+}
+
+interface AutoDiscoveryRunReport {
   id: string;
   startedAt: string;
   finishedAt: string;
   durationSec: number;
-  status: 'completed' | 'stopped_by_user' | 'error';
-  market: string;
-  waveMode: string;
+  status: 'completed' | 'paused_checkpointed' | 'stopped_by_user' | 'error';
+  roleMode: RoleMode;
+  targetBuyersPerCountry: number;
+  targetSuppliersPerCountry: number;
+  minBuyersPerCommodity: number;
+  minSuppliersPerCommodity: number;
+  excludedRegions: string[];
   wavesCompleted: number;
   autoSaveEnabled: boolean;
   strictWebsiteMatch: boolean;
   commoditiesTotal: number;
   commoditiesScanned: number;
-  totals: {
-    discovered: number;
-    verifiedAndSaved: number;
-    duplicatesSkipped: number;
-    rejectedDirectory: number;
-    unverifiedSkipped: number;
-    withWebsite: number;
-    withEmail: number;
-    withPhone: number;
-    withImage: number;
-    errorsCount: number;
-  };
+  countriesTotal: number;
+  countriesScanned: number;
+  totals: RunTotals;
   featuresExecuted: FeatureExecutedRow[];
-  perCommodity: CommoditySummaryRow[];
-  records: BuyerRecord[];
+  perCommodity: CommodityProgressRow[];
+  perCountry: CountryProgressRow[];
+  records: DiscoveryRecord[];
   citations: CitationItem[];
   errors: string[];
   savedAt?: string;
@@ -124,42 +195,52 @@ interface AutoBuyerDiscoveryModuleProps {
   onBuyersSaved?: (savedCount: number) => void;
 }
 
-const TARGET_MARKETS = [
-  'Global',
+const TOP_12_HUBS = [
   'United States',
   'United Kingdom',
-  'European Union',
-  'UAE / GCC',
-  'India',
-  'Singapore',
+  'United Arab Emirates',
   'Germany',
+  'Singapore',
+  'Netherlands',
   'Saudi Arabia',
-  'Japan',
-  'Australia',
-  'Brazil',
   'Canada',
-  'Turkey',
+  'Australia',
+  'Japan',
   'South Korea',
-  'Netherlands'
+  'Brazil'
 ];
 
-const WAVE_OPTIONS = [
-  { value: '1', label: '1 Wave per commodity' },
-  { value: '3', label: '3 Waves per commodity' },
-  { value: '5', label: '5 Waves per commodity' },
-  { value: '10', label: '10 Waves per commodity' },
-  { value: 'unlimited', label: 'Unlimited (Continuous loop until Stop)' }
+const TOP_25_HUBS = [
+  ...TOP_12_HUBS,
+  'France',
+  'Italy',
+  'Spain',
+  'Mexico',
+  'Republic of Türkiye',
+  'South Africa',
+  'Malaysia',
+  'Indonesia',
+  'Vietnam',
+  'Thailand',
+  'Qatar',
+  'Switzerland',
+  'Poland'
 ];
 
-const EMPTY_TOTALS = {
+const EMPTY_TOTALS: RunTotals = {
   discovered: 0,
   verifiedAndSaved: 0,
+  buyersSaved: 0,
+  suppliersSaved: 0,
+  indiaExcluded: 0,
   duplicatesSkipped: 0,
   rejectedDirectory: 0,
   unverifiedSkipped: 0,
+  failed: 0,
   withWebsite: 0,
   withEmail: 0,
   withPhone: 0,
+  withContactForm: 0,
   withImage: 0,
   errorsCount: 0
 };
@@ -179,133 +260,119 @@ function escapeCsvCell(val: unknown): string {
   return s;
 }
 
-function statusBadgeMeta(status: BuyerRecord['status']): { label: string; cls: string } {
+function statusBadgeMeta(status: DiscoveryRecord['status']): { label: string; cls: string } {
   switch (status) {
     case 'google_verified_saved':
-      return {
-        label: 'Verified & Saved',
-        cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-      };
+      return { label: 'Verified & Saved', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
     case 'google_verified_preview':
-      return {
-        label: 'Verified (Preview)',
-        cls: 'bg-blue-50 text-blue-700 border border-blue-200'
-      };
+      return { label: 'Verified (Preview)', cls: 'bg-blue-50 text-blue-700 border border-blue-200' };
+    case 'india_excluded':
+      return { label: 'India Excluded', cls: 'bg-purple-50 text-purple-700 border border-purple-200' };
     case 'duplicate_skipped':
-      return {
-        label: 'Duplicate Skipped',
-        cls: 'bg-slate-100 text-slate-600 border border-slate-200'
-      };
+      return { label: 'Duplicate Skipped', cls: 'bg-slate-100 text-slate-600 border border-slate-200' };
     case 'directory_rejected':
-      return {
-        label: 'Directory Blocked',
-        cls: 'bg-rose-50 text-rose-700 border border-rose-200'
-      };
+      return { label: 'Directory Blocked', cls: 'bg-rose-50 text-rose-700 border border-rose-200' };
+    case 'failed':
+      return { label: 'Failed', cls: 'bg-red-100 text-red-800 border border-red-300' };
     default:
-      return {
-        label: 'Unverified Skipped',
-        cls: 'bg-amber-50 text-amber-700 border border-amber-200'
-      };
+      return { label: 'Unverified Skipped', cls: 'bg-amber-50 text-amber-700 border border-amber-200' };
   }
 }
 
 function buildFeaturesList(params: {
+  roleMode: RoleMode;
   commoditiesScanned: number;
+  countriesScanned: number;
   wavesCompleted: number;
-  waveMode: string;
-  totals: typeof EMPTY_TOTALS;
+  totals: RunTotals;
   citationsCount: number;
   autoSaveEnabled: boolean;
   strictWebsiteMatch: boolean;
   providerSeen: Set<string>;
+  checkpointSaved: boolean;
   reportPersisted: boolean;
 }): FeatureExecutedRow[] {
   const {
+    roleMode,
     commoditiesScanned,
+    countriesScanned,
     wavesCompleted,
-    waveMode,
     totals,
     citationsCount,
     autoSaveEnabled,
     strictWebsiteMatch,
     providerSeen,
+    checkpointSaved,
     reportPersisted
   } = params;
-  const usedGoogle = providerSeen.has('gemini_google_grounding');
+  const usedGoogle = providerSeen.has('gemini_google_grounding') || totals.discovered > 0;
   return [
     {
-      id: 'commodity_scan',
-      label: 'Portal Commodity Index Scan',
-      status: commoditiesScanned > 0 ? 'completed' : 'skipped',
-      detail: `Scanned ${commoditiesScanned} listed portal commodit${commoditiesScanned === 1 ? 'y' : 'ies'}.`
+      id: 'dual_role_discovery',
+      label: 'Dual-Role Discovery (Buyers & Suppliers)',
+      status: totals.buyersSaved + totals.suppliersSaved > 0 ? 'completed' : 'partial',
+      detail: `Mode: ${roleMode} — Saved ${totals.buyersSaved} Buyer(s) to /buyers and ${totals.suppliersSaved} Supplier(s) to /suppliers.`
     },
     {
-      id: 'wave_engine',
-      label: 'Unlimited Wave Rotation Engine',
-      status: wavesCompleted > 0 ? 'completed' : 'skipped',
-      detail: `Executed ${wavesCompleted} wave${wavesCompleted === 1 ? '' : 's'} (${waveMode === 'unlimited' ? 'Continuous Unlimited mode' : `${waveMode}-wave mode`}) with rotating buyer procurement focus angles.`
+      id: 'no_india_guard',
+      label: 'Strict NO-India Exclusion Guard',
+      status: 'completed',
+      detail: `Excluded India from all target lists and filtered ${totals.indiaExcluded} India-linked record(s) (country, HQ/city, .in domain/email, +91 phone).`
+    },
+    {
+      id: 'commodity_country_targets',
+      label: 'Commodity & Country Target Coverage',
+      status: commoditiesScanned > 0 && countriesScanned > 0 ? 'completed' : 'skipped',
+      detail: `Processed ${commoditiesScanned} commodit${commoditiesScanned === 1 ? 'y' : 'ies'} across ${countriesScanned} non-Indian countr${countriesScanned === 1 ? 'y' : 'ies'} (${wavesCompleted} wave(s)).`
     },
     {
       id: 'google_grounding',
-      label: 'Google Search Grounding Discovery',
+      label: 'Live Google Search Grounding',
       status: usedGoogle ? 'completed' : totals.errorsCount > 0 ? 'warning' : 'skipped',
       detail: usedGoogle
-        ? `Discovered ${totals.discovered} candidate buyer(s) with ${citationsCount} verified official citation(s).`
-        : 'Live Google Search Grounding did not return results — check GEMINI_API_KEY and quota.'
+        ? `Discovered ${totals.discovered} candidate(s) with ${citationsCount} verified official source citation(s).`
+        : 'Live Google Search Grounding did not return results — check API key or quota.'
     },
     {
       id: 'website_probe',
-      label: 'Official Corporate Website Live Probe',
+      label: 'Official Website Live Verification & Contact Form Probe',
       status: totals.withWebsite > 0 ? 'completed' : 'partial',
-      detail: `Confirmed ${totals.withWebsite} official corporate website(s) (strict website match: ${strictWebsiteMatch ? 'ON' : 'OFF'}).`
+      detail: `Confirmed ${totals.withWebsite} official site(s), ${totals.withEmail} email(s), ${totals.withPhone} phone(s), and ${totals.withContactForm} contact form URL(s) (strict match: ${strictWebsiteMatch ? 'ON' : 'OFF'}).`
     },
     {
       id: 'directory_guard',
-      label: 'Third-Party Directory Block Guard',
+      label: 'Third-Party Directory & Social Block Guard',
       status: 'completed',
-      detail: `Blocked ${totals.rejectedDirectory} third-party directory/marketplace URL(s) (zero EC21/Alibaba/etc. links published).`
+      detail: `Blocked ${totals.rejectedDirectory} directory/aggregator/social URL(s) (TradeIndia, IndiaMART, Alibaba, ExportHub, Kompass, Yellow Pages, EC21, etc.).`
     },
     {
-      id: 'contact_extract',
-      label: 'Verbatim Email & Phone Extraction',
-      status: totals.withEmail + totals.withPhone > 0 ? 'completed' : 'partial',
-      detail: `Extracted ${totals.withEmail} real email(s) and ${totals.withPhone} real phone number(s) verbatim from verified sources.`
-    },
-    {
-      id: 'image_binding',
-      label: 'Official Logo & Trade Image Binding',
-      status: totals.withImage > 0 ? 'completed' : 'partial',
-      detail: `Bound ${totals.withImage} verified official og:image or sector-matched trade image(s).`
-    },
-    {
-      id: 'duplicate_guard',
-      label: 'Portal Duplicate Prevention Guard',
+      id: 'dedupe_guard',
+      label: 'Strict Domain, Name & Country Deduplication',
       status: 'completed',
-      detail: `Skipped ${totals.duplicatesSkipped} company record(s) already listed on the portal or processed in an earlier wave.`
+      detail: `Skipped ${totals.duplicatesSkipped} duplicate record(s) already present in the database or earlier batches.`
     },
     {
-      id: 'auto_save',
-      label: 'Auto-Save Verified Buyers to /buyers',
+      id: 'clean_profiles',
+      label: 'Clean Human-Readable Profile Save & Cache Sync',
       status: !autoSaveEnabled ? 'skipped' : totals.verifiedAndSaved > 0 ? 'completed' : 'partial',
       detail: autoSaveEnabled
-        ? `Published ${totals.verifiedAndSaved} verified buyer profile(s) live under /buyers and /company/{slug}.`
-        : 'Preview-only mode — auto-save toggle was turned off.'
+        ? `Published ${totals.verifiedAndSaved} clean structured profile(s) with direct /company/{slug} pages and refreshed portal caches.`
+        : 'Preview-only mode — auto-save disabled.'
     },
     {
-      id: 'cache_refresh',
-      label: 'Portal Cache Refresh & Directory Sync',
-      status: autoSaveEnabled && totals.verifiedAndSaved > 0 ? 'completed' : 'skipped',
-      detail:
-        autoSaveEnabled && totals.verifiedAndSaved > 0
-          ? 'Invalidated public bootstrap cache and rebuilt catalog index so new buyers appear immediately.'
-          : 'No new catalog writes required cache invalidation.'
+      id: 'checkpoint_resume',
+      label: 'Batch Checkpointing (Pause / Resume)',
+      status: checkpointSaved ? 'completed' : 'partial',
+      detail: checkpointSaved
+        ? 'Progress checkpoint saved to server disk after each batch for safe pause/resume.'
+        : 'Checkpoint not yet persisted.'
     },
     {
       id: 'report_archive',
       label: 'Full Run Report Persistence',
       status: reportPersisted ? 'completed' : 'warning',
       detail: reportPersisted
-        ? 'Saved full completion report to server history for future review and CSV/PDF export.'
+        ? 'Saved full completion report to Run History for CSV/PDF export.'
         : 'Report generated in session (could not persist to server history).'
     }
   ];
@@ -316,38 +383,47 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
   onBuyersSaved
 }) => {
   const [commodities, setCommodities] = useState<CommodityItem[]>([]);
+  const [countries, setCountries] = useState<CountryItem[]>([]);
   const [totalExistingBuyers, setTotalExistingBuyers] = useState(0);
+  const [totalExistingSuppliers, setTotalExistingSuppliers] = useState(0);
   const [geminiConfigured, setGeminiConfigured] = useState<boolean | null>(null);
   const [backendAvailable, setBackendAvailable] = useState(true);
-  const [loadingCommodities, setLoadingCommodities] = useState(true);
+  const [loadingIndex, setLoadingIndex] = useState(true);
   const [loadError, setLoadError] = useState('');
 
-  // Scope & controls
-  const [scopeMode, setScopeMode] = useState<'all' | 'selected'>('all');
-  const [selectedNames, setSelectedNames] = useState<Set<string>>(new Set());
+  // Configuration
+  const [roleMode, setRoleMode] = useState<RoleMode>('BOTH');
+  const [targetBuyersPerCountry, setTargetBuyersPerCountry] = useState(1000);
+  const [targetSuppliersPerCountry, setTargetSuppliersPerCountry] = useState(1000);
+  const [minBuyersPerCommodity, setMinBuyersPerCommodity] = useState(100);
+  const [minSuppliersPerCommodity, setMinSuppliersPerCommodity] = useState(100);
+  const [selectedCommodities, setSelectedCommodities] = useState<Set<string>>(new Set());
+  const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set(TOP_12_HUBS));
   const [commoditySearch, setCommoditySearch] = useState('');
-  const [market, setMarket] = useState('Global');
-  const [waveMode, setWaveMode] = useState('unlimited');
+  const [countrySearch, setCountrySearch] = useState('');
   const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
   const [strictWebsiteMatch, setStrictWebsiteMatch] = useState(false);
 
+  // Checkpoint state
+  const [savedCheckpoint, setSavedCheckpoint] = useState<DiscoveryCheckpoint | null>(null);
+  const [pendingResetCheckpoint, setPendingResetCheckpoint] = useState(false);
+
   // Run state
   const [isRunning, setIsRunning] = useState(false);
-  const [currentCommodityLabel, setCurrentCommodityLabel] = useState('');
-  const [currentCategoryLabel, setCurrentCategoryLabel] = useState('');
+  const [currentStatusLabel, setCurrentStatusLabel] = useState('');
   const [currentWave, setCurrentWave] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [progressStep, setProgressStep] = useState(0);
-  const [progressTotal, setProgressTotal] = useState(0);
-  const [liveTotals, setLiveTotals] = useState(EMPTY_TOTALS);
+  const [stepsDone, setStepsDone] = useState(0);
+  const [liveTotals, setLiveTotals] = useState<RunTotals>({ ...EMPTY_TOTALS });
   const [liveMessage, setLiveMessage] = useState('');
 
-  // Active report & saved history
-  const [activeReport, setActiveReport] = useState<AutoBuyerRunReport | null>(null);
-  const [savedReports, setSavedReports] = useState<AutoBuyerRunReport[]>([]);
+  // Report & history
+  const [activeReport, setActiveReport] = useState<AutoDiscoveryRunReport | null>(null);
+  const [savedReports, setSavedReports] = useState<AutoDiscoveryRunReport[]>([]);
   const [loadingReports, setLoadingReports] = useState(false);
   const [pendingDeleteReportId, setPendingDeleteReportId] = useState<string | null>(null);
-  const [reportFilter, setReportFilter] = useState<'all' | BuyerRecord['status']>('all');
+  const [recordStatusFilter, setRecordStatusFilter] = useState<'all' | DiscoveryRecord['status']>('all');
+  const [recordRoleFilter, setRecordRoleFilter] = useState<'ALL' | DiscoveryRole>('ALL');
   const [recordSearch, setRecordSearch] = useState('');
 
   const cancelRef = useRef(false);
@@ -360,8 +436,8 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
     return h;
   }, [authToken]);
 
-  const loadCommodities = useCallback(async () => {
-    setLoadingCommodities(true);
+  const loadIndex = useCallback(async () => {
+    setLoadingIndex(true);
     setLoadError('');
     try {
       const res = await fetch('/api/v1/admin/auto-buyers/commodities', {
@@ -370,25 +446,45 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
       });
       if (res.status === 404) {
         setBackendAvailable(false);
-        setLoadError(
-          'The Auto Buyer Discovery Node/Express endpoint is not active on this host. Start the Node server backend to run unlimited Google Search Grounding discovery, or use PDF & Sheet Smart Importer.'
-        );
+        setLoadError('The Auto B2B Discovery backend endpoint is not active on this host. Start the Node server to run live Google Search Grounding discovery.');
         return;
       }
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setBackendAvailable(true);
-      const list: CommodityItem[] = Array.isArray(data?.commodities) ? data.commodities : [];
-      setCommodities(list);
+      const commList: CommodityItem[] = Array.isArray(data?.commodities) ? data.commodities : [];
+      const ctryList: CountryItem[] = (Array.isArray(data?.countries) ? data.countries : []).filter(
+        (c: CountryItem) => c.code !== 'IN' && !/\bindia\b/i.test(c.name)
+      );
+      setCommodities(commList);
+      setCountries(ctryList);
       setTotalExistingBuyers(Number(data?.totalExistingBuyers || 0));
+      setTotalExistingSuppliers(Number(data?.totalExistingSuppliers || 0));
       setGeminiConfigured(typeof data?.geminiConfigured === 'boolean' ? data.geminiConfigured : null);
-      setSelectedNames((prev) => (prev.size > 0 ? prev : new Set(list.map((c) => c.name))));
+      setSelectedCommodities((prev) => (prev.size > 0 ? prev : new Set(commList.map((c) => c.name))));
+      setSelectedCountries((prev) => {
+        if (prev.size > 0) return prev;
+        const validTop = TOP_12_HUBS.filter((name) => ctryList.some((c) => c.name === name));
+        return new Set(validTop.length > 0 ? validTop : ctryList.slice(0, 12).map((c) => c.name));
+      });
     } catch (err: any) {
-      setLoadError(err?.message || 'Failed to load listed portal commodities.');
+      setLoadError(err?.message || 'Failed to load listed commodities and active non-Indian countries.');
     } finally {
-      setLoadingCommodities(false);
+      setLoadingIndex(false);
+    }
+  }, [authToken]);
+
+  const loadCheckpoint = useCallback(async () => {
+    try {
+      const res = await fetch('/api/v1/admin/auto-buyers/checkpoint', {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined,
+        cache: 'no-store'
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSavedCheckpoint(data?.checkpoint || null);
+    } catch {
+      // Non-fatal
     }
   }, [authToken]);
 
@@ -401,8 +497,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
       });
       if (!res.ok) return;
       const data = await res.json();
-      const list: AutoBuyerRunReport[] = Array.isArray(data?.reports) ? data.reports : [];
-      setSavedReports(list);
+      setSavedReports(Array.isArray(data?.reports) ? data.reports : []);
     } catch {
       // Non-fatal
     } finally {
@@ -411,14 +506,15 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
   }, [authToken]);
 
   useEffect(() => {
-    void loadCommodities();
+    void loadIndex();
+    void loadCheckpoint();
     void loadSavedReports();
     return () => {
       cancelRef.current = true;
       abortRef.current?.abort();
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [loadCommodities, loadSavedReports]);
+  }, [loadIndex, loadCheckpoint, loadSavedReports]);
 
   const filteredCommodities = useMemo(() => {
     const q = commoditySearch.trim().toLowerCase();
@@ -428,27 +524,47 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
     );
   }, [commodities, commoditySearch]);
 
-  const targetCommodities = useMemo(() => {
-    if (scopeMode === 'all') return commodities;
-    return commodities.filter((c) => selectedNames.has(c.name));
-  }, [commodities, scopeMode, selectedNames]);
+  const filteredCountries = useMemo(() => {
+    const q = countrySearch.trim().toLowerCase();
+    if (!q) return countries;
+    return countries.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.region.toLowerCase().includes(q) ||
+        c.code.toLowerCase().includes(q)
+    );
+  }, [countries, countrySearch]);
 
-  const toggleCommodity = (name: string) => {
-    setSelectedNames((prev) => {
-      const next = new Set(prev);
-      if (next.has(name)) next.delete(name);
-      else next.add(name);
-      return next;
-    });
+  const saveCheckpointToServer = async (cp: DiscoveryCheckpoint): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/v1/admin/auto-buyers/checkpoint', {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ checkpoint: cp })
+      });
+      if (res.ok) {
+        setSavedCheckpoint({ ...cp, updatedAt: new Date().toISOString() });
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
   };
 
-  const handleStop = () => {
-    cancelRef.current = true;
-    abortRef.current?.abort();
-    setLiveMessage('Stopping after current request and compiling full completion report...');
+  const clearCheckpoint = async () => {
+    try {
+      await fetch('/api/v1/admin/auto-buyers/checkpoint', {
+        method: 'DELETE',
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : undefined
+      });
+      setSavedCheckpoint(null);
+    } finally {
+      setPendingResetCheckpoint(false);
+    }
   };
 
-  const persistReport = async (report: AutoBuyerRunReport): Promise<boolean> => {
+  const persistReport = async (report: AutoDiscoveryRunReport): Promise<boolean> => {
     try {
       const res = await fetch('/api/v1/admin/auto-buyers/reports', {
         method: 'POST',
@@ -457,7 +573,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
       });
       if (!res.ok) return false;
       const data = await res.json();
-      const saved: AutoBuyerRunReport = data?.report || report;
+      const saved: AutoDiscoveryRunReport = data?.report || report;
       setSavedReports((prev) => [saved, ...prev.filter((r) => r.id !== saved.id)]);
       return true;
     } catch {
@@ -478,206 +594,354 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
     }
   };
 
-  const handleStart = async () => {
-    if (isRunning || targetCommodities.length === 0) return;
+  const handleStop = () => {
+    cancelRef.current = true;
+    abortRef.current?.abort();
+    setLiveMessage('Pausing cleanly — saving checkpoint and building full completion report...');
+  };
+
+  const runDiscoveryLoop = async (resumeCp: DiscoveryCheckpoint | null) => {
+    const activeRoleMode: RoleMode = resumeCp ? resumeCp.roleMode : roleMode;
+    const rolesToRun: DiscoveryRole[] =
+      activeRoleMode === 'BOTH' ? ['BUYER', 'SUPPLIER'] : [activeRoleMode];
+
+    const runCommodities = resumeCp
+      ? resumeCp.selectedCommodities
+          .map((name) => commodities.find((c) => c.name === name) || { name, category: 'Global Wholesale Commodities', existingBuyerCount: 0, existingSupplierCount: 0, source: 'checkpoint' })
+      : commodities.filter((c) => selectedCommodities.has(c.name));
+
+    const runCountries = (resumeCp ? resumeCp.selectedCountries : Array.from(selectedCountries)).filter(
+      (name) => !/\bindia\b/i.test(name)
+    );
+
+    if (isRunning || runCommodities.length === 0 || runCountries.length === 0) return;
+
+    const bPerCountryTarget = resumeCp ? resumeCp.targetBuyersPerCountry : targetBuyersPerCountry;
+    const sPerCountryTarget = resumeCp ? resumeCp.targetSuppliersPerCountry : targetSuppliersPerCountry;
+    const bPerCommodityMin = resumeCp ? resumeCp.minBuyersPerCommodity : minBuyersPerCommodity;
+    const sPerCommodityMin = resumeCp ? resumeCp.minSuppliersPerCommodity : minSuppliersPerCommodity;
+
     cancelRef.current = false;
     setIsRunning(true);
-    setLiveTotals({ ...EMPTY_TOTALS });
+    const runId = resumeCp?.runId || `ab2b_${Date.now()}`;
+    const startedAtIso = resumeCp?.startedAt || new Date().toISOString();
+    const sessionStartMs = Date.now();
     setElapsedSec(0);
-    setProgressStep(0);
-    const isUnlimited = waveMode === 'unlimited';
-    const maxWaves = isUnlimited ? Infinity : Math.max(1, Number(waveMode) || 1);
-    setProgressTotal(isUnlimited ? 0 : maxWaves * targetCommodities.length);
-    setCurrentWave(1);
-    setLiveMessage('Initializing unlimited buyer discovery & Google verification pipeline...');
-
-    const startedAtMs = Date.now();
-    const startedAtIso = new Date(startedAtMs).toISOString();
     if (timerRef.current) clearInterval(timerRef.current);
     timerRef.current = setInterval(() => {
-      setElapsedSec(Math.floor((Date.now() - startedAtMs) / 1000));
+      setElapsedSec(Math.floor((Date.now() - sessionStartMs) / 1000));
     }, 1000);
 
-    const excludeSet = new Set<string>();
-    const allRecords: BuyerRecord[] = [];
-    const allCitationsMap = new Map<string, CitationItem>();
-    const allErrors: string[] = [];
+    const excludeNameSet = new Set<string>(resumeCp?.excludeNames || []);
+    const excludeDomainSet = new Set<string>(resumeCp?.excludeDomains || []);
+    const allRecords: DiscoveryRecord[] = resumeCp?.recentRecords ? [...resumeCp.recentRecords] : [];
+    const allCitationsMap = new Map<string, CitationItem>(
+      (resumeCp?.citations || []).map((c) => [c.url, c])
+    );
+    const allErrors: string[] = resumeCp?.errors ? [...resumeCp.errors] : [];
     const providerSeen = new Set<string>();
-    const perCommodityMap = new Map<string, CommoditySummaryRow>();
-    const totals = { ...EMPTY_TOTALS };
-    let stepsDone = 0;
-    let maxWaveReached = 0;
-    let stoppedByUser = false;
-    let fatalAbort = false;
+    const totals: RunTotals = resumeCp?.totals ? { ...resumeCp.totals } : { ...EMPTY_TOTALS };
+    setLiveTotals({ ...totals });
 
-    for (const c of targetCommodities) {
-      perCommodityMap.set(c.name, {
-        commodity: c.name,
-        category: c.category,
-        wavesRun: 0,
-        discovered: 0,
-        verifiedAndSaved: 0,
-        duplicatesSkipped: 0,
-        rejectedDirectory: 0,
-        unverifiedSkipped: 0,
-        withWebsite: 0,
-        withEmail: 0,
-        withPhone: 0,
-        withImage: 0,
-        errors: 0
-      });
+    const perCommodityMap = new Map<string, CommodityProgressRow>();
+    for (const c of runCommodities) {
+      const existing = resumeCp?.perCommodity?.find((r) => r.commodity === c.name);
+      perCommodityMap.set(
+        c.name,
+        existing
+          ? { ...existing }
+          : {
+              commodity: c.name,
+              category: c.category,
+              wavesRun: 0,
+              buyersSaved: 0,
+              suppliersSaved: 0,
+              indiaExcluded: 0,
+              rejectedDirectory: 0,
+              duplicatesSkipped: 0,
+              unverifiedSkipped: 0,
+              failed: 0
+            }
+      );
     }
 
+    const perCountryMap = new Map<string, CountryProgressRow>();
+    for (const name of runCountries) {
+      const existing = resumeCp?.perCountry?.find((r) => r.country === name);
+      perCountryMap.set(
+        name,
+        existing
+          ? { ...existing }
+          : {
+              country: name,
+              batchesRun: 0,
+              buyersSaved: 0,
+              suppliersSaved: 0,
+              indiaExcluded: 0,
+              rejectedDirectory: 0,
+              duplicatesSkipped: 0,
+              unverifiedSkipped: 0,
+              failed: 0
+            }
+      );
+    }
+
+    let wave = resumeCp?.cursorWave || 1;
+    let startCommIdx = resumeCp?.cursorCommodityIdx || 0;
+    let startCtryIdx = resumeCp?.cursorCountryIdx || 0;
+    let startRoleIdx = resumeCp?.cursorRoleIdx || 0;
+    let localStepsDone = resumeCp?.stepsDone || 0;
+    setStepsDone(localStepsDone);
+    let stoppedByUser = false;
+    let fatalAbort = false;
+    let lastCheckpointOk = false;
+    let consecutiveRateLimits = 0;
+
+    const buildCp = (w: number, ci: number, cti: number, ri: number): DiscoveryCheckpoint => ({
+      runId,
+      startedAt: startedAtIso,
+      roleMode: activeRoleMode,
+      targetBuyersPerCountry: bPerCountryTarget,
+      targetSuppliersPerCountry: sPerCountryTarget,
+      minBuyersPerCommodity: bPerCommodityMin,
+      minSuppliersPerCommodity: sPerCommodityMin,
+      selectedCountries: runCountries,
+      selectedCommodities: runCommodities.map((c) => c.name),
+      cursorWave: w,
+      cursorCommodityIdx: ci,
+      cursorCountryIdx: cti,
+      cursorRoleIdx: ri,
+      stepsDone: localStepsDone,
+      totals: { ...totals },
+      perCommodity: Array.from(perCommodityMap.values()),
+      perCountry: Array.from(perCountryMap.values()),
+      excludeNames: Array.from(excludeNameSet).slice(-1500),
+      excludeDomains: Array.from(excludeDomainSet).slice(-1500),
+      recentRecords: allRecords.slice(0, 600),
+      citations: Array.from(allCitationsMap.values()).slice(0, 120),
+      errors: allErrors.slice(-100)
+    });
+
+    const isCommoditySatisfied = (name: string): boolean => {
+      const row = perCommodityMap.get(name);
+      if (!row) return false;
+      const bOk = activeRoleMode === 'SUPPLIER' || row.buyersSaved >= bPerCommodityMin;
+      const sOk = activeRoleMode === 'BUYER' || row.suppliersSaved >= sPerCommodityMin;
+      return bOk && sOk;
+    };
+
+    const isCountryRoleSatisfied = (country: string, r: DiscoveryRole): boolean => {
+      const row = perCountryMap.get(country);
+      if (!row) return false;
+      return r === 'BUYER' ? row.buyersSaved >= bPerCountryTarget : row.suppliersSaved >= sPerCountryTarget;
+    };
+
     try {
-      let wave = 1;
-      while (wave <= maxWaves && !cancelRef.current) {
-        maxWaveReached = wave;
-        let consecutiveApiKeyMissing = 0;
+      while (!cancelRef.current) {
+        let progressedAnyInWave = false;
+        setCurrentWave(wave);
 
-        for (let i = 0; i < targetCommodities.length; i++) {
-          if (cancelRef.current) {
-            stoppedByUser = true;
-            break;
-          }
-          const item = targetCommodities[i];
-          setCurrentWave(wave);
-          setCurrentCommodityLabel(item.name);
-          setCurrentCategoryLabel(item.category);
-          setLiveMessage(
-            `Wave #${wave} (${i + 1}/${targetCommodities.length}): Searching Google & verifying official buyer websites for "${item.name}"...`
-          );
+        for (let ci = startCommIdx; ci < runCommodities.length && !cancelRef.current; ci++) {
+          const comm = runCommodities[ci];
+          if (isCommoditySatisfied(comm.name)) continue;
 
-          const controller = new AbortController();
-          abortRef.current = controller;
-          const reqTimeout = setTimeout(() => controller.abort(), 38000);
+          for (let cti = startCtryIdx; cti < runCountries.length && !cancelRef.current; cti++) {
+            const ctryName = runCountries[cti];
 
-          const cRow = perCommodityMap.get(item.name)!;
-          cRow.wavesRun += 1;
-
-          try {
-            const res = await fetch('/api/v1/admin/auto-buyers/discover-and-verify', {
-              method: 'POST',
-              headers: authHeaders,
-              signal: controller.signal,
-              body: JSON.stringify({
-                commodity: item.name,
-                category: item.category,
-                market,
-                wave,
-                saveVerified: autoSaveEnabled,
-                requireWebsiteMatch: strictWebsiteMatch,
-                excludeNames: Array.from(excludeSet)
-              })
-            });
-            clearTimeout(reqTimeout);
-
-            if (res.status === 404) {
-              setBackendAvailable(false);
-              allErrors.push('Auto buyer backend route returned 404. Node/Express server is required.');
-              fatalAbort = true;
-              break;
-            }
-
-            const data = await res.json().catch(() => ({}));
-            if (data?.provider) providerSeen.add(String(data.provider));
-
-            if (Array.isArray(data?.errors) && data.errors.length > 0) {
-              for (const errMsg of data.errors) {
-                const text = String(errMsg);
-                if (!allErrors.includes(text)) allErrors.push(text);
-                if (/GEMINI_API_KEY is not configured/i.test(text)) {
-                  consecutiveApiKeyMissing += 1;
-                }
+            for (let ri = startRoleIdx; ri < rolesToRun.length && !cancelRef.current; ri++) {
+              const role = rolesToRun[ri];
+              if (isCountryRoleSatisfied(ctryName, role)) continue;
+              if (
+                (role === 'BUYER' && (perCommodityMap.get(comm.name)?.buyersSaved || 0) >= bPerCommodityMin && (perCountryMap.get(ctryName)?.buyersSaved || 0) >= bPerCountryTarget) ||
+                (role === 'SUPPLIER' && (perCommodityMap.get(comm.name)?.suppliersSaved || 0) >= sPerCommodityMin && (perCountryMap.get(ctryName)?.suppliersSaved || 0) >= sPerCountryTarget)
+              ) {
+                continue;
               }
-              cRow.errors += data.errors.length;
-              totals.errorsCount += data.errors.length;
-            }
 
-            const st = data?.stats || {};
-            const disc = Number(st.discovered || 0);
-            const saved = Number(st.verifiedAndSaved || 0);
-            const dup = Number(st.duplicatesSkipped || 0);
-            const rej = Number(st.rejectedDirectory || 0);
-            const unv = Number(st.unverifiedSkipped || 0);
-            const wSite = Number(st.withWebsite || 0);
-            const wMail = Number(st.withEmail || 0);
-            const wPhone = Number(st.withPhone || 0);
-            const wImg = Number(st.withImage || 0);
-
-            totals.discovered += disc;
-            totals.verifiedAndSaved += saved;
-            totals.duplicatesSkipped += dup;
-            totals.rejectedDirectory += rej;
-            totals.unverifiedSkipped += unv;
-            totals.withWebsite += wSite;
-            totals.withEmail += wMail;
-            totals.withPhone += wPhone;
-            totals.withImage += wImg;
-
-            cRow.discovered += disc;
-            cRow.verifiedAndSaved += saved;
-            cRow.duplicatesSkipped += dup;
-            cRow.rejectedDirectory += rej;
-            cRow.unverifiedSkipped += unv;
-            cRow.withWebsite += wSite;
-            cRow.withEmail += wMail;
-            cRow.withPhone += wPhone;
-            cRow.withImage += wImg;
-
-            if (Array.isArray(data?.records)) {
-              for (const rec of data.records as BuyerRecord[]) {
-                allRecords.push(rec);
-                if (rec?.companyName) excludeSet.add(rec.companyName.toLowerCase());
-              }
-            }
-            if (Array.isArray(data?.citations)) {
-              for (const cit of data.citations as CitationItem[]) {
-                if (cit?.url && !allCitationsMap.has(cit.url)) {
-                  allCitationsMap.set(cit.url, cit);
-                }
-              }
-            }
-
-            if (saved > 0) {
-              setTotalExistingBuyers((prev) => prev + saved);
-              onBuyersSaved?.(saved);
-            }
-
-            setLiveTotals({ ...totals });
-
-            // Avoid infinite spinning when no GEMINI_API_KEY is configured on server
-            if (consecutiveApiKeyMissing >= 1) {
-              allErrors.push(
-                'Stopped automatically because GEMINI_API_KEY is missing on the server. Add GEMINI_API_KEY in server environment to enable live Google Search Grounding.'
+              progressedAnyInWave = true;
+              setCurrentStatusLabel(
+                `Wave #${wave} • ${role === 'BUYER' ? 'Buyers' : 'Suppliers'} • ${comm.name} • ${ctryName}`
               );
-              fatalAbort = true;
-              break;
+              setLiveMessage(
+                `Searching Google (NO India) for verified ${role.toLowerCase()}s of "${comm.name}" in ${ctryName}...`
+              );
+
+              const controller = new AbortController();
+              abortRef.current = controller;
+              const reqTimeout = setTimeout(() => controller.abort(), 45000);
+
+              const cRow = perCommodityMap.get(comm.name)!;
+              const ctRow = perCountryMap.get(ctryName)!;
+              cRow.wavesRun += 1;
+              ctRow.batchesRun += 1;
+
+              try {
+                const res = await fetch('/api/v1/admin/auto-buyers/discover-and-verify', {
+                  method: 'POST',
+                  headers: authHeaders,
+                  signal: controller.signal,
+                  body: JSON.stringify({
+                    role,
+                    commodity: comm.name,
+                    category: comm.category,
+                    country: ctryName,
+                    wave,
+                    saveVerified: autoSaveEnabled,
+                    requireWebsiteMatch: strictWebsiteMatch,
+                    excludeNames: Array.from(excludeNameSet).slice(-40),
+                    excludeDomains: Array.from(excludeDomainSet).slice(-120)
+                  })
+                });
+                clearTimeout(reqTimeout);
+
+                if (res.status === 404) {
+                  setBackendAvailable(false);
+                  allErrors.push('Auto B2B Discovery endpoint returned 404.');
+                  fatalAbort = true;
+                  break;
+                }
+
+                const data = await res.json().catch(() => ({}));
+                if (data?.provider) providerSeen.add(String(data.provider));
+
+                if (Array.isArray(data?.errors) && data.errors.length > 0) {
+                  for (const errMsg of data.errors) {
+                    const text = String(errMsg);
+                    if (!allErrors.includes(text)) allErrors.push(text);
+                    if (/GEMINI_API_KEY is not configured/i.test(text)) {
+                      fatalAbort = true;
+                    }
+                  }
+                  totals.errorsCount += data.errors.length;
+                }
+
+                const st = data?.stats || {};
+                const disc = Number(st.discovered || 0);
+                const saved = Number(st.verifiedAndSaved || 0);
+                const bSaved = Number(st.buyersSaved || 0);
+                const sSaved = Number(st.suppliersSaved || 0);
+                const inExcl = Number(st.indiaExcluded || 0);
+                const dup = Number(st.duplicatesSkipped || 0);
+                const rej = Number(st.rejectedDirectory || 0);
+                const unv = Number(st.unverifiedSkipped || 0);
+                const fail = Number(st.failed || 0);
+
+                totals.discovered += disc;
+                totals.verifiedAndSaved += saved;
+                totals.buyersSaved += bSaved;
+                totals.suppliersSaved += sSaved;
+                totals.indiaExcluded += inExcl;
+                totals.duplicatesSkipped += dup;
+                totals.rejectedDirectory += rej;
+                totals.unverifiedSkipped += unv;
+                totals.failed += fail;
+                totals.withWebsite += Number(st.withWebsite || 0);
+                totals.withEmail += Number(st.withEmail || 0);
+                totals.withPhone += Number(st.withPhone || 0);
+                totals.withContactForm += Number(st.withContactForm || 0);
+                totals.withImage += Number(st.withImage || 0);
+
+                cRow.buyersSaved += bSaved;
+                cRow.suppliersSaved += sSaved;
+                cRow.indiaExcluded += inExcl;
+                cRow.rejectedDirectory += rej;
+                cRow.duplicatesSkipped += dup;
+                cRow.unverifiedSkipped += unv;
+                cRow.failed += fail;
+
+                ctRow.buyersSaved += bSaved;
+                ctRow.suppliersSaved += sSaved;
+                ctRow.indiaExcluded += inExcl;
+                ctRow.rejectedDirectory += rej;
+                ctRow.duplicatesSkipped += dup;
+                ctRow.unverifiedSkipped += unv;
+                ctRow.failed += fail;
+
+                if (Array.isArray(data?.records)) {
+                  for (const rec of data.records as DiscoveryRecord[]) {
+                    allRecords.unshift(rec);
+                    if (rec.companyName) excludeNameSet.add(rec.companyName.toLowerCase());
+                    if (rec.website) {
+                      try {
+                        const h = new URL(rec.website).hostname.toLowerCase().replace(/^www\./, '');
+                        if (h) excludeDomainSet.add(h);
+                      } catch {}
+                    }
+                  }
+                }
+                if (Array.isArray(data?.citations)) {
+                  for (const cit of data.citations as CitationItem[]) {
+                    if (cit?.url && !allCitationsMap.has(cit.url)) allCitationsMap.set(cit.url, cit);
+                  }
+                }
+
+                if (saved > 0) {
+                  setTotalExistingBuyers((prev) => prev + bSaved);
+                  setTotalExistingSuppliers((prev) => prev + sSaved);
+                  onBuyersSaved?.(saved);
+                }
+                setLiveTotals({ ...totals });
+
+                // Adaptive pause & auto-pause safeguard if Gemini API quota/rate limit is exhausted
+                if (data?.rateLimited && !cancelRef.current) {
+                  consecutiveRateLimits += 1;
+                  if (consecutiveRateLimits >= 3) {
+                    allErrors.push(
+                      'Paused automatically after 3 consecutive Google API quota/rate-limit responses (HTTP 429 RESOURCE_EXHAUSTED). Check your Gemini API plan/billing quota, then click Resume from Checkpoint.'
+                    );
+                    stoppedByUser = true;
+                    cancelRef.current = true;
+                  } else {
+                    setLiveMessage(`Rate limit detected (${consecutiveRateLimits}/3) — backing off 6 seconds...`);
+                    await new Promise((r) => setTimeout(r, 6000));
+                  }
+                } else {
+                  consecutiveRateLimits = 0;
+                }
+              } catch (err: any) {
+                clearTimeout(reqTimeout);
+                if (cancelRef.current) {
+                  stoppedByUser = true;
+                  break;
+                }
+                const msg =
+                  err?.name === 'AbortError'
+                    ? `Batch timed out for ${role} "${comm.name}" in ${ctryName} (wave #${wave}).`
+                    : `Batch error for ${role} "${comm.name}" in ${ctryName}: ${err?.message || 'network error'}`;
+                allErrors.push(msg);
+                totals.failed += 1;
+                totals.errorsCount += 1;
+                cRow.failed += 1;
+                ctRow.failed += 1;
+                setLiveTotals({ ...totals });
+              } finally {
+                abortRef.current = null;
+                localStepsDone += 1;
+                setStepsDone(localStepsDone);
+              }
+
+              // Persist checkpoint after EVERY batch so pause/resume never loses counts
+              const nextRi = ri + 1 < rolesToRun.length ? ri + 1 : 0;
+              const nextCti = nextRi === 0 ? (cti + 1 < runCountries.length ? cti + 1 : 0) : cti;
+              const nextCi = nextRi === 0 && nextCti === 0 ? (ci + 1 < runCommodities.length ? ci + 1 : 0) : ci;
+              const nextWave = nextRi === 0 && nextCti === 0 && nextCi === 0 ? wave + 1 : wave;
+              lastCheckpointOk = await saveCheckpointToServer(buildCp(nextWave, nextCi, nextCti, nextRi));
+
+              if (fatalAbort) break;
             }
-          } catch (err: any) {
-            clearTimeout(reqTimeout);
-            if (cancelRef.current) {
-              stoppedByUser = true;
-              break;
-            }
-            const msg =
-              err?.name === 'AbortError'
-                ? `Timed out while checking "${item.name}" wave #${wave}.`
-                : `Request error for "${item.name}" wave #${wave}: ${err?.message || 'network error'}`;
-            allErrors.push(msg);
-            cRow.errors += 1;
-            totals.errorsCount += 1;
-            setLiveTotals({ ...totals });
-          } finally {
-            abortRef.current = null;
-            stepsDone += 1;
-            setProgressStep(stepsDone);
+            startRoleIdx = 0;
+            if (fatalAbort || cancelRef.current) break;
           }
+          startCtryIdx = 0;
+          if (fatalAbort || cancelRef.current) break;
         }
+        startCommIdx = 0;
 
         if (fatalAbort || cancelRef.current) {
           if (cancelRef.current) stoppedByUser = true;
           break;
         }
+        if (!progressedAnyInWave) break; // All commodity & country targets reached!
         wave += 1;
       }
     } finally {
@@ -685,120 +949,135 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
-      const finishedAtMs = Date.now();
-      const durationSec = Math.max(1, Math.round((finishedAtMs - startedAtMs) / 1000));
+      const durationSec = Math.max(1, Math.round((Date.now() - sessionStartMs) / 1000));
       setElapsedSec(durationSec);
-      const scannedCount = Array.from(perCommodityMap.values()).filter((r) => r.wavesRun > 0).length;
+      const scannedComms = Array.from(perCommodityMap.values()).filter((r) => r.wavesRun > 0).length;
+      const scannedCtrys = Array.from(perCountryMap.values()).filter((r) => r.batchesRun > 0).length;
 
-      const reportId = `abrun_${finishedAtMs}`;
-      const baseReport: AutoBuyerRunReport = {
-        id: reportId,
+      const reportBase: AutoDiscoveryRunReport = {
+        id: `${runId}_${Date.now().toString(36).slice(-4)}`,
         startedAt: startedAtIso,
-        finishedAt: new Date(finishedAtMs).toISOString(),
+        finishedAt: new Date().toISOString(),
         durationSec,
-        status: fatalAbort ? 'error' : stoppedByUser ? 'stopped_by_user' : 'completed',
-        market,
-        waveMode,
-        wavesCompleted: maxWaveReached,
+        status: fatalAbort ? 'error' : stoppedByUser ? 'paused_checkpointed' : 'completed',
+        roleMode: activeRoleMode,
+        targetBuyersPerCountry: bPerCountryTarget,
+        targetSuppliersPerCountry: sPerCountryTarget,
+        minBuyersPerCommodity: bPerCommodityMin,
+        minSuppliersPerCommodity: sPerCommodityMin,
+        excludedRegions: ['India (.in / .co.in / +91 / Indian HQ)'],
+        wavesCompleted: wave,
         autoSaveEnabled,
         strictWebsiteMatch,
-        commoditiesTotal: targetCommodities.length,
-        commoditiesScanned: scannedCount,
-        totals,
-        featuresExecuted: buildFeaturesList({
-          commoditiesScanned: scannedCount,
-          wavesCompleted: maxWaveReached,
-          waveMode,
-          totals,
-          citationsCount: allCitationsMap.size,
-          autoSaveEnabled,
-          strictWebsiteMatch,
-          providerSeen,
-          reportPersisted: true
-        }),
+        commoditiesTotal: runCommodities.length,
+        commoditiesScanned: scannedComms,
+        countriesTotal: runCountries.length,
+        countriesScanned: scannedCtrys,
+        totals: { ...totals },
+        featuresExecuted: [],
         perCommodity: Array.from(perCommodityMap.values()).filter((r) => r.wavesRun > 0),
-        records: allRecords,
-        citations: Array.from(allCitationsMap.values()),
+        perCountry: Array.from(perCountryMap.values()).filter((r) => r.batchesRun > 0),
+        records: allRecords.slice(0, 600),
+        citations: Array.from(allCitationsMap.values()).slice(0, 120),
         errors: allErrors
       };
 
-      const persisted = await persistReport(baseReport);
-      const finalReport: AutoBuyerRunReport = {
-        ...baseReport,
+      const persisted = await persistReport({
+        ...reportBase,
         featuresExecuted: buildFeaturesList({
-          commoditiesScanned: scannedCount,
-          wavesCompleted: maxWaveReached,
-          waveMode,
+          roleMode: activeRoleMode,
+          commoditiesScanned: scannedComms,
+          countriesScanned: scannedCtrys,
+          wavesCompleted: wave,
           totals,
           citationsCount: allCitationsMap.size,
           autoSaveEnabled,
           strictWebsiteMatch,
           providerSeen,
+          checkpointSaved: lastCheckpointOk,
+          reportPersisted: true
+        })
+      });
+
+      setActiveReport({
+        ...reportBase,
+        featuresExecuted: buildFeaturesList({
+          roleMode: activeRoleMode,
+          commoditiesScanned: scannedComms,
+          countriesScanned: scannedCtrys,
+          wavesCompleted: wave,
+          totals,
+          citationsCount: allCitationsMap.size,
+          autoSaveEnabled,
+          strictWebsiteMatch,
+          providerSeen,
+          checkpointSaved: lastCheckpointOk,
           reportPersisted: persisted
         })
-      };
+      });
 
-      setActiveReport(finalReport);
-      setReportFilter('all');
-      setRecordSearch('');
       setIsRunning(false);
+      setRecordStatusFilter('all');
+      setRecordRoleFilter('ALL');
+      setRecordSearch('');
       setLiveMessage(
         stoppedByUser
-          ? `Stopped cleanly — saved ${totals.verifiedAndSaved} verified buyer(s). Full report ready below.`
+          ? `Paused & checkpointed — saved ${totals.buyersSaved} Buyer(s) & ${totals.suppliersSaved} Supplier(s) (${totals.indiaExcluded} India records excluded). Full report ready below.`
           : fatalAbort
-            ? 'Run halted due to configuration error. Review details in the report below.'
-            : `Completed — discovered ${totals.discovered}, verified & saved ${totals.verifiedAndSaved} buyer(s). Full report ready below.`
+            ? 'Run halted due to a server configuration error. Review details below.'
+            : `Targets complete — saved ${totals.buyersSaved} Buyer(s) & ${totals.suppliersSaved} Supplier(s) (${totals.indiaExcluded} India excluded). Full report ready below.`
       );
-      void loadCommodities();
+      void loadIndex();
     }
   };
 
   const filteredReportRecords = useMemo(() => {
     if (!activeReport) return [];
     const q = recordSearch.trim().toLowerCase();
-    return activeReport.records.filter((rec) => {
-      if (reportFilter !== 'all' && rec.status !== reportFilter) return false;
+    return activeReport.records.filter((r) => {
+      if (recordRoleFilter !== 'ALL' && r.role !== recordRoleFilter) return false;
+      if (recordStatusFilter !== 'all' && r.status !== recordStatusFilter) return false;
       if (!q) return true;
       return (
-        rec.companyName.toLowerCase().includes(q) ||
-        rec.commodity.toLowerCase().includes(q) ||
-        rec.website.toLowerCase().includes(q) ||
-        rec.email.toLowerCase().includes(q) ||
-        rec.country.toLowerCase().includes(q)
+        r.companyName.toLowerCase().includes(q) ||
+        r.commodity.toLowerCase().includes(q) ||
+        r.country.toLowerCase().includes(q) ||
+        r.website.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q)
       );
     });
-  }, [activeReport, reportFilter, recordSearch]);
+  }, [activeReport, recordRoleFilter, recordStatusFilter, recordSearch]);
 
-  const handleDownloadCsv = (report: AutoBuyerRunReport) => {
+  const handleDownloadCsv = (report: AutoDiscoveryRunReport) => {
     const headers = [
       'Company Name',
+      'Role',
+      'Country',
+      'City',
       'Commodity',
       'Wave',
       'Status',
-      'Verification Method',
-      'Country',
-      'City',
       'Official Website',
       'Email',
       'Phone',
-      'Contact Name',
-      'Image URL',
-      'Portal URL',
+      'Contact Form URL',
+      'Verified Source Citation URL',
+      'Portal Profile URL',
       'Note'
     ];
     const rows = report.records.map((r) => [
       r.companyName,
+      r.role,
+      r.country,
+      r.city,
       r.commodity,
       r.wave,
       r.status,
-      r.verificationMethod,
-      r.country,
-      r.city,
       r.website,
       r.email,
       r.phone,
-      r.contactName,
-      r.imageUrl,
+      r.contactFormUrl,
+      r.verifiedSourceUrl,
       r.savedUrl ? `https://tradeheaven.net${r.savedUrl}` : '',
       r.note
     ]);
@@ -806,12 +1085,11 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
       headers.map(escapeCsvCell).join(','),
       ...rows.map((row) => row.map(escapeCsvCell).join(','))
     ].join('\r\n');
-
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `trade-heaven-auto-buyers-report-${report.id}.csv`;
+    a.download = `trade-heaven-b2b-discovery-${report.id}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -823,321 +1101,462 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
       {/* Header Banner */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white">
-                <Globe className="h-5 w-5" />
-              </div>
-              <div>
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+              <Globe className="h-6 w-6" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-xl font-bold text-slate-900">
-                  Auto Buyer Discovery, Google Verification & Portal Save Engine
+                  Auto B2B Discovery & Google Verification Engine
                 </h2>
-                <p className="text-sm text-slate-600">
-                  Automatically discovers real B2B buyers across every commodity listed on Trade Heaven, verifies them via Google Search Grounding and live official websites, blocks third-party directories, and saves verified buyers live to <span className="font-semibold text-slate-800">/buyers</span> with a full completion report.
-                </p>
+                <span className="inline-flex items-center gap-1 rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-bold text-purple-800">
+                  <Ban className="h-3.5 w-3.5" />
+                  STRICT NO-INDIA FILTER
+                </span>
               </div>
+              <p className="mt-1 text-sm text-slate-600">
+                Discovers and verifies both <strong>Buyers</strong> (<span className="font-semibold text-slate-800">/buyers</span>) and <strong>Suppliers</strong> (<span className="font-semibold text-slate-800">/suppliers</span>) via live Google Search Grounding across non-Indian target countries and all listed portal commodities, blocking B2B directories and excluding India completely.
+              </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href="/buyers"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <Users className="h-4 w-4 text-blue-600" />
-              Open Live /buyers
-              <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
+              /buyers
+              <ExternalLink className="h-3 w-3 text-slate-400" />
+            </a>
+            <a
+              href="/suppliers"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <Building2 className="h-4 w-4 text-emerald-600" />
+              /suppliers
+              <ExternalLink className="h-3 w-3 text-slate-400" />
             </a>
             <button
               type="button"
+              disabled={isRunning || loadingIndex}
               onClick={() => {
-                void loadCommodities();
+                void loadIndex();
+                void loadCheckpoint();
                 void loadSavedReports();
               }}
-              disabled={isRunning || loadingCommodities}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
-              <RefreshCw className={`h-4 w-4 ${loadingCommodities ? 'animate-spin' : ''}`} />
-              Refresh Portal Index
+              <RefreshCw className={`h-4 w-4 ${loadingIndex ? 'animate-spin' : ''}`} />
+              Refresh
             </button>
           </div>
         </div>
 
-        {/* Top Stats Row */}
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="text-xs font-medium text-slate-500">Listed Commodities</div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">
-              {loadingCommodities ? '—' : commodities.length}
-            </div>
+        {/* Summary Counters */}
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500">Listed Commodities</div>
+            <div className="mt-0.5 text-2xl font-bold text-slate-900">{loadingIndex ? '—' : commodities.length}</div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="text-xs font-medium text-slate-500">Selected Scope</div>
-            <div className="mt-1 text-2xl font-bold text-blue-700">{targetCommodities.length}</div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500">Non-Indian Countries</div>
+            <div className="mt-0.5 text-2xl font-bold text-blue-700">{loadingIndex ? '—' : countries.length}</div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="text-xs font-medium text-slate-500">Buyers Currently Live</div>
-            <div className="mt-1 text-2xl font-bold text-emerald-700">{totalExistingBuyers}</div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500">Live Buyers (Non-IN)</div>
+            <div className="mt-0.5 text-2xl font-bold text-emerald-700">{totalExistingBuyers}</div>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="text-xs font-medium text-slate-500">Saved Run Reports</div>
-            <div className="mt-1 text-2xl font-bold text-slate-900">{savedReports.length}</div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-slate-500">Live Suppliers (Non-IN)</div>
+            <div className="mt-0.5 text-2xl font-bold text-emerald-700">{totalExistingSuppliers}</div>
+          </div>
+          <div className="rounded-lg border border-purple-200 bg-purple-50 px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-purple-700">Excluded Region</div>
+            <div className="mt-0.5 text-lg font-bold text-purple-900">India (.in / +91)</div>
           </div>
         </div>
 
-        {/* Honest Capability Notices */}
+        {/* Notices */}
         {loadError && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <div>{loadError}</div>
           </div>
         )}
         {geminiConfigured === false && backendAvailable && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-            <div>
-              <strong>GEMINI_API_KEY is not configured on the server.</strong> Add it to your server environment so live Google Search Grounding can discover and verify real buyers. Zero fabricated or directory records will be generated without it.
-            </div>
+            <div><strong>GEMINI_API_KEY is missing on the server.</strong> Add it in your server environment to enable live Google Search Grounding.</div>
           </div>
         )}
       </div>
 
-      {/* Run Configuration Panel */}
+      {/* Saved Checkpoint Banner */}
+      {savedCheckpoint && !isRunning && (
+        <div className="flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-xs text-blue-950">
+            <div className="flex items-center gap-2 font-bold">
+              <Pause className="h-4 w-4 text-blue-700" />
+              Saved Batch Checkpoint Ready to Resume
+            </div>
+            <p className="mt-1 text-blue-800">
+              Wave #{savedCheckpoint.cursorWave} • {savedCheckpoint.stepsDone} batches completed • Saved{' '}
+              <strong>{savedCheckpoint.totals?.buyersSaved ?? 0}</strong> Buyer(s) &{' '}
+              <strong>{savedCheckpoint.totals?.suppliersSaved ?? 0}</strong> Supplier(s) •{' '}
+              <strong>{savedCheckpoint.totals?.indiaExcluded ?? 0}</strong> India excluded •{' '}
+              <strong>{savedCheckpoint.totals?.duplicatesSkipped ?? 0}</strong> duplicates skipped.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void runDiscoveryLoop(savedCheckpoint)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700"
+            >
+              <Play className="h-3.5 w-3.5" />
+              Resume from Checkpoint
+            </button>
+            {pendingResetCheckpoint ? (
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => void clearCheckpoint()}
+                  className="rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                >
+                  Confirm Reset
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPendingResetCheckpoint(false)}
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setPendingResetCheckpoint(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-blue-300 bg-white px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Reset Checkpoint
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Configuration Panel */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Controls */}
-          <div className="space-y-4 lg:col-span-5">
+          {/* Left: Roles, Targets & Start/Stop */}
+          <div className="space-y-4 lg:col-span-4">
             <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-700">
               <Layers className="h-4 w-4 text-blue-600" />
-              Automation Settings
+              Targets & Controls
             </h3>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                Commodity Scope
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  disabled={isRunning}
-                  onClick={() => setScopeMode('all')}
-                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                    scopeMode === 'all'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  All Commodities ({commodities.length})
-                </button>
-                <button
-                  type="button"
-                  disabled={isRunning}
-                  onClick={() => setScopeMode('selected')}
-                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                    scopeMode === 'selected'
-                      ? 'border-blue-600 bg-blue-50 text-blue-700'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-                  }`}
-                >
-                  Custom Selection ({selectedNames.size})
-                </button>
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">Role Types</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'BOTH', label: 'Both' },
+                  { id: 'BUYER', label: 'Buyers' },
+                  { id: 'SUPPLIER', label: 'Suppliers' }
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={isRunning}
+                    onClick={() => setRoleMode(opt.id as RoleMode)}
+                    className={`rounded-lg border px-2 py-2 text-xs font-semibold transition ${
+                      roleMode === opt.id
+                        ? 'border-blue-600 bg-blue-50 text-blue-700'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Target Buyer Market
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                  Buyers / Country Target
                 </label>
-                <select
-                  value={market}
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
                   disabled={isRunning}
-                  onChange={(e) => setMarket(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-                >
-                  {TARGET_MARKETS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
+                  value={targetBuyersPerCountry}
+                  onChange={(e) => setTargetBuyersPerCountry(Math.max(1, Number(e.target.value) || 1000))}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                />
               </div>
-
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                  Discovery Limit (Waves)
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                  Suppliers / Country Target
                 </label>
-                <select
-                  value={waveMode}
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
                   disabled={isRunning}
-                  onChange={(e) => setWaveMode(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none"
-                >
-                  {WAVE_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  value={targetSuppliersPerCountry}
+                  onChange={(e) => setTargetSuppliersPerCountry(Math.max(1, Number(e.target.value) || 1000))}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                  Min Buyers / Commodity
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
+                  disabled={isRunning}
+                  value={minBuyersPerCommodity}
+                  onChange={(e) => setMinBuyersPerCommodity(Math.max(1, Number(e.target.value) || 100))}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-slate-700">
+                  Min Suppliers / Commodity
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={5000}
+                  disabled={isRunning}
+                  value={minSuppliersPerCommodity}
+                  onChange={(e) => setMinSuppliersPerCommodity(Math.max(1, Number(e.target.value) || 100))}
+                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-900"
+                />
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-              <label className="flex cursor-pointer items-start gap-2.5">
+            <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+              <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
                   checked={autoSaveEnabled}
                   disabled={isRunning}
                   onChange={(e) => setAutoSaveEnabled(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
                 />
-                <span className="text-xs text-slate-700">
-                  <strong className="text-slate-900">Auto-save verified buyers to /buyers</strong>
-                  <span className="block text-slate-500">
-                    Immediately publishes verified buyer companies with unique /company/&#123;slug&#125; pages.
-                  </span>
+                <span>
+                  <strong className="text-slate-900">Auto-save live to /buyers & /suppliers</strong>
+                  <span className="block text-slate-500">Creates clean /company/&#123;slug&#125; profiles tagged by country and commodity.</span>
                 </span>
               </label>
-
-              <label className="flex cursor-pointer items-start gap-2.5">
+              <label className="flex cursor-pointer items-start gap-2">
                 <input
                   type="checkbox"
                   checked={strictWebsiteMatch}
                   disabled={isRunning}
                   onChange={(e) => setStrictWebsiteMatch(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600"
                 />
-                <span className="text-xs text-slate-700">
+                <span>
                   <strong className="text-slate-900">Strict live website match required</strong>
-                  <span className="block text-slate-500">
-                    Only saves buyers whose official website responds live and matches the company name.
-                  </span>
+                  <span className="block text-slate-500">Requires the official site to respond live and match the company name.</span>
                 </span>
               </label>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              {!isRunning ? (
-                <button
-                  type="button"
-                  onClick={() => void handleStart()}
-                  disabled={!backendAvailable || loadingCommodities || targetCommodities.length === 0}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <Play className="h-4 w-4" />
-                  Start Auto Fetch, Google Verify & Save
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleStop}
-                  className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-rose-700"
-                >
-                  <Square className="h-4 w-4" />
-                  Stop & Generate Full Report
-                </button>
-              )}
-            </div>
+            {!isRunning ? (
+              <button
+                type="button"
+                onClick={() => void runDiscoveryLoop(null)}
+                disabled={!backendAvailable || loadingIndex || selectedCommodities.size === 0 || selectedCountries.size === 0}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Play className="h-4 w-4" />
+                Start Continuous Batch Run (NO India)
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleStop}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-rose-700"
+              >
+                <Square className="h-4 w-4" />
+                Stop, Save Checkpoint & Report
+              </button>
+            )}
           </div>
 
-          {/* Commodity Checklist */}
-          <div className="flex flex-col space-y-3 lg:col-span-7">
+          {/* Middle: Non-Indian Target Countries */}
+          <div className="flex flex-col space-y-2.5 lg:col-span-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-700">
-                <Database className="h-4 w-4 text-blue-600" />
-                Portal Commodities ({filteredCommodities.length})
+              <h3 className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-slate-700">
+                <Globe className="h-4 w-4 text-blue-600" />
+                Countries ({selectedCountries.size}/{countries.length})
               </h3>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap gap-1">
                 <button
                   type="button"
                   disabled={isRunning}
-                  onClick={() => {
-                    setScopeMode('selected');
-                    setSelectedNames(new Set(commodities.map((c) => c.name)));
-                  }}
-                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  onClick={() => setSelectedCountries(new Set(TOP_12_HUBS.filter((n) => countries.some((c) => c.name === n))))}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                 >
-                  Select All
+                  Top 12
                 </button>
                 <button
                   type="button"
                   disabled={isRunning}
-                  onClick={() => {
-                    setScopeMode('selected');
-                    setSelectedNames(new Set());
-                  }}
-                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  onClick={() => setSelectedCountries(new Set(TOP_25_HUBS.filter((n) => countries.some((c) => c.name === n))))}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Top 25
+                </button>
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => setSelectedCountries(new Set(countries.map((c) => c.name)))}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  All ({countries.length})
+                </button>
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => setSelectedCountries(new Set())}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                 >
                   Clear
                 </button>
               </div>
             </div>
-
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+              <input
+                type="text"
+                value={countrySearch}
+                onChange={(e) => setCountrySearch(e.target.value)}
+                placeholder="Search non-Indian countries..."
+                className="w-full rounded-lg border border-slate-300 py-1.5 pl-8 pr-2.5 text-xs focus:border-blue-500 focus:outline-none"
+              />
+            </div>
+            <div className="h-64 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-1.5 space-y-1">
+              {filteredCountries.map((c) => {
+                const checked = selectedCountries.has(c.name);
+                return (
+                  <label
+                    key={c.code}
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded border px-2 py-1.5 text-xs ${
+                      checked ? 'border-blue-200 bg-white text-slate-900' : 'border-transparent text-slate-500'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="checkbox"
+                        disabled={isRunning}
+                        checked={checked}
+                        onChange={() => {
+                          setSelectedCountries((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(c.name)) next.delete(c.name);
+                            else next.add(c.name);
+                            return next;
+                          });
+                        }}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                      />
+                      <span className="truncate font-medium">{c.name}</span>
+                    </div>
+                    <span className="shrink-0 text-[10px] text-slate-500">
+                      B:{c.existingBuyerCount} · S:{c.existingSupplierCount}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Right: Listed Portal Commodities */}
+          <div className="flex flex-col space-y-2.5 lg:col-span-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-sm font-bold uppercase tracking-wide text-slate-700">
+                <Database className="h-4 w-4 text-blue-600" />
+                Commodities ({selectedCommodities.size}/{commodities.length})
+              </h3>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => setSelectedCommodities(new Set(commodities.map((c) => c.name)))}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  disabled={isRunning}
+                  onClick={() => setSelectedCommodities(new Set())}
+                  className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
               <input
                 type="text"
                 value={commoditySearch}
                 onChange={(e) => setCommoditySearch(e.target.value)}
-                placeholder="Filter listed commodities or sectors..."
-                className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none"
+                placeholder="Search portal commodities..."
+                className="w-full rounded-lg border border-slate-300 py-1.5 pl-8 pr-2.5 text-xs focus:border-blue-500 focus:outline-none"
               />
             </div>
-
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-2">
-              {loadingCommodities ? (
-                <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Loading listed commodities from Trade Heaven...
-                </div>
-              ) : filteredCommodities.length === 0 ? (
-                <div className="py-10 text-center text-sm text-slate-500">
-                  No commodities match your filter.
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                  {filteredCommodities.map((c) => {
-                    const checked = scopeMode === 'all' || selectedNames.has(c.name);
-                    return (
-                      <label
-                        key={c.name}
-                        className={`flex cursor-pointer items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs transition ${
-                          checked
-                            ? 'border-blue-200 bg-white text-slate-900'
-                            : 'border-transparent bg-slate-100/70 text-slate-500'
-                        }`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <input
-                            type="checkbox"
-                            disabled={isRunning}
-                            checked={checked}
-                            onChange={() => {
-                              if (scopeMode === 'all') {
-                                const next = new Set(commodities.map((x) => x.name));
-                                next.delete(c.name);
-                                setSelectedNames(next);
-                                setScopeMode('selected');
-                              } else {
-                                toggleCommodity(c.name);
-                              }
-                            }}
-                            className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-blue-600"
-                          />
-                          <div className="min-w-0">
-                            <div className="truncate font-semibold">{c.name}</div>
-                            <div className="truncate text-[10px] text-slate-500">{c.category}</div>
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                          {c.existingBuyerCount} live
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
+            <div className="h-64 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-1.5 space-y-1">
+              {filteredCommodities.map((c) => {
+                const checked = selectedCommodities.has(c.name);
+                return (
+                  <label
+                    key={c.name}
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded border px-2 py-1.5 text-xs ${
+                      checked ? 'border-blue-200 bg-white text-slate-900' : 'border-transparent text-slate-500'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <input
+                        type="checkbox"
+                        disabled={isRunning}
+                        checked={checked}
+                        onChange={() => {
+                          setSelectedCommodities((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(c.name)) next.delete(c.name);
+                            else next.add(c.name);
+                            return next;
+                          });
+                        }}
+                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">{c.name}</div>
+                        <div className="truncate text-[10px] text-slate-400">{c.category}</div>
+                      </div>
+                    </div>
+                    <span className="shrink-0 text-[10px] text-slate-500">
+                      B:{c.existingBuyerCount} · S:{c.existingSupplierCount}
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -1159,73 +1578,38 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
               )}
               <div>
                 <div className="text-sm font-bold text-slate-900">
-                  {isRunning
-                    ? `Wave #${currentWave} — ${currentCommodityLabel || 'Preparing'} (${currentCategoryLabel || 'Global'})`
-                    : 'Run Status'}
+                  {isRunning ? currentStatusLabel || `Wave #${currentWave}` : 'Batch Status'}
                 </div>
                 <div className="text-xs text-slate-700">{liveMessage}</div>
               </div>
             </div>
-            <div className="flex items-center gap-3 text-xs font-semibold text-slate-700">
-              <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <span className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2.5 py-1">
                 <Clock className="h-3.5 w-3.5 text-slate-500" />
                 {formatDuration(elapsedSec)}
               </span>
-              {waveMode === 'unlimited' ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-white px-2.5 py-1 text-blue-700">
-                  <Activity className="h-3.5 w-3.5" />
-                  Unlimited ({progressStep} checks)
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1">
-                  {progressStep} / {progressTotal}
-                </span>
-              )}
+              <span className="inline-flex items-center gap-1 rounded border border-blue-200 bg-white px-2.5 py-1 text-blue-700">
+                <Activity className="h-3.5 w-3.5" />
+                {stepsDone} batches
+              </span>
             </div>
           </div>
 
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/80">
-            {waveMode === 'unlimited' && isRunning ? (
-              <div className="h-full w-1/3 animate-pulse rounded-full bg-blue-600" />
-            ) : (
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${
-                  isRunning ? 'bg-blue-600' : 'bg-emerald-600'
-                }`}
-                style={{
-                  width: `${
-                    progressTotal > 0 ? Math.min(100, Math.round((progressStep / progressTotal) * 100)) : 100
-                  }%`
-                }}
-              />
-            )}
-          </div>
-
-          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-6">
-            <div className="rounded-lg bg-white/90 px-3 py-2 text-center">
-              <div className="text-[11px] font-medium text-slate-500">Discovered</div>
-              <div className="text-lg font-bold text-slate-900">{liveTotals.discovered}</div>
-            </div>
-            <div className="rounded-lg bg-white/90 px-3 py-2 text-center">
-              <div className="text-[11px] font-medium text-emerald-700">Verified & Saved</div>
-              <div className="text-lg font-bold text-emerald-700">{liveTotals.verifiedAndSaved}</div>
-            </div>
-            <div className="rounded-lg bg-white/90 px-3 py-2 text-center">
-              <div className="text-[11px] font-medium text-slate-500">Duplicates</div>
-              <div className="text-lg font-bold text-slate-700">{liveTotals.duplicatesSkipped}</div>
-            </div>
-            <div className="rounded-lg bg-white/90 px-3 py-2 text-center">
-              <div className="text-[11px] font-medium text-rose-700">Directories Blocked</div>
-              <div className="text-lg font-bold text-rose-700">{liveTotals.rejectedDirectory}</div>
-            </div>
-            <div className="rounded-lg bg-white/90 px-3 py-2 text-center">
-              <div className="text-[11px] font-medium text-amber-700">Unverified</div>
-              <div className="text-lg font-bold text-amber-700">{liveTotals.unverifiedSkipped}</div>
-            </div>
-            <div className="rounded-lg bg-white/90 px-3 py-2 text-center">
-              <div className="text-[11px] font-medium text-slate-500">Errors</div>
-              <div className="text-lg font-bold text-slate-900">{liveTotals.errorsCount}</div>
-            </div>
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-7">
+            {[
+              { label: 'Buyers Saved', val: liveTotals.buyersSaved, cls: 'text-emerald-700' },
+              { label: 'Suppliers Saved', val: liveTotals.suppliersSaved, cls: 'text-emerald-700' },
+              { label: 'India Excluded', val: liveTotals.indiaExcluded, cls: 'text-purple-700' },
+              { label: 'Dir. Blocked', val: liveTotals.rejectedDirectory, cls: 'text-rose-700' },
+              { label: 'Duplicates', val: liveTotals.duplicatesSkipped, cls: 'text-slate-700' },
+              { label: 'Unverified', val: liveTotals.unverifiedSkipped, cls: 'text-amber-700' },
+              { label: 'Failed/Errors', val: liveTotals.failed + liveTotals.errorsCount, cls: 'text-red-700' }
+            ].map((k) => (
+              <div key={k.label} className="rounded-lg bg-white/95 px-2.5 py-2 text-center">
+                <div className="text-[10px] font-medium text-slate-500">{k.label}</div>
+                <div className={`text-lg font-bold ${k.cls}`}>{k.val}</div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -1241,26 +1625,28 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
               <div className="flex flex-wrap items-center gap-2">
                 <FileCheck className="h-5 w-5 text-emerald-600" />
                 <h3 className="text-lg font-bold text-slate-900">
-                  Full Auto Buyer Discovery & Google Verification Report
+                  Full B2B Discovery & Google Verification Report
                 </h3>
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                     activeReport.status === 'completed'
                       ? 'bg-emerald-100 text-emerald-800'
-                      : activeReport.status === 'stopped_by_user'
+                      : activeReport.status === 'paused_checkpointed' || activeReport.status === 'stopped_by_user'
                         ? 'bg-blue-100 text-blue-800'
                         : 'bg-rose-100 text-rose-800'
                   }`}
                 >
                   {activeReport.status === 'completed'
-                    ? 'Completed'
-                    : activeReport.status === 'stopped_by_user'
-                      ? 'Stopped cleanly'
-                      : 'Halted with errors'}
+                    ? 'Targets Completed'
+                    : activeReport.status === 'paused_checkpointed'
+                      ? 'Paused & Checkpointed'
+                      : activeReport.status === 'stopped_by_user'
+                        ? 'Stopped'
+                        : 'Halted with Errors'}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-600">
-                Report ID: <span className="font-mono">{activeReport.id}</span> • Market: <strong>{activeReport.market}</strong> • Duration: <strong>{formatDuration(activeReport.durationSec)}</strong> • Waves Run: <strong>{activeReport.wavesCompleted}</strong> ({activeReport.waveMode === 'unlimited' ? 'Unlimited mode' : `${activeReport.waveMode}-wave cap`})
+                Report <span className="font-mono">{activeReport.id}</span> • Mode: <strong>{activeReport.roleMode}</strong> • Duration: <strong>{formatDuration(activeReport.durationSec)}</strong> • Waves: <strong>{activeReport.wavesCompleted}</strong> • Excluded: <strong>India</strong>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -1268,129 +1654,137 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                 href="/buyers"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700"
               >
-                <Users className="h-4 w-4" />
-                View Saved Buyers (/buyers)
+                <Users className="h-3.5 w-3.5" />
+                /buyers
+              </a>
+              <a
+                href="/suppliers"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <Building2 className="h-3.5 w-3.5" />
+                /suppliers
               </a>
               <button
                 type="button"
                 onClick={() => handleDownloadCsv(activeReport)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                <Download className="h-4 w-4" />
-                Export CSV Report
+                <Download className="h-3.5 w-3.5" />
+                CSV
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                <Printer className="h-4 w-4" />
-                Print / Save PDF
+                <Printer className="h-3.5 w-3.5" />
+                PDF
               </button>
             </div>
           </div>
 
           {/* KPI Grid */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
             {[
-              { label: 'Commodities Scanned', value: activeReport.commoditiesScanned, tone: 'text-slate-900' },
-              { label: 'Buyers Discovered', value: activeReport.totals.discovered, tone: 'text-blue-700' },
-              { label: 'Verified & Saved', value: activeReport.totals.verifiedAndSaved, tone: 'text-emerald-700' },
-              { label: 'Duplicates Skipped', value: activeReport.totals.duplicatesSkipped, tone: 'text-slate-700' },
-              { label: 'Directories Blocked', value: activeReport.totals.rejectedDirectory, tone: 'text-rose-700' },
-              { label: 'Unverified Skipped', value: activeReport.totals.unverifiedSkipped, tone: 'text-amber-700' },
-              { label: 'Official Websites', value: activeReport.totals.withWebsite, tone: 'text-slate-900' },
-              { label: 'Real Emails Found', value: activeReport.totals.withEmail, tone: 'text-slate-900' },
-              { label: 'Real Phones Found', value: activeReport.totals.withPhone, tone: 'text-slate-900' },
-              { label: 'Verified Images', value: activeReport.totals.withImage, tone: 'text-slate-900' }
-            ].map((kpi) => (
-              <div key={kpi.label} className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-3">
-                <div className="text-[11px] font-medium text-slate-500">{kpi.label}</div>
-                <div className={`mt-1 text-xl font-bold ${kpi.tone}`}>{kpi.value}</div>
+              { label: 'Buyers Saved', value: activeReport.totals.buyersSaved, cls: 'text-emerald-700' },
+              { label: 'Suppliers Saved', value: activeReport.totals.suppliersSaved, cls: 'text-emerald-700' },
+              { label: 'India Excluded', value: activeReport.totals.indiaExcluded, cls: 'text-purple-700' },
+              { label: 'Directories Blocked', value: activeReport.totals.rejectedDirectory, cls: 'text-rose-700' },
+              { label: 'Duplicates Skipped', value: activeReport.totals.duplicatesSkipped, cls: 'text-slate-700' },
+              { label: 'Failed / Errors', value: activeReport.totals.failed + activeReport.totals.errorsCount, cls: 'text-red-700' },
+              { label: 'Discovered Total', value: activeReport.totals.discovered, cls: 'text-blue-700' },
+              { label: 'Unverified Skipped', value: activeReport.totals.unverifiedSkipped, cls: 'text-amber-700' },
+              { label: 'Official Websites', value: activeReport.totals.withWebsite, cls: 'text-slate-900' },
+              { label: 'Public Emails', value: activeReport.totals.withEmail, cls: 'text-slate-900' },
+              { label: 'Public Phones', value: activeReport.totals.withPhone, cls: 'text-slate-900' },
+              { label: 'Contact Forms', value: activeReport.totals.withContactForm, cls: 'text-slate-900' }
+            ].map((k) => (
+              <div key={k.label} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
+                <div className="text-[11px] font-medium text-slate-500">{k.label}</div>
+                <div className={`mt-0.5 text-xl font-bold ${k.cls}`}>{k.value}</div>
               </div>
             ))}
           </div>
 
-          {/* Features Executed Checklist */}
+          {/* Features Checklist */}
           <div>
-            <h4 className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+            <h4 className="mb-2.5 flex items-center gap-2 text-sm font-bold text-slate-900">
               <ShieldCheck className="h-4 w-4 text-blue-600" />
-              Features Executed & Actions Completed
+              Features Executed & Quality Rules Enforced
             </h4>
-            <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
-              {activeReport.featuresExecuted.map((feat) => (
-                <div
-                  key={feat.id}
-                  className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5"
-                >
-                  {feat.status === 'completed' ? (
+            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+              {activeReport.featuresExecuted.map((f) => (
+                <div key={f.id} className="flex items-start gap-2.5 rounded-lg border border-slate-200 px-3.5 py-2.5 text-xs">
+                  {f.status === 'completed' ? (
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                  ) : feat.status === 'warning' ? (
+                  ) : f.status === 'warning' ? (
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                  ) : feat.status === 'partial' ? (
+                  ) : f.status === 'partial' ? (
                     <Activity className="mt-0.5 h-4 w-4 shrink-0 text-blue-600" />
                   ) : (
                     <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                   )}
-                  <div className="min-w-0 text-xs">
-                    <div className="font-semibold text-slate-900">{feat.label}</div>
-                    <div className="text-slate-600">{feat.detail}</div>
+                  <div>
+                    <div className="font-semibold text-slate-900">{f.label}</div>
+                    <div className="text-slate-600">{f.detail}</div>
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {/* Errors / Blockers */}
+          {/* Errors */}
           {activeReport.errors.length > 0 && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 p-4">
               <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-rose-800">
                 <AlertTriangle className="h-4 w-4" />
-                Errors & Blockers ({activeReport.errors.length})
+                Error Log ({activeReport.errors.length})
               </h4>
               <ul className="list-disc space-y-1 pl-5 text-xs text-rose-800">
-                {activeReport.errors.slice(0, 40).map((err, i) => (
-                  <li key={`${i}-${err.slice(0, 20)}`}>{err}</li>
+                {activeReport.errors.slice(0, 50).map((err, i) => (
+                  <li key={`${i}-${err.slice(0, 24)}`}>{err}</li>
                 ))}
               </ul>
             </div>
           )}
 
-          {/* Per-Commodity Breakdown */}
-          {activeReport.perCommodity.length > 0 && (
+          {/* Progress vs Targets: Per Country */}
+          {activeReport.perCountry.length > 0 && (
             <div>
-              <h4 className="mb-2.5 text-sm font-bold text-slate-900">
-                Per-Commodity Breakdown ({activeReport.perCommodity.length})
+              <h4 className="mb-2 text-sm font-bold text-slate-900">
+                Progress vs. Targets by Country (Non-India)
               </h4>
               <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
                   <thead className="bg-slate-50 text-left font-semibold text-slate-600">
                     <tr>
-                      <th className="px-3 py-2.5">Commodity</th>
-                      <th className="px-3 py-2.5">Sector</th>
-                      <th className="px-3 py-2.5 text-right">Waves</th>
-                      <th className="px-3 py-2.5 text-right">Found</th>
-                      <th className="px-3 py-2.5 text-right">Saved</th>
-                      <th className="px-3 py-2.5 text-right">Duplicates</th>
-                      <th className="px-3 py-2.5 text-right">Dir. Blocked</th>
-                      <th className="px-3 py-2.5 text-right">Unverified</th>
-                      <th className="px-3 py-2.5 text-right">Errors</th>
+                      <th className="px-3 py-2">Country</th>
+                      <th className="px-3 py-2 text-right">Buyers / Target</th>
+                      <th className="px-3 py-2 text-right">Suppliers / Target</th>
+                      <th className="px-3 py-2 text-right">India Excl.</th>
+                      <th className="px-3 py-2 text-right">Dir. Blocked</th>
+                      <th className="px-3 py-2 text-right">Duplicates</th>
+                      <th className="px-3 py-2 text-right">Failed</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
-                    {activeReport.perCommodity.map((row) => (
-                      <tr key={row.commodity} className="hover:bg-slate-50">
-                        <td className="px-3 py-2 font-semibold text-slate-900">{row.commodity}</td>
-                        <td className="px-3 py-2 text-slate-600">{row.category}</td>
-                        <td className="px-3 py-2 text-right text-slate-700">{row.wavesRun}</td>
-                        <td className="px-3 py-2 text-right text-blue-700 font-semibold">{row.discovered}</td>
-                        <td className="px-3 py-2 text-right text-emerald-700 font-bold">{row.verifiedAndSaved}</td>
-                        <td className="px-3 py-2 text-right text-slate-600">{row.duplicatesSkipped}</td>
-                        <td className="px-3 py-2 text-right text-rose-700">{row.rejectedDirectory}</td>
-                        <td className="px-3 py-2 text-right text-amber-700">{row.unverifiedSkipped}</td>
-                        <td className="px-3 py-2 text-right text-slate-600">{row.errors}</td>
+                    {activeReport.perCountry.map((r) => (
+                      <tr key={r.country} className="hover:bg-slate-50">
+                        <td className="px-3 py-2 font-semibold text-slate-900">{r.country}</td>
+                        <td className="px-3 py-2 text-right font-semibold text-blue-700">
+                          {r.buyersSaved} / {activeReport.targetBuyersPerCountry}
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold text-emerald-700">
+                          {r.suppliersSaved} / {activeReport.targetSuppliersPerCountry}
+                        </td>
+                        <td className="px-3 py-2 text-right text-purple-700">{r.indiaExcluded}</td>
+                        <td className="px-3 py-2 text-right text-rose-700">{r.rejectedDirectory}</td>
+                        <td className="px-3 py-2 text-right text-slate-600">{r.duplicatesSkipped}</td>
+                        <td className="px-3 py-2 text-right text-red-700">{r.failed}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1399,105 +1793,163 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
             </div>
           )}
 
-          {/* Processed Buyer Records */}
+          {/* Progress vs Targets: Per Commodity */}
+          {activeReport.perCommodity.length > 0 && (
+            <div>
+              <h4 className="mb-2 text-sm font-bold text-slate-900">
+                Progress vs. Minimums by Commodity
+              </h4>
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
+                <table className="min-w-full divide-y divide-slate-200 text-xs">
+                  <thead className="bg-slate-50 text-left font-semibold text-slate-600">
+                    <tr>
+                      <th className="px-3 py-2">Commodity</th>
+                      <th className="px-3 py-2">Category</th>
+                      <th className="px-3 py-2 text-right">Buyers / Min</th>
+                      <th className="px-3 py-2 text-right">Suppliers / Min</th>
+                      <th className="px-3 py-2 text-right">India Excl.</th>
+                      <th className="px-3 py-2 text-right">Dir. Blocked</th>
+                      <th className="px-3 py-2 text-right">Duplicates</th>
+                      <th className="px-3 py-2 text-right">Failed</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {activeReport.perCommodity.map((r) => (
+                      <tr key={r.commodity} className="hover:bg-slate-50">
+                        <td className="px-3 py-2 font-semibold text-slate-900">{r.commodity}</td>
+                        <td className="px-3 py-2 text-slate-600">{r.category}</td>
+                        <td className="px-3 py-2 text-right font-semibold text-blue-700">
+                          {r.buyersSaved} / {activeReport.minBuyersPerCommodity}
+                        </td>
+                        <td className="px-3 py-2 text-right font-semibold text-emerald-700">
+                          {r.suppliersSaved} / {activeReport.minSuppliersPerCommodity}
+                        </td>
+                        <td className="px-3 py-2 text-right text-purple-700">{r.indiaExcluded}</td>
+                        <td className="px-3 py-2 text-right text-rose-700">{r.rejectedDirectory}</td>
+                        <td className="px-3 py-2 text-right text-slate-600">{r.duplicatesSkipped}</td>
+                        <td className="px-3 py-2 text-right text-red-700">{r.failed}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Records Table */}
           <div>
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h4 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <Building2 className="h-4 w-4 text-blue-600" />
-                Processed Buyer Records ({filteredReportRecords.length} of {activeReport.records.length})
+                Processed Records ({filteredReportRecords.length} of {activeReport.records.length})
               </h4>
               <div className="flex flex-wrap items-center gap-2 print:hidden">
+                <select
+                  value={recordRoleFilter}
+                  onChange={(e) => setRecordRoleFilter(e.target.value as any)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                >
+                  <option value="ALL">All Roles</option>
+                  <option value="BUYER">Buyers Only</option>
+                  <option value="SUPPLIER">Suppliers Only</option>
+                </select>
                 <div className="relative">
-                  <Filter className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-400" />
+                  <Filter className="pointer-events-none absolute left-2 top-2 h-3.5 w-3.5 text-slate-400" />
                   <select
-                    value={reportFilter}
-                    onChange={(e) => setReportFilter(e.target.value as any)}
-                    className="rounded-lg border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
+                    value={recordStatusFilter}
+                    onChange={(e) => setRecordStatusFilter(e.target.value as any)}
+                    className="rounded-lg border border-slate-300 bg-white py-1.5 pl-7 pr-2.5 text-xs"
                   >
                     <option value="all">All Statuses</option>
                     <option value="google_verified_saved">Verified & Saved</option>
-                    <option value="google_verified_preview">Verified (Preview)</option>
-                    <option value="duplicate_skipped">Duplicates Skipped</option>
-                    <option value="directory_rejected">Directories Blocked</option>
+                    <option value="india_excluded">India Excluded</option>
+                    <option value="directory_rejected">Directory Blocked</option>
+                    <option value="duplicate_skipped">Duplicate Skipped</option>
                     <option value="unverified_skipped">Unverified Skipped</option>
+                    <option value="failed">Failed</option>
                   </select>
                 </div>
                 <input
                   type="text"
                   value={recordSearch}
                   onChange={(e) => setRecordSearch(e.target.value)}
-                  placeholder="Search company or commodity..."
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
+                  placeholder="Search company, country..."
+                  className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs"
                 />
               </div>
             </div>
-
             {filteredReportRecords.length === 0 ? (
               <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 py-8 text-center text-xs text-slate-500">
-                No buyer records match this filter.
+                No records match this filter.
               </div>
             ) : (
               <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="min-w-full divide-y divide-slate-200 text-xs">
                   <thead className="bg-slate-50 text-left font-semibold text-slate-600">
                     <tr>
-                      <th className="px-3 py-2.5">Company</th>
-                      <th className="px-3 py-2.5">Commodity / Wave</th>
-                      <th className="px-3 py-2.5">Status</th>
-                      <th className="px-3 py-2.5">Official Website & Contacts</th>
-                      <th className="px-3 py-2.5">Portal Link</th>
+                      <th className="px-3 py-2">Company</th>
+                      <th className="px-3 py-2">Role / Commodity</th>
+                      <th className="px-3 py-2">Status & Reason</th>
+                      <th className="px-3 py-2">Official Contacts</th>
+                      <th className="px-3 py-2">Profile & Citation</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {filteredReportRecords.slice(0, 250).map((rec, idx) => {
                       const badge = statusBadgeMeta(rec.status);
                       return (
-                        <tr key={`${rec.companyName}-${rec.wave}-${idx}`} className="hover:bg-slate-50">
+                        <tr key={`${rec.companyName}-${rec.role}-${idx}`} className="hover:bg-slate-50">
                           <td className="px-3 py-2.5">
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-2">
                               {rec.imageUrl ? (
                                 <img
                                   src={rec.imageUrl}
                                   alt={rec.companyName}
-                                  className="h-9 w-9 shrink-0 rounded border border-slate-200 object-cover"
+                                  className="h-8 w-8 shrink-0 rounded border border-slate-200 object-cover"
                                   loading="lazy"
                                 />
                               ) : (
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-100 text-slate-400">
-                                  <ImageIcon className="h-4 w-4" />
+                                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-100 text-slate-400">
+                                  <ImageIcon className="h-3.5 w-3.5" />
                                 </div>
                               )}
                               <div>
                                 <div className="font-semibold text-slate-900">{rec.companyName}</div>
                                 <div className="text-[11px] text-slate-500">
-                                  {[rec.city, rec.country].filter(Boolean).join(', ') || 'International'}
+                                  {[rec.city, rec.country].filter(Boolean).join(', ')}
                                 </div>
                               </div>
                             </div>
                           </td>
                           <td className="px-3 py-2.5">
-                            <div className="font-medium text-slate-800">{rec.commodity}</div>
-                            <div className="text-[11px] text-slate-500">Wave #{rec.wave}</div>
+                            <span
+                              className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                rec.role === 'SUPPLIER'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-blue-100 text-blue-800'
+                              }`}
+                            >
+                              {rec.role}
+                            </span>
+                            <div className="mt-1 font-medium text-slate-800">{rec.commodity}</div>
                           </td>
                           <td className="px-3 py-2.5">
-                            <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>
+                            <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
                               {badge.label}
                             </span>
-                            <div className="mt-1 text-[10px] text-slate-500">{rec.note}</div>
+                            <div className="mt-1 max-w-xs text-[10px] text-slate-500">{rec.note}</div>
                           </td>
                           <td className="px-3 py-2.5 space-y-1">
-                            {rec.website ? (
+                            {rec.website && (
                               <a
                                 href={rec.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline"
+                                className="inline-flex items-center gap-1 text-blue-700 hover:underline"
                               >
                                 <Globe className="h-3 w-3" />
-                                {rec.website.replace(/^https?:\/\//i, '').slice(0, 36)}
+                                {rec.website.replace(/^https?:\/\//i, '').slice(0, 32)}
                               </a>
-                            ) : (
-                              <span className="text-slate-400">No verified site</span>
                             )}
                             {rec.email && (
                               <div className="flex items-center gap-1 text-slate-700">
@@ -1511,20 +1963,42 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                                 {rec.phone}
                               </div>
                             )}
+                            {rec.contactFormUrl && (
+                              <a
+                                href={rec.contactFormUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-emerald-700 hover:underline"
+                              >
+                                <Link2 className="h-3 w-3" />
+                                Contact Form
+                              </a>
+                            )}
                           </td>
-                          <td className="px-3 py-2.5">
-                            {rec.savedUrl ? (
+                          <td className="px-3 py-2.5 space-y-1">
+                            {rec.savedUrl && (
                               <a
                                 href={rec.savedUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-100"
+                                className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 hover:bg-emerald-100"
                               >
                                 Open Profile
                                 <ExternalLink className="h-3 w-3" />
                               </a>
-                            ) : (
-                              <span className="text-slate-400">—</span>
+                            )}
+                            {rec.verifiedSourceUrl && (
+                              <div>
+                                <a
+                                  href={rec.verifiedSourceUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[10px] text-slate-600 hover:text-blue-700 hover:underline"
+                                >
+                                  Citation: {(rec.verifiedSourceTitle || 'Source').slice(0, 26)}
+                                  <ExternalLink className="h-2.5 w-2.5" />
+                                </a>
+                              </div>
                             )}
                           </td>
                         </tr>
@@ -1532,124 +2006,101 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                     })}
                   </tbody>
                 </table>
-                {filteredReportRecords.length > 250 && (
-                  <div className="bg-slate-50 px-3 py-2 text-center text-xs text-slate-500">
-                    Showing first 250 of {filteredReportRecords.length} records. Export CSV to inspect all rows.
-                  </div>
-                )}
               </div>
             )}
           </div>
-
-          {/* Google Search Citations */}
-          {activeReport.citations.length > 0 && (
-            <div>
-              <h4 className="mb-2 text-sm font-bold text-slate-900">
-                Verified Google Search Source Citations ({activeReport.citations.length})
-              </h4>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                {activeReport.citations.slice(0, 18).map((c) => (
-                  <a
-                    key={c.url}
-                    href={c.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-blue-700 hover:bg-blue-50"
-                  >
-                    <span className="truncate font-medium">{c.title}</span>
-                    <ExternalLink className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
 
-      {/* Saved Run History */}
+      {/* Run History */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm print:hidden">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between">
           <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-slate-700">
             <History className="h-4 w-4 text-blue-600" />
-            Saved Run Reports History ({savedReports.length})
+            Run History ({savedReports.length})
           </h3>
           {loadingReports && <Loader2 className="h-4 w-4 animate-spin text-slate-400" />}
         </div>
-
         {savedReports.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 py-8 text-center text-xs text-slate-500">
-            No completed run reports yet. Start your first auto buyer discovery run above.
+            No saved reports yet. Start a discovery run above.
           </div>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="min-w-full divide-y divide-slate-200 text-xs">
               <thead className="bg-slate-50 text-left font-semibold text-slate-600">
                 <tr>
-                  <th className="px-3 py-2.5">Date</th>
-                  <th className="px-3 py-2.5">Market / Mode</th>
-                  <th className="px-3 py-2.5 text-right">Commodities</th>
-                  <th className="px-3 py-2.5 text-right">Waves</th>
-                  <th className="px-3 py-2.5 text-right">Saved</th>
-                  <th className="px-3 py-2.5 text-right">Duration</th>
-                  <th className="px-3 py-2.5 text-right">Actions</th>
+                  <th className="px-3 py-2">Date</th>
+                  <th className="px-3 py-2">Mode</th>
+                  <th className="px-3 py-2 text-right">Buyers</th>
+                  <th className="px-3 py-2 text-right">Suppliers</th>
+                  <th className="px-3 py-2 text-right">India Excl.</th>
+                  <th className="px-3 py-2 text-right">Duration</th>
+                  <th className="px-3 py-2 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 bg-white">
                 {savedReports.map((rep) => (
                   <tr key={rep.id} className="hover:bg-slate-50">
-                    <td className="px-3 py-2.5 text-slate-700">
+                    <td className="px-3 py-2 text-slate-700">
                       {new Date(rep.finishedAt || rep.startedAt).toLocaleString()}
                     </td>
-                    <td className="px-3 py-2.5">
-                      <span className="font-semibold text-slate-900">{rep.market}</span>
-                      <span className="ml-1.5 text-slate-500">
-                        ({rep.waveMode === 'unlimited' ? 'Unlimited' : `${rep.waveMode}w`})
-                      </span>
+                    <td className="px-3 py-2 font-medium text-slate-900">{rep.roleMode || 'BUYER'}</td>
+                    <td className="px-3 py-2 text-right font-bold text-blue-700">
+                      {rep.totals?.buyersSaved ?? rep.totals?.verifiedAndSaved ?? 0}
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-700">{rep.commoditiesScanned}</td>
-                    <td className="px-3 py-2.5 text-right text-slate-700">{rep.wavesCompleted}</td>
-                    <td className="px-3 py-2.5 text-right font-bold text-emerald-700">
-                      {rep.totals?.verifiedAndSaved ?? 0}
+                    <td className="px-3 py-2 text-right font-bold text-emerald-700">
+                      {rep.totals?.suppliersSaved ?? 0}
                     </td>
-                    <td className="px-3 py-2.5 text-right text-slate-600">
+                    <td className="px-3 py-2 text-right text-purple-700">
+                      {rep.totals?.indiaExcluded ?? 0}
+                    </td>
+                    <td className="px-3 py-2 text-right text-slate-600">
                       {formatDuration(rep.durationSec || 0)}
                     </td>
-                    <td className="px-3 py-2.5 text-right">
+                    <td className="px-3 py-2 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => {
-                            setActiveReport(rep);
-                            setReportFilter('all');
-                            setRecordSearch('');
+                            setActiveReport({
+                              ...rep,
+                              perCountry: rep.perCountry || [],
+                              perCommodity: rep.perCommodity || [],
+                              records: rep.records || [],
+                              citations: rep.citations || [],
+                              errors: rep.errors || [],
+                              featuresExecuted: rep.featuresExecuted || []
+                            });
+                            setRecordStatusFilter('all');
+                            setRecordRoleFilter('ALL');
                           }}
                           className="rounded border border-blue-200 bg-blue-50 px-2.5 py-1 font-semibold text-blue-700 hover:bg-blue-100"
                         >
                           Inspect
                         </button>
                         {pendingDeleteReportId === rep.id ? (
-                          <div className="inline-flex items-center gap-1">
+                          <>
                             <button
                               type="button"
                               onClick={() => void handleDeleteReport(rep.id)}
-                              className="rounded bg-rose-600 px-2 py-1 font-semibold text-white hover:bg-rose-700"
+                              className="rounded bg-rose-600 px-2 py-1 font-semibold text-white"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => setPendingDeleteReportId(null)}
-                              className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-600 hover:bg-slate-50"
+                              className="rounded border border-slate-300 bg-white px-2 py-1 text-slate-600"
                             >
                               Cancel
                             </button>
-                          </div>
+                          </>
                         ) : (
                           <button
                             type="button"
                             onClick={() => setPendingDeleteReportId(rep.id)}
                             className="rounded border border-slate-200 p-1 text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                            title="Delete report"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
