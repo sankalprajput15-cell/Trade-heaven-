@@ -21,9 +21,7 @@ import {
 } from '../../utils/b2bTradeSanitizer';
 import { sortRfqsRealFirst } from '../../utils/rfqSortLite';
 import {
-  isEffectivelyVerifiedEntity,
-  getDisplayTrustScore,
-  isPaidPlanTier,
+  getEntityVerificationBadge,
   isSampleOrGeneratedRfq
 } from '../../utils/verificationBadgeUtils';
 import {
@@ -275,38 +273,53 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const pinnedIds = displayCfg.pinnedProductIds || [];
     const mode = displayCfg.featuredProductsMode || 'PINNED_FIRST';
 
+    const normalizeBaseTitle = (raw: string): string =>
+      raw
+        .toLowerCase()
+        .replace(/^wanted:\s*/i, '')
+        .replace(/\b\d[\d,]*\s*(mt|metric tons?|tons?|barrels?|bbl|kg|liters?|litres?|units?|pieces?|pcs|meters?|drums?|gallons?|containers?|fcl|teu)\b/gi, ' ')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()
+        .slice(0, 48);
+
     const getCommodityFamily = (text: string): string => {
       const t = text.toLowerCase();
       if (/\b(en\s*-?\s*590|ulsd|automotive\s*diesel|diesel\s*fuel)\b/.test(t) && !/generator|genset|pump|tank|bladder/.test(t)) return 'en590';
-      if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*fuel|aviation\s*kerosene)\b/.test(t)) return 'jet-a1';
+      if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*(?:turbine\s*)?(?:jet\s*)?fuel|aviation\s*kerosene)\b/.test(t)) return 'jet-a1';
       if (/\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white\s*)?sugar|brazilian\s*sugar)\b/.test(t)) return 'icumsa';
       if (/\b(basmati|1121\s*steam|golden\s*sella)\b/.test(t)) return 'basmati';
       if (/\bvanilla\b/.test(t)) return 'vanilla';
       if (/\b(espo|blco|bonny\s*light|crude\s*oil|wti\s*crude|brent\s*crude)\b/.test(t)) return 'crude-oil';
       if (/\b(virgin\s*(?:fuel\s*)?oil\s*d6|fuel\s*oil\s*d6)\b/.test(t)) return 'fuel-d6';
+      if (/\b(prilled\s*urea|granular\s*urea|urea\s*46|\burea\b)\b/.test(t)) return 'urea';
+      if (/\b(frozen\s*(?:prawns?|shrimp)|vannamei|black\s*tiger\s*prawns?|prawns?|shrimp)\b/.test(t)) return 'prawns';
       return '';
     };
 
     const dedupeByVisualSignature = (list: Product[]): Product[] => {
       const seenSig = new Set<string>();
+      const seenTitle = new Set<string>();
       const seenImg = new Set<string>();
       const familyCounts = new Map<string, number>();
       return list.filter(p => {
         const rawTitle = String(p.title || '');
-        const normTitle = rawTitle.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 48);
+        const normTitle = normalizeBaseTitle(rawTitle);
         const supplierKey = String(p.supplierId || p.supplierName || '').toLowerCase().trim();
-        const volKey = `${p.moq || ''}${String(p.moqUnit || p.unit || '').toLowerCase().trim()}`;
-        const sig = `${normTitle}::${supplierKey}::${volKey}`;
+        const countryKey = String(p.supplierCountry || (p as any).originCountry || '').toLowerCase().trim();
+        const sig = `${normTitle}::${supplierKey}::${countryKey}`;
         const normImg = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim();
         const fam = getCommodityFamily(`${rawTitle} ${p.category || ''}`);
-        if (normTitle && seenSig.has(sig)) return false;
+        if (normTitle && (seenSig.has(sig) || seenTitle.has(normTitle))) return false;
         if (normImg && !normImg.includes('placeholder') && seenImg.has(normImg)) return false;
         if (fam) {
           const count = familyCounts.get(fam) || 0;
           if (count >= 1) return false;
           familyCounts.set(fam, count + 1);
         }
-        if (normTitle) seenSig.add(sig);
+        if (normTitle) {
+          seenSig.add(sig);
+          seenTitle.add(normTitle);
+        }
         if (normImg && !normImg.includes('placeholder')) seenImg.add(normImg);
         return true;
       });
@@ -354,31 +367,38 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
     const dedupeRfqList = (list: RfqRequirement[]): RfqRequirement[] => {
       const seenTitleVol = new Set<string>();
+      const seenBaseTitle = new Set<string>();
       const famCount = new Map<string, number>();
       return list.filter(r => {
         const text = `${r.productName || r.title || ''}`.toLowerCase();
         const norm = text
           .replace(/^wanted:\s*/i, '')
+          .replace(/\b\d[\d,]*\s*(mt|metric tons?|tons?|barrels?|bbl|kg|liters?|litres?|units?|pieces?|pcs|meters?|drums?|gallons?|containers?|fcl|teu)\b/gi, ' ')
           .replace(/[^a-z0-9]+/g, ' ')
           .trim()
           .slice(0, 48);
         const supplierKey = String(r.buyerCompany || r.buyerName || '').toLowerCase().trim();
-        const volKey = `${r.targetQuantity || ''}${String(r.quantityUnit || '').toLowerCase().trim()}`;
-        const sig = `${norm}::${supplierKey}::${volKey}`;
-        if (norm && seenTitleVol.has(sig)) return false;
+        const countryKey = String(r.buyerCountry || '').toLowerCase().trim();
+        const sig = `${norm}::${supplierKey}::${countryKey}`;
+        if (norm && (seenTitleVol.has(sig) || seenBaseTitle.has(norm))) return false;
         let fam = '';
         if (/\b(en\s*-?\s*590|ulsd|diesel\s*fuel)\b/.test(text) && !/generator|genset|tank|bladder/.test(text)) fam = 'en590';
-        else if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*fuel)\b/.test(text)) fam = 'jet-a1';
+        else if (/\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*(?:turbine\s*)?(?:jet\s*)?fuel|aviation\s*kerosene)\b/.test(text)) fam = 'jet-a1';
         else if (/\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white\s*)?sugar)\b/.test(text)) fam = 'icumsa';
         else if (/\b(basmati|1121\s*steam|golden\s*sella)\b/.test(text)) fam = 'basmati';
         else if (/\bvanilla\b/.test(text)) fam = 'vanilla';
         else if (/\b(crude\s*oil|espo|blco)\b/.test(text)) fam = 'crude-oil';
+        else if (/\b(prilled\s*urea|granular\s*urea|urea\s*46|\burea\b)\b/.test(text)) fam = 'urea';
+        else if (/\b(frozen\s*(?:prawns?|shrimp)|vannamei|black\s*tiger\s*prawns?|prawns?|shrimp)\b/.test(text)) fam = 'prawns';
         if (fam) {
           const c = famCount.get(fam) || 0;
           if (c >= 1) return false;
           famCount.set(fam, c + 1);
         }
-        if (norm) seenTitleVol.add(sig);
+        if (norm) {
+          seenTitleVol.add(sig);
+          seenBaseTitle.add(norm);
+        }
         return true;
       });
     };
@@ -514,14 +534,6 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     return scored.slice(0, newlyRegisteredLimit);
   }, [allVisibleSuppliers, newlyRegisteredLimit]);
 
-  const formatPlanLabel = (rawTier?: string): string => {
-    const upper = String(rawTier || '').toUpperCase().trim();
-    if (upper === 'VIP' || upper === 'PLATINUM') return 'VIP Business';
-    if (upper === 'GOLD') return 'Premium Partner';
-    if (upper === 'SILVER') return 'Basic Plan';
-    return 'Free Member';
-  };
-
   // 6 Industry Sector Showcases (strictly compact: 4 products + up to 5 verified suppliers per sector)
   const sectorShowcasesData = useMemo(() => {
     const usedProductIds = new Set<string>();
@@ -547,8 +559,19 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
       const freshProds = matchingProds.filter(p => !pinnedProdIds.has(p.id) && !usedProductIds.has(p.id));
       const fallbackProds = matchingProds.filter(p => !pinnedProdIds.has(p.id));
+      const seenSectorTitle = new Set<string>();
       const chosenProds = [...pinnedProds, ...freshProds, ...fallbackProds]
-        .filter((p, idx, arr) => arr.findIndex(x => x.id === p.id) === idx)
+        .filter((p, idx, arr) => {
+          if (arr.findIndex(x => x.id === p.id) !== idx) return false;
+          const nt = String(p.title || '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, ' ')
+            .trim()
+            .slice(0, 48);
+          if (nt && seenSectorTitle.has(nt)) return false;
+          if (nt) seenSectorTitle.add(nt);
+          return true;
+        })
         .slice(0, productCap);
       chosenProds.forEach(p => usedProductIds.add(p.id));
 
@@ -1125,11 +1148,12 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       <span className="truncate">{comp.country}</span>
                     </span>
                     <span className="text-[10px] font-bold text-slate-700">
-                      {!isPaidPlanTier(comp.tier)
-                        ? 'Free Member'
-                        : isEffectivelyVerifiedEntity({ tier: comp.tier, isVerifiedKYC: comp.isVerifiedKYC })
-                          ? `${formatPlanLabel(comp.tier)} · KYC`
-                          : formatPlanLabel(comp.tier)}
+                      {getEntityVerificationBadge({
+                        tier: comp.tier,
+                        isVerifiedKYC: comp.isVerifiedKYC,
+                        trustScore: comp.trustScore,
+                        membershipStatus: (comp as any).membershipStatus
+                      }).badgeText}
                     </span>
                   </div>
                   <div className="font-bold text-xs sm:text-sm text-slate-900 line-clamp-1">
@@ -1214,9 +1238,25 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         <CountryFlag country={comp.country} size="xs" />
                         <span className="truncate">{comp.country}</span>
                       </span>
-                      <span className="text-[10px] font-extrabold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded shrink-0">
-                        {formatPlanLabel(comp.tier)}
-                      </span>
+                      {(() => {
+                        const badge = getEntityVerificationBadge({
+                          tier: comp.tier,
+                          isVerifiedKYC: comp.isVerifiedKYC,
+                          trustScore: comp.trustScore,
+                          membershipStatus: (comp as any).membershipStatus
+                        });
+                        return (
+                          <span
+                            className={`text-[10px] font-extrabold px-2 py-0.5 rounded border shrink-0 ${
+                              badge.isFree
+                                ? 'text-slate-700 bg-slate-100 border-slate-200'
+                                : 'text-amber-800 bg-amber-50 border-amber-200'
+                            }`}
+                          >
+                            {badge.tierLabel}
+                          </span>
+                        );
+                      })()}
                     </div>
                     <h3 className="font-bold text-sm text-slate-900 group-hover:text-[#0F294D] line-clamp-1 flex items-center gap-1.5">
                       <Building2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
@@ -1230,19 +1270,27 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
                 <div className="px-3.5 py-2.5 bg-[#F8FAFC] border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600">
                   {(() => {
-                    const trust = getDisplayTrustScore({
+                    const badge = getEntityVerificationBadge({
                       tier: comp.tier,
                       isVerifiedKYC: comp.isVerifiedKYC,
-                      trustScore: comp.trustScore
+                      trustScore: comp.trustScore,
+                      membershipStatus: (comp as any).membershipStatus
                     });
-                    return trust !== null ? (
-                      <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>KYC Verified · Trust {trust}%</span>
-                      </span>
-                    ) : (
+                    if (badge.isKycVerified) {
+                      return (
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>
+                            {badge.trustScore !== null
+                              ? `KYC Verified · Trust ${badge.trustScore}%`
+                              : 'KYC Verified'}
+                          </span>
+                        </span>
+                      );
+                    }
+                    return (
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
-                        <span>{isPaidPlanTier(comp.tier) ? 'Unverified' : 'Free Member · Unverified'}</span>
+                        <span>{badge.tierLabel}</span>
                       </span>
                     );
                   })()}

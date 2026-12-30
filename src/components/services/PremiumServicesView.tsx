@@ -244,55 +244,28 @@ export const PremiumServicesView: React.FC<Props> = ({
 
   return (
     <div id="premium-services-view" className="space-y-6 sm:space-y-8">
-      {/* Subscription-Page-Only New Year 2027 Big-Plan Offer Banner */}
-      <PlatformAnnouncementBanner variant="hero-banner" onSubscriptionPage />
-
-      {/* Active Admin-Published Promo Code Toggle Bar */}
-      {activeOffer && activeOffer.promoCode && (
-        <div className="p-3.5 sm:p-4 rounded-2xl bg-[#071f1b] text-white border border-[#d4af37]/35 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-            <span className="px-2.5 py-1 rounded-md bg-[#d4af37] text-[#071f1b] font-black font-mono tracking-wider">
-              {activeOffer.promoCode}
-            </span>
-            <span>
-              <strong>{activeOffer.discountPercent}% OFF</strong>{' '}
-              {activeOffer.eligiblePlans === 'ALL_PAID_PLANS' ? (
-                <>
-                  on All Paid Plans (Basic, Establishment, VIP &amp; Advance Buyer)
-                </>
-              ) : (
-                <>
-                  on Big Plans (Establishment, VIP &amp; Advance Buyer) — <span className="text-emerald-200/80">Basic Business excluded</span>
-                </>
-              )}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              const next = !promoCodeApplied;
-              setPromoCodeApplied(next);
-              try {
-                if (next && activeOffer.promoCode) {
-                  sessionStorage.setItem('th_active_promo_code', activeOffer.promoCode);
-                  sessionStorage.removeItem('th_promo_opted_out');
-                } else {
-                  sessionStorage.setItem('th_promo_opted_out', '1');
-                }
-              } catch {}
-            }}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-              promoCodeApplied
-                ? 'bg-emerald-600 text-white'
-                : 'bg-[#d4af37] text-[#071f1b] hover:bg-[#e7c762]'
-            }`}
-          >
-            {promoCodeApplied
-              ? `Promo ${activeOffer.promoCode} Applied (-${activeOffer.discountPercent}%)`
-              : `Apply Promo Code ${activeOffer.promoCode}`}
-          </button>
-        </div>
-      )}
+      {/* Single Unified Subscription-Page Offer Banner (includes NEWYEAR10 toggle) */}
+      <PlatformAnnouncementBanner
+        variant="hero-banner"
+        onSubscriptionPage
+        promoApplied={promoCodeApplied}
+        onTogglePromo={
+          activeOffer && activeOffer.promoCode
+            ? () => {
+                const next = !promoCodeApplied;
+                setPromoCodeApplied(next);
+                try {
+                  if (next && activeOffer.promoCode) {
+                    sessionStorage.setItem('th_active_promo_code', activeOffer.promoCode);
+                    sessionStorage.removeItem('th_promo_opted_out');
+                  } else {
+                    sessionStorage.setItem('th_promo_opted_out', '1');
+                  }
+                } catch {}
+              }
+            : undefined
+        }
+      />
 
       {/* Top Header */}
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-6 sm:p-9 lg:p-12 shadow-xl relative overflow-hidden">

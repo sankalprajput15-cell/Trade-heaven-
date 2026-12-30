@@ -5018,6 +5018,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           <React.Suspense fallback={null}>
             <TradeHeavenLiveChatWidget
               currentUser={currentUser}
+              activeView={activeView}
               onOpenContactModal={() => handleOpenContactModal({ targetType: 'GENERAL' })}
               onOpenRfqModal={handleOpenCreateRfq}
               onOpenStorefront={handleOpenStorefront}

@@ -83,10 +83,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [dontShowToday, setDontShowToday] = useState(false);
 
-  const isTargetPage =
-    activeView === 'HOMEPAGE' ||
-    activeView === 'PREMIUM_MEMBERSHIP' ||
-    activeView === 'PREMIUM_SERVICES';
+  const isTargetPage = activeView === 'HOMEPAGE';
 
   const loadOffers = useCallback(async (forceRefresh = false) => {
     const bundle = await fetchSharedOfferBundle(forceRefresh);

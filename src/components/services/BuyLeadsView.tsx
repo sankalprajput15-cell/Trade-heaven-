@@ -577,14 +577,22 @@ export const BuyLeadsView: React.FC<Props> = ({
       if (/^\d{4}-\d{2}-\d{2}/.test(expStr) && expStr.slice(0, 10) < todayIso) return false;
       // Hide implausible flagged listings from public cards (never deleted from data store)
       if (!isAdminViewer && (r as any).plausibilityFlag) return false;
-      const normTitle = String(r.productName || r.title || '')
+      const isSample = isSampleOrGeneratedRfq(r);
+      let titleForSig = String(r.productName || r.title || '')
         .toLowerCase()
         .replace(/^wanted:\s*/i, '')
-        .replace(/\b\d[\d,]*\s*(mt|metric tons?|barrels?|bbl|kg|liters?|units?|pieces?|pcs|meters?|drums?|gallons?)\b/gi, '')
+        .replace(/\b\d[\d,]*\s*(mt|metric tons?|barrels?|bbl|kg|liters?|units?|pieces?|pcs|meters?|drums?|gallons?)\b/gi, '');
+      if (isSample) {
+        titleForSig = titleForSig.replace(
+          /\b(bulk|urgent|spot|contract|container|order|export|grade|certified|direct|verified|premium|quality|supply|sourcing|requirement|for|fresh|wholesale|international)\b/gi,
+          ' '
+        );
+      }
+      const normTitle = titleForSig
         .replace(/[^a-z0-9]+/g, ' ')
         .trim();
       const normCountry = String(r.buyerCountry || '').toLowerCase().trim();
-      const provKey = isSampleOrGeneratedRfq(r) ? 'sample' : isRealProvenanceRfq(r) ? 'real' : 'unverified';
+      const provKey = isSample ? 'sample' : isRealProvenanceRfq(r) ? 'real' : 'unverified';
       const sig = `${normTitle}::${normCountry}::${provKey}`;
       if (normTitle && seenTitleCountryProv.has(sig)) return false;
       seenIds.add(r.id);
@@ -654,7 +662,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     return r.targetPriceUsd || 0;
   };
 
-  // Dynamic Budget Range Counts (strictly from deduped base pool)
+  // Dynamic Budget Range Counts (strictly from deduped base pool — buckets always sum to ALL)
   const budgetCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: baseDedupedRfqs.length };
     baseDedupedRfqs.forEach(r => {
@@ -664,6 +672,7 @@ export const BuyLeadsView: React.FC<Props> = ({
       else if (val >= 100000 && val <= 500000) counts['100K_500K'] = (counts['100K_500K'] || 0) + 1;
       else if (val >= 500000 && val <= 2000000) counts['500K_2M'] = (counts['500K_2M'] || 0) + 1;
       else if (val > 2000000) counts['OVER_2M'] = (counts['OVER_2M'] || 0) + 1;
+      else counts['UNSPECIFIED'] = (counts['UNSPECIFIED'] || 0) + 1;
     });
     return counts;
   }, [baseDedupedRfqs]);
@@ -717,6 +726,8 @@ export const BuyLeadsView: React.FC<Props> = ({
             return val >= 500000 && val <= 2000000;
           case 'OVER_2M':
             return val > 2000000;
+          case 'UNSPECIFIED':
+            return val <= 0;
           case 'CUSTOM': {
             const minVal = minBudget !== '' ? parseFloat(minBudget) : 0;
             const maxVal = maxBudget !== '' ? parseFloat(maxBudget) : Infinity;
@@ -1241,12 +1252,13 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <option value="ALL">All Budgets ({rfqs.length})</option>
+                <option value="ALL">All Budgets ({budgetCounts.ALL || 0})</option>
                 <option value="UNDER_25K">Under $25,000 ({budgetCounts['UNDER_25K'] || 0})</option>
                 <option value="25K_100K">$25,000 – $100,000 ({budgetCounts['25K_100K'] || 0})</option>
                 <option value="100K_500K">$100,000 – $500,000 ({budgetCounts['100K_500K'] || 0})</option>
                 <option value="500K_2M">$500,000 – $2,000,000 ({budgetCounts['500K_2M'] || 0})</option>
                 <option value="OVER_2M">Over $2,000,000 Mega Tenders ({budgetCounts['OVER_2M'] || 0})</option>
+                <option value="UNSPECIFIED">Quote / Unspecified ({budgetCounts['UNSPECIFIED'] || 0})</option>
                 <option value="CUSTOM">Custom Range...</option>
               </select>
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">

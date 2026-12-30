@@ -13,6 +13,8 @@ interface PlatformAnnouncementBannerProps {
   onNavigate?: (view: ActiveView) => void;
   variant?: 'top-ribbon' | 'hero-banner';
   onSubscriptionPage?: boolean;
+  promoApplied?: boolean;
+  onTogglePromo?: () => void;
 }
 
 export const DEFAULT_OFFER_DISPLAY_SETTINGS: PlatformOfferDisplaySettings = {
@@ -189,7 +191,9 @@ export async function fetchSharedActiveCampaigns(forceRefresh = false): Promise<
 export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProps> = ({
   onNavigate,
   variant = 'hero-banner',
-  onSubscriptionPage = false
+  onSubscriptionPage = false,
+  promoApplied = false,
+  onTogglePromo
 }) => {
   const [items, setItems] = useState<PlatformOfferAnnouncement[]>(() => cachedPlatformOffers);
   const [displaySettings, setDisplaySettings] = useState<PlatformOfferDisplaySettings>(() => cachedDisplaySettings);
@@ -413,7 +417,24 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">
-          {current.promoCode && (
+          {current.promoCode && (onSubscriptionPage && onTogglePromo ? (
+            <button
+              type="button"
+              onClick={onTogglePromo}
+              className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                promoApplied
+                  ? 'bg-emerald-600 text-white border border-emerald-400/50'
+                  : 'bg-[#d4af37] text-[#071f1b] hover:bg-[#e7c762] border border-[#d4af37]'
+              }`}
+            >
+              <span className="font-mono font-black tracking-wider">{current.promoCode}</span>
+              <span>
+                {promoApplied
+                  ? `Applied (-${prices.discountPct}%)`
+                  : `Apply Promo Code`}
+              </span>
+            </button>
+          ) : (
             <button
               type="button"
               onClick={() => handleCopyCode(current.id, current.promoCode!)}
@@ -428,7 +449,7 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
                 <Copy className="w-3.5 h-3.5 text-[#f3d27a]" />
               )}
             </button>
-          )}
+          ))}
 
           <button
             type="button"
@@ -496,18 +517,33 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
 
         <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
           {current.promoCode ? (
-            <button
-              type="button"
-              onClick={() => handleCopyCode(current.id, current.promoCode!)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-white/[0.08] border border-dashed border-[#d4af37]/70 text-[11px] font-mono font-bold text-[#f3d27a] cursor-pointer whitespace-nowrap"
-            >
-              <span>{current.promoCode}</span>
-              {copiedId === current.id ? (
-                <Check className="w-3.5 h-3.5 text-emerald-300" />
-              ) : (
-                <Copy className="w-3.5 h-3.5 text-[#f3d27a]" />
-              )}
-            </button>
+            onSubscriptionPage && onTogglePromo ? (
+              <button
+                type="button"
+                onClick={onTogglePromo}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap ${
+                  promoApplied
+                    ? 'bg-emerald-600 text-white border border-emerald-400/50'
+                    : 'bg-[#d4af37] text-[#071f1b] hover:bg-[#e7c762] border border-[#d4af37]'
+                }`}
+              >
+                <span className="font-mono font-black">{current.promoCode}</span>
+                <span>{promoApplied ? `Applied (-${prices.discountPct}%)` : 'Apply'}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleCopyCode(current.id, current.promoCode!)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-white/[0.08] border border-dashed border-[#d4af37]/70 text-[11px] font-mono font-bold text-[#f3d27a] cursor-pointer whitespace-nowrap"
+              >
+                <span>{current.promoCode}</span>
+                {copiedId === current.id ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-300" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 text-[#f3d27a]" />
+                )}
+              </button>
+            )
           ) : (
             <span />
           )}

@@ -5,7 +5,7 @@ import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { SafeImage } from '../common/SafeImage';
 import { resolveRealisticB2bMoq, isPriceRangePlausibleForSpec, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
 import { getCompanyPath } from '../../utils/companySeo';
-import { isEffectivelyVerifiedEntity, getDisplayTrustScore } from '../../utils/verificationBadgeUtils';
+import { getEntityVerificationBadge } from '../../utils/verificationBadgeUtils';
 import {
   Building2,
   MapPin,
@@ -121,17 +121,15 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
   const responseRate = supplier?.responseRate || '96%';
   const avgResponseTime = supplier?.avgResponseTime || '< 3h';
   const effectiveTier = supplier?.tier || product.supplierTier;
-  const isVerifiedKyc = isEffectivelyVerifiedEntity({
-    tier: effectiveTier,
-    isVerifiedKYC: supplier?.isVerifiedKYC,
-    supplierIsVerified: product.supplierIsVerified
-  });
-  const trustScore = getDisplayTrustScore({
+  const badge = getEntityVerificationBadge({
     tier: effectiveTier,
     isVerifiedKYC: supplier?.isVerifiedKYC,
     supplierIsVerified: product.supplierIsVerified,
-    trustScore: supplier?.trustScore ?? product.supplierTrustScore
+    trustScore: supplier?.trustScore ?? product.supplierTrustScore,
+    membershipStatus: (supplier as any)?.membershipStatus
   });
+  const isVerifiedKyc = badge.isKycVerified;
+  const trustScore = badge.trustScore;
   const tradeAssuranceUsd = isVerifiedKyc ? supplier?.tradeAssuranceLimitUsd : undefined;
 
   const keySpecs = Array.isArray(product.specifications)
@@ -176,8 +174,8 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         {/* Top Row: Supplier Tier, KYC Status, Business Type & Trust Score */}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100 min-h-[28px]">
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            {getTierBadge(effectiveTier)}
-            {isVerifiedKyc && (
+            {getTierBadge(badge.isFree ? 'FREE' : effectiveTier)}
+            {badge.isKycVerified && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                 <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" />
                 <span>KYC Verified</span>
@@ -188,12 +186,12 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-mono shrink-0">
-            {trustScore !== null ? (
-              <span className="font-bold text-slate-800">Trust {trustScore}/100</span>
-            ) : (
-              <span className="font-semibold text-slate-500">Unverified</span>
+            {trustScore !== null && (
+              <>
+                <span className="font-bold text-slate-800">Trust {trustScore}/100</span>
+                <span className="text-slate-300">·</span>
+              </>
             )}
-            <span className="text-slate-300">·</span>
             <span className="text-slate-600 font-semibold">{responseRate} Reply</span>
           </div>
         </div>

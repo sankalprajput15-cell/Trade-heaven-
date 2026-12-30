@@ -49,6 +49,68 @@ export function getDisplayTrustScore(input: {
   return Math.max(0, Math.min(100, Math.round(n)));
 }
 
+export interface EntityVerificationBadge {
+  isPaid: boolean;
+  isFree: boolean;
+  isKycVerified: boolean;
+  tierLabel: string;
+  trustScore: number | null;
+  /**
+   * Non-contradictory single badge string shared across /shop, Home Featured,
+   * /suppliers, and Storefront:
+   * - Free tier => 'Free Member' (never KYC Verified)
+   * - Paid + real KYC evidence => '{tierLabel} · KYC Verified'
+   * - Paid without KYC evidence => '{tierLabel}' (never '{tierLabel} · Unverified')
+   */
+  badgeText: string;
+}
+
+export function getPlanTierLabel(tier?: string | null): string {
+  const norm = String(tier || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (!isPaidPlanTier(tier)) return 'Free Member';
+  if (norm === 'PLATINUM' || norm === 'VIP' || norm === 'VIP_BUSINESS' || norm === 'ENTERPRISE') {
+    return 'VIP Business';
+  }
+  if (norm === 'GOLD' || norm === 'PREMIUM' || norm === 'PREMIUM_PARTNER' || norm === 'ESTABLISHMENT') {
+    return 'Premium Partner';
+  }
+  return 'Basic Plan';
+}
+
+export function getEntityVerificationBadge(input: {
+  tier?: string | null;
+  isVerifiedKYC?: boolean | null;
+  supplierIsVerified?: boolean | null;
+  trustScore?: number | null;
+  membershipStatus?: string | null;
+}): EntityVerificationBadge {
+  const isPaid =
+    isPaidPlanTier(input.tier) &&
+    String(input.membershipStatus || '').trim().toLowerCase() !== 'free';
+  const tierLabel = isPaid ? getPlanTierLabel(input.tier) : 'Free Member';
+  const isKycVerified = isPaid && Boolean(input.isVerifiedKYC ?? input.supplierIsVerified);
+  const trustScore = isKycVerified
+    ? getDisplayTrustScore({
+        tier: input.tier,
+        isVerifiedKYC: true,
+        trustScore: input.trustScore
+      })
+    : null;
+  const badgeText = !isPaid
+    ? 'Free Member'
+    : isKycVerified
+      ? `${tierLabel} · KYC Verified`
+      : tierLabel;
+  return {
+    isPaid,
+    isFree: !isPaid,
+    isKycVerified,
+    tierLabel,
+    trustScore,
+    badgeText
+  };
+}
+
 export function isRealProvenanceRfq(rfq: Record<string, any> | null | undefined): boolean {
   if (!rfq) return false;
   const prov = String(rfq.provenance || '').toLowerCase();

@@ -3,6 +3,7 @@ import {
   stripMismatchedCategoryModifiers,
   sanitizeProductSpecifications
 } from './catalogIntegrity';
+import { isPaidPlanTier } from './verificationBadgeUtils';
 
 function hashSeed(input: string): number {
   let h = 2166136261;
@@ -148,7 +149,7 @@ const SUGAR_BULK_REGEX = /\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white
 const EDIBLE_OIL_REGEX = /\b(sunflower\s*oil|soybean\s*oil|palm\s*oil|canola\s*oil|rapeseed\s*oil|corn\s*oil|olive\s*oil|cooking\s*oil|vegetable\s*oil|coconut\s*oil|mustard\s*oil|sesame\s*oil|groundnut\s*oil|peanut\s*oil|avocado\s*oil|edible\s*oil)\b/i;
 const BULK_GRAIN_PULSE_REGEX = /\b(wheat|yellow\s*corn|maize|barley|oats|sorghum|soybeans?|lentils?|chickpeas?|kidney\s*beans?|sesame\s*seeds?|peanuts?|groundnuts?|wheat\s*flour|corn\s*flour|animal\s*feed|soybean\s*meal)\b/i;
 const FRESH_IQF_PRODUCE_REGEX = /\b(avocados?|mango(?:es|s)?|apples?|bananas?|oranges?|citrus|grapes?|pomegranates?|pineapples?|strawberr(?:y|ies)|broccoli|cauliflower|asparagus|baby\s*corn|edamame|sugar\s*snap\s*peas?|garlic|onions?|potato(?:es)?|tomato(?:es)?|ginger|carrots?|iqf\s*frozen|fresh\s*produce)\b/i;
-const BIOMASS_BAMBOO_REGEX = /\b(rice\s*husk|briquettes?|wood\s*pellets?|biochar|charcoal|bamboo\s*sticks?|sawdust|timber|lumber|raw\s*jute|coir\s*fiber)\b/i;
+const BIOMASS_BAMBOO_REGEX = /\b(rice\s*husk|briquettes?|wood\s*pellets?|biochar|charcoal(?!\s*(?:black|grey|gray|color|colour|finish|leather|belt|suede|fabric|cotton|denim|linen|brown|tone|shade))|bamboo\s*sticks?|sawdust|timber|lumber|raw\s*jute|coir\s*fiber)\b/i;
 
 const TIRES_REGEX = /\b(tires?|tyres?|tbr\s*315|radial\s*truck.*tire|otr\s*tire)\b/i;
 const CONVEYOR_BELT_NEW_REGEX = /\b(conveyor\s*belts?|serpentine\s*drive\s*belts?|v-?belts?|rubber\s*belts?)\b/i;
@@ -795,6 +796,24 @@ export function resolveRealisticB2bMoq(item: {
       ? clampOrPickPrice(rawPrice, 4400, 7800, seed)
       : clampOrPickPrice(rawPrice, 1450, 2850, seed);
   }
+  // 23b. Apparel, Leather Belts, Bags, Footwear & Textiles (must run BEFORE Biomass/Charcoal so "Charcoal Black" leather belts NEVER become 500 MT charcoal!)
+  else if (APPAREL_LEATHER_TEXTILE_REGEX.test(titleText) && !isScrap) {
+    unit = /fabric\s*roll/i.test(titleText)
+      ? 'Rolls'
+      : /shoe|sneaker|boot|sandal|slipper|sock|glove/i.test(titleText)
+        ? 'Pairs'
+        : 'Pieces';
+    if (unit === 'Rolls') {
+      moq = clampOrPickQty(existingQty, 50, 2000, [100, 250, 500], seed);
+      price = clampOrPickPrice(rawPrice, 28, 165, seed);
+    } else if (/leather\s*belt|belt\s*collection|reversible\s*belt|dress\s*belt|cowhide|buffalo\s*(?:grain|split)|bridle\s*belt/i.test(titleText)) {
+      moq = clampOrPickQty(existingQty, 100, 5000, [200, 500, 1000, 2500], seed);
+      price = clampOrPickPrice(rawPrice, 3.6, 14.5, seed);
+    } else {
+      moq = clampOrPickQty(existingQty, 200, 25000, [500, 1000, 2500, 5000, 10000], seed);
+      price = clampOrPickPrice(rawPrice, 2.8, 38, seed);
+    }
+  }
   // 24. Agricultural Bulk Commodities (Rice, Sugar, Edible Oils, Grains, Produce, Biomass)
   else if (BIOMASS_BAMBOO_REGEX.test(titleText)) {
     unit = 'Metric Tons';
@@ -1092,10 +1111,14 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       ? Number(product.rating.toFixed(1))
       : undefined;
 
+  const isSupplierPaid = isPaidPlanTier(product.supplierTier);
+  const safeSupplierIsVerified = isSupplierPaid ? Boolean(product.supplierIsVerified) : false;
   const supplierTrustScore =
-    typeof product.supplierTrustScore === 'number' && product.supplierTrustScore >= 70
-      ? product.supplierTrustScore
-      : 89 + (hashSeed(`${seed}-trust`) % 10);
+    safeSupplierIsVerified &&
+    typeof product.supplierTrustScore === 'number' &&
+    product.supplierTrustScore >= 1
+      ? Math.min(100, Math.round(product.supplierTrustScore))
+      : undefined;
 
   const locCleaned = sanitizeCompanyAndLocation(
     product.supplierName || '',
@@ -1125,6 +1148,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     hasVerifiedReviews,
     reviewCount,
     rating,
+    supplierIsVerified: safeSupplierIsVerified,
     supplierTrustScore
   };
   sanitizedProductCache.set(product, result);
@@ -1323,6 +1347,14 @@ export function auditListingPlausibility(input: {
       return { plausible: false, flagReason: `Jade/gemstone MOQ ${qty} KG is implausibly high` };
     }
   }
+  if (/leather\s*belt|buffalo\s*(?:leather|grain|split).*belt|cowhide.*belt|dress\s*belt|bridle\s*belt/.test(hay)) {
+    if (/metric\s*ton|\bmt\b|ton\b|barrel|bbl|liter|litre|\bkg\b|kilogram/.test(unit)) {
+      return { plausible: false, flagReason: `Leather belt listed in bulk unit "${input.unit}" instead of Pieces` };
+    }
+    if (price > 95) {
+      return { plausible: false, flagReason: `Leather belt unit price $${price} is implausibly high for Piece pricing` };
+    }
+  }
 
   return { plausible: true };
 }
@@ -1471,11 +1503,15 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
   const cleanEmail = rawEmail && /\s/.test(rawEmail)
     ? rawEmail.replace(/\s+/g, '').toLowerCase()
     : rawEmail;
+  const isPaid = isPaidPlanTier(company.tier) && String(company.membershipStatus || '').toLowerCase() !== 'free';
+  const safeIsVerifiedKYC = isPaid ? Boolean(company.isVerifiedKYC) : false;
   return {
     ...company,
     companyName: fixed.companyName,
     city: company.city ? fixed.city : company.city,
     country: fixed.country,
+    isVerifiedKYC: safeIsVerifiedKYC,
+    ...(safeIsVerifiedKYC ? {} : { trustScore: undefined }),
     ...(rawDesc ? { description: cleanDesc } : {}),
     ...(rawEmail ? { contactEmail: cleanEmail } : {})
   };

@@ -267,7 +267,7 @@ const BUYERS_STORAGE_KEY = 'th_buyers_store';
 const RFQS_STORAGE_KEY = 'th_rfqs_store';
 const QUOTES_STORAGE_KEY = 'th_quotes_store';
 const TH_DATA_CACHE_VERSION_KEY = 'th_data_cache_version';
-const TH_DATA_CACHE_VERSION = 'v20261230b';
+const TH_DATA_CACHE_VERSION = 'v20261230c';
 
 try {
   if (typeof window !== 'undefined' && window.localStorage) {

@@ -25,7 +25,7 @@ import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndM
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyMonogram, normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
-import { isEffectivelyVerifiedEntity, isPaidPlanTier } from '../../utils/verificationBadgeUtils';
+import { getEntityVerificationBadge, isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
 import { useAuth } from '../../context/AuthContext';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
@@ -522,29 +522,15 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       },
                       usedSupplierImagesAcrossPages
                     );
-              const rawTierUpper = String(company.tier || '').toUpperCase();
-              const isVerifiedPaidMember = isEffectivelyVerifiedEntity({
+              const entityBadge = getEntityVerificationBadge({
                 tier: company.tier,
-                isVerifiedKYC: company.isVerifiedKYC
+                isVerifiedKYC: company.isVerifiedKYC,
+                trustScore: company.trustScore,
+                membershipStatus: (company as any).membershipStatus
               });
-              const isPaidMember = isPaidPlanTier(company.tier);
-              const isFreeMemberCard =
-                !isPaidMember || (company as any).membershipStatus === 'free';
-              const memberBadgeText = isFreeMemberCard
-                ? 'Free Member · Unverified'
-                : isVerifiedPaidMember
-                  ? `${
-                      rawTierUpper === 'PLATINUM' || rawTierUpper === 'VIP'
-                        ? 'VIP Business'
-                        : rawTierUpper === 'GOLD'
-                          ? 'Premium Partner'
-                          : 'Basic Plan'
-                    } · KYC Verified`
-                  : rawTierUpper === 'PLATINUM' || rawTierUpper === 'VIP'
-                    ? 'VIP Business'
-                    : rawTierUpper === 'GOLD'
-                      ? 'Premium Partner'
-                      : 'Basic Plan';
+              const isVerifiedPaidMember = entityBadge.isKycVerified;
+              const isFreeMemberCard = entityBadge.isFree;
+              const memberBadgeText = entityBadge.badgeText;
 
                 const cleanResolvedBase = String(resolvedSupplierSrc || '').trim().split('?')[0].toLowerCase();
                 const showMonogramTile =

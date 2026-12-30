@@ -5,8 +5,8 @@ import { SafeImage } from '../common/SafeImage';
 import { CountryFlag } from '../common/CountryFlag';
 import { getResponsiveGridColsClass, clampGridInt } from '../../utils/gridLayoutUtils';
 import { optimizeImageUrl } from '../../services/productImageManagerService';
-import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
-import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
+import { resolveRealisticB2bMoq, isPriceRangePlausibleForSpec } from '../../utils/b2bTradeSanitizer';
+import { getEntityVerificationBadge } from '../../utils/verificationBadgeUtils';
 
 const PREFETCHED_DETAIL_URLS = new Set<string>();
 import {
@@ -309,10 +309,12 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
     const safeMoq = realisticSpec.moq;
     const imgUrl = prod.images && prod.images[0] ? prod.images[0] : '';
     const unitLabel = realisticSpec.unit;
-    const isVerifiedExporter = isEffectivelyVerifiedEntity({
+    const badge = getEntityVerificationBadge({
       tier: prod.supplierTier,
-      supplierIsVerified: prod.supplierIsVerified
+      supplierIsVerified: prod.supplierIsVerified,
+      trustScore: prod.supplierTrustScore
     });
+    const isVerifiedExporter = badge.isKycVerified;
     const isCardFixing = Boolean(fixingProductIds[prod.id]);
     const isCardUploading = Boolean(uploadingProductIds[prod.id]);
 
@@ -414,7 +416,9 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
                   ? `${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`
                   : maxPrice > 0
                   ? formatPrice(maxPrice)
-                  : prod.priceRangeUsd || 'Request Quote'}
+                  : isPriceRangePlausibleForSpec(prod.priceRangeUsd, realisticSpec)
+                  ? prod.priceRangeUsd!
+                  : formatPrice(realisticSpec.benchmarkUnitPriceUsd)}
                 <span className="text-[10px] sm:text-[11px] font-medium text-slate-500"> / {realisticSpec.unitSingular}</span>
               </div>
 

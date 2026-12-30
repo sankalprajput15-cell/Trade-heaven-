@@ -26,7 +26,7 @@ import {
   Eye
 } from 'lucide-react';
 import { api } from '../../services/apiService';
-import { AuthUser } from '../../types';
+import { AuthUser, ActiveView } from '../../types';
 import { OFFICIAL_WHATSAPP_DATA } from './TradeHeavenSocialBar';
 import {
   fetchSharedOfferBundle,
@@ -47,6 +47,7 @@ interface ChatMessage {
 
 interface Props {
   currentUser?: AuthUser | null;
+  activeView?: ActiveView;
   defaultOpen?: boolean;
   onOpenRfqModal?: () => void;
   onOpenStorefront?: (companyId: string) => void;
@@ -63,6 +64,7 @@ const QUICK_PROMPTS = [
 
 export const TradeHeavenLiveChatWidget: React.FC<Props> = ({
   currentUser,
+  activeView,
   defaultOpen = false,
   onOpenRfqModal,
   onOpenStorefront,
@@ -602,9 +604,12 @@ export const TradeHeavenLiveChatWidget: React.FC<Props> = ({
         </div>
       )}
 
-      {/* 1B. FLOATING EMOJI OFFER & DISCOUNT BADGE ABOVE CHAT (VISIBLE WHEN ENABLED & COLLAPSED) */}
+      {/* 1B. FLOATING EMOJI OFFER & DISCOUNT BADGE ABOVE CHAT (VISIBLE WHEN ENABLED, COLLAPSED & NOT ON SUBSCRIPTION PAGES) */}
       {activeOffer &&
         !isOpen &&
+        activeView !== 'PREMIUM_SERVICES' &&
+        activeView !== 'PREMIUM_MEMBERSHIP' &&
+        !(typeof window !== 'undefined' && /^\/premium-(?:services|membership)/i.test(window.location.pathname)) &&
         offerDisplaySettings.chatEmojiEnabled &&
         activeOffer.showChatEmoji !== false &&
         activeOffer.status !== 'FINISHED' &&

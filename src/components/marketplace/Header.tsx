@@ -709,6 +709,8 @@ export const Header: React.FC<Props> = ({
 
       {/* Live Dynamic Discount Banner (header > div:nth-of-type(2) Focus Slot) */}
       {headerOffer &&
+        activeView !== 'PREMIUM_SERVICES' &&
+        activeView !== 'PREMIUM_MEMBERSHIP' &&
         !headerOfferDismissed &&
         offerDisplaySettings.headerBannerEnabled &&
         headerOffer.showHeaderBanner !== false &&

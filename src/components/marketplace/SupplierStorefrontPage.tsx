@@ -35,7 +35,7 @@ import {
   findRelatedCompaniesByCategory,
 } from '../../utils/companySeo';
 import { sanitizeCommodityListing, getCompanyMonogram } from '../../utils/commodityUnits';
-import { isEffectivelyVerifiedEntity, getDisplayTrustScore } from '../../utils/verificationBadgeUtils';
+import { getEntityVerificationBadge } from '../../utils/verificationBadgeUtils';
 import {
   doesProductBelongToStorefront,
   resolveCompanyForStorefront,
@@ -310,22 +310,33 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               </div>
               <div className="space-y-2 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  {isEffectivelyVerifiedEntity({
-                    tier: resolvedCompany.tier,
-                    isVerifiedKYC: resolvedCompany.isVerifiedKYC
-                  }) ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">
-                      <ShieldCheck className="w-3.5 h-3.5" />
-                      KYC Verified {resolvedCompany.businessType || 'Supplier'}
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/10 border border-white/25 text-slate-200 text-[11px] font-semibold">
-                      Unverified {resolvedCompany.businessType || 'Member'}
-                    </span>
-                  )}
-                  <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/40 text-amber-200 text-[11px] font-extrabold uppercase">
-                    {resolvedCompany.tier || 'Free Member'}
-                  </span>
+                  {(() => {
+                    const badge = getEntityVerificationBadge({
+                      tier: resolvedCompany.tier,
+                      isVerifiedKYC: resolvedCompany.isVerifiedKYC,
+                      trustScore: resolvedCompany.trustScore,
+                      membershipStatus: (resolvedCompany as any).membershipStatus
+                    });
+                    return (
+                      <>
+                        {badge.isKycVerified && (
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold">
+                            <ShieldCheck className="w-3.5 h-3.5" />
+                            KYC Verified {resolvedCompany.businessType || 'Supplier'}
+                          </span>
+                        )}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-md border text-[11px] font-extrabold uppercase ${
+                            badge.isFree
+                              ? 'bg-white/10 border-white/25 text-slate-200'
+                              : 'bg-amber-500/20 border-amber-400/40 text-amber-200'
+                          }`}
+                        >
+                          {badge.tierLabel}
+                        </span>
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <h1 className="text-xl sm:text-2xl lg:text-3xl font-black text-white tracking-tight">
@@ -392,11 +403,12 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                     </span>
                   </span>
                   {(() => {
-                    const trustScore = getDisplayTrustScore({
+                    const trustScore = getEntityVerificationBadge({
                       tier: resolvedCompany.tier,
                       isVerifiedKYC: resolvedCompany.isVerifiedKYC,
-                      trustScore: resolvedCompany.trustScore
-                    });
+                      trustScore: resolvedCompany.trustScore,
+                      membershipStatus: (resolvedCompany as any).membershipStatus
+                    }).trustScore;
                     return trustScore !== null ? (
                       <span className="inline-flex items-center gap-1 font-bold text-white">
                         <Award className="w-3.5 h-3.5 text-amber-400" />
