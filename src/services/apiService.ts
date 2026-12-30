@@ -35,7 +35,13 @@ import { bigrockApi, mapInquiryToRfq, DbListing } from './bigrockApi';
 import { productImageManagerService, normalizeProductAssetUrl } from './productImageManagerService';
 import { getSavedLiveSuppliers } from './liveCatalogSearchService';
 import { pickVerifiedSectorImage } from '../utils/supplierProductImage';
-import { sanitizeProductForB2B, sanitizeRfqForB2B } from '../utils/b2bTradeSanitizer';
+import {
+  sanitizeProductForB2B,
+  sanitizeRfqForB2B,
+  sanitizeCompanyForB2B,
+  dedupeSampleRfqsByFamilyAndCountry
+} from '../utils/b2bTradeSanitizer';
+import { isPaidPlanTier } from '../utils/verificationBadgeUtils';
 import {
   sanitizeRealContactPhone,
   sanitizeRealContactEmail,
@@ -267,7 +273,7 @@ const BUYERS_STORAGE_KEY = 'th_buyers_store';
 const RFQS_STORAGE_KEY = 'th_rfqs_store';
 const QUOTES_STORAGE_KEY = 'th_quotes_store';
 const TH_DATA_CACHE_VERSION_KEY = 'th_data_cache_version';
-const TH_DATA_CACHE_VERSION = 'v20261230c';
+const TH_DATA_CACHE_VERSION = 'v20261230d';
 
 try {
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -276,6 +282,14 @@ try {
       localStorage.removeItem(SUPPLIERS_STORAGE_KEY);
       localStorage.removeItem(BUYERS_STORAGE_KEY);
       localStorage.removeItem(RFQS_STORAGE_KEY);
+      if (window.sessionStorage) {
+        for (let i = sessionStorage.length - 1; i >= 0; i--) {
+          const sk = sessionStorage.key(i) || '';
+          if (/th_swr_|active_rfqs|featured_products|bigrock/i.test(sk)) {
+            sessionStorage.removeItem(sk);
+          }
+        }
+      }
       localStorage.setItem(TH_DATA_CACHE_VERSION_KEY, TH_DATA_CACHE_VERSION);
     }
   }
@@ -761,23 +775,28 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
         ? mapOverrideToCompanyTier(matchedUser.tier || matchedUser.plan, s.tier)
         : s.tier;
 
-    const effectiveVerified =
-      overrideVal
+    const effectivePaid =
+      isPaidPlanTier(effectiveTier) &&
+      String(matchedUser?.membershipStatus || (s as any).membershipStatus || '').trim().toLowerCase() !== 'free';
+    const effectiveVerified = !effectivePaid
+      ? false
+      : overrideVal
         ? overrideVal !== 'free' && overrideVal !== 'pending'
         : matchedUser?.isVerified !== undefined
           ? Boolean(matchedUser.isVerified)
-          : s.isVerifiedKYC;
+          : Boolean(s.isVerifiedKYC);
 
-    return {
+    return sanitizeCompanyForB2B({
       ...s,
       city: matchedUser?.city || s.city,
       description: matchedUser?.description || s.description,
-      tier: effectiveTier,
+      tier: effectivePaid ? effectiveTier : 'FREE',
       isVerifiedKYC: effectiveVerified,
+      trustScore: effectiveVerified ? s.trustScore : undefined,
       status: matchedUser?.status === 'SUSPENDED' ? 'SUSPENDED' : s.status,
       ...(matchedUser?.createdAt ? { createdAt: matchedUser.createdAt } : {}),
       ...(matchedUser?.isNewlyRegistered ? { isNewlyRegistered: true } : {})
-    };
+    });
   });
 
   const existingEmails = new Set(
@@ -881,13 +900,15 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
             : 'Trading Company'),
       tier: resolvedTier,
       status: u.status === 'SUSPENDED' ? 'SUSPENDED' : (u.status === 'PENDING' || (u.status as string) === 'PENDING_REVIEW') ? 'PENDING_REVIEW' : 'ACTIVE',
-      isVerifiedKYC: overrideVal
-        ? overrideVal !== 'free' && overrideVal !== 'pending'
-        : isFreeTier
-          ? false
-          : Boolean(u.isVerified ?? true),
-      kycVerificationDate: (u as any).kycVerificationDate || ((u as any).createdAt ? String((u as any).createdAt).slice(0, 10) : undefined),
-      trustScore: isFreeTier ? 84 : 96,
+      isVerifiedKYC: isFreeTier
+        ? false
+        : overrideVal
+          ? overrideVal !== 'free' && overrideVal !== 'pending'
+          : Boolean(u.isVerified ?? false),
+      kycVerificationDate: isFreeTier
+        ? undefined
+        : (u as any).kycVerificationDate || ((u as any).createdAt ? String((u as any).createdAt).slice(0, 10) : undefined),
+      trustScore: !isFreeTier && Boolean(u.isVerified) ? 95 : undefined,
       responseRate: isFreeTier ? '94%' : '98%',
       avgResponseTime: '< 2 hours',
       totalEmployees: '10-50 Staff',
@@ -923,7 +944,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
     return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
   });
 
-  const combined: CompanyProfile[] = [...dynamicUserSuppliers];
+  const combined: CompanyProfile[] = dynamicUserSuppliers.map(s => sanitizeCompanyForB2B(s));
   const seenIds = new Set(combined.map(s => s.id));
   const seenNames = new Set(combined.map(s => (s.companyName || '').toLowerCase().trim()).filter(Boolean));
   for (const liveSupp of getSavedLiveSuppliers()) {
@@ -932,7 +953,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
     if (!seenIds.has(liveSupp.id) && (!nameKey || !seenNames.has(nameKey))) {
       seenIds.add(liveSupp.id);
       if (nameKey) seenNames.add(nameKey);
-      combined.push(liveSupp);
+      combined.push(sanitizeCompanyForB2B(liveSupp));
     }
   }
   for (const baseComp of baseSuppliers) {
@@ -941,10 +962,10 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
     if (!seenIds.has(baseComp.id) && (!nameKey || !seenNames.has(nameKey))) {
       seenIds.add(baseComp.id);
       if (nameKey) seenNames.add(nameKey);
-      combined.push(baseComp);
+      combined.push(sanitizeCompanyForB2B(baseComp));
     }
   }
-  return combined;
+  return combined.map(s => sanitizeCompanyForB2B(s));
 }
 
 export interface CommodityIndex {
@@ -2069,11 +2090,25 @@ export const api = {
         supplyAbilityPerMonth: String(l?.supplyAbilityPerMonth || '50,000 Units'),
         packagingDetails: String(l?.packagingDetails || 'Standard seaworthy export packaging'),
         supplierId,
-        supplierName: String(l?.supplierName || l?.supplier_name || 'Verified Exporter'),
+        supplierName: String(l?.supplierName || l?.supplier_name || 'Global Supplier'),
         supplierEmail,
         supplierCountry: String(l?.supplierCountry || l?.supplier_country || 'Global'),
-        supplierTier: (l?.supplierTier || l?.supplier_tier || 'GOLD') as any,
-        supplierTrustScore: Number(l?.supplierTrustScore ?? l?.supplier_trust_score ?? 95) || 95,
+        supplierTier: ((): any => {
+          const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
+          return isPaidPlanTier(rawTier) ? rawTier.toUpperCase() : 'FREE';
+        })(),
+        supplierIsVerified: ((): boolean => {
+          const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
+          if (!isPaidPlanTier(rawTier)) return false;
+          return Boolean(l?.supplierIsVerified ?? l?.supplier_is_verified ?? false);
+        })(),
+        supplierTrustScore: ((): number | undefined => {
+          const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
+          const verified = isPaidPlanTier(rawTier) && Boolean(l?.supplierIsVerified ?? l?.supplier_is_verified ?? false);
+          if (!verified) return undefined;
+          const ts = Number(l?.supplierTrustScore ?? l?.supplier_trust_score);
+          return Number.isFinite(ts) && ts > 0 ? ts : undefined;
+        })(),
         sampleAvailable: l?.sampleAvailable ?? true,
         samplePriceUsd: Number(l?.samplePriceUsd ?? 50) || 50,
         certifications: Array.isArray(l?.certifications) && l.certifications.length > 0
@@ -2099,7 +2134,7 @@ export const api = {
     try {
       const dbListings = await bigrockApi.fetchListings(Boolean(params?.forceFresh));
       if (Array.isArray(dbListings) && dbListings.length > 0) {
-        const convertedListings: Product[] = dbListings.map(convertRawListingToProduct);
+        const convertedListings: Product[] = dbListings.map(raw => sanitizeProductForB2B(convertRawListingToProduct(raw)));
 
         const baseMap = new Map<string, Product>();
         catalogProducts.forEach(p => baseMap.set(p.id, p));
@@ -2143,9 +2178,9 @@ export const api = {
             const newAdditions: Product[] = [];
             (data.data as any[]).forEach(rawSrvProd => {
               if (!rawSrvProd || !rawSrvProd.id) return;
-              const srvProd = convertRawListingToProduct(rawSrvProd);
+              const srvProd = sanitizeProductForB2B(convertRawListingToProduct(rawSrvProd));
               if (baseMap.has(srvProd.id)) {
-                baseMap.set(srvProd.id, { ...baseMap.get(srvProd.id)!, ...srvProd });
+                baseMap.set(srvProd.id, sanitizeProductForB2B({ ...baseMap.get(srvProd.id)!, ...srvProd }));
               } else {
                 newAdditions.push(srvProd);
               }
@@ -2169,10 +2204,11 @@ export const api = {
             const newAdditions: Product[] = [];
             customList.forEach(c => {
               if (c && c.id) {
-                if (baseMap.has(c.id)) {
-                  baseMap.set(c.id, { ...baseMap.get(c.id)!, ...c });
+                const cleanCustom = sanitizeProductForB2B(c);
+                if (baseMap.has(cleanCustom.id)) {
+                  baseMap.set(cleanCustom.id, sanitizeProductForB2B({ ...baseMap.get(cleanCustom.id)!, ...cleanCustom }));
                 } else {
-                  newAdditions.push(c);
+                  newAdditions.push(cleanCustom);
                 }
               }
             });
@@ -2728,18 +2764,20 @@ export const api = {
         }
       });
 
-      let list = filterFreshListings(
-        Array.from(map.values())
-          .filter(r => !isDeletedRfq(r) && !isSyntheticFakeRfqRecord(r))
-          .map(r => {
-            const cleanRfq = sanitizeRfqForB2B(r);
-            return {
-              ...cleanRfq,
-              buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
-              buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
-            };
-          }),
-        { includeArchived: Boolean((queryParams as any)?.includeArchived) }
+      let list = dedupeSampleRfqsByFamilyAndCountry(
+        filterFreshListings(
+          Array.from(map.values())
+            .filter(r => !isDeletedRfq(r) && !isSyntheticFakeRfqRecord(r))
+            .map(r => {
+              const cleanRfq = sanitizeRfqForB2B(r);
+              return {
+                ...cleanRfq,
+                buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
+                buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
+              };
+            }),
+          { includeArchived: Boolean((queryParams as any)?.includeArchived) }
+        )
       );
 
       if (queryParams?.category && queryParams.category !== 'ALL') {
@@ -2764,17 +2802,19 @@ export const api = {
     } catch (err) {
       console.warn('[api.getRfqs fetch]:', err);
       const deletedRfqIds = getDeletedRfqIdsSet();
-      return filterFreshListings(
-        getCatalogRfqs()
-          .filter(r => r?.id && !isSyntheticFakeRfqRecord(r) && !deletedRfqIds.has(String(r.id)) && !deletedRfqIds.has(String(r.id).replace(/^rfq-/i, '')))
-          .map(r => {
-            const cleanRfq = sanitizeRfqForB2B(r);
-            return {
-              ...cleanRfq,
-              buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
-              buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
-            };
-          })
+      return dedupeSampleRfqsByFamilyAndCountry(
+        filterFreshListings(
+          getCatalogRfqs()
+            .filter(r => r?.id && !isSyntheticFakeRfqRecord(r) && !deletedRfqIds.has(String(r.id)) && !deletedRfqIds.has(String(r.id).replace(/^rfq-/i, '')))
+            .map(r => {
+              const cleanRfq = sanitizeRfqForB2B(r);
+              return {
+                ...cleanRfq,
+                buyerPhone: sanitizeRealContactPhone(cleanRfq.buyerPhone, cleanRfq.buyerCountry),
+                buyerEmail: sanitizeRealContactEmail(cleanRfq.buyerEmail)
+              };
+            })
+        )
       ).map(rfq => securityService.gateRfqRequirement(rfq, actualUser || null));
     }
   },
@@ -2996,9 +3036,9 @@ export const api = {
       }
     } catch {}
 
-    const mergedSuppliers = getAllSuppliersWithUsers().filter(
-      c => !isSyntheticOrMismatchedCatalogEntry(c)
-    );
+    const mergedSuppliers = getAllSuppliersWithUsers()
+      .filter(c => !isSyntheticOrMismatchedCatalogEntry(c))
+      .map(c => sanitizeCompanyForB2B(c));
     return mergedSuppliers.map(company => 
       securityService.gateCompanyProfile(company, callerUser || null)
     );

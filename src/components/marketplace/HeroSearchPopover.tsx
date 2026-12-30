@@ -1113,7 +1113,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                               }) ? (
                                 <div className="text-[10px] text-emerald-600 font-semibold">KYC Verified Export Supplier</div>
                               ) : (
-                                <div className="text-[10px] text-slate-500 font-semibold">Global Member · Unverified</div>
+                                <div className="text-[10px] text-slate-500 font-semibold">Global Member</div>
                               )}
                               <div className="text-[10px] text-slate-500 flex items-center gap-1.5 min-w-0">
                                 <span className="truncate">{supp.country}</span>

@@ -14,6 +14,7 @@ const PAID_PLAN_TOKENS = new Set([
   'ENTERPRISE',
   'PAID',
   'PREMIUM',
+  'ESTABLISHMENT',
   'FOUNDING_PARTNER'
 ]);
 
@@ -25,7 +26,7 @@ export function isPaidPlanTier(tier?: string | null): boolean {
   if (!norm) return false;
   if (norm.includes('FREE') || norm === 'UNVERIFIED' || norm === 'GUEST') return false;
   if (PAID_PLAN_TOKENS.has(norm)) return true;
-  return /\b(BASIC|SILVER|GOLD|PLATINUM|VIP|PRO|ENTERPRISE|PREMIUM)\b/.test(norm);
+  return /\b(BASIC|SILVER|GOLD|PLATINUM|VIP|PRO|ENTERPRISE|PREMIUM|ESTABLISHMENT)\b/.test(norm);
 }
 
 export function isEffectivelyVerifiedEntity(input: {

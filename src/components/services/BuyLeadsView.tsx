@@ -8,7 +8,7 @@ import { EmptyState } from '../EmptyState';
 import { useSiteContent } from '../../context/SiteContentContext';
 import { DEFAULT_SITE_SECTION_LAYOUTS } from '../../data/defaultSiteContent';
 import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../utils/gridLayoutUtils';
-import { singularizeUnit } from '../../utils/b2bTradeSanitizer';
+import { singularizeUnit, dedupeSampleRfqsByFamilyAndCountry } from '../../utils/b2bTradeSanitizer';
 import { filterFreshListings } from '../../utils/catalogIntegrity';
 import { isRealProvenanceRfq, isSampleOrGeneratedRfq } from '../../utils/verificationBadgeUtils';
 import { SafeImage } from '../common/SafeImage';
@@ -569,7 +569,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     const isAdminViewer = currentUser?.role === 'ADMIN';
     const seenIds = new Set<string>();
     const seenTitleCountryProv = new Set<string>();
-    return filterFreshListings([...rfqs]).filter(r => {
+    const cleaned = filterFreshListings([...rfqs]).filter(r => {
       if (!r || !r.id || seenIds.has(r.id)) return false;
       const statusUpper = String(r.status || 'OPEN').toUpperCase();
       if (statusUpper === 'CLOSED' || statusUpper === 'EXPIRED' || statusUpper === 'CANCELLED') return false;
@@ -599,6 +599,7 @@ export const BuyLeadsView: React.FC<Props> = ({
       if (normTitle) seenTitleCountryProv.add(sig);
       return true;
     });
+    return dedupeSampleRfqsByFamilyAndCountry(cleaned);
   }, [rfqs, currentUser?.role]);
 
   // Provenance breakdown (real public tenders / verified platform vs sample vs unverified)

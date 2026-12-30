@@ -13,6 +13,7 @@ import {
   resolveRealisticB2bMoq,
   isPriceRangePlausibleForSpec,
   sanitizeProductForB2B,
+  sanitizeCompanyForB2B,
   sanitizeCompanyAndLocation,
   normalizeIndustrySector
 } from '../../utils/b2bTradeSanitizer';
@@ -418,33 +419,34 @@ export const ProductCatalog: React.FC<Props> = ({
     return `${curr.symbol}${converted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const getTierBadge = (tier: SupplierTier) => {
-    switch (tier) {
-      case 'VIP':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
-            <Award className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-600" /> VIP
-          </span>
-        );
-      case 'GOLD':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-yellow-100 text-yellow-900 border border-yellow-300 shadow-2xs">
-            <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-yellow-600" /> Gold
-          </span>
-        );
-      case 'SILVER':
-        return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs">
-            <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-500" /> Silver
-          </span>
-        );
-      default:
-        return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] text-slate-600 bg-slate-100 border border-slate-200">
-            Free
-          </span>
-        );
+  const getTierBadge = (tier?: SupplierTier | string | null) => {
+    const info = getEntityVerificationBadge({ tier });
+    if (info.isFree) {
+      return (
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] text-slate-600 bg-slate-100 border border-slate-200">
+          Free Member
+        </span>
+      );
     }
+    if (info.tierLabel === 'VIP Business') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 shadow-2xs">
+          <Award className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-amber-600" /> VIP Business
+        </span>
+      );
+    }
+    if (info.tierLabel === 'Premium Partner') {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-yellow-100 text-yellow-900 border border-yellow-300 shadow-2xs">
+          <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-yellow-600" /> Premium Partner
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold bg-slate-100 text-slate-800 border border-slate-300 shadow-2xs">
+        <ShieldCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3 text-slate-500" /> Basic Plan
+      </span>
+    );
   };
 
   // Route-level strict relevance scope for /commodities/*, /hub/*, /category/*, /suppliers/*/*, and combined hub
@@ -607,16 +609,16 @@ export const ProductCatalog: React.FC<Props> = ({
   const suppliersById = React.useMemo<Record<string, CompanyProfile>>(() => {
     const map: Record<string, CompanyProfile> = {};
     for (const s of getAllSuppliersWithUsers()) {
-      if (s?.id) map[s.id] = s;
+      if (s?.id) map[s.id] = sanitizeCompanyForB2B(s);
     }
     for (const s of getSavedLiveSuppliers()) {
-      if (s?.id) map[s.id] = s;
+      if (s?.id) map[s.id] = sanitizeCompanyForB2B(s);
     }
     const term = sanitizeSearchKeyword(deferredSearchTerm);
     if (term.length >= 2) {
       const instantBundle = getOrCreateInstantSearchBundle(deferredSearchTerm, clarificationOptions);
       for (const s of instantBundle?.suppliers || []) {
-        if (s?.id) map[s.id] = s;
+        if (s?.id) map[s.id] = sanitizeCompanyForB2B(s);
       }
     }
     return map;

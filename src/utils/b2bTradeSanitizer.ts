@@ -3,7 +3,7 @@ import {
   stripMismatchedCategoryModifiers,
   sanitizeProductSpecifications
 } from './catalogIntegrity';
-import { isPaidPlanTier } from './verificationBadgeUtils';
+import { isPaidPlanTier, isSampleOrGeneratedRfq } from './verificationBadgeUtils';
 
 function hashSeed(input: string): number {
   let h = 2166136261;
@@ -1635,3 +1635,105 @@ export function normalizeIndustrySector(cat?: string | null): string {
   }
   return s;
 }
+
+const RFQ_COMMODITY_FAMILY_PATTERNS: Array<{ key: string; re: RegExp }> = [
+  { key: 'en590', re: /\b(en\s*-?\s*590|ulsd|automotive\s*diesel|diesel\s*fuel)\b/ },
+  { key: 'jet-a1', re: /\b(jet\s*-?\s*a-?1|jp\s*-?\s*54|aviation\s*(?:turbine\s*)?(?:jet\s*)?fuel|aviation\s*kerosene)\b/ },
+  { key: 'fuel-d6', re: /\b(virgin\s*(?:fuel\s*)?oil\s*d6|fuel\s*oil\s*d6|mazut)\b/ },
+  { key: 'crude-oil', re: /\b(espo|blco|bonny\s*light|crude\s*oil|wti\s*crude|brent\s*crude|bitumen|base\s*oil)\b/ },
+  { key: 'lng-lpg', re: /\b(lng|lpg|propane|butane|natural\s*gas)\b/ },
+  { key: 'icumsa-sugar', re: /\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white\s*)?sugar|brazilian\s*sugar|\bsugar\b)\b/ },
+  { key: 'basmati-rice', re: /\b(basmati|1121\s*steam|golden\s*sella|parboiled\s*rice|jasmine\s*rice|white\s*rice|\brice\b)\b/ },
+  { key: 'grain-pulse', re: /\b(wheat|yellow\s*corn|maize|soybeans?|barley|lentils?|chickpeas?|pulses?|sorghum|millet)\b/ },
+  { key: 'vanilla', re: /\bvanilla\b/ },
+  { key: 'urea', re: /\b(prilled\s*urea|granular\s*urea|urea\s*46|\burea\b)\b/ },
+  { key: 'fertilizer', re: /\b(dap|npk|potash|mop|fertilizer|ammonium\s*nitrate|phosphate)\b/ },
+  { key: 'seafood', re: /\b(frozen\s*(?:prawns?|shrimp)|vannamei|black\s*tiger\s*prawns?|prawns?|shrimp|king\s*crab|lobster|tuna|salmon|mackerel|squid|seafood|fish\s*fillet)\b/ },
+  { key: 'edible-oil', re: /\b(sunflower\s*oil|palm\s*oil|soybean\s*oil|olive\s*oil|canola\s*oil|rapeseed\s*oil|coconut\s*oil|edible\s*oil|cooking\s*oil)\b/ },
+  { key: 'coffee-cocoa-tea', re: /\b(arabica|robusta|coffee|cocoa|matcha|green\s*tea|black\s*tea|\btea\b)\b/ },
+  { key: 'spices', re: /\b(cardamom|turmeric|black\s*pepper|saffron|cloves?|cinnamon|ginger|garlic|cumin|coriander|chilli|spices?)\b/ },
+  { key: 'fruits-nuts', re: /\b(cashew|almond|pistachio|walnut|dates?|avocado|mango|banana|apple|citrus|raisins?|sesame)\b/ },
+  { key: 'meat-dairy', re: /\b(halal\s*beef|beef|poultry|chicken|mutton|lamb|pork|milk\s*powder|whey|butter|cheese|dairy)\b/ },
+  { key: 'solar', re: /\b(solar\s*(?:panel|module|pv|inverter|battery|light|system)|photovoltaic|pv\s*module|bifacial|monocrystalline)\b/ },
+  { key: 'generator-power', re: /\b(generator|genset|transformer|switchgear|substation|power\s*plant|turbine|ups\s*system)\b/ },
+  { key: 'inverter-battery', re: /\b(inverter|lithium\s*(?:ion\s*)?battery|lifepo4|bess|energy\s*storage|battery\s*pack)\b/ },
+  { key: 'copper-aluminum', re: /\b(copper\s*(?:cathode|wire|rod|scrap|coil)|aluminum\s*(?:ingot|billet|coil|foil|extrusion)|aluminium|bauxite|zinc|nickel|lithium\s*carbonate)\b/ },
+  { key: 'steel-metal', re: /\b(steel|rebar|billet|hrc|crc|galvanized|stainless|iron\s*ore|wire\s*rod|structural\s*steel|pipe|tubes?)\b/ },
+  { key: 'cement-construction', re: /\b(cement|clinker|porcelain|ceramic\s*tile|granite|marble|gypsum|glass\s*sheet|roofing|plywood|timber|lumber)\b/ },
+  { key: 'chemicals-polymer', re: /\b(hdpe|ldpe|lldpe|pvc|pet\s*resin|polypropylene|caustic\s*soda|soda\s*ash|sulfuric\s*acid|methanol|ethanol|acetone|solvent|chemical|resin)\b/ },
+  { key: 'textiles-apparel', re: /\b(cotton\s*yarn|denim|fabric|polyester|garment|t-?shirt|hoodie|apparel|bedsheet|towel|textile|silk|wool|linen|jute)\b/ },
+  { key: 'leather', re: /\b(leather|buffalo\s*belt|cowhide|footwear|shoes?|handbag|wallet|jacket)\b/ },
+  { key: 'machinery', re: /\b(cnc|excavator|bulldozer|forklift|crane|tractor|compressor|pump|valve|boiler|chiller|lathe|milling|conveyor|machinery|packaging\s*machine)\b/ },
+  { key: 'automotive', re: /\b(tire|tyre|brake\s*pad|engine|auto\s*parts?|spare\s*parts?|oil\s*filter|battery\s*12v|ev\s*charger|electric\s*vehicle|truck|bus|automotive)\b/ },
+  { key: 'electronics', re: /\b(laptop|smartphone|pcb|semiconductor|led\s*display|server|router|sensor|microchip|capacitor|cctv|electronics|cable|fiber\s*optic)\b/ },
+  { key: 'medical-pharma', re: /\b(nitrile\s*glove|surgical|syringe|vaccine|pharmaceutical|api\s*grade|catheter|mri|ultrasound|ventilator|medical|ppe|face\s*mask)\b/ },
+  { key: 'wood-biomass', re: /\b(bamboo|wood\s*pellet|charcoal\s*briquette|hardwood\s*charcoal|sawdust|mdf|furniture)\b/ },
+  { key: 'packaging-paper', re: /\b(kraft\s*paper|corrugated\s*box|carton|a4\s*paper|pulp|stretch\s*film|jumbo\s*bag|fibc|bottle|packaging)\b/ },
+];
+
+export function getRfqCommodityFamily(rfq: {
+  productName?: string;
+  title?: string;
+  category?: string;
+}): string {
+  const raw = String(rfq.productName || rfq.title || '')
+    .toLowerCase()
+    .replace(/^wanted:\s*/i, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\b\d[\d,.]*\s*(?:mt|metric\s*tons?|tons?|tonnes?|barrels?|bbl|kg|kgs|liters?|litres?|units?|pieces?|pcs|meters?|drums?|gallons?|containers?|fcl|teu|mw|kw|kva|lb|lbs|bags?|boxes?|cartons?|pallets?)\b/gi, ' ');
+
+  for (const entry of RFQ_COMMODITY_FAMILY_PATTERNS) {
+    if (entry.re.test(raw)) {
+      if (entry.key === 'wood-biomass' && /leather|belt|apparel|jacket|shoe|hoodie|cotton|garment/.test(raw)) {
+        continue;
+      }
+      if (entry.key === 'en590' && /generator|genset|pump|tank|bladder/.test(raw)) {
+        continue;
+      }
+      return entry.key;
+    }
+  }
+
+  const cleaned = raw
+    .replace(/\b(bulk|urgent|spot|contract|container|order|export|import|grade|certified|direct|verified|premium|quality|supply|sourcing|requirement|for|fresh|wholesale|international|oem|odm|factory|supplier|buyer|shipment|delivery|fob|cif|cfr|exw|ddp|monthly|annual|trial|sample|high|pure|refined|natural|raw|new|top|best|with|and|the|of|in|to)\b/gi, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  if (!cleaned) {
+    return String(rfq.category || 'general').toLowerCase().replace(/[^a-z0-9]+/g, '-').trim() || 'general';
+  }
+  return cleaned.split(/\s+/).slice(0, 2).join('-');
+}
+
+/**
+ * Deduplicates Sample/AI-generated RFQs by normalized commodity-family + country
+ * (keeping the first occurrence). Real and Unverified RFQs are NEVER dropped.
+ * Ensures header totals, budget sums, status sums, and country facet counts stay
+ * mutually consistent without fabricating or relabeling sample records as real.
+ */
+export function dedupeSampleRfqsByFamilyAndCountry<T extends Record<string, any>>(rfqs: T[]): T[] {
+  if (!Array.isArray(rfqs) || rfqs.length === 0) return [];
+  const seenSampleFamilyCountry = new Set<string>();
+  const seenIds = new Set<string>();
+  const result: T[] = [];
+
+  for (const r of rfqs) {
+    if (!r) continue;
+    const id = String(r.id || '').trim();
+    if (id && seenIds.has(id)) continue;
+
+    if (isSampleOrGeneratedRfq(r)) {
+      const fam = getRfqCommodityFamily(r);
+      const normCountry = String(r.buyerCountry || '').toLowerCase().trim() || 'unspecified';
+      const sig = `${fam}::${normCountry}`;
+      if (seenSampleFamilyCountry.has(sig)) continue;
+      seenSampleFamilyCountry.add(sig);
+    }
+
+    if (id) seenIds.add(id);
+    result.push(r);
+  }
+  return result;
+}
+

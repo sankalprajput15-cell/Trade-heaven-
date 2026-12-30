@@ -1100,7 +1100,27 @@ export const bigrockApi = {
           const json = await safeParseJson(response);
           if (json) {
             const list = Array.isArray(json) ? json : (json.data || []);
-            const resolved = Array.isArray(list) ? list : [];
+            const rawArr = Array.isArray(list) ? list : [];
+            const resolved = rawArr.map((item: any) => {
+              if (!item || typeof item !== 'object') return item;
+              const rawTier = String(item.supplierTier ?? item.supplier_tier ?? '').trim().toUpperCase();
+              const isPaidTier =
+                Boolean(rawTier) &&
+                !rawTier.includes('FREE') &&
+                rawTier !== 'UNVERIFIED' &&
+                rawTier !== 'GUEST' &&
+                /\b(BASIC|SILVER|GOLD|PLATINUM|VIP|PRO|ENTERPRISE|PREMIUM|ESTABLISHMENT|FOUNDING_PARTNER|PAID)\b/.test(rawTier);
+              if (!isPaidTier) {
+                return {
+                  ...item,
+                  supplierIsVerified: false,
+                  supplier_is_verified: false,
+                  supplierTrustScore: undefined,
+                  supplier_trust_score: undefined
+                };
+              }
+              return item;
+            });
             cachedListingsData = resolved;
             cachedListingsAt = Date.now();
             if (resolved.length > 0) {
