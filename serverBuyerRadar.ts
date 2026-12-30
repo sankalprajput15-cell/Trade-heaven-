@@ -564,13 +564,42 @@ function normalizeToken(text?: string): string {
     .trim();
 }
 
+export function normalizeNameCountryKey(companyName?: string, country?: string): string {
+  const comp = normalizeToken(companyName)
+    .replace(/\b(llc|ltd|inc|corp|co|pvt|gmbh|limited|company|trading|international|global|s\.a\.|bv|b\.v\.)\b/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const ctry = normalizeToken(country)
+    .replace(/^dubai\s+/i, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return comp ? `${comp}|${ctry}` : '';
+}
+
 export function buildLeadFingerprint(companyName: string, country: string, website?: string, placeId?: string): string {
   if (placeId) return `pid:${placeId.trim().toLowerCase()}`;
   const dom = normalizeDomain(website);
   if (dom) return `dom:${dom}`;
-  const comp = normalizeToken(companyName).replace(/\b(llc|ltd|inc|corp|co|pvt|gmbh|limited|company|trading|international|global)\b/g, '').trim();
-  const ctry = normalizeToken(country);
-  return `name:${comp}|${ctry}`;
+  const nameKey = normalizeNameCountryKey(companyName, country);
+  return `name:${nameKey || normalizeToken(companyName)}`;
+}
+
+function findDuplicateLead(
+  leads: BuyerRadarLead[],
+  cand: { companyName?: string; country?: string; website?: string; placeId?: string; fingerprint?: string }
+): BuyerRadarLead | undefined {
+  const fp = cand.fingerprint || buildLeadFingerprint(cand.companyName || '', cand.country || '', cand.website, cand.placeId);
+  const dom = normalizeDomain(cand.website);
+  const pid = String(cand.placeId || '').trim().toLowerCase();
+  const nameKey = normalizeNameCountryKey(cand.companyName, cand.country);
+  return leads.find((l) => {
+    if (!l) return false;
+    if (fp && l.fingerprint === fp) return true;
+    if (pid && l.placeId && l.placeId.trim().toLowerCase() === pid) return true;
+    if (dom && l.website && normalizeDomain(l.website) === dom) return true;
+    if (nameKey && normalizeNameCountryKey(l.companyName, l.country) === nameKey) return true;
+    return false;
+  });
 }
 
 const STOP_WORDS = new Set([
@@ -786,15 +815,21 @@ function mountRadarHandlers(
     const owner = getOwner(req, res);
     if (!owner) return;
     const store = loadStore(owner);
+    const dedupedLeads: BuyerRadarLead[] = [];
+    for (const lead of store.leads) {
+      if (!lead) continue;
+      if (findDuplicateLead(dedupedLeads, lead)) continue;
+      dedupedLeads.push(lead);
+    }
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
     res.json({
       success: true,
       ownerScope: owner === 'admin' ? 'ADMIN' : 'MEMBER',
       updatedAt: store.updatedAt,
       searches: store.searches,
-      leads: store.leads,
+      leads: dedupedLeads,
       learningRules: store.learningRules,
-      stats: computeStats(store)
+      stats: computeStats({ ...store, leads: dedupedLeads })
     });
   });
 
@@ -883,6 +918,7 @@ function mountRadarHandlers(
     });
 
     const places: any[] = [];
+    const seenBatchKeys = new Set<string>();
     let suppressedCount = 0;
     const hub = discovery.center || { lat: 25.2048, lng: 55.2708 };
 
@@ -912,6 +948,16 @@ function mountRadarHandlers(
         suppressedCount += 1;
         return;
       }
+
+      const dom = normalizeDomain(cand.website || cand.sourceUrl);
+      const nameKey = normalizeNameCountryKey(cand.companyName, cand.country);
+      const pid = cand.placeId ? String(cand.placeId).trim().toLowerCase() : '';
+      if ((pid && seenBatchKeys.has(`pid:${pid}`)) || (dom && seenBatchKeys.has(`dom:${dom}`)) || (nameKey && seenBatchKeys.has(`name:${nameKey}`))) {
+        return;
+      }
+      if (pid) seenBatchKeys.add(`pid:${pid}`);
+      if (dom) seenBatchKeys.add(`dom:${dom}`);
+      if (nameKey) seenBatchKeys.add(`name:${nameKey}`);
 
       const angle = (idx / Math.max(1, discovery.candidates.length)) * Math.PI * 2;
       const dist = 0.04 + (idx % 4) * 0.025;
@@ -1140,9 +1186,13 @@ function mountRadarHandlers(
       if (itemCitations.length === 0 && groundedCitations.length > 0) itemCitations.push(groundedCitations[0]);
 
       const fingerprint = buildLeadFingerprint(companyName, country, website || sourceUrl);
-      if (existingFingerprints.has(fingerprint)) {
-        const existing = store.leads.find((l) => l.fingerprint === fingerprint);
-        if (existing) returnedLeads.push(existing);
+      const duplicate = existingFingerprints.has(fingerprint)
+        ? store.leads.find((l) => l.fingerprint === fingerprint)
+        : findDuplicateLead(store.leads, { companyName, country, website: website || sourceUrl, fingerprint });
+      if (duplicate) {
+        if (!returnedLeads.some((rl) => rl.id === duplicate.id)) {
+          returnedLeads.push(duplicate);
+        }
         continue;
       }
 
@@ -1265,9 +1315,13 @@ function mountRadarHandlers(
       }
 
       const fingerprint = buildLeadFingerprint(companyName, country, website, placeId);
-      if (existingFingerprints.has(fingerprint)) {
-        const existing = store.leads.find((l) => l.fingerprint === fingerprint);
-        if (existing) savedLeads.push(existing);
+      const duplicate = existingFingerprints.has(fingerprint)
+        ? store.leads.find((l) => l.fingerprint === fingerprint)
+        : findDuplicateLead(store.leads, { companyName, country, website, placeId, fingerprint });
+      if (duplicate) {
+        if (!savedLeads.some((sl) => sl.id === duplicate.id)) {
+          savedLeads.push(duplicate);
+        }
         continue;
       }
 

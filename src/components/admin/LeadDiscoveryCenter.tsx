@@ -357,7 +357,10 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
 
   // Load portal metadata + existing saved companies for preview deduplication
   const loadPortalContext = useCallback(async () => {
-    const metaRes = await fetchJsonSafeLead('/api/v1/admin/auto-buyers/commodities', { cache: 'no-store' });
+    const metaRes = await fetchJsonSafeLead('/api/v1/admin/auto-buyers/commodities', {
+      headers: authHeaders,
+      cache: 'no-store'
+    });
     if (metaRes.ok && metaRes.data) {
       if (Array.isArray(metaRes.data?.countries) && metaRes.data.countries.length > 0) {
         setCountries(
@@ -430,7 +433,7 @@ export const LeadDiscoveryCenter: React.FC<LeadDiscoveryCenterProps> = ({ authTo
     }
 
     setExistingPortalLeads(mapped);
-  }, []);
+  }, [authHeaders]);
 
   useEffect(() => {
     void loadPortalContext();

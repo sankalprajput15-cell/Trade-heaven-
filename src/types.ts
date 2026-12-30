@@ -341,6 +341,9 @@ export interface RfqRequirement {
   searchKeyword?: string;
   marketInsight?: string;
   marketDemandVerified?: boolean;
+  provenance?: 'user_submitted' | 'imported_pdf' | 'ai_generated_sample' | 'external_reference';
+  reviewStatus?: 'APPROVED' | 'PENDING_ADMIN_REVIEW' | 'FLAGGED_GENERATED';
+  isSampleDemand?: boolean;
   estimatedOrderValueUsd?: number;
   pageSequenceOrder?: number;
 }

@@ -16,6 +16,8 @@ import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
 import { HelpDeskContactFallback } from '../common/HelpDeskContactFallback';
 import { BuyLeadDirectChatModal } from '../chat/BuyLeadDirectChatModal';
 import { BuyLeadChatTarget } from '../../services/multiIdentityChatService';
+import { useAuth } from '../../context/AuthContext';
+import { normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import {
   resolveVerifiedBuyerBanner,
   resolveVerifiedBuyerFallbackBanner,
@@ -108,10 +110,12 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   selectedCurrency,
   onOpenBuyerProfile,
   onOpenCreateRfq,
-  currentUser = null,
+  currentUser: propCurrentUser = null,
   onOpenUpgradeModal,
   initialSearch = ''
 }) => {
+  const { user: authUser } = useAuth();
+  const currentUser = propCurrentUser || authUser;
   const [searchTerm, setSearchTerm] = useState(() => {
     if (initialSearch) return initialSearch.trim();
     if (typeof window !== 'undefined') {
@@ -240,12 +244,28 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     const searchTokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
 
     const combinedPool = new Map<string, DetailedBuyerProfile>();
-    for (const b of buyers) {
-      if (b?.id) combinedPool.set(b.id, b);
-    }
-    for (const b of liveMatchedBuyers) {
-      if (b?.id && !combinedPool.has(b.id)) combinedPool.set(b.id, b);
-    }
+    const seenEntitySigs = new Map<string, string>();
+    const addUniqueBuyer = (b: DetailedBuyerProfile) => {
+      if (!b || !b.id) return;
+      if (combinedPool.has(b.id)) return;
+      const compSig = `${normalizeCompanyNameKey(b.companyName || '')}::${String(b.country || '').trim().toLowerCase()}`;
+      if (compSig !== '::' && seenEntitySigs.has(compSig)) {
+        const existingId = seenEntitySigs.get(compSig)!;
+        const existing = combinedPool.get(existingId);
+        const existingHasContact = Boolean(existing?.contactEmail && !existing.contactEmail.includes('*'));
+        const nextHasContact = Boolean(b.contactEmail && !b.contactEmail.includes('*'));
+        if (!existingHasContact && nextHasContact) {
+          combinedPool.delete(existingId);
+          combinedPool.set(b.id, b);
+          seenEntitySigs.set(compSig, b.id);
+        }
+        return;
+      }
+      combinedPool.set(b.id, b);
+      if (compSig !== '::') seenEntitySigs.set(compSig, b.id);
+    };
+    for (const b of buyers) addUniqueBuyer(b);
+    for (const b of liveMatchedBuyers) addUniqueBuyer(b);
 
     const liveIds = new Set(liveMatchedBuyers.map(b => b.id));
 

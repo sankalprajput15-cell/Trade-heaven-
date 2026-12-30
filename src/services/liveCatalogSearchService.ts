@@ -670,26 +670,24 @@ export function buildInstantSearchBundleForKeyword(
       businessType: hub.businessType,
       tier: hub.tier,
       status: 'ACTIVE',
-      isVerifiedKYC: !isFree || i % 2 === 1,
-      trustScore: isFree ? 84 + (i % 5) : 94 + (i % 6),
-      responseRate: isFree ? '93%' : '99%',
-      avgResponseTime: isFree ? '< 4h' : '< 1h',
+      isVerifiedKYC: false,
+      trustScore: 0,
+      responseRate: 'N/A',
+      avgResponseTime: 'N/A',
       totalEmployees: isFree ? '25-80 Staff' : '250+ Staff',
       annualRevenueUsd: isFree ? '$2M - $5M USD' : '$25M - $80M USD',
       mainMarkets: ['Middle East', 'Europe', 'North America', 'Southeast Asia', 'Africa'],
-      certifications: isFree
-        ? ['Free Member', 'Export License Verified', 'ISO 9001:2015']
-        : [memberLabel, 'SGS Audited Factory', 'ISO 9001:2015', 'CE / RoHS'],
+      certifications: ['Sample Market Reference'],
       factorySizeSqM: isFree ? 4500 : 28000 + i * 4500,
       productionLines: isFree ? 3 : 10 + i * 2,
       logoUrl: primaryImage,
       bannerUrl: primaryImage,
-      description: `${companyName} (${memberLabel}) — Direct ${hub.businessType.toLowerCase()} and international wholesale exporter of ${displayKw} (${variant.grade}). Dispatches from ${hub.port}, ${hub.country} under FOB, CIF, and CFR terms with SGS pre-shipment inspection.`,
-      contactPerson: hub.contactPerson,
+      description: `${companyName} (Sample Reference) — Indicative ${hub.businessType.toLowerCase()} listing for ${displayKw} (${variant.grade}). Reference benchmark only; not a KYC-verified supplier account.`,
+      contactPerson: 'Sample Reference Listing',
       contactEmail: '',
       contactPhone: '',
-      tradeAssuranceLimitUsd: isFree ? 50000 : 450000 + i * 125000,
-      completedOrdersCount: isFree ? 12 + i * 3 : 85 + i * 24
+      tradeAssuranceLimitUsd: 0,
+      completedOrdersCount: 0
     };
 
     const productItem: Product = {

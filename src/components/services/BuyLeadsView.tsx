@@ -10,7 +10,9 @@ import { DEFAULT_SITE_SECTION_LAYOUTS } from '../../data/defaultSiteContent';
 import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../utils/gridLayoutUtils';
 import { singularizeUnit } from '../../utils/b2bTradeSanitizer';
 import { filterFreshListings } from '../../utils/catalogIntegrity';
+import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
+import { useAuth } from '../../context/AuthContext';
 import { 
   Radio, 
   Search, 
@@ -127,7 +129,7 @@ export const BuyLeadsView: React.FC<Props> = ({
   selectedCurrency,
   onSelectRfq,
   onOpenCreateRfq,
-  currentUser = null,
+  currentUser: propCurrentUser = null,
   onOpenUpgradeModal,
   onOpenRegisterFree,
   onNavigate,
@@ -136,6 +138,8 @@ export const BuyLeadsView: React.FC<Props> = ({
   products: propProducts = [],
   onRfqsUpdated
 }) => {
+  const { user: authUser } = useAuth();
+  const currentUser = propCurrentUser || authUser;
   const { siteContent } = useSiteContent();
   const buyLeadsLayout = useMemo(
     () =>
@@ -622,9 +626,25 @@ export const BuyLeadsView: React.FC<Props> = ({
     return counts;
   }, [rfqs]);
 
-  // Robust multi-token filtering & sorting (hides >60-day stale listings from default feed)
+  // Robust multi-token filtering, deduplication & sorting (hides >60-day stale & expired/closed listings from default feed)
   const filtered = useMemo(() => {
-    let list = filterFreshListings([...rfqs]);
+    const todayIso = new Date().toISOString().split('T')[0];
+    const seenIds = new Set<string>();
+    const seenRfqSigs = new Set<string>();
+    let list = filterFreshListings([...rfqs]).filter(r => {
+      if (!r || !r.id || seenIds.has(r.id)) return false;
+      const statusUpper = String(r.status || 'OPEN').toUpperCase();
+      if (statusUpper === 'CLOSED' || statusUpper === 'EXPIRED' || statusUpper === 'CANCELLED') return false;
+      const expStr = String((r as any).expiryDate || (r as any).deadline || '').trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(expStr) && expStr.slice(0, 10) < todayIso) {
+        return false;
+      }
+      const sig = `${String(r.productName || r.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}::${String(r.buyerCompany || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()}::${String(r.buyerCountry || '').toLowerCase().trim()}`;
+      if (sig !== '::::' && seenRfqSigs.has(sig)) return false;
+      seenIds.add(r.id);
+      if (sig !== '::::') seenRfqSigs.add(sig);
+      return true;
+    });
 
     const q = sanitizeSearchKeyword(searchTerm).trim();
     if (q) {
@@ -877,8 +897,8 @@ export const BuyLeadsView: React.FC<Props> = ({
   
   return (
     <div id="buy-leads-view-root" className="scroll-mt-28 space-y-6">
-      {/* Top Header */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-sm">
+      {/* Top Header (Stacked Layout) */}
+      <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 flex flex-col items-start gap-5 shadow-sm">
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold border border-rose-200">
             <Radio className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
@@ -1655,9 +1675,9 @@ export const BuyLeadsView: React.FC<Props> = ({
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {isAutoDemand && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-black">
-                              <TrendingUp className="w-3 h-3 text-emerald-600" />
-                              <span>Verified Market Demand</span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
+                              <TrendingUp className="w-3 h-3 text-amber-600" />
+                              <span>Sample / AI Market Demand</span>
                             </span>
                           )}
                           {!isAutoDemand && (
@@ -1667,8 +1687,10 @@ export const BuyLeadsView: React.FC<Props> = ({
                             </span>
                           )}
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold max-w-[190px] truncate">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
-                            <span className="truncate">{rfq.buyerCompany || 'Verified Buyer'}</span>
+                            {!isAutoDemand && rfq.buyerVerified && (
+                              <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                            )}
+                            <span className="truncate">{rfq.buyerCompany || (isAutoDemand ? 'Sample Demand Profile' : 'Buyer Inquiry')}</span>
                           </span>
                           {rfq.urgency === 'URGENT' && (
                             <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
@@ -1679,6 +1701,24 @@ export const BuyLeadsView: React.FC<Props> = ({
                         <span className="font-mono text-[11px] font-medium text-slate-500 tabular-nums">
                           {rfq.quotesCount} {rfq.quotesCount === 1 ? 'quote' : 'quotes'}
                         </span>
+                      </div>
+
+                      {/* Fixed-Aspect Lazy-Loaded Commodity Image with Fallback */}
+                      <div
+                        onClick={() => onSelectRfq(rfq)}
+                        className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 cursor-pointer shrink-0"
+                      >
+                        <SafeImage
+                          src={(rfq as any).image || (rfq as any).imageUrl || (Array.isArray((rfq as any).images) ? (rfq as any).images[0] : undefined)}
+                          alt={rfq.productName || rfq.title}
+                          productId={rfq.id}
+                          productTitle={rfq.productName || rfq.title}
+                          category={rfq.category}
+                          type="rfq"
+                          loading="lazy"
+                          className="w-full h-full"
+                          imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
                       </div>
 
                       {/* Product Title */}
@@ -1720,10 +1760,16 @@ export const BuyLeadsView: React.FC<Props> = ({
                           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Target Price / Order Value</div>
                           <div
                             className="font-mono font-semibold text-emerald-700 truncate mt-0.5"
-                            title={`Target: ${formatPrice(rfq.targetPriceUsd || 0)} per ${singularizeUnit(rfq.quantityUnit || 'Unit')}${estOrderValue > 0 ? ` • Est. Total Order: ${formatPrice(estOrderValue)}` : ''}`}
+                            title={(rfq.targetPriceUsd || 0) > 0 ? `Target: ${formatPrice(rfq.targetPriceUsd || 0)} per ${singularizeUnit(rfq.quantityUnit || 'Unit')}${estOrderValue > 0 ? ` • Est. Total Order: ${formatPrice(estOrderValue)}` : ''}` : 'Competitive Market Quote'}
                           >
-                            {formatPrice(rfq.targetPriceUsd || 0)}/{singularizeUnit(rfq.quantityUnit || 'Unit')}
-                            {estOrderValue > 0 ? ` (${formatPrice(estOrderValue)})` : ''}
+                            {(rfq.targetPriceUsd || 0) > 0 ? (
+                              <>
+                                {formatPrice(rfq.targetPriceUsd || 0)}/{singularizeUnit(rfq.quantityUnit || 'Unit')}
+                                {estOrderValue > 0 ? ` (${formatPrice(estOrderValue)})` : ''}
+                              </>
+                            ) : (
+                              'Competitive Market Quote'
+                            )}
                           </div>
                         </div>
                         <div className="min-w-0">
@@ -1743,7 +1789,14 @@ export const BuyLeadsView: React.FC<Props> = ({
                             <div className="min-w-0">
                               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Target Delivery</div>
                               <div className="font-medium text-slate-800 truncate mt-0.5">
-                                {rfq.targetDeliveryDate || 'Immediate / Prompt'}
+                                {(() => {
+                                  const raw = String(rfq.targetDeliveryDate || '').trim();
+                                  const todayIso = new Date().toISOString().split('T')[0];
+                                  if (!raw || (/^\d{4}-\d{2}-\d{2}/.test(raw) && raw.slice(0, 10) < todayIso)) {
+                                    return 'Rolling / Immediate Dispatch';
+                                  }
+                                  return raw;
+                                })()}
                               </div>
                             </div>
                             <div className="min-w-0 border-l border-slate-100 pl-2.5">
@@ -1810,13 +1863,13 @@ export const BuyLeadsView: React.FC<Props> = ({
                         <div className="flex items-center gap-2 truncate">
                           <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="font-bold truncate">
-                            {canViewDirectContact ? (rfq.buyerName || 'Verified Buyer Representative') : 'Protected Buyer Name'}
+                            {canViewDirectContact ? (rfq.buyerName || (isAutoDemand ? 'Sample Demand Desk' : 'Buyer Representative')) : 'Protected Buyer Name'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 truncate">
                           <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="font-semibold truncate">
-                            {canViewDirectContact ? (rfq.buyerCompany || 'Verified Buyer Company') : 'Protected Company Name'}
+                            {canViewDirectContact ? (rfq.buyerCompany || (isAutoDemand ? 'Sample Demand Profile' : 'Buyer Company')) : 'Protected Company Name'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 truncate">

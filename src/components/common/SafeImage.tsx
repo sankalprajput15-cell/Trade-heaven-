@@ -51,6 +51,7 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   onAdminOpenTarget?: () => void;
   siteLocationLabel?: string;
   skipTitleRule?: boolean;
+  onExhaustedFallback?: () => void;
 }
 
 export const optimizeUnsplashUrl = (
@@ -169,6 +170,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   onAdminOpenTarget,
   siteLocationLabel,
   skipTitleRule = false,
+  onExhaustedFallback,
   loading: callerLoading,
   decoding: callerDecoding,
   fetchPriority: callerFetchPriority,
@@ -759,6 +761,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           setAttemptIndex(effectiveAttemptIndex + 1);
         } else {
           setHasError(true);
+          onExhaustedFallback?.();
         }
       }
     } else if (!currentCandidate.startsWith('/assets/uploads/')) {
@@ -798,6 +801,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         imgEl.dataset.fallbackApplied = '1';
       }
       setHasError(true);
+      onExhaustedFallback?.();
     }
     callerOnError?.(e);
   };
@@ -892,6 +896,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     }
     if (e.currentTarget.naturalWidth === 0) {
       setHasError(true);
+      onExhaustedFallback?.();
       return;
     }
     setHasError(false);

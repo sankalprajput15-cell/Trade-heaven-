@@ -458,8 +458,10 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
               const blob = new Blob([textChunks[i] || ''], { type: 'text/plain' });
               fd.append('file', blob, `${label.replace(/[^a-z0-9._-]+/gi, '_') || 'import'}.txt`);
             }
+            const adminTok = typeof window !== 'undefined' ? String(window.localStorage.getItem('th_session_jwt_token') || '').trim() : '';
             const fbRes = await fetch('/api/v1/admin/rfqs/extract-pdf', {
               method: 'POST',
+              headers: adminTok ? { Authorization: `Bearer ${adminTok}` } : undefined,
               body: fd,
               signal: fbController.signal,
             });

@@ -196,8 +196,15 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [dismissedIds, setDismissedIds] = useState<string[]>(() => {
     try {
-      const raw = sessionStorage.getItem('th_dismissed_offers');
-      return raw ? JSON.parse(raw) : [];
+      const localRaw = localStorage.getItem('th_dismissed_offers');
+      const sessionRaw = sessionStorage.getItem('th_dismissed_offers');
+      const localParsed = localRaw ? JSON.parse(localRaw) : [];
+      const sessionParsed = sessionRaw ? JSON.parse(sessionRaw) : [];
+      const merged = [
+        ...(Array.isArray(localParsed) ? localParsed : []),
+        ...(Array.isArray(sessionParsed) ? sessionParsed : [])
+      ].map((x) => String(x));
+      return Array.from(new Set(merged));
     } catch {
       return [];
     }
@@ -252,9 +259,10 @@ export const PlatformAnnouncementBanner: React.FC<PlatformAnnouncementBannerProp
   };
 
   const handleDismiss = (id: string) => {
-    const next = [...dismissedIds, id];
+    const next = Array.from(new Set([...dismissedIds, id]));
     setDismissedIds(next);
     try {
+      localStorage.setItem('th_dismissed_offers', JSON.stringify(next));
       sessionStorage.setItem('th_dismissed_offers', JSON.stringify(next));
     } catch {}
   };

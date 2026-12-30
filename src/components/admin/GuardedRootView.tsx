@@ -25,7 +25,6 @@ export const GuardedRootView: React.FC<GuardedRootViewProps> = ({ children }) =>
           'th_verified_otp_session_v4_otp_only',
           'tradeheaven_user',
           'tradeheaven_auth_user',
-          'th_session_jwt_token',
           'th_admin_origin_user',
           'th_cms_access_permissions_v1'
         ];
@@ -34,19 +33,27 @@ export const GuardedRootView: React.FC<GuardedRootViewProps> = ({ children }) =>
           window.sessionStorage?.removeItem(k);
         });
 
-        // Only allow th_live_edit_mode to remain if the active session is a strict verified root admin
+        // Only allow th_live_edit_mode and th_session_jwt_token to remain if the active session is verified
         const activeSessionRaw = window.localStorage.getItem(VERIFIED_OTP_SESSION_KEY);
         if (!activeSessionRaw) {
           window.localStorage.removeItem('th_live_edit_mode');
+          window.localStorage.removeItem('th_session_jwt_token');
+          window.sessionStorage?.removeItem('th_session_jwt_token');
         } else {
           try {
             const parsed = JSON.parse(activeSessionRaw);
+            if (parsed && parsed.otpVerified === true && typeof parsed.token === 'string' && parsed.token.length >= 8) {
+              window.localStorage.setItem('th_session_jwt_token', parsed.token);
+            } else {
+              window.localStorage.removeItem('th_session_jwt_token');
+            }
             if (!isStrictVerifiedRootAdmin(parsed)) {
               window.localStorage.removeItem('th_live_edit_mode');
             }
           } catch {
             window.localStorage.removeItem(VERIFIED_OTP_SESSION_KEY);
             window.localStorage.removeItem('th_live_edit_mode');
+            window.localStorage.removeItem('th_session_jwt_token');
           }
         }
       }

@@ -4218,7 +4218,8 @@ switch ($action) {
     // -------------------------------------------------------------
     case 'auto_batch_persist_rfqs':
     case 'auto_batch_persist':
-        $incoming_rfqs = isset($input['rfqs']) && is_array($input['rfqs']) ? $input['rfqs'] : [];
+        th_api_require_admin_jwt();
+        $incoming_rfqs = isset($input['rfqs']) && is_array($input['rfqs']) ? array_slice($input['rfqs'], 0, 100) : [];
         $batch_keyword = trim((string)($input['keyword'] ?? ''));
         $batch_insight = trim((string)($input['insightSummary'] ?? ''));
         if (empty($incoming_rfqs)) {
@@ -4295,16 +4296,17 @@ switch ($action) {
             $incoterm_str = trim((string)($raw['preferredIncoterm'] ?? $raw['incoterms'] ?? 'CIF'));
             $port_str = trim((string)($raw['destinationPort'] ?? $raw['destination_port'] ?? 'Global Port'));
             $specs_str = trim((string)($raw['detailedRequirements'] ?? $raw['detailedDescription'] ?? $raw['specifications'] ?? ''));
-            $b_name = trim((string)($raw['buyerName'] ?? $raw['buyer_name'] ?? 'International Procurement Officer'));
-            $b_comp = trim((string)($raw['buyerCompany'] ?? $raw['buyer_company'] ?? 'Global Trading Corp'));
-            $b_country = trim((string)($raw['buyerCountry'] ?? $raw['buyer_country'] ?? 'United States'));
-            $b_email = trim((string)($raw['buyerEmail'] ?? $raw['buyer_email'] ?? 'sourcing@globaltrade.com'));
+            $b_name = trim((string)($raw['buyerName'] ?? $raw['buyer_name'] ?? 'Sample Demand Desk'));
+            $b_comp = trim((string)($raw['buyerCompany'] ?? $raw['buyer_company'] ?? 'Sample Demand Profile'));
+            $b_country = trim((string)($raw['buyerCountry'] ?? $raw['buyer_country'] ?? 'United Arab Emirates'));
+            $b_email_raw = trim((string)($raw['buyerEmail'] ?? $raw['buyer_email'] ?? ''));
+            $b_email = ($b_email_raw !== '' && filter_var($b_email_raw, FILTER_VALIDATE_EMAIL)) ? $b_email_raw : '';
             $b_phone = trim((string)($raw['buyerPhone'] ?? $raw['buyer_phone'] ?? ''));
             $b_addr = trim((string)($raw['buyerAddress'] ?? $raw['buyer_address'] ?? ''));
             $pay_str = trim((string)($raw['paymentTerms'] ?? $raw['payment_terms'] ?? 'CIF, LC / TT'));
             $s_kw = trim((string)($raw['searchKeyword'] ?? $raw['search_keyword'] ?? $batch_keyword ?: $p_title));
             $m_ins = trim((string)($raw['marketInsight'] ?? $raw['market_insight'] ?? $batch_insight));
-            $p_lbl = trim((string)($raw['postedLabel'] ?? $raw['posted_label'] ?? 'Just now'));
+            $p_lbl = 'Sample Estimate';
             $imgs_json = json_encode($raw_img !== '' ? [$raw_img] : [], JSON_UNESCAPED_SLASHES);
 
             if ($db_connected && $pdo) {

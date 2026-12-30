@@ -939,33 +939,57 @@ export function resolveRealisticB2bMoq(item: {
 const sanitizedProductCache = new WeakMap<object, any>();
 const sanitizedRfqCache = new WeakMap<object, any>();
 
+const PETROLEUM_CATEGORY_GUARD_RX =
+  /\b(en\s*-?\s*590|en590|ulsd|diesel|crude\s*oil|crude\s*petroleum|bonny\s*light|blco|espo\s*(?:blend|crude)?|brent\s*crude|wti\s*crude|jet\s*-?\s*a-?1|jp\s*-?\s*54|bitumen|asphalt|fuel\s*oil|mazut|m100|petcoke|petroleum)\b/i;
+
+const EDIBLE_OIL_ONLY_RX =
+  /^\s*(?:refined\s+|crude\s+)?(?:sunflower|soybean|soya\s*bean|palm|olive|canola|rapeseed|corn|vegetable|coconut|mustard|cooking)\s*oil\b/i;
+
+function resolveCanonicalCommodityCategory(
+  rawCategory?: string,
+  titleOrProduct?: string,
+  description?: string
+): string | undefined {
+  const cat = String(rawCategory || '').trim();
+  const titleStr = String(titleOrProduct || '').trim();
+  const isPetroleum =
+    (PETROLEUM_CATEGORY_GUARD_RX.test(titleStr) || /\bcrude\s*oil\b/i.test(String(description || ''))) &&
+    !EDIBLE_OIL_ONLY_RX.test(titleStr);
+  if (isPetroleum && (!cat || /agriculture|agro|food|chemical|polymer/i.test(cat))) {
+    return 'Energy & Petroleum';
+  }
+  return cat || undefined;
+}
+
 export function sanitizeProductForB2B<T extends Partial<Product> & Record<string, any>>(product: T): T {
   if (!product || typeof product !== 'object') return product;
   const cached = sanitizedProductCache.get(product);
   if (cached) return cached;
 
+  const resolvedCategory = resolveCanonicalCommodityCategory(product.category, product.title, product.description) || product.category;
+
   const cleanTitle = stripMismatchedCategoryModifiers(
     product.title || '',
-    product.category,
+    resolvedCategory,
     product.subCategory
   );
   const cleanDescription = stripMismatchedCategoryModifiers(
     product.description || '',
-    product.category,
+    resolvedCategory,
     product.subCategory
   );
   const cleanSpecs = sanitizeProductSpecifications(
     product.specifications,
     cleanTitle || product.title,
-    product.category,
+    resolvedCategory,
     product.subCategory
   );
 
-  const spec = resolveRealisticB2bMoq({ ...product, title: cleanTitle || product.title });
+  const spec = resolveRealisticB2bMoq({ ...product, category: resolvedCategory, title: cleanTitle || product.title });
   const seed = `${product.id || ''}|${cleanTitle || product.title || ''}`;
-  const effectiveFob = spec.benchmarkUnitPriceUsd;
+  const effectiveFob = Math.max(0.05, Number(spec.benchmarkUnitPriceUsd) || 1);
 
-  const low = roundPrice(Math.max(0.04, effectiveFob * 0.92));
+  const low = roundPrice(Math.max(0.05, effectiveFob * 0.92));
   const high = roundPrice(Math.max(low + (low < 1 ? 0.05 : 1), effectiveFob * 1.12));
   const priceRangeUsd = `$${low.toLocaleString()} - $${high.toLocaleString()} / ${spec.unitSingular}`;
 
@@ -973,7 +997,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     Array.isArray(product.priceTiers) && product.priceTiers.length > 0
       ? product.priceTiers.map((tier: any, idx: number) => {
           const tMin = parseLeadingNumber(tier?.minQty);
-          const tierPrice = roundPrice(Math.max(0.04, effectiveFob * (1 - idx * 0.04)));
+          const tierPrice = roundPrice(Math.max(0.05, effectiveFob * (1 - idx * 0.04)));
           return {
             ...tier,
             minQty: Math.max(spec.moq * (idx + 1), tMin),
@@ -1021,6 +1045,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
 
   const result = {
     ...product,
+    ...(resolvedCategory ? { category: resolvedCategory } : {}),
     ...(cleanTitle ? { title: cleanTitle } : {}),
     ...(sanitizedDescription ? { description: sanitizedDescription } : {}),
     ...(cleanSpecs !== undefined ? { specifications: cleanSpecs } : {}),
@@ -1049,8 +1074,15 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
   const cached = sanitizedRfqCache.get(rfq);
   if (cached) return cached;
 
+  const resolvedRfqCategory =
+    resolveCanonicalCommodityCategory(
+      rfq.category,
+      rfq.productName || rfq.title,
+      rfq.detailedRequirements || rfq.detailedDescription
+    ) || rfq.category;
+
   const rawTitleFallback = (() => {
-    const cat = String(rfq.category || '').trim();
+    const cat = String(resolvedRfqCategory || '').trim();
     const port = String(rfq.destinationPort || '').trim();
     if (cat && port) return `${cat} — Import Inquiry (${port})`;
     if (cat) return `${cat} Procurement Inquiry`;
@@ -1064,7 +1096,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     .replace(/\bPremium\s+Export\s+Grade\s+Premium\b/gi, 'Premium Export Grade')
     .replace(/\s+/g, ' ')
     .trim();
-  const cleanTitle = stripMismatchedCategoryModifiers(rawCleanTitle, rfq.category);
+  const cleanTitle = stripMismatchedCategoryModifiers(rawCleanTitle, resolvedRfqCategory);
 
   const rawCleanProductName = String(rfq.productName || cleanTitle)
     .replace(/\[?auto[-_\s]?generated\]?/gi, '')
@@ -1074,14 +1106,14 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
     .replace(/\bPremium\s+Export\s+Grade\s+Premium\b/gi, 'Premium Export Grade')
     .replace(/\s+/g, ' ')
     .trim();
-  const cleanProductName = stripMismatchedCategoryModifiers(rawCleanProductName, rfq.category);
+  const cleanProductName = stripMismatchedCategoryModifiers(rawCleanProductName, resolvedRfqCategory);
 
   const seed = `${rfq.id || ''}|${cleanProductName}|${rfq.buyerCountry || ''}`;
   const spec = resolveRealisticB2bMoq({
     id: rfq.id,
     title: cleanTitle,
     productName: cleanProductName,
-    category: rfq.category,
+    category: resolvedRfqCategory,
     targetQuantity: parseLeadingNumber(rfq.targetQuantity ?? rfq.quantity),
     quantityUnit: rfq.quantityUnit || rfq.unit,
     targetPriceUsd: parseLeadingNumber(rfq.targetPriceUsd ?? rfq.targetPrice)
@@ -1089,7 +1121,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
 
   const targetQuantity = spec.moq;
   const quantityUnit = spec.unit;
-  const targetPriceUsd = spec.benchmarkUnitPriceUsd;
+  const targetPriceUsd = Math.max(0.05, Number(spec.benchmarkUnitPriceUsd) || 1);
   const estimatedOrderValueUsd = Math.max(
     targetPriceUsd,
     Math.round(targetQuantity * targetPriceUsd * 100) / 100
@@ -1111,6 +1143,7 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
 
   const result = {
     ...rfq,
+    ...(resolvedRfqCategory ? { category: resolvedRfqCategory } : {}),
     title: cleanTitle,
     productName: cleanProductName,
     targetQuantity,

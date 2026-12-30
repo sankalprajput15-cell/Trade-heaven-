@@ -30,6 +30,7 @@ import {
 import type { AuthUser } from '../../types';
 import {
   buyerRadarService,
+  type BuyerRadarLead,
   type BuyerRadarLearningRules,
   type BuyerRadarScope,
   type BuyerRadarTargetRole,
@@ -57,12 +58,14 @@ interface BuyerRadarMapPaneProps {
   targetRole: BuyerRadarTargetRole;
   center: { lat: number; lng: number };
   learningRules: BuyerRadarLearningRules;
+  pipelineLeads?: BuyerRadarLead[];
   currentUser?: AuthUser | null;
   scope?: BuyerRadarScope;
   onPlacesDiscovered: (places: TransientMapBuyer[], suppressedCount: number, waveNumber: number) => void;
   onSavePlaceLead: (place: TransientMapBuyer, autoApprove: boolean) => Promise<void>;
   onRejectPlaceLead: (place: TransientMapBuyer, reasonTag: string, negativeKeyword?: string) => Promise<void>;
   onSwitchToWebSearch?: () => void;
+  onResetSearch?: () => void;
 }
 
 const BUYER_WAVE_SYNONYMS = [
@@ -168,6 +171,7 @@ const InteractiveOsmRadarMap: React.FC<{
   const [size, setSize] = useState({ width: 640, height: 500 });
   const [zoom, setZoom] = useState(10);
   const [viewCenter, setViewCenter] = useState(center);
+  const [failedTiles, setFailedTiles] = useState<Record<string, boolean>>({});
   const dragRef = useRef<{ active: boolean; startX: number; startY: number; worldX: number; worldY: number } | null>(null);
 
   useEffect(() => {
@@ -255,20 +259,41 @@ const InteractiveOsmRadarMap: React.FC<{
       onMouseLeave={() => {
         if (dragRef.current) dragRef.current.active = false;
       }}
-      className="relative w-full h-full select-none overflow-hidden bg-slate-200 cursor-grab active:cursor-grabbing"
+      className="relative w-full h-full select-none overflow-hidden bg-slate-900 cursor-grab active:cursor-grabbing"
     >
-      {/* OSM Raster Slippy Tiles */}
+      {/* Clean SVG Geo-Radar Grid Backdrop (always visible behind tiles or when map tiles/API key are unavailable) */}
+      <svg className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+        <defs>
+          <pattern id="radar-geo-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(148,163,184,0.14)" strokeWidth="1" />
+          </pattern>
+          <radialGradient id="radar-sweep-grad" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stopColor="rgba(56,189,248,0.18)" />
+            <stop offset="65%" stopColor="rgba(15,41,77,0.42)" />
+            <stop offset="100%" stopColor="rgba(15,23,42,0.92)" />
+          </radialGradient>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#radar-sweep-grad)" />
+        <rect width="100%" height="100%" fill="url(#radar-geo-grid)" />
+      </svg>
+
+      {/* OSM Raster Slippy Tiles (auto-hidden cleanly on error so zero broken tile icons ever show) */}
       <div className="absolute inset-0 pointer-events-none">
-        {tiles.map((t) => (
-          <img
-            key={t.key}
-            src={t.url}
-            alt=""
-            draggable={false}
-            style={{ left: `${t.left}px`, top: `${t.top}px`, width: '256px', height: '256px' }}
-            className="absolute max-w-none"
-          />
-        ))}
+        {tiles.map((t) =>
+          failedTiles[t.key] ? null : (
+            <img
+              key={t.key}
+              src={t.url}
+              alt=""
+              draggable={false}
+              onError={() =>
+                setFailedTiles((prev) => (prev[t.key] ? prev : { ...prev, [t.key]: true }))
+              }
+              style={{ left: `${t.left}px`, top: `${t.top}px`, width: '256px', height: '256px' }}
+              className="absolute max-w-none"
+            />
+          )
+        )}
       </div>
 
       {/* Radar Search Radius Overlay */}
@@ -277,10 +302,19 @@ const InteractiveOsmRadarMap: React.FC<{
           cx={originLeft}
           cy={originTop}
           r={radiusPx}
-          fill={targetRole === 'SUPPLIERS' ? 'rgba(6,95,70,0.08)' : 'rgba(15,41,77,0.08)'}
-          stroke={targetRole === 'SUPPLIERS' ? '#065F46' : '#0F294D'}
+          fill={targetRole === 'SUPPLIERS' ? 'rgba(16,185,129,0.12)' : 'rgba(234,88,12,0.10)'}
+          stroke={targetRole === 'SUPPLIERS' ? '#34D399' : '#FB923C'}
           strokeWidth="1.5"
           strokeDasharray="6 4"
+        />
+        <circle
+          cx={originLeft}
+          cy={originTop}
+          r={Math.max(12, Math.round(radiusPx * 0.55))}
+          fill="none"
+          stroke="rgba(148,163,184,0.35)"
+          strokeWidth="1"
+          strokeDasharray="3 4"
         />
         <circle cx={originLeft} cy={originTop} r="5" fill="#EA580C" stroke="#FFFFFF" strokeWidth="2" />
       </svg>
@@ -398,8 +432,13 @@ const InteractiveOsmRadarMap: React.FC<{
       </div>
 
       {/* Mode Badge & Attribution */}
-      <div className="absolute bottom-1.5 right-2 bg-white/90 rounded px-2 py-0.5 text-[10px] text-slate-600 z-20">
-        Live Global Registry Radar • ©{' '}
+      <div className="absolute bottom-2 left-2 bg-slate-950/80 backdrop-blur border border-slate-700/70 rounded-lg px-2.5 py-1 text-[10px] font-semibold text-slate-100 z-20">
+        {tiles.length > 0 && tiles.every((t) => failedTiles[t.key])
+          ? 'Geo-Radar Coordinate Grid + Directory Fallback'
+          : `Geo-Radar: ${viewCenter.lat.toFixed(2)}°, ${viewCenter.lng.toFixed(2)}°`}
+      </div>
+      <div className="absolute bottom-2 right-2 bg-white/90 rounded px-2 py-0.5 text-[10px] text-slate-600 z-20">
+        Registry Radar • ©{' '}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
           OpenStreetMap
         </a>{' '}
@@ -772,18 +811,21 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
   targetRole,
   center,
   learningRules,
+  pipelineLeads = [],
   currentUser,
   scope = 'ADMIN',
   onPlacesDiscovered,
   onSavePlaceLead,
   onRejectPlaceLead,
-  onSwitchToWebSearch
+  onSwitchToWebSearch,
+  onResetSearch
 }) => {
   const mapsApiKey = String(import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '').trim();
   const [useOsmFallback, setUseOsmFallback] = useState(!mapsApiKey);
   const [places, setPlaces] = useState<TransientMapBuyer[]>([]);
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [hasSearchedOnce, setHasSearchedOnce] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [totalSuppressed, setTotalSuppressed] = useState(0);
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
@@ -795,6 +837,28 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
   const [waveTriggerKey, setWaveTriggerKey] = useState('');
   const [autoDeepScanRemaining, setAutoDeepScanRemaining] = useState(0);
   const lastSearchTriggerRef = useRef(0);
+
+  const fallbackEntities = useMemo(() => {
+    const roleFiltered = (pipelineLeads || []).filter((l) => {
+      if (!l || l.status === 'REJECTED') return false;
+      const ctry = String(l.country || '').toLowerCase();
+      if (/\bindia\b/i.test(ctry) || /\.in\b/i.test(String(l.website || ''))) return false;
+      return (l.targetRole || 'BUYERS') === targetRole;
+    });
+    const pool = roleFiltered.length > 0
+      ? roleFiltered
+      : (pipelineLeads || []).filter((l) => l && l.status !== 'REJECTED' && !/\bindia\b/i.test(String(l.country || '')));
+    const seen = new Set<string>();
+    const deduped: BuyerRadarLead[] = [];
+    for (const item of pool) {
+      const sig = `${String(item.companyName || '').toLowerCase().trim()}::${String(item.country || '').toLowerCase().trim()}`;
+      if (seen.has(sig)) continue;
+      seen.add(sig);
+      deduped.push(item);
+      if (deduped.length >= 6) break;
+    }
+    return deduped;
+  }, [pipelineLeads, targetRole]);
 
   // Switch cleanly to interactive OSM Radar if Google Maps auth fails or quota is exceeded
   useEffect(() => {
@@ -820,6 +884,7 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
     setTotalSuppressed(0);
     setSelectedPlaceId(null);
     setSearchError(null);
+    setHasSearchedOnce(true);
     setWaveNumber(1);
     setAutoDeepScanRemaining(0);
     setWaveTriggerKey(`${searchTriggerId}|w1|${targetRole}|${productQuery}|${market}|${center.lat.toFixed(2)}`);
@@ -829,6 +894,7 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
     if (isSearching || !productQuery.trim()) return;
     const nextWave = Math.max(1, waveNumber + 1);
     setSearchError(null);
+    setHasSearchedOnce(true);
     setWaveNumber(nextWave);
     if (autoCount > 0) setAutoDeepScanRemaining(autoCount - 1);
     setWaveTriggerKey(`${searchTriggerId}|w${nextWave}|${Date.now()}`);
@@ -1048,16 +1114,117 @@ export const BuyerRadarMapPane: React.FC<BuyerRadarMapPaneProps> = ({
             </div>
           )}
 
-          {places.length === 0 && !isSearching && !searchError && (
-            <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center">
-              <MapPin className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-              <p className="text-sm font-bold text-[#0F294D]">
-                Ready for continuous {targetRole === 'SUPPLIERS' ? 'supplier' : 'buyer'} discovery
-              </p>
-              <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto">
-                Click <strong>Find Live {targetRole === 'SUPPLIERS' ? 'Suppliers' : 'Buyers'}</strong>, then click <strong>Keep Searching (4-Wave Deep Scan)</strong> to discover verified non-Indian trade entities on the interactive radar map.
-              </p>
+          {places.length === 0 && !isSearching && !searchError && hasSearchedOnce && (
+            <div className="bg-amber-50/60 border border-dashed border-amber-300 rounded-2xl p-6 text-center space-y-3">
+              <MapPin className="w-8 h-8 text-amber-500 mx-auto" />
+              <div>
+                <p className="text-sm font-bold text-[#0F294D]">
+                  No matching live {roleNoun} returned for &ldquo;{productQuery}&rdquo; in {market}
+                </p>
+                <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto">
+                  Try broadening the market city/country, switching to Live Tenders web scan, or reset to view saved pipeline contacts.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasSearchedOnce(false);
+                    setWaveNumber(0);
+                    setWaveTriggerKey('');
+                    onResetSearch?.();
+                  }}
+                  className="px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold text-[#0F294D] hover:bg-slate-50 cursor-pointer"
+                >
+                  Reset Search
+                </button>
+                {onSwitchToWebSearch && (
+                  <button
+                    type="button"
+                    onClick={onSwitchToWebSearch}
+                    className="px-3 py-1.5 rounded-xl bg-[#EA580C] text-white text-xs font-bold hover:bg-orange-700 cursor-pointer"
+                  >
+                    Switch to Live Tenders
+                  </button>
+                )}
+              </div>
             </div>
+          )}
+
+          {places.length === 0 && !isSearching && !searchError && !hasSearchedOnce && (
+            fallbackEntities.length > 0 ? (
+              <div className="space-y-2.5">
+                <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-extrabold text-[#0F294D]">
+                      Fallback Directory • {fallbackEntities.length} Verified Pipeline {targetRole === 'SUPPLIERS' ? 'Suppliers' : 'Buyers'}
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Maps key optional — run live OSM/GLEIF scan anytime or inspect saved contacts below.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => launchNextWave(0)}
+                    disabled={isSearching || !productQuery.trim()}
+                    className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#0F294D] text-white text-[11px] font-bold hover:bg-[#1a3d6d] cursor-pointer disabled:opacity-50"
+                  >
+                    Live Scan
+                  </button>
+                </div>
+
+                {fallbackEntities.map((lead, idx) => (
+                  <div
+                    key={lead.id || idx}
+                    className="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2 hover:border-slate-300 transition-colors"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        <span className="w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 bg-[#0F294D] text-white">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <h4 className="text-sm font-bold text-[#0F294D] leading-snug truncate">
+                            {lead.companyName}
+                          </h4>
+                          <p className="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
+                            {lead.country} • {lead.category || lead.productQuery}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold shrink-0">
+                        {lead.status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                      <span className="text-slate-500 truncate">
+                        Query: <strong className="text-slate-700">{lead.productQuery}</strong>
+                      </span>
+                      {lead.website && (
+                        <a
+                          href={lead.website}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-bold text-blue-700 hover:underline shrink-0"
+                        >
+                          <Globe className="w-3 h-3" /> Website
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center">
+                <MapPin className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                <p className="text-sm font-bold text-[#0F294D]">
+                  Ready for continuous {targetRole === 'SUPPLIERS' ? 'supplier' : 'buyer'} discovery
+                </p>
+                <p className="text-xs text-slate-600 mt-1 max-w-xs mx-auto">
+                  Click <strong>Find Live {targetRole === 'SUPPLIERS' ? 'Suppliers' : 'Buyers'}</strong>, then click <strong>Keep Searching (4-Wave Deep Scan)</strong> to discover verified non-Indian trade entities on the interactive radar map.
+                </p>
+              </div>
+            )
           )}
 
           {places.map((place, idx) => {

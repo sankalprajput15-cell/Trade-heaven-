@@ -97,8 +97,10 @@ export const RealPdfBuyLeadsImporterModal: React.FC<RealPdfBuyLeadsImporterModal
         const formData = new FormData();
         formData.append('file', file);
 
+        const adminTok = typeof window !== 'undefined' ? String(window.localStorage.getItem('th_session_jwt_token') || '').trim() : '';
         const res = await fetch('/api/v1/admin/rfqs/extract-pdf', {
           method: 'POST',
+          headers: adminTok ? { Authorization: `Bearer ${adminTok}` } : undefined,
           body: formData
         });
         const data = await res.json().catch(() => null);
@@ -139,9 +141,13 @@ export const RealPdfBuyLeadsImporterModal: React.FC<RealPdfBuyLeadsImporterModal
     setIsSaving(true);
     setErrorMsg(null);
     try {
+      const adminTok = typeof window !== 'undefined' ? String(window.localStorage.getItem('th_session_jwt_token') || '').trim() : '';
       const res = await fetch('/api/v1/admin/rfqs/save-imported', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminTok ? { Authorization: `Bearer ${adminTok}` } : {})
+        },
         body: JSON.stringify({ leads: draftLeads })
       });
       const data = await res.json().catch(() => null);

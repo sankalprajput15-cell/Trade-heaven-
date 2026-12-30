@@ -26086,26 +26086,27 @@ function isCustomPageAdminRequest(req: express.Request): boolean {
     const jwtRole = String(payload?.role || '').trim().toUpperCase();
     if (
       payload &&
-      (jwtRole === 'ADMIN' ||
-        (jwtEmail &&
-          (AUTHORIZED_ROOT_ADMIN_EMAILS.has(jwtEmail) ||
-            jwtEmail === 'sankalprajput15@gmail.com' ||
-            jwtEmail === 'yr943334@gmail.com')))
+      jwtRole === 'ADMIN' &&
+      jwtEmail &&
+      AUTHORIZED_ROOT_ADMIN_EMAILS.has(jwtEmail)
     ) {
       return true;
     }
   }
-  const userRole = String(req.headers['x-user-role'] || req.body?.user?.role || '').trim().toUpperCase();
-  const userEmail = String(req.headers['x-user-email'] || req.body?.user?.email || '').trim().toLowerCase();
-  return Boolean(
-    userRole === 'ADMIN' ||
-      (userEmail &&
-        (userEmail === String(ADMIN_EMAIL || '').toLowerCase() ||
-          userEmail === 'sankalprajput15@gmail.com' ||
-          userEmail === 'yr943334@gmail.com' ||
-          AUTHORIZED_ROOT_ADMIN_EMAILS.has(userEmail) ||
-          serverAuthorizedUsers.some(u => u.status === 'ACTIVE' && u.email.toLowerCase() === userEmail)))
-  );
+  const providedKey = String(req.headers['x-api-key'] || req.headers['x-admin-key'] || '').trim();
+  const validKeys = [process.env.PHP_API_KEY, process.env.ADMIN_SECRET_KEY]
+    .map(k => String(k || '').trim())
+    .filter(k => k.length >= 16);
+  if (providedKey && validKeys.length > 0) {
+    const providedBuf = Buffer.from(providedKey);
+    for (const k of validKeys) {
+      const keyBuf = Buffer.from(k);
+      if (providedBuf.length === keyBuf.length && crypto.timingSafeEqual(providedBuf, keyBuf)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 // GET /api/v1/public/custom-pages — List published custom pages
@@ -30915,7 +30916,7 @@ function getVisuallyVerifiedSectorFallbackUrls(subjectLower: string): string[] {
   }
   if (/\b(?:automotive|auto\s*parts|vehicle|ev\b|tire|tyre|truck|car)\b/i.test(subjectLower)) {
     return [
-      'https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg',
+      '/assets/uploads/category-automotive-ev.jpg',
       'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg'
     ];
   }
@@ -31395,10 +31396,10 @@ app.post('/api/v1/rfqs/discover-market-demand', async (req, res) => {
         specifications: String(item.detailedRequirements || `Verified global import demand for ${rawKeyword}. Export grade packaging and pre-shipment inspection required.`).trim(),
         detailedRequirements: String(item.detailedRequirements || `Verified global import demand for ${rawKeyword}. Export grade packaging and pre-shipment inspection required.`).trim(),
         detailedDescription: String(item.detailedRequirements || `Verified global import demand for ${rawKeyword}. Export grade packaging and pre-shipment inspection required.`).trim(),
-        buyer_name: String(item.buyerName || 'International Procurement Director').trim(),
-        buyerName: String(item.buyerName || 'International Procurement Director').trim(),
-        buyer_company: String(item.buyerCompany || 'Global Commodity Importers Ltd.').trim(),
-        buyerCompany: String(item.buyerCompany || 'Global Commodity Importers Ltd.').trim(),
+        buyer_name: 'Sample Market Demand Desk',
+        buyerName: 'Sample Market Demand Desk',
+        buyer_company: `${String(item.buyerCompany || 'Sample Importer').trim()} (Sample)`,
+        buyerCompany: `${String(item.buyerCompany || 'Sample Importer').trim()} (Sample)`,
         buyer_country: String(item.buyerCountry || 'United Arab Emirates').trim(),
         buyerCountry: String(item.buyerCountry || 'United Arab Emirates').trim(),
         buyer_email: sanitizeRealContactEmail(String(item.buyerEmail || '').trim()),
@@ -31409,28 +31410,31 @@ app.post('/api/v1/rfqs/discover-market-demand', async (req, res) => {
         buyerAddress: String(item.buyerAddress || `${item.destinationPort || 'Trade Zone'}, ${item.buyerCountry || 'UAE'}`).trim(),
         paymentTerms: String(item.paymentTerms || `${incoterm}, LC / TT`).trim(),
         payment_terms: String(item.paymentTerms || `${incoterm}, LC / TT`).trim(),
-        postedLabel: String(item.postedLabel || (idx === 0 ? 'Today' : `${idx + 1} hours ago`)).trim(),
-        posted_label: String(item.postedLabel || (idx === 0 ? 'Today' : `${idx + 1} hours ago`)).trim(),
-        buyerVerified: true,
-        urgency: idx === 0 ? 'URGENT' : 'STANDARD',
-        quotesCount: activeQuotes,
-        viewsCount: activeViews,
+        postedLabel: 'Sample Estimate',
+        posted_label: 'Sample Estimate',
+        buyerVerified: false,
+        urgency: 'STANDARD',
+        quotesCount: 0,
+        viewsCount: 0,
         status: 'OPEN',
-        source: String(item.source || 'live_verified_global'),
-        sourcePlatform: 'Trade Heaven Verified Demand',
+        source: 'auto_generated',
+        sourcePlatform: 'Sample / AI Market Demand',
         sourceUrl: undefined,
         externalRfqId: item.externalRfqId || undefined,
-        syncTag: 'live_verified_demand',
-        sync_tag: 'live_verified_demand',
+        syncTag: 'sample_market_demand',
+        sync_tag: 'sample_market_demand',
+        provenance: 'ai_generated_sample',
+        reviewStatus: 'PENDING_ADMIN_REVIEW',
+        isSampleDemand: true,
         searchKeyword: searchTag,
         search_keyword: searchTag,
         marketInsight: insightObj.summary,
         market_insight: insightObj.summary,
-        marketDemandVerified: true,
+        marketDemandVerified: false,
         image: attachedImg || undefined,
         image_url: attachedImg || undefined,
         images: attachedImg ? [attachedImg] : [],
-        persisted: true,
+        persisted: false,
         created_at: createdIso
       };
     };
@@ -31444,7 +31448,8 @@ app.post('/api/v1/rfqs/discover-market-demand', async (req, res) => {
       });
     }
 
-    // Save into server store (deduped by id and title+country) and persist to disk
+    // Only persist AI-generated sample demand into serverRfqsStore when requested by a verified Admin
+    const canPersistSample = isCustomPageAdminRequest(req);
     const existingIds = new Set(serverRfqsStore.map(r => String(r.id || '').toLowerCase()));
     const existingKeys = new Set(
       serverRfqsStore.map(r => `${String(r.productName || r.title || '').toLowerCase()}::${String(r.buyerCountry || r.buyer_country || '').toLowerCase()}`)
@@ -31454,15 +31459,17 @@ app.post('/api/v1/rfqs/discover-market-demand', async (req, res) => {
       const idKey = String(item.id || '').toLowerCase();
       const k = `${item.productName.toLowerCase()}::${String(item.buyerCountry || '').toLowerCase()}`;
       if (!existingIds.has(idKey) && !existingKeys.has(k)) {
-        serverRfqsStore.push(item);
+        if (canPersistSample) {
+          item.persisted = true;
+          serverRfqsStore.push(item);
+        }
         existingIds.add(idKey);
         existingKeys.add(k);
         newlyAdded.push(standardizeServerRfq(item));
       }
     }
-    if (newlyAdded.length > 0) {
+    if (canPersistSample && newlyAdded.length > 0) {
       saveRfqMarketStoreToDisk();
-      void postLiveAutoBatchRfqs(newlyAdded, rawKeyword, insightObj?.summary || '');
     }
 
     const combinedMatches = sortRfqsRealFirst(
@@ -31505,12 +31512,12 @@ app.post('/api/v1/rfqs/discover-market-demand', async (req, res) => {
   }
 });
 
-// Fast Batch Persistence for Continuous Pagination Auto-Generated RFQs (Zero Email Guarantees)
-app.post('/api/v1/rfqs/auto-batch-persist', async (req, res) => {
+// Fast Batch Persistence for Admin-Only Sample / Auto-Generated RFQs (Zero Email Guarantees)
+app.post('/api/v1/rfqs/auto-batch-persist', requireAdminApiAuth, async (req, res) => {
   try {
-    const incomingList = Array.isArray(req.body?.rfqs) ? req.body.rfqs : [];
-    const keyword = String(req.body?.keyword || '').trim();
-    const insightSummary = String(req.body?.insightSummary || '').trim();
+    const incomingList = Array.isArray(req.body?.rfqs) ? req.body.rfqs.slice(0, 100) : [];
+    const keyword = String(req.body?.keyword || '').trim().slice(0, 120);
+    const insightSummary = String(req.body?.insightSummary || '').trim().slice(0, 1000);
 
     if (incomingList.length === 0) {
       return res.json({ success: true, addedCount: 0, rfqs: [] });
@@ -31596,12 +31603,12 @@ app.post('/api/v1/rfqs/auto-batch-persist', async (req, res) => {
         specifications: String(raw.detailedRequirements || raw.specifications || ''),
         detailedRequirements: String(raw.detailedRequirements || raw.specifications || ''),
         detailedDescription: String(raw.detailedDescription || raw.detailedRequirements || raw.specifications || ''),
-        buyer_name: String(raw.buyerName || raw.buyer_name || 'International Procurement Officer'),
-        buyerName: String(raw.buyerName || raw.buyer_name || 'International Procurement Officer'),
-        buyer_company: String(raw.buyerCompany || raw.buyer_company || 'Global Trading Corp'),
-        buyerCompany: String(raw.buyerCompany || raw.buyer_company || 'Global Trading Corp'),
-        buyer_country: String(raw.buyerCountry || raw.buyer_country || 'United States'),
-        buyerCountry: String(raw.buyerCountry || raw.buyer_country || 'United States'),
+        buyer_name: String(raw.buyerName || raw.buyer_name || 'Sample Demand Desk').trim(),
+        buyerName: String(raw.buyerName || raw.buyer_name || 'Sample Demand Desk').trim(),
+        buyer_company: String(raw.buyerCompany || raw.buyer_company || 'Sample Demand Profile').trim(),
+        buyerCompany: String(raw.buyerCompany || raw.buyer_company || 'Sample Demand Profile').trim(),
+        buyer_country: String(raw.buyerCountry || raw.buyer_country || 'United Arab Emirates').trim(),
+        buyerCountry: String(raw.buyerCountry || raw.buyer_country || 'United Arab Emirates').trim(),
         buyer_email: sanitizeRealContactEmail(String(raw.buyerEmail || raw.buyer_email || '')),
         buyerEmail: sanitizeRealContactEmail(String(raw.buyerEmail || raw.buyer_email || '')),
         buyer_phone: sanitizeRealContactPhone(String(raw.buyerPhone || raw.buyer_phone || ''), String(raw.buyerCountry || raw.buyer_country || '')),
@@ -31610,23 +31617,27 @@ app.post('/api/v1/rfqs/auto-batch-persist', async (req, res) => {
         buyerAddress: String(raw.buyerAddress || raw.buyer_address || ''),
         paymentTerms: String(raw.paymentTerms || raw.payment_terms || 'CIF, LC / TT'),
         payment_terms: String(raw.paymentTerms || raw.payment_terms || 'CIF, LC / TT'),
-        postedLabel: String(raw.postedLabel || raw.posted_label || 'Today'),
-        posted_label: String(raw.postedLabel || raw.posted_label || 'Today'),
-        urgency: String(raw.urgency || 'STANDARD'),
-        quotesCount: Math.max(2, Number(raw.quotesCount || 2)),
-        viewsCount: Math.max(95, Number(raw.viewsCount || 140)),
+        postedLabel: 'Sample Estimate',
+        posted_label: 'Sample Estimate',
+        urgency: 'STANDARD',
+        quotesCount: 0,
+        viewsCount: 0,
         status: 'OPEN',
+        buyerVerified: false,
         source: 'auto_generated',
-        sourcePlatform: 'Verified Global Demand',
+        sourcePlatform: 'Sample / AI Market Demand',
         sourceUrl: undefined,
         externalRfqId: raw.externalRfqId || undefined,
-        syncTag: 'market_sync',
-        sync_tag: 'market_sync',
+        syncTag: 'sample_market_demand',
+        sync_tag: 'sample_market_demand',
+        provenance: 'ai_generated_sample',
+        reviewStatus: 'PENDING_ADMIN_REVIEW',
+        isSampleDemand: true,
         searchKeyword: String(raw.searchKeyword || keyword || productName),
         search_keyword: String(raw.searchKeyword || keyword || productName),
         marketInsight: String(raw.marketInsight || insightSummary || ''),
         market_insight: String(raw.marketInsight || insightSummary || ''),
-        marketDemandVerified: true,
+        marketDemandVerified: false,
         image: resolvedImg,
         image_url: resolvedImg,
         images: resolvedImg ? [resolvedImg] : [],
@@ -32337,7 +32348,7 @@ async function resolveProductMatchedBuyerImages(
     ]);
   } else if (/\b(?:automotive|auto\s*parts|vehicle|ev\b|tire|tyre|truck|car)\b/i.test(subjectLower)) {
     addPool([
-      'https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg',
+      '/assets/uploads/category-automotive-ev.jpg',
       'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
       'https://tradeheaven.net/assets/uploads/auto-commercial-truck-tires-9b9f1a2b66d1-1795371597928.webp',
       'https://tradeheaven.net/assets/uploads/auto-passenger-car-radial-tires-a19f09de6d0c-1795436369779.webp',
@@ -32814,7 +32825,7 @@ app.get('/api/v1/public/imported-rfqs', (_req, res) => {
   return res.json({ success: true, count: rfqs.length, rfqs });
 });
 
-app.post('/api/v1/admin/rfqs/extract-pdf', pdfLeadUpload.single('file'), async (req, res) => {
+app.post('/api/v1/admin/rfqs/extract-pdf', requireAdminApiAuth, pdfLeadUpload.single('file'), async (req, res) => {
   try {
     const file = (req as any).file as Express.Multer.File | undefined;
     if (!file || !file.buffer || file.buffer.length === 0) {
@@ -32941,7 +32952,7 @@ ABSOLUTE ZERO-FABRICATION RULES:
   }
 });
 
-app.post('/api/v1/admin/rfqs/save-imported', (req, res) => {
+app.post('/api/v1/admin/rfqs/save-imported', requireAdminApiAuth, (req, res) => {
   try {
     const incoming = Array.isArray(req.body?.leads) ? req.body.leads : [];
     if (incoming.length === 0) {
@@ -34886,12 +34897,12 @@ function saveAutoDiscoveryCheckpointToDisk(cp: any): void {
   );
 }
 
-app.get('/api/v1/admin/auto-buyers/checkpoint', (_req, res) => {
+app.get('/api/v1/admin/auto-buyers/checkpoint', requireAdminApiAuth, (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ success: true, checkpoint: loadAutoDiscoveryCheckpointFromDisk() });
 });
 
-app.post('/api/v1/admin/auto-buyers/checkpoint', (req, res) => {
+app.post('/api/v1/admin/auto-buyers/checkpoint', requireAdminApiAuth, (req, res) => {
   try {
     const cp = req.body?.checkpoint;
     if (!cp || typeof cp !== 'object') {
@@ -34904,7 +34915,7 @@ app.post('/api/v1/admin/auto-buyers/checkpoint', (req, res) => {
   }
 });
 
-app.delete('/api/v1/admin/auto-buyers/checkpoint', (_req, res) => {
+app.delete('/api/v1/admin/auto-buyers/checkpoint', requireAdminApiAuth, (_req, res) => {
   try {
     if (fs.existsSync(AUTO_DISCOVERY_CHECKPOINT_FILE)) fs.unlinkSync(AUTO_DISCOVERY_CHECKPOINT_FILE);
     return res.json({ success: true });
@@ -34913,7 +34924,7 @@ app.delete('/api/v1/admin/auto-buyers/checkpoint', (_req, res) => {
   }
 });
 
-app.get('/api/v1/admin/auto-buyers/commodities', (_req, res) => {
+app.get('/api/v1/admin/auto-buyers/commodities', requireAdminApiAuth, (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const catalogStore = loadCustomCatalogFromDisk();
@@ -35069,7 +35080,7 @@ app.get('/api/v1/admin/auto-buyers/commodities', (_req, res) => {
   }
 });
 
-app.get('/api/v1/admin/auto-buyers/reports', (_req, res) => {
+app.get('/api/v1/admin/auto-buyers/reports', requireAdminApiAuth, (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   return res.json({
     success: true,
@@ -35077,7 +35088,7 @@ app.get('/api/v1/admin/auto-buyers/reports', (_req, res) => {
   });
 });
 
-app.post('/api/v1/admin/auto-buyers/reports', (req, res) => {
+app.post('/api/v1/admin/auto-buyers/reports', requireAdminApiAuth, (req, res) => {
   try {
     const report = req.body?.report;
     if (!report || typeof report !== 'object') {
@@ -35096,7 +35107,7 @@ app.post('/api/v1/admin/auto-buyers/reports', (req, res) => {
   }
 });
 
-app.delete('/api/v1/admin/auto-buyers/reports/:id', (req, res) => {
+app.delete('/api/v1/admin/auto-buyers/reports/:id', requireAdminApiAuth, (req, res) => {
   try {
     const id = String(req.params.id || '').trim();
     const existing = loadAutoBuyerReportsFromDisk();
@@ -35108,7 +35119,7 @@ app.delete('/api/v1/admin/auto-buyers/reports/:id', (req, res) => {
   }
 });
 
-app.post('/api/v1/admin/auto-buyers/discover-and-verify', async (req, res) => {
+app.post('/api/v1/admin/auto-buyers/discover-and-verify', requireAdminApiAuth, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const startedAt = new Date().toISOString();
   try {

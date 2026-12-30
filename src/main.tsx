@@ -42,7 +42,20 @@ if (typeof window !== 'undefined') {
     localStorage.removeItem('th_session_user');
     localStorage.removeItem('tradeheaven_user');
     localStorage.removeItem('tradeheaven_auth_user');
-    localStorage.removeItem('th_session_jwt_token');
+    const verifiedSessionRaw = localStorage.getItem('th_verified_otp_session_v5_strict_admin');
+    let hasValidSessionToken = false;
+    if (verifiedSessionRaw) {
+      try {
+        const parsedSession = JSON.parse(verifiedSessionRaw);
+        if (parsedSession && parsedSession.otpVerified === true && typeof parsedSession.token === 'string' && parsedSession.token.length >= 8) {
+          hasValidSessionToken = true;
+          localStorage.setItem('th_session_jwt_token', parsedSession.token);
+        }
+      } catch {}
+    }
+    if (!hasValidSessionToken) {
+      localStorage.removeItem('th_session_jwt_token');
+    }
     localStorage.removeItem('th_admin_origin_user');
     sessionStorage.removeItem('th_admin_origin_user');
     sessionStorage.removeItem('th_session_user');

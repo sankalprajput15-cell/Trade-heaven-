@@ -280,14 +280,39 @@ if (!function_exists('th_br_compute_stats')) {
     }
 }
 
+if (!function_exists('th_br_verified_claims')) {
+    function th_br_verified_claims(): ?array {
+        $auth = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
+        if ($auth === '' && function_exists('getallheaders')) {
+            foreach ((array)getallheaders() as $hk => $hv) {
+                if (strtolower((string)$hk) === 'authorization') {
+                    $auth = trim((string)$hv);
+                    break;
+                }
+            }
+        }
+        if (preg_match('/^\s*Bearer\s+(\S+)\s*$/i', $auth, $m) && function_exists('verifySignedAuthToken')) {
+            $claims = verifySignedAuthToken(trim($m[1]));
+            if (is_array($claims)) return $claims;
+        }
+        return null;
+    }
+}
+
 if (!function_exists('th_br_is_admin_request')) {
     function th_br_is_admin_request(): bool {
-        $role = strtoupper(trim((string)($_SERVER['HTTP_X_USER_ROLE'] ?? '')));
-        $email = strtolower(trim((string)($_SERVER['HTTP_X_USER_EMAIL'] ?? '')));
-        $auth = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
-        if ($role === 'ADMIN') return true;
-        if (in_array($email, ['sankalprajput15@gmail.com', 'yr943334@gmail.com'], true)) return true;
-        if (stripos($auth, 'Bearer ') === 0 && strlen($auth) > 15) return true;
+        if (function_exists('th_api_caller_is_admin')) {
+            return th_api_caller_is_admin();
+        }
+        $claims = th_br_verified_claims();
+        if (is_array($claims) && strtoupper((string)($claims['role'] ?? '')) === 'ADMIN') {
+            return true;
+        }
+        $envKey = trim((string)(getenv('PHP_API_KEY') ?: getenv('INGEST_API_KEY') ?: getenv('ADMIN_SECRET_KEY') ?: ''));
+        $providedKey = trim((string)($_SERVER['HTTP_X_API_KEY'] ?? $_SERVER['HTTP_X_ADMIN_KEY'] ?? ''));
+        if ($envKey !== '' && $providedKey !== '' && hash_equals($envKey, $providedKey)) {
+            return true;
+        }
         return false;
     }
 }
@@ -382,9 +407,11 @@ if (!function_exists('th_br_discover_live')) {
 if (!function_exists('th_handle_buyer_radar_action')) {
     function th_handle_buyer_radar_action(string $action, $pdo, bool $db_connected, array $input, string $radarLeadId = '', string $radarRuleId = '', string $radarScope = 'admin'): void {
         $isAdmin = th_br_is_admin_request();
-        $userEmail = strtolower(trim((string)($_SERVER['HTTP_X_USER_EMAIL'] ?? '')));
+        $verifiedClaims = th_br_verified_claims();
+        $userEmail = is_array($verifiedClaims) ? strtolower(trim((string)($verifiedClaims['email'] ?? ''))) : '';
 
-        if ($radarScope === 'admin' && !$isAdmin) {
+        $adminOnlyActions = ['auto_buyers_discover_and_verify', 'bulk_import_leads_action', 'send_outreach_email_action', 'radar_publish_seo'];
+        if (($radarScope === 'admin' || in_array($action, $adminOnlyActions, true)) && !$isAdmin) {
             th_br_json(['success' => false, 'message' => 'Admin privileges required.'], 403);
         }
         if ($radarScope === 'member' && !$isAdmin && strpos($userEmail, '@') === false) {

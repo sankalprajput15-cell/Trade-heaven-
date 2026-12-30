@@ -690,7 +690,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         name: "Automotive & Electric Vehicles",
         description: "EV battery cells, charging stations, Tier-1 brake assemblies, alloy wheels.",
         iconName: "Car",
-        image: "https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg",
+        image: "/assets/uploads/category-automotive-ev.jpg",
         badge: "High Growth",
         productCount: "32,900+ Products"
       },

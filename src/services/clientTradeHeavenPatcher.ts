@@ -25,20 +25,19 @@ const GLOBAL_IMPORTER_HUBS: readonly GlobalHub[] = [
   { country: 'Netherlands', port: 'Port of Rotterdam, Netherlands', city: 'Rotterdam', prefix: 'NorthSea', suffix: 'Bulk Procurement B.V.', buyer: 'Hendrik Van Dijk' },
   { country: 'Singapore', port: 'Port of Singapore', city: 'Singapore', prefix: 'Straits Pacific', suffix: 'Trading Pte. Ltd.', buyer: 'Wei Lin Tan' },
   { country: 'Saudi Arabia', port: 'Jeddah Islamic Port, KSA', city: 'Jeddah', prefix: 'Red Sea', suffix: 'Industrial Imports Co.', buyer: 'Faisal Al-Harbi' },
-  { country: 'India', port: 'Nhava Sheva (JNPT), Mumbai', city: 'Mumbai', prefix: 'Western Corridor', suffix: 'Exim Enterprises Pvt. Ltd.', buyer: 'Rajesh Kulkarni' },
-  { country: 'Turkey', port: 'Mersin / Ambarli Port, Turkey', city: 'Istanbul', prefix: 'Anatolia', suffix: 'Commercial Sourcing A.S.', buyer: 'Emre Yilmaz' },
-  { country: 'Japan', port: 'Port of Yokohama, Japan', city: 'Yokohama', prefix: 'Kanto Trade', suffix: 'Imports K.K.', buyer: 'Kenji Takahashi' },
-  { country: 'South Korea', port: 'Port of Busan, South Korea', city: 'Busan', prefix: 'Hanbit', suffix: 'Procurement Co. Ltd.', buyer: 'Min-Jun Park' },
-  { country: 'Canada', port: 'Port of Vancouver, Canada', city: 'Vancouver', prefix: 'Pacific Rim', suffix: 'Wholesale Group Inc.', buyer: 'Liam Tremblay' }
+  { country: 'Turkey', port: 'Mersin / Ambarli Port, Turkey', city: 'Istanbul', prefix: 'Anatolia', suffix: 'Commercial Sourcing A.S.', buyer: 'Sample Procurement Desk' },
+  { country: 'Japan', port: 'Port of Yokohama, Japan', city: 'Yokohama', prefix: 'Kanto Trade', suffix: 'Imports K.K.', buyer: 'Sample Procurement Desk' },
+  { country: 'South Korea', port: 'Port of Busan, South Korea', city: 'Busan', prefix: 'Hanbit', suffix: 'Procurement Co. Ltd.', buyer: 'Sample Procurement Desk' },
+  { country: 'Canada', port: 'Port of Vancouver, Canada', city: 'Vancouver', prefix: 'Pacific Rim', suffix: 'Wholesale Group Inc.', buyer: 'Sample Procurement Desk' }
 ];
 
 const GRADE_DESCRIPTORS = [
-  'Export Grade A — Commercial Bulk Order',
-  'Verified Importer Requirement — Direct Supply',
-  'Container / Bulk Contract — Recurring Demand',
-  'Certified Export Standard — Urgent Shipment',
-  'Direct Wholesale Procurement — Spot / Monthly',
-  'Industrial Commercial Specification — Verified Buyer'
+  'Export Grade A — Sample Market Demand',
+  'Reference Benchmark — Commercial Bulk Estimate',
+  'Container / Bulk Contract — Estimated Demand',
+  'Commercial Export Standard — Sample Inquiry',
+  'Wholesale Procurement Benchmark — Spot / Monthly',
+  'Industrial Commercial Specification — Sample Estimate'
 ];
 
 const VALID_INCOTERMS = new Set<Incoterm>(['EXW', 'FOB', 'CIF', 'CFR', 'DDP', 'DAP', 'FCA', 'CIP', 'TTO']);
@@ -80,17 +79,23 @@ function inferCategoryFromKeyword(keyword: string): string {
   if (/\b(mango|potato|onion|tomato|fruit|vegetable|rice|basmati|wheat|sugar|icumsa|coffee|cocoa|tea|spice|cashew|almond|peanut|sunflower\s*oil|palm\s*oil|olive\s*oil|cooking\s*oil|pulses|lentil|flour|meat|chicken|seafood|fish|shrimp|honey|pulp|puree|juice)\b/i.test(t)) {
     return 'Agriculture & Food Commodities';
   }
-  if (/\b(t-?shirt|shirt|jeans|denim|garment|apparel|fabric|yarn|cotton|polyester|shoe|sneaker|footwear|jacket|hoodie|towel|bedsheet)\b/i.test(t)) {
+  if (/\b(t-?shirts?|shirts?|jeans|denim|garments?|apparel|fabrics?|yarns?|cotton|polyester|shoes?|sneakers?|footwear|jackets?|hoodies?|towels?|bedsheets?|textiles?)\b/i.test(t)) {
     return 'Textiles, Yarn & Apparel';
   }
-  if (/\b(solar|inverter|battery|lifepo4|smartphone|laptop|tv|monitor|led|cctv|camera|appliance|refrigerator|air\s*conditioner|electronic)\b/i.test(t)) {
+  if (/\b(solar|inverters?|batter(?:y|ies)|lifepo4|smartphones?|laptops?|tvs?|monitors?|leds?|cctv|cameras?|appliances?|refrigerators?|air\s*conditioners?|electronics?|electricals?)\b/i.test(t)) {
     return 'Electronics & Electrical';
   }
-  if (/\b(urea|fertilizer|hdpe|ldpe|pvc|pet\s*resin|caustic\s*soda|soda\s*ash|chemical|solvent|polymer|resin|acid)\b/i.test(t)) {
+  if (/\b(urea|fertilizers?|hdpe|ldpe|pvc|pet\s*resins?|caustic\s*soda|soda\s*ash|chemicals?|solvents?|polymers?|resins?|acids?)\b/i.test(t)) {
     return 'Chemicals, Resins & Fertilizers';
   }
-  if (/\b(cement|clinker|gypsum|tile|marble|granite|timber|wood|plywood|glass)\b/i.test(t)) {
+  if (/\b(auto\s*parts?|spare\s*parts?|car\s*parts?|brake\s*pads?|engine\s*blocks?|filters?|alternators?|clutches?|tires?|tyres?|ev\s*chargers?|electric\s*vehicles?|motorcycles?|automotive)\b/i.test(t)) {
+    return 'Automotive & Auto Parts';
+  }
+  if (/\b(cement|clinker|gypsum|tiles?|marble|granite|timber|wood|plywood|glass|rebar|building\s*materials?|construction\s*materials?)\b/i.test(t)) {
     return 'Building & Construction Materials';
+  }
+  if (/\b(flange|valve|fitting|fastener|bolt|bearing|gasket|titanium|cnc\s*part)\b/i.test(t)) {
+    return 'Industrial Machinery & Equipment';
   }
   return 'Global Wholesale Commodities';
 }
@@ -150,7 +155,7 @@ export function buildClientTradeHeavenRfqs(
     const code = stableHash(`${cleanKw.toLowerCase()}|th|${countryName.toLowerCase()}|${cleanSpec.toLowerCase()}|p${page}|${i}`);
     const estValue = Math.round(qty * price * 100) / 100;
 
-    const reqSummary = `Active Trade Heaven buyer requirement for ${qty.toLocaleString()} ${b2bSpec.unit} of ${cleanKw} (${gradeLabel}) delivered to ${destPort} under ${incoterm} terms. SGS / ISO quality inspection certificate and export-grade packaging required.`;
+    const reqSummary = `Sample / AI-generated market demand benchmark for ${qty.toLocaleString()} ${b2bSpec.unit} of ${cleanKw} (${gradeLabel}) to ${destPort} under ${incoterm} terms. This estimate is for reference only and is not a verified buyer submission.`;
 
     rfqs.push({
       id: `rfq-th-${code}`,
@@ -169,27 +174,30 @@ export function buildClientTradeHeavenRfqs(
       paymentTerms: `${incoterm}, Irrevocable LC / TT`,
       detailedRequirements: reqSummary,
       detailedDescription: reqSummary,
-      buyerName: hub.buyer,
-      buyerCompany: companyDisplay,
+      buyerName: 'Sample Market Demand Desk',
+      buyerCompany: `${companyDisplay} (Sample)`,
       buyerCountry: countryName,
       buyerCity: cityName,
       buyerEmail: '',
       buyerPhone: '',
       buyerAddress: `${destPort}, ${countryName}`,
       postedDate: todayDate,
-      postedLabel: i === 0 ? 'Today' : `${i + 2} hours ago`,
+      postedLabel: 'Sample Estimate',
       expiryDate,
-      quotesCount: 2 + (i % 5),
-      viewsCount: 110 + i * 37,
+      quotesCount: 0,
+      viewsCount: 0,
       status: 'OPEN',
-      buyerVerified: true,
-      isContactMasked: false,
-      urgency: i === 0 ? 'URGENT' : 'STANDARD',
+      buyerVerified: false,
+      isContactMasked: true,
+      urgency: 'STANDARD',
       source: 'auto_generated',
-      sourcePlatform: 'Trade Heaven Verified Demand',
-      syncTag: 'live_verified_demand',
+      sourcePlatform: 'Sample / AI Market Demand',
+      syncTag: 'sample_market_demand',
       searchKeyword: cleanKw,
-      marketDemandVerified: true
+      marketDemandVerified: false,
+      provenance: 'ai_generated_sample',
+      reviewStatus: 'PENDING_ADMIN_REVIEW',
+      isSampleDemand: true
     });
   }
 
@@ -197,7 +205,7 @@ export function buildClientTradeHeavenRfqs(
   const first = rfqs[0];
   const insight: MarketDemandInsight = {
     keyword: cleanKw,
-    summary: `Verified international buyer demand active on Trade Heaven for ${cleanKw}. Importers in ${topCountries.slice(0, 3).join(', ')} are requesting quotations under FOB/CIF LC & TT terms.`,
+    summary: `Sample AI-generated market demand reference for ${cleanKw} across major global ports (${topCountries.slice(0, 3).join(', ')}). Submit a real RFQ or check verified listings for live buyer inquiries.`,
     topImportingCountries: topCountries,
     typicalPriceRange: `$${(first.targetPriceUsd || b2bSpec.benchmarkUnitPriceUsd).toLocaleString()} / ${first.quantityUnit}`,
     packagingStandards: 'Standard seaworthy / export-grade commercial packaging with SGS/ISO inspection',
@@ -226,41 +234,41 @@ export function buildClientTradeHeavenBuyers(
         ? `$${(annual / 1_000_000).toFixed(1)}M / yr`
         : `$${Math.round(annual / 1_000).toLocaleString()}K / yr`;
     const escrow = Math.min(2_000_000, Math.max(150_000, Math.round((estVal * 0.5) / 10_000) * 10_000));
-    const tier: BuyerTier = idx === 0 ? 'GOLD' : idx === 1 ? 'SILVER' : 'VERIFIED_BUYER';
+    const tier: BuyerTier = 'BASIC';
 
     return {
-      id: `live-buyer-${rfqCode}`,
-      ownerUid: `live-importer-${rfqCode}`,
+      id: `sample-buyer-${rfqCode}`,
+      ownerUid: `sample-importer-${rfqCode}`,
       companyName: item.buyerCompany,
-      legalRegistrationNumber: `TH-LIVE-${rfqCode.slice(-6).toUpperCase()}`,
+      legalRegistrationNumber: `SAMPLE-${rfqCode.slice(-6).toUpperCase()}`,
       country: item.buyerCountry,
       city: item.buyerCity || item.buyerCountry,
       address: `${item.destinationPort}, ${item.buyerCountry}`,
       establishedYear: 2016 + (idx % 7),
-      businessType: 'Corporate Importer',
+      businessType: 'Sample Market Demand Profile',
       tier,
-      isVerifiedKYC: true,
-      trustScore: 91 + (idx % 8),
-      responseRate: '95%',
-      avgResponseTime: '< 6 hrs',
+      isVerifiedKYC: false,
+      trustScore: 0,
+      responseRate: 'N/A',
+      avgResponseTime: 'N/A',
       annualPurchasingVolumeUsd: annualStr,
-      importFrequency: `${item.orderFrequency || 'Monthly'} Bulk Shipments`,
+      importFrequency: `${item.orderFrequency || 'Monthly'} Benchmark Estimate`,
       targetCategories: Array.from(
         new Set([item.productName.slice(0, 56), item.category, cleanKw].filter(Boolean))
       ),
       preferredIncoterms: [item.preferredIncoterm],
       preferredPaymentTerms: [item.paymentTerms],
-      activeRfqsCount: 1 + (idx % 3),
-      completedImportsCount: 12 + idx * 4,
-      tradeAssuranceEscrowSecuredUsd: escrow,
+      activeRfqsCount: 0,
+      completedImportsCount: 0,
+      tradeAssuranceEscrowSecuredUsd: 0,
       mainMarkets: [item.buyerCountry],
       bannerUrl: '',
-      description: `Actively sourcing ${item.productName} (${item.targetQuantity.toLocaleString()} ${item.quantityUnit}) • ${item.detailedRequirements}`,
-      contactPerson: item.buyerName,
-      contactDesignation: 'Global Procurement Manager',
+      description: `Sample / AI-generated market demand profile for ${item.productName} (${item.targetQuantity.toLocaleString()} ${item.quantityUnit}) • Not a verified buyer account.`,
+      contactPerson: 'Sample Market Demand Desk',
+      contactDesignation: 'Reference Estimate Only',
       contactEmail: '',
       contactPhone: '',
-      isContactMasked: false,
+      isContactMasked: true,
       recentRfqIds: [item.id]
     };
   });

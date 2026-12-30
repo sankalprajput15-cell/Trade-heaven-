@@ -888,7 +888,7 @@ export function buildZacBalanceFundPaymentAndAdminRightTemplates(
   const rootUrl = getPublicTrackingBaseUrl().replace(/\/+$/, '');
   const ctaUrl =
     params?.ctaUrl ||
-    `${rootUrl}/?pay_zac=1&email=${encodeURIComponent(email)}&amount=${remainingBalanceUsd}&company=${encodeURIComponent(companyName)}`;
+    `${rootUrl}/?action=renew-membership&amountUsd=${remainingBalanceUsd}&ref=${encodeURIComponent(invoiceRef)}`;
   const ctaText = `Complete Payment of Balance Fund ($${remainingBalanceUsd}.00 USD) & Activate Full Plan →`;
 
   const zacSubject = `Payment of Balance Fund ($${remainingBalanceUsd}.00 USD) & Full Plan Activation for ${companyName} (Ref: ${invoiceRef})`;
@@ -1094,7 +1094,7 @@ export function buildZacMessageAttemptBalanceReminderTemplates(
   const rootUrl = getPublicTrackingBaseUrl().replace(/\/+$/, '');
   const ctaUrl =
     params?.ctaUrl ||
-    `${rootUrl}/?pay_zac=1&email=${encodeURIComponent(email)}&amount=${remainingBalanceUsd}&company=${encodeURIComponent(companyName)}`;
+    `${rootUrl}/?action=renew-membership&amountUsd=${remainingBalanceUsd}&ref=${encodeURIComponent(invoiceRef)}`;
   const ctaText = `Pay $${remainingBalanceUsd}.00 USD Balance & Restart Services Now →`;
 
   const zacSubject = `Action Required: Pay $${remainingBalanceUsd}.00 USD Basic Plan Balance to Restart Services & Unlock Messaging (Ref: ${invoiceRef})`;
@@ -1227,7 +1227,7 @@ export function buildZacClearBalanceAndFreeTierTemplates(
   const rootUrl = getPublicTrackingBaseUrl().replace(/\/+$/, '');
   const ctaUrl =
     params?.ctaUrl ||
-    `${rootUrl}/?pay_zac=1&email=${encodeURIComponent(email)}&amount=${remainingBalanceUsd}&company=${encodeURIComponent(companyName)}`;
+    `${rootUrl}/?action=renew-membership&amountUsd=${remainingBalanceUsd}&ref=${encodeURIComponent(invoiceRef)}`;
   const ctaText = `Clear Basic Plan Balance ($${remainingBalanceUsd}.00 USD) & Restore Paid Plan →`;
 
   const zacSubject = `Action Required: Clear Basic Plan Balance ($${remainingBalanceUsd}.00 USD) — Account Moved to Free Tier Member (${companyName} • Ref: ${invoiceRef})`;

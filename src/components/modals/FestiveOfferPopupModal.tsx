@@ -18,10 +18,32 @@ interface FestiveOfferPopupModalProps {
 }
 
 const HIDE_TODAY_KEY = 'th_festive_popup_hide_date_v4';
+const DISMISSED_IDS_KEY = 'th_festive_popup_dismissed_ids_v1';
 const POSTER_CACHE_VER = 'bigplans2027';
 
 function getTodayIso(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function getDismissedOfferIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(DISMISSED_IDS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed.map((x) => String(x)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function persistOfferDismissal(offerId?: string | null) {
+  try {
+    localStorage.setItem(HIDE_TODAY_KEY, getTodayIso());
+    if (offerId) {
+      const ids = getDismissedOfferIds();
+      ids.add(String(offerId));
+      localStorage.setItem(DISMISSED_IDS_KEY, JSON.stringify(Array.from(ids).slice(-25)));
+    }
+  } catch {}
 }
 
 function getPosterUrl(rawUrl?: string): string | null {
@@ -128,15 +150,17 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
       return;
     }
 
-    let hiddenToday = false;
+    let hiddenOrDismissed = false;
     try {
-      hiddenToday = localStorage.getItem(HIDE_TODAY_KEY) === getTodayIso();
+      const hiddenToday = localStorage.getItem(HIDE_TODAY_KEY) === getTodayIso();
+      const dismissedIds = getDismissedOfferIds();
+      hiddenOrDismissed = hiddenToday || (activeAutoOffer?.id ? dismissedIds.has(String(activeAutoOffer.id)) : false);
     } catch {}
-    if (hiddenToday) return;
+    if (hiddenOrDismissed) return;
 
     const timer = setTimeout(() => {
       setIsOpen(true);
-    }, 300);
+    }, 5500);
     return () => clearTimeout(timer);
   }, [isTargetPage, isAuthModalOpen, displaySettings.popupModalEnabled, activeAutoOffer, manualOpen]);
 
@@ -158,11 +182,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
   });
 
   const handleClose = () => {
-    if (dontShowToday) {
-      try {
-        localStorage.setItem(HIDE_TODAY_KEY, getTodayIso());
-      } catch {}
-    }
+    persistOfferDismissal(current?.id || activeAutoOffer?.id);
     setIsPosterExpanded(false);
     setPreviewOffer(null);
     setManualOpen(false);
@@ -214,11 +234,7 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
         );
       } catch {}
     }
-    if (dontShowToday) {
-      try {
-        localStorage.setItem(HIDE_TODAY_KEY, getTodayIso());
-      } catch {}
-    }
+    persistOfferDismissal(current.id || activeAutoOffer?.id);
     setIsPosterExpanded(false);
     setPreviewOffer(null);
     setManualOpen(false);

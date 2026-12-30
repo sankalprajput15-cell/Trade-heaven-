@@ -768,7 +768,20 @@ export const ProductCatalog: React.FC<Props> = ({
       instantBundle &&
       instantBundle.products.length > 0
     ) {
-      matched = instantBundle.products;
+      const dedupedFallback: Product[] = [];
+      const fbIds = new Set<string>();
+      const fbSigs = new Set<string>();
+      for (const rawFb of instantBundle.products) {
+        if (!rawFb || !rawFb.id || fbIds.has(rawFb.id)) continue;
+        if (isSyntheticOrMismatchedCatalogEntry(rawFb)) continue;
+        const cleanFb = sanitizeProductForB2B(rawFb);
+        const sig = `${String(cleanFb.supplierName || '').toLowerCase().trim()}::${String(cleanFb.title || '').toLowerCase().trim()}`;
+        if (sig !== '::' && fbSigs.has(sig)) continue;
+        fbIds.add(cleanFb.id);
+        fbSigs.add(sig);
+        dedupedFallback.push(cleanFb);
+      }
+      matched = dedupedFallback;
     } else if (
       !routeHubScope.isStrictRoute &&
       ownershipFilter === 'ALL' &&

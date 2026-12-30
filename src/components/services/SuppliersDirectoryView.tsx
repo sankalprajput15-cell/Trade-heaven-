@@ -25,6 +25,7 @@ import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndM
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyMonogram, normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
+import { useAuth } from '../../context/AuthContext';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
   Search, 
@@ -98,10 +99,12 @@ const getCountryFlag = (countryName?: string): string => {
 export const SuppliersDirectoryView: React.FC<Props> = ({
   selectedCurrency,
   onOpenStorefront,
-  currentUser = null,
+  currentUser: propCurrentUser = null,
   onOpenUpgradeModal,
   initialSearch = ''
 }) => {
+  const { user: authUser } = useAuth();
+  const currentUser = propCurrentUser || authUser;
   const { siteContent } = useSiteContent();
   const suppliersDirLayout = React.useMemo(
     () =>
@@ -118,6 +121,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
   const [isLiveDiscovering, setIsLiveDiscovering] = useState(false);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState(false);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [failedThumbIds, setFailedThumbIds] = useState<Record<string, boolean>>({});
   const isUserPaidMember = isPaidMemberUser(currentUser);
   const prefetchedPagesRef = React.useRef<Set<string>>(new Set());
 
@@ -241,12 +245,15 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
     const instantBundle = q.length >= 2 ? getOrCreateInstantSearchBundle(searchTerm) : null;
 
     const seenIds = new Set<string>();
+    const seenEntitySigs = new Set<string>();
     const combinedSuppliers: CompanyProfile[] = [];
     for (const c of [...companies, ...getAllSuppliersWithUsers(), ...(instantBundle?.suppliers || [])]) {
-      if (c && c.id && !seenIds.has(c.id) && !isSyntheticOrMismatchedCatalogEntry(c)) {
-        seenIds.add(c.id);
-        combinedSuppliers.push(c);
-      }
+      if (!c || !c.id || seenIds.has(c.id) || isSyntheticOrMismatchedCatalogEntry(c)) continue;
+      const compSig = `${normalizeCompanyNameKey(c.companyName || '')}::${String(c.country || '').trim().toLowerCase()}`;
+      if (compSig !== '::' && seenEntitySigs.has(compSig)) continue;
+      seenIds.add(c.id);
+      if (compSig !== '::') seenEntitySigs.add(compSig);
+      combinedSuppliers.push(c);
     }
 
     const baseFiltered = combinedSuppliers.filter(c => {
@@ -527,6 +534,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                 const cleanResolvedBase = String(resolvedSupplierSrc || '').trim().split('?')[0].toLowerCase();
                 const showMonogramTile =
                   !cleanResolvedBase ||
+                  Boolean(failedThumbIds[company.id]) ||
                   /placeholder|default-avatar|unsplash\.com|picsum\.photos/i.test(cleanResolvedBase) ||
                   pageClaimedSupplierUrls.has(cleanResolvedBase);
                 if (!showMonogramTile && cleanResolvedBase) {
@@ -599,6 +607,9 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                           type="product"
                           skipTitleRule={true}
                           isThumbnail
+                          onExhaustedFallback={() =>
+                            setFailedThumbIds(prev => (prev[company.id] ? prev : { ...prev, [company.id]: true }))
+                          }
                           className="w-12 h-12 rounded-xl border border-slate-200/80 shrink-0 bg-slate-100"
                           imgClassName="group-hover:scale-105 transition-transform duration-300"
                         />

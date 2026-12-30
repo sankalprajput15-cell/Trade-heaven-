@@ -2,6 +2,7 @@ import React from 'react';
 import { cleanPortLabel, cleanRegionLabel } from '../../utils/socialLinks';
 import { Product, Currency, CompanyProfile } from '../../types';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
+import { SafeImage } from '../common/SafeImage';
 import { resolveRealisticB2bMoq, sanitizeCompanyAndLocation } from '../../utils/b2bTradeSanitizer';
 import { resolveCommodityUnitSpec } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
@@ -29,6 +30,7 @@ export const ProductCardSkeleton: React.FC = () => {
           </div>
           <div className="h-4 w-20 bg-slate-200 rounded animate-pulse" />
         </div>
+        <div className="w-full aspect-[4/3] bg-slate-200 rounded-xl animate-pulse" />
         <div className="space-y-1.5">
           <div className="h-5 w-3/4 bg-slate-200 rounded-md animate-pulse" />
           <div className="h-3.5 w-2/3 bg-slate-100 rounded animate-pulse" />
@@ -186,6 +188,27 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
             <span className="text-slate-300">·</span>
             <span className="text-emerald-700 font-bold">{responseRate} Reply</span>
           </div>
+        </div>
+
+        {/* Fixed-Aspect Lazy Product Image with Category Badge & Reliable Fallback */}
+        <div className="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 shrink-0">
+          <SafeImage
+            src={product.images?.[0] || (product as any).image || (product as any).imageUrl}
+            alt={product.title}
+            productId={product.id}
+            productTitle={product.title}
+            supplierName={companyName}
+            category={product.category}
+            type="product"
+            loading="lazy"
+            className="w-full h-full"
+            imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          />
+          {product.category && (
+            <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-slate-950/75 text-white text-[10px] font-bold backdrop-blur-xs pointer-events-none max-w-[72%] truncate">
+              {product.category}
+            </span>
+          )}
         </div>
 
         {/* Supplier Identity, Location & Track Record */}

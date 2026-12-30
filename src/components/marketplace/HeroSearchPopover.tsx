@@ -24,6 +24,7 @@ import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
 import { getCompanyPath } from '../../utils/companySeo';
 import { SafeImage } from '../common/SafeImage';
+import { useAuth } from '../../context/AuthContext';
 import {
   useSearchAutoSuggest,
   HighlightedMatch,
@@ -170,6 +171,8 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
   onNavigate,
   onOpenRegisterFree
 }) => {
+  const { user: authUser } = useAuth();
+  const effectiveRegistered = Boolean(isRegistered || currentUser || authUser);
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const [discoveredRfqs, setDiscoveredRfqs] = useState<RfqRequirement[]>([]);
   const [isDiscoveringRfqs, setIsDiscoveringRfqs] = useState(false);
@@ -595,7 +598,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
       </div>
 
       {/* Data Access Policy & Paid Member Gate */}
-      {!isRegistered && (
+      {!effectiveRegistered && (
         <SearchRegistrationGate
           query={searchQuery}
           variant="dropdown"
@@ -717,13 +720,13 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                               <span>{getFreshRfqDate(rfq)}</span>
                             </span>
                           </div>
-                          {isAutoDemand || Boolean(rfq.sourcePlatform) ? (
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
-                              Live Verified RFQ
+                          {isAutoDemand ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300 shrink-0">
+                              Sample / AI Demand
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                              {Math.max(1, Number(rfq.quotesCount || 2))} Bids
+                              {Math.max(1, Number(rfq.quotesCount || 1))} Bids
                             </span>
                           )}
                         </div>
@@ -759,10 +762,20 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                             <strong className="text-slate-800 truncate">{rfq.buyerCompany}</strong>
                             <span className="text-slate-400 shrink-0">({rfq.buyerCountry})</span>
                           </div>
-                          <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold text-[10px] border border-emerald-200/80 shrink-0">
-                            <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
-                            <span>Verified Buyer</span>
-                          </div>
+                          {isAutoDemand ? (
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-semibold text-[10px] border border-amber-200 shrink-0">
+                              <span>Sample Demand</span>
+                            </div>
+                          ) : rfq.buyerVerified ? (
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold text-[10px] border border-emerald-200/80 shrink-0">
+                              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-600" />
+                              <span>Verified Buyer</span>
+                            </div>
+                          ) : (
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-semibold text-[10px] border border-slate-200 shrink-0">
+                              <span>Unverified</span>
+                            </div>
+                          )}
                         </div>
                       </div>
                     );

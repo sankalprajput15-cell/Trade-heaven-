@@ -668,6 +668,26 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
 
   const activeBusinessTypes = targetRole === 'SUPPLIERS' ? SUPPLIER_TYPES : BUYER_TYPES;
 
+  const effectiveStats = useMemo<BuyerRadarStats>(() => {
+    const activeLeads = leads || [];
+    const activeSearches = searches || [];
+    const rulesSup = learningRules?.suppressions?.length || 0;
+    const rulesBoost = learningRules?.boosts?.length || 0;
+    return {
+      totalSearches: Math.max(stats.totalSearches || 0, activeSearches.length),
+      totalLeads: Math.max(stats.totalLeads || 0, activeLeads.length),
+      newLeads: Math.max(stats.newLeads || 0, activeLeads.filter((l) => l.status === 'NEW').length),
+      approvedLeads: Math.max(stats.approvedLeads || 0, activeLeads.filter((l) => l.status === 'APPROVED').length),
+      contactedLeads: Math.max(stats.contactedLeads || 0, activeLeads.filter((l) => l.status === 'CONTACTED').length),
+      repliedLeads: Math.max(stats.repliedLeads || 0, activeLeads.filter((l) => l.status === 'REPLIED').length),
+      rejectedLeads: Math.max(stats.rejectedLeads || 0, activeLeads.filter((l) => l.status === 'REJECTED').length),
+      publishedSeoLeads: Math.max(stats.publishedSeoLeads || 0, activeLeads.filter((l) => l.status === 'PUBLISHED_SEO').length),
+      suppressionRulesCount: Math.max(stats.suppressionRulesCount || 0, rulesSup),
+      boostRulesCount: Math.max(stats.boostRulesCount || 0, rulesBoost),
+      totalSuppressedHits: stats.totalSuppressedHits || 0
+    };
+  }, [stats, searches, leads, learningRules]);
+
   return (
     <div className="space-y-5">
       {/* Header Banner */}
@@ -779,12 +799,12 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         {[
-          { label: 'Saved Searches', value: stats.totalSearches, color: 'text-[#0F294D]' },
-          { label: 'Pipeline Leads', value: stats.totalLeads, color: 'text-[#0F294D]' },
-          { label: 'Approved', value: stats.approvedLeads, color: 'text-emerald-700' },
-          { label: 'Contacted / Replied', value: stats.contactedLeads + stats.repliedLeads, color: 'text-blue-700' },
-          { label: 'Published SEO', value: stats.publishedSeoLeads, color: 'text-[#EA580C]' },
-          { label: 'Learned Rules', value: stats.suppressionRulesCount + stats.boostRulesCount, color: 'text-indigo-700' }
+          { label: 'Saved Searches', value: effectiveStats.totalSearches, color: 'text-[#0F294D]' },
+          { label: 'Pipeline Leads', value: effectiveStats.totalLeads, color: 'text-[#0F294D]' },
+          { label: 'Approved', value: effectiveStats.approvedLeads, color: 'text-emerald-700' },
+          { label: 'Contacted / Replied', value: effectiveStats.contactedLeads + effectiveStats.repliedLeads, color: 'text-blue-700' },
+          { label: 'Published SEO', value: effectiveStats.publishedSeoLeads, color: 'text-[#EA580C]' },
+          { label: 'Learned Rules', value: effectiveStats.suppressionRulesCount + effectiveStats.boostRulesCount, color: 'text-indigo-700' }
         ].map((kpi) => (
           <div key={kpi.label} className="bg-white border border-slate-200 rounded-2xl p-3">
             <p className="text-[11px] font-semibold text-slate-500">{kpi.label}</p>
@@ -910,8 +930,8 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               label: targetRole === 'SUPPLIERS' ? 'Live Web Suppliers' : 'Live Tenders',
               icon: Globe
             },
-            { id: 'PIPELINE', label: `Saved Pipeline (${stats.totalLeads})`, icon: BookmarkCheck },
-            { id: 'LEARNING', label: `Learning Rules (${stats.suppressionRulesCount + stats.boostRulesCount})`, icon: BrainCircuit },
+            { id: 'PIPELINE', label: `Saved Pipeline (${effectiveStats.totalLeads})`, icon: BookmarkCheck },
+            { id: 'LEARNING', label: `Learning Rules (${effectiveStats.suppressionRulesCount + effectiveStats.boostRulesCount})`, icon: BrainCircuit },
             ...(isAdmin
               ? [{ id: 'CHRISTMAS_EMAIL' as const, label: 'Christmas Gift Email (Approval)', icon: Gift }]
               : [])
@@ -959,12 +979,14 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           targetRole={targetRole}
           center={mapCenter}
           learningRules={learningRules}
+          pipelineLeads={leads}
           currentUser={currentUser}
           scope={scope}
           onPlacesDiscovered={handleMapPlacesDiscovered}
           onSavePlaceLead={handleSaveMapPlaceLead}
           onRejectPlaceLead={handleRejectMapPlaceLead}
           onSwitchToWebSearch={() => setActiveTab('TENDERS')}
+          onResetSearch={() => setMapSearchTriggerId(0)}
         />
       )}
 

@@ -184,8 +184,8 @@ export const Header: React.FC<Props> = ({
   selectedCurrency,
   setSelectedCurrency,
   onCurrencyChange,
-  currentUser,
-  currentUserRole = currentUser?.role || 'BUYER',
+  currentUser: propCurrentUser,
+  currentUserRole,
   onOpenCreateRfq,
   onOpenDbModal,
   onOpenAuthModal,
@@ -203,7 +203,10 @@ export const Header: React.FC<Props> = ({
   onOpenUpgradeModal,
   onRfqsUpdated
 }) => {
-  const { setCurrentUser, logout, login } = useAuth();
+  const { user: authUser, setCurrentUser, logout, login } = useAuth();
+  const currentUser = propCurrentUser || authUser;
+  const resolvedRole = currentUserRole || currentUser?.role || 'BUYER';
+  void resolvedRole;
   const { siteContent, isLiveEditMode, setIsLiveEditMode, toggleLiveEditMode, publishChangesToServer, updatePageContent } = useSiteContent();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
@@ -294,7 +297,29 @@ export const Header: React.FC<Props> = ({
   const [offerDisplaySettings, setOfferDisplaySettings] = useState<PlatformOfferDisplaySettings>(() =>
     getCachedOfferDisplaySettings() || DEFAULT_OFFER_DISPLAY_SETTINGS
   );
-  const [headerOfferDismissed, setHeaderOfferDismissed] = useState(false);
+  const [headerOfferDismissed, setHeaderOfferDismissed] = useState(() => {
+    try {
+      if (typeof window !== 'undefined') {
+        const bootOffers = (window as any).__TH_BOOT__?.platformOffers;
+        const matchedBoot = Array.isArray(bootOffers)
+          ? bootOffers.find(
+              (o: any) =>
+                o &&
+                o.isActive &&
+                o.status !== 'FINISHED' &&
+                o.status !== 'PAUSED' &&
+                o.placement !== 'EMAIL_ONLY' &&
+                o.showHeaderBanner !== false
+            )
+          : null;
+        const dismissedId = localStorage.getItem('th_header_offer_dismissed_id_v1');
+        if (dismissedId && matchedBoot?.id && dismissedId === String(matchedBoot.id)) {
+          return true;
+        }
+      }
+    } catch {}
+    return false;
+  });
   const [headerCodeCopied, setHeaderCodeCopied] = useState(false);
 
   useEffect(() => {
@@ -315,9 +340,14 @@ export const Header: React.FC<Props> = ({
         );
         setHeaderOffer((prev) => {
           const next = matched || null;
-          if (next?.id && prev?.id !== next.id) {
-            setHeaderOfferDismissed(false);
-          }
+          try {
+            const dismissedId = localStorage.getItem('th_header_offer_dismissed_id_v1');
+            if (next?.id && dismissedId === String(next.id)) {
+              setHeaderOfferDismissed(true);
+            } else if (next?.id && prev?.id !== next.id) {
+              setHeaderOfferDismissed(false);
+            }
+          } catch {}
           return next;
         });
       } catch {}
@@ -804,7 +834,14 @@ export const Header: React.FC<Props> = ({
 
                     <button
                       type="button"
-                      onClick={() => setHeaderOfferDismissed(true)}
+                      onClick={() => {
+                        setHeaderOfferDismissed(true);
+                        try {
+                          if (headerOffer?.id) {
+                            localStorage.setItem('th_header_offer_dismissed_id_v1', String(headerOffer.id));
+                          }
+                        } catch {}
+                      }}
                       aria-label="Hide plan discount banner"
                       className="p-1 rounded hover:bg-white/10 text-emerald-100/75 hover:text-white cursor-pointer transition-colors"
                     >

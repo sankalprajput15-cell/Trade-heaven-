@@ -406,22 +406,19 @@ export function isSyntheticFakeRfqRecord(rfq: any): boolean {
   const id = String(rfq.id || '').trim().toLowerCase();
   const source = String(rfq.source || '').trim().toLowerCase();
   const syncTag = String(rfq.syncTag || rfq.sync_tag || '').trim().toLowerCase();
-  // Live-verified multi-platform (Alibaba, Go4WorldBusiness, Web) & Trade Heaven demand records are valid active leads
-  if (
-    id.startsWith('rfq-ali-') ||
-    id.startsWith('rfq-g4w-') ||
-    id.startsWith('rfq-web-') ||
-    id.startsWith('rfq-th-') ||
-    source === 'live_verified_alibaba' ||
-    source === 'live_verified_global' ||
-    source === 'tradeheaven_demand_patch' ||
-    syncTag === 'live_verified_demand'
-  ) {
-    return false;
-  }
+  const provenance = String(rfq.provenance || '').trim().toLowerCase();
   if (
     source === 'auto_generated' ||
+    source === 'tradeheaven_demand_patch' ||
+    source === 'live_verified_alibaba' ||
+    source === 'live_verified_global' ||
     syncTag === 'market_sync' ||
+    syncTag === 'live_verified_demand' ||
+    provenance === 'ai_generated_sample' ||
+    rfq.isSampleDemand === true ||
+    id.startsWith('rfq-th-') ||
+    id.startsWith('rfq-auto-') ||
+    id.startsWith('rfq-mkt-') ||
     isSyntheticCatalogEntityId(id)
   ) {
     return true;

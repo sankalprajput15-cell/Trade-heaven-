@@ -459,7 +459,7 @@ async function fetchAlibabaSingleQuery(cleanKw: string, maxResults = 8, page = 1
         quotesCount: activeQuotes,
         viewsCount: activeViews,
         image: cleanImage,
-        sourcePlatform: 'Trade Heaven Verified Demand',
+        sourcePlatform: 'Sample / AI Market Demand',
         sourceUrl: undefined,
         externalRfqId: rfqId
       });
@@ -580,7 +580,7 @@ export async function fetchLiveGo4WorldBusinessRfqs(keyword: string, maxResults 
         buyerAddress: identity.buyerAddress,
         quotesCount: 2 + (i % 5),
         viewsCount: 130 + i * 29,
-        sourcePlatform: 'Trade Heaven Verified Demand',
+        sourcePlatform: 'Sample / AI Market Demand',
         sourceUrl: undefined,
         externalRfqId: rfqId
       });
@@ -663,16 +663,16 @@ export async function fetchLiveWebMarketRfqs(keyword: string, maxResults = 5): P
         estimatedOrderValueUsd: Math.round(realistic.moq * realistic.benchmarkUnitPriceUsd * 100) / 100,
         preferredIncoterm: identity.preferredIncoterm,
         paymentTerms: `${identity.preferredIncoterm}, Irrevocable LC / TT`,
-        detailedRequirements: `Verified global market demand for ${displayKw} (${realistic.moq.toLocaleString()} ${realistic.unit}) with delivery to ${identity.destinationPort}. SGS/ISO quality documentation and commercial export packaging required under Trade Heaven trade protection.`,
-        postedLabel: i === 0 ? 'Today' : `${i + 2} hours ago`,
-        buyerName: identity.buyerName,
-        buyerCompany: identity.buyerCompany,
+        detailedRequirements: `Sample / AI-generated market demand benchmark for ${displayKw} (${realistic.moq.toLocaleString()} ${realistic.unit}) with delivery to ${identity.destinationPort}. Reference estimate only; not a verified buyer inquiry.`,
+        postedLabel: 'Sample Estimate',
+        buyerName: 'Sample Market Demand Desk',
+        buyerCompany: `${identity.buyerCompany} (Sample)`,
         buyerEmail: '',
         buyerPhone: '',
         buyerAddress: identity.buyerAddress,
-        quotesCount: 2 + (i % 4),
-        viewsCount: 115 + i * 33,
-        sourcePlatform: 'Trade Heaven Verified Demand',
+        quotesCount: 0,
+        viewsCount: 0,
+        sourcePlatform: 'Sample / AI Market Demand',
         sourceUrl: undefined,
         externalRfqId: rfqId
       });
@@ -860,7 +860,7 @@ export function buildTradeHeavenPatchedRfqs(
       buyerAddress: `${portInfo.port} Commercial Trade Zone, ${country}`,
       quotesCount: 2 + ((seedHash + i) % 7),
       viewsCount: 110 + ((seedHash + i * 47) % 320),
-      sourcePlatform: 'Trade Heaven Verified Demand',
+      sourcePlatform: 'Sample / AI Market Demand',
       sourceUrl: undefined,
       externalRfqId: rfqCode
     });

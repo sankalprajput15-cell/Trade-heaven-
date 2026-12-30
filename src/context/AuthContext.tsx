@@ -256,34 +256,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.removeItem('tradeheaven_user');
         localStorage.removeItem('tradeheaven_auth_user');
 
-        const params = new URLSearchParams(window.location.search);
-        const paramEmail = (params.get('email') || '').trim().toLowerCase();
-        if (params.get('pay_zac') === '1' || paramEmail === 'zac@otec.ltd' || paramEmail === 'zac@fadetech.com') {
-          localStorage.removeItem('th_live_edit_mode');
-          return DEFAULT_ZAC_CLIENT_USER;
-        }
-        if (
-          params.get('action') === 'renew-membership' &&
-          paramEmail &&
-          !AUTHORIZED_ADMIN_EMAILS.has(paramEmail)
-        ) {
-          localStorage.removeItem('th_live_edit_mode');
-          const clientRenewalUser: AuthUser = {
-            id: `client-${paramEmail.replace(/[^a-z0-9]/g, '')}`,
-            name: params.get('decisionMaker') || paramEmail.split('@')[0],
-            email: paramEmail,
-            role: 'SUPPLIER',
-            isVerifiedAdmin: false,
-            isVerified: true,
-            companyName: params.get('company') || 'Client Account',
-            country: 'United States',
-            isPremium: false,
-            membershipStatus: 'basic',
-            tier: 'SILVER',
-            status: 'ACTIVE'
-          };
-          return clientRenewalUser;
-        }
+        // Never authenticate or mark a user verified from URL query parameters (?pay_zac, ?email, ?action=renew-membership).
+        // Renewal/payment links must authenticate via normal OTP sign-in or a server-verified signed token.
 
         // Restore session ONLY if it was verified via the rotated OTP-only session key
         const savedVerifiedRaw = localStorage.getItem(VERIFIED_OTP_SESSION_KEY);
@@ -319,17 +293,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [originalAdminUser, setOriginalAdminUser] = useState<AuthUser | null>(null);
 
-  useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const paramEmail = (params.get('email') || '').trim().toLowerCase();
-      if (params.get('pay_zac') === '1' || paramEmail === 'zac@otec.ltd' || paramEmail === 'zac@fadetech.com') {
-        setUser(DEFAULT_ZAC_CLIENT_USER);
-        setIsAuthenticated(true);
-        return;
-      }
-    } catch {}
-  }, []);
+  // Do not auto-authenticate sessions based on URL query parameters (?pay_zac / ?email).
 
   // Verify active JWT against the server's rotated cryptographic secret & global admin revocation epoch
   // Any administrator session signed with the old exposed secret or before a global revocation is immediately signed out
@@ -370,6 +334,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           ) {
             try {
               localStorage.setItem(VERIFIED_OTP_SESSION_KEY, JSON.stringify(merged));
+              if (merged.token) {
+                localStorage.setItem('th_session_jwt_token', merged.token);
+              }
             } catch {}
             setUser(merged);
             window.dispatchEvent(new Event('tradeheaven_users_updated'));
@@ -391,6 +358,56 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       window.removeEventListener('focus', handleFocus);
     };
   }, [user?.token]);
+
+  // Cross-tab authentication state sync (keeps Admin Yash / member sessions identical across tabs)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromStorage = () => {
+      try {
+        const raw = localStorage.getItem(VERIFIED_OTP_SESSION_KEY);
+        if (!raw) {
+          setUser((prev) => {
+            if (!prev) return prev;
+            setIsAuthenticated(false);
+            setOriginalAdminUser(null);
+            return null;
+          });
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && parsed.email && parsed.token && parsed.otpVerified === true) {
+          const sanitized = sanitizeUserRole(parsed);
+          setUser((prev) => {
+            if (
+              prev &&
+              prev.id === sanitized.id &&
+              prev.email === sanitized.email &&
+              prev.role === sanitized.role &&
+              prev.token === sanitized.token &&
+              prev.tier === sanitized.tier
+            ) {
+              return prev;
+            }
+            setIsAuthenticated(true);
+            return sanitized;
+          });
+        }
+      } catch {}
+    };
+
+    const handleStorage = (e: StorageEvent) => {
+      if (
+        e.key === null ||
+        e.key === VERIFIED_OTP_SESSION_KEY ||
+        e.key === 'th_session_jwt_token' ||
+        e.key === 'th_live_edit_mode'
+      ) {
+        syncFromStorage();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const impersonateUser = (targetUser: AuthUser) => {
     const currentAdmin = originalAdminUser || user;
@@ -575,6 +592,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
         if ((sanitized as any).otpVerified === true && sanitized.token) {
           localStorage.setItem(VERIFIED_OTP_SESSION_KEY, JSON.stringify(sanitized));
+          localStorage.setItem('th_session_jwt_token', sanitized.token);
         }
       } catch {}
       if (typeof window !== 'undefined') {
