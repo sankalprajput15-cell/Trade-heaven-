@@ -950,6 +950,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                               <CountryFlag country={prod.supplierCountry} size="xs" />
                               <span className="truncate">{prod.supplierCountry}</span>
                             </span>
+                            {(prod as any).isSample || (prod as any).previewOnly || prod.supplierTier === 'SAMPLE' ? (
+                              <span className="text-amber-800 font-bold shrink-0">Sample — Preview only</span>
+                            ) : (
                             <button
                               type="button"
                               onClick={e => {
@@ -960,6 +963,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                             >
                               Inquire
                             </button>
+                            )}
                           </div>
                         </article>
                       );

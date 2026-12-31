@@ -35,7 +35,7 @@ import {
   findRelatedCompaniesByCategory,
 } from '../../utils/companySeo';
 import { sanitizeCommodityListing, getCompanyMonogram } from '../../utils/commodityUnits';
-import { getEntityVerificationBadge } from '../../utils/verificationBadgeUtils';
+import { getEntityVerificationBadge, isSampleEntity } from '../../utils/verificationBadgeUtils';
 import {
   doesProductBelongToStorefront,
   resolveCompanyForStorefront,
@@ -277,10 +277,12 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
   const hasSupplierEmail = !resolvedCompany.isContactMasked && isValidTradeEmail(resolvedCompany.contactEmail);
   const monogram = getCompanyMonogram(resolvedCompany.companyName);
 
+  const isSampleCompany = isSampleEntity(resolvedCompany as any);
   const openDeskForAction = (
     action: 'Quote Request' | 'Product Catalogue PDF' | 'Sourcing Procedures PDF' | 'MOQ & Incoterms',
     prod: Product | null = null
   ) => {
+    if (isSampleCompany) return;
     setDeskActionType(action);
     setDeskProduct(prod);
     setDeskOpen(true);
@@ -316,6 +318,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   {(() => {
                     const badge = getEntityVerificationBadge({
+                      ...resolvedCompany,
                       tier: resolvedCompany.tier,
                       isVerifiedKYC: resolvedCompany.isVerifiedKYC,
                       trustScore: resolvedCompany.trustScore,
@@ -336,7 +339,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                               : 'bg-amber-500/20 border-amber-400/40 text-amber-200'
                           }`}
                         >
-                          {badge.tierLabel}
+                          {badge.isSample ? badge.badgeText : badge.tierLabel}
                         </span>
                       </>
                     );
@@ -425,6 +428,12 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              {isSampleCompany ? (
+                <span className="px-5 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-black text-xs">
+                  Sample — Preview only
+                </span>
+              ) : (
+                <>
               <button
                 type="button"
                 onClick={() => openDeskForAction('Quote Request', null)}
@@ -449,6 +458,8 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                 <FileText className="w-4 h-4" />
                 <span>Post Custom RFQ</span>
               </button>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -461,9 +472,11 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
           <div className="p-4">
             <div className="text-[11px] font-bold text-slate-500 uppercase">Verification</div>
             <div className="text-sm font-extrabold text-emerald-700 font-mono mt-0.5">
-              {getEntityVerificationBadge({ tier: resolvedCompany.tier, isVerifiedKYC: resolvedCompany.isVerifiedKYC, membershipStatus: (resolvedCompany as any).membershipStatus }).isKycVerified
-                ? 'KYB Verified · Documents Checked'
-                : 'Verification on request'}
+              {isSampleCompany
+                ? 'Sample — Preview only'
+                : getEntityVerificationBadge({ ...resolvedCompany, tier: resolvedCompany.tier, isVerifiedKYC: resolvedCompany.isVerifiedKYC, membershipStatus: (resolvedCompany as any).membershipStatus }).isKycVerified
+                  ? 'KYB Verified · Documents Checked'
+                  : 'Verification on request'}
             </div>
           </div>
           <div className="p-4">
@@ -574,8 +587,9 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
                   <Package className="w-5 h-5 text-[#0F294D]" />
-                  <span>Verified Wholesale Supply Catalog ({supplierProducts.length})</span>
+                  <span>{isSampleCompany ? 'Sample Wholesale Supply Catalog — Preview only' : 'Wholesale Supply Catalog'} ({supplierProducts.length})</span>
                 </h2>
+                {!isSampleCompany && (
                 <button
                   type="button"
                   onClick={() => openDeskForAction('Quote Request', supplierProducts[0] || null)}
@@ -583,6 +597,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                 >
                   Request Multi-SKU Export Sheet &rarr;
                 </button>
+                )}
               </div>
 
               {supplierProducts.length > 0 ? (
@@ -645,6 +660,11 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                         </div>
 
                         <div className="px-4 pb-4 pt-1 flex items-center gap-2">
+                          {isSampleCompany ? (
+                            <span className="flex-1 py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
+                              Sample — Preview only
+                            </span>
+                          ) : (
                           <button
                             type="button"
                             onClick={() => openDeskForAction('Quote Request', prod)}
@@ -653,6 +673,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                             <MessageSquare className="w-3.5 h-3.5" />
                             <span>Direct Quote</span>
                           </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => onSelectProduct(prod)}
@@ -814,6 +835,11 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                 <span className="font-bold text-slate-900">SGS / Intertek Eligible</span>
               </div>
             </div>
+            {isSampleCompany ? (
+              <div className="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-black text-xs text-center">
+                Sample — Preview only
+              </div>
+            ) : (
             <button
               type="button"
               onClick={() => openDeskForAction('Quote Request', supplierProducts[0] || null)}
@@ -822,13 +848,14 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               <MessageSquare className="w-4 h-4" />
               <span>Message Supplier Directly</span>
             </button>
+            )}
           </div>
 
           {relatedCompanies.length > 0 && (
             <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
               <div className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-blue-600" />
-                <span>Related Verified Suppliers</span>
+                <span>Related Suppliers</span>
               </div>
               <div className="space-y-2.5">
                 {relatedCompanies.map((rel) => {
@@ -864,6 +891,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
         </aside>
       </div>
 
+      {!isSampleCompany && (
       <SupplierDirectDeskWidget
         mode="standing"
         company={{
@@ -880,8 +908,9 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
         supplierProducts={supplierProducts}
         onNavigateCompanyPage={(cid) => onOpenStorefront && onOpenStorefront(cid)}
       />
+      )}
 
-      {deskOpen && (
+      {!isSampleCompany && deskOpen && (
         <SupplierDirectDeskWidget
           mode="drawer"
           initialOpen={true}

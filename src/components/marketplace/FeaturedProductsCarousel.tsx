@@ -310,6 +310,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
     const imgUrl = prod.images && prod.images[0] ? prod.images[0] : '';
     const unitLabel = realisticSpec.unit;
     const badge = getEntityVerificationBadge({
+      ...prod,
       tier: prod.supplierTier,
       supplierIsVerified: prod.supplierIsVerified,
       trustScore: prod.supplierTrustScore
@@ -453,6 +454,11 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
             )}
           </div>
 
+          {badge.isSample ? (
+            <span className="px-2 sm:px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0">
+              Sample — Preview only
+            </span>
+          ) : (
           <button
             type="button"
             onClick={e => {
@@ -464,6 +470,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
             <Mail className="w-2.5 h-2.5 sm:w-3 sm:h-3 shrink-0" />
             <span>Inquire</span>
           </button>
+          )}
         </div>
       </article>
     );

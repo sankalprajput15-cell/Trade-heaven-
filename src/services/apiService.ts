@@ -790,9 +790,14 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
 
     return sanitizeCompanyForB2B({
       ...s,
+      // A catalog/sample profile claimed by a real registered user becomes
+      // that user's real profile; unclaimed catalog profiles stay Sample.
+      ...(matchedUser
+        ? { provenance: 'user_submitted', isSample: false, previewOnly: false }
+        : {}),
       city: matchedUser?.city || s.city,
       description: matchedUser?.description || s.description,
-      tier: effectivePaid ? effectiveTier : 'FREE',
+      tier: matchedUser ? (effectivePaid ? effectiveTier : 'FREE') : ((s as any).isSample ? 'SAMPLE' : (effectivePaid ? effectiveTier : 'FREE')),
       isVerifiedKYC: effectiveVerified,
       trustScore: effectiveVerified ? s.trustScore : undefined,
       status: matchedUser?.status === 'SUSPENDED' ? 'SUSPENDED' : s.status,
@@ -2095,8 +2100,28 @@ export const api = {
         supplierName: String(l?.supplierName || l?.supplier_name || 'Global Supplier'),
         supplierEmail,
         supplierCountry: String(l?.supplierCountry || l?.supplier_country || 'Global'),
+        provenance: String(l?.provenance || l?.source || '').trim() || undefined,
+        isSample: Boolean(
+          l?.isSample ||
+          l?.previewOnly ||
+          /sample|ai_generated/.test(String(l?.provenance || l?.source || '').toLowerCase()) ||
+          (!ownerEmail && !ownerId && /^(prod-|th-prod|comp-|th-sup)/i.test(rawId))
+        ),
+        previewOnly: Boolean(
+          l?.previewOnly ||
+          l?.isSample ||
+          /sample|ai_generated/.test(String(l?.provenance || l?.source || '').toLowerCase()) ||
+          (!ownerEmail && !ownerId && /^(prod-|th-prod|comp-|th-sup)/i.test(rawId))
+        ),
         supplierTier: ((): any => {
           const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
+          const sampleListing = Boolean(
+            l?.isSample ||
+            l?.previewOnly ||
+            /sample|ai_generated/.test(String(l?.provenance || l?.source || '').toLowerCase()) ||
+            (!ownerEmail && !ownerId && /^(prod-|th-prod|comp-|th-sup)/i.test(rawId))
+          );
+          if (sampleListing) return 'SAMPLE';
           return isPaidPlanTier(rawTier) ? rawTier.toUpperCase() : 'FREE';
         })(),
         supplierIsVerified: ((): boolean => {

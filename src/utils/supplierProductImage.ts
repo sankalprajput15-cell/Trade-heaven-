@@ -169,6 +169,7 @@ function resolveProductPrimaryPhoto(prod: Product): string {
     (/bamboo/.test(prodHay) && /vanilla|used-clothing|apple-powder|coffee-tea|aromatherapy|copper|cathode|diesel|crude|rice|basmati/.test(lowerCandidate)) ||
     (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice|bamboo/.test(lowerCandidate)) ||
     (/\b(?:jam|marmalade|fruit\s*spread)\b/.test(prodHay) && !/jam|marmalade|spread|jelly|preserve/.test(lowerCandidate)) ||
+    (/germanium[^.]*\b(?:lens|lenses|aspheric|optical|optics|window|dome)\b/.test(prodHay) && /dioxide|geo2|microscop|inverter|massage|ceramic|jade|gold|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash/.test(lowerCandidate)) ||
     (/germanium|gecl4/.test(prodHay) && /jade|gold|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash/.test(lowerCandidate)) ||
     (/(?:^|[-_/])(?:jesus|christ|church|religion|religious|bible|angel|saint|crucifix|temple|mosque|synagogue|chapel|prayer|worship)(?:[-_/]|$)/.test(lowerCandidate));
   if (

@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 const mapSrc = readFileSync('src/utils/deterministicImageMap.ts','utf8');
 const entries = [...mapSrc.matchAll(/^\s{2}(\w+):\s*'([^']+)'/gm)].map(m=>[m[1],m[2]]);
-const required = ['jam','germanium','sugar','coffee','urea','caustic','cement','petroleum','en590','jet_a1','bitumen','coal','rice','bamboo','berries','generator','copper_cathode'];
+const required = ['jam','germanium_lens','germanium','sugar','coffee','urea','caustic','cement','petroleum','en590','jet_a1','bitumen','coal','rice','bamboo','berries','generator','copper_cathode'];
 let fail = 0;
 const seen = new Map();
 for (const k of required) if (!entries.find(e=>e[0]===k)) { console.error('MISSING mapping',k); fail++; }
@@ -17,7 +17,7 @@ for (const [k,url] of entries) {
   seen.set(url,k);
 }
 // Forbidden tokens per category (mirrors FORBIDDEN_IMAGE_TOKENS)
-const forbidden = { jam:['jesus','christ','church','collagen','machine','warehouse'], germanium:['jade','gold','plastic','cnc','copper','cathode','silicon','port'], sugar:['tray','trailer','library','rice'], coffee:['vanilla','rice'], urea:['cnc','pvdf'], caustic:['soda-ash'], cement:['showroom','pool'], petroleum:['airplane','seat','cabin'], jet_a1:['engine','navy','seat'] };
+const forbidden = { jam:['jesus','christ','church','collagen','machine','warehouse'], germanium_lens:['dioxide','geo2','microscop','inverter','massage','ceramic','jade','gold','plastic','cnc','copper','cathode','silicon','port'], germanium:['jade','gold','plastic','cnc','copper','cathode','silicon','port'], sugar:['tray','trailer','library','rice'], coffee:['vanilla','rice'], urea:['cnc','pvdf'], caustic:['soda-ash'], cement:['showroom','pool'], petroleum:['airplane','seat','cabin'], jet_a1:['engine','navy','seat'] };
 for (const [k,url] of entries) for (const tok of forbidden[k]||[]) if (url.toLowerCase().includes(tok)) { console.error('FORBIDDEN token',k,tok,url); fail++; }
 // No hash/random selection may return in the deterministic resolver path
 const spi = readFileSync('src/utils/supplierProductImage.ts','utf8');

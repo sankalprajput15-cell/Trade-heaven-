@@ -3,7 +3,7 @@ import {
   stripMismatchedCategoryModifiers,
   sanitizeProductSpecifications
 } from './catalogIntegrity';
-import { isPaidPlanTier, isKycEligibleTier, isSampleOrGeneratedRfq } from './verificationBadgeUtils';
+import { isPaidPlanTier, isKycEligibleTier, isSampleOrGeneratedRfq, isSampleEntity } from './verificationBadgeUtils';
 
 function hashSeed(input: string): number {
   let h = 2166136261;
@@ -1084,11 +1084,15 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
   const priceTiers =
     Array.isArray(product.priceTiers) && product.priceTiers.length > 0
       ? product.priceTiers.map((tier: any, idx: number) => {
-          const tMin = parseLeadingNumber(tier?.minQty);
           const tierPrice = roundPrice(Math.max(0.05, effectiveFob * (1 - idx * 0.04)));
+          const minUnits = idx === 0
+            ? spec.moq
+            : Math.max(parseLeadingNumber(tier?.minUnits), spec.moq * (idx + 1));
           return {
             ...tier,
-            minQty: Math.max(spec.moq * (idx + 1), tMin),
+            minUnits,
+            ...(tier?.maxUnits ? { maxUnits: Math.max(minUnits, parseLeadingNumber(tier.maxUnits)) } : {}),
+            minQty: minUnits,
             priceUsd: tierPrice
           };
         })
@@ -1117,7 +1121,8 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       ? Number(product.rating.toFixed(1))
       : undefined;
 
-  const safeSupplierIsVerified = isKycEligibleTier(product.supplierTier) ? Boolean(product.supplierIsVerified) : false;
+  const isSampleProduct = isSampleEntity(product);
+  const safeSupplierIsVerified = !isSampleProduct && isKycEligibleTier(product.supplierTier) ? Boolean(product.supplierIsVerified) : false;
   const supplierTrustScore =
     safeSupplierIsVerified &&
     typeof product.supplierTrustScore === 'number' &&
@@ -1136,13 +1141,33 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     .replace(/\+\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[contact protected]')
     .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
     .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1');
-  // Origin in the title must match the supplier country shown with its flag
-  // (seed vanilla titles carried an independent origin, e.g. Indonesia Origin
-  // beside a Papua New Guinea supplier/flag).
+  // Vanilla: title origin is the provenance. Seed homepage data paired an
+  // Indonesia-origin/Jakarta supplier with supplierCountry Papua New Guinea,
+  // so aligning the title to supplierCountry created the mismatch. Align
+  // supplierCountry, flag, location and port to the title origin instead.
+  const isVanillaProduct = /\bvanilla\b/i.test(cleanTitle || product.title || '');
+  const vanillaOrigin = isVanillaProduct
+    ? (cleanTitle || '').match(/-\s*([A-Za-z][A-Za-z ]*?)\s+Origin\b/i)?.[1]?.trim()
+    : undefined;
+  const vanillaPortByOrigin: Record<string, string> = {
+    indonesia: 'Jakarta (Tanjung Priok) / Jakarta Air Cargo',
+    madagascar: 'Toamasina Port / Antananarivo (Air)',
+    'papua new guinea': 'Port Moresby',
+    kenya: 'Mombasa Port',
+    uganda: 'Entebbe (Air) / Mombasa Port',
+    mexico: 'Veracruz Port',
+    india: 'Nhava Sheva Port',
+    comoros: 'Moroni Port',
+    tanzania: 'Dar es Salaam Port'
+  };
+  const alignedSupplierCountry = vanillaOrigin || locCleaned.country;
   const alignedTitle =
-    cleanTitle && product.supplierCountry && locCleaned.country && locCleaned.country !== 'Global'
+    cleanTitle && !vanillaOrigin && product.supplierCountry && locCleaned.country && locCleaned.country !== 'Global'
       ? cleanTitle.replace(/-\s*[A-Za-z][A-Za-z ]*?\s+Origin\b/g, `- ${locCleaned.country} Origin`)
       : cleanTitle;
+  const alignedPortOfDispatch = isVanillaProduct
+    ? vanillaPortByOrigin[String(alignedSupplierCountry || '').toLowerCase()] || `${alignedSupplierCountry} Export Port`
+    : product.portOfDispatch;
 
   const result = {
     ...product,
@@ -1151,7 +1176,21 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     ...(sanitizedDescription ? { description: sanitizedDescription } : {}),
     ...(cleanSpecs !== undefined ? { specifications: cleanSpecs } : {}),
     ...(product.supplierName ? { supplierName: locCleaned.companyName } : {}),
-    ...(product.supplierCountry ? { supplierCountry: locCleaned.country } : {}),
+    ...(product.supplierCountry || vanillaOrigin ? { supplierCountry: alignedSupplierCountry } : {}),
+    ...(alignedPortOfDispatch ? { portOfDispatch: alignedPortOfDispatch } : {}),
+    ...(isSampleProduct
+      ? {
+          provenance: 'ai_generated_sample',
+          isSample: true,
+          previewOnly: true,
+          supplierTier: 'SAMPLE',
+          certifications: ['Sample — Preview only'],
+          description: sanitizedDescription
+            .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Sample')
+            .replace(/\bPremium Partner\b/gi, 'Sample')
+            .replace(/\bVerified\b/gi, 'Sample')
+        }
+      : {}),
     moq: spec.moq,
     unit: spec.unit,
     moqUnit: spec.unit,
@@ -1528,8 +1567,15 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
   const cleanEmail = rawEmail && /\s/.test(rawEmail)
     ? rawEmail.replace(/\s+/g, '').toLowerCase()
     : rawEmail;
-  const isPaid = isPaidPlanTier(company.tier) && String(company.membershipStatus || '').toLowerCase() !== 'free';
+  const isSampleCompany = isSampleEntity(company);
+  const isPaid = !isSampleCompany && isPaidPlanTier(company.tier) && String(company.membershipStatus || '').toLowerCase() !== 'free';
   const safeIsVerifiedKYC = isPaid && isKycEligibleTier(company.tier) ? Boolean(company.isVerifiedKYC) : false;
+  const sampleDesc = cleanDesc
+    .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Sample')
+    .replace(/\bPremium Partner\b/gi, 'Sample')
+    .replace(/\bVerified B2B Exporter\b/gi, 'Sample supplier profile')
+    .replace(/\bVerified\b/gi, 'Sample')
+    .replace(/\btop-rated supplier\b/gi, 'sample supplier profile');
   return {
     ...company,
     companyName: fixed.companyName,
@@ -1537,7 +1583,19 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
     country: fixed.country,
     isVerifiedKYC: safeIsVerifiedKYC,
     ...(safeIsVerifiedKYC ? {} : { trustScore: undefined }),
-    ...(rawDesc ? { description: cleanDesc } : {}),
+    ...(isSampleCompany
+      ? {
+          provenance: 'ai_generated_sample',
+          isSample: true,
+          previewOnly: true,
+          tier: 'SAMPLE',
+          certifications: ['Sample — Preview only'],
+          tradeAssuranceLimitUsd: 0,
+          description: sampleDesc || 'Sample supplier profile — preview only.'
+        }
+      : rawDesc
+        ? { description: cleanDesc }
+        : {}),
     ...(rawEmail ? { contactEmail: cleanEmail } : {})
   };
 }
