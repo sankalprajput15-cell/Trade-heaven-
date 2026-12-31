@@ -173,6 +173,18 @@ function extractHeadTagsFromRenderedHtml(rawRenderedHtml) {
   };
 }
 
+// Cap React-hoisted image preloads: shared hosting stalls when 15 preloads
+// (many /assets/uploads/*, some missing -> PHP alias resolver) queue ahead of JS/CSS.
+// Keep at most 3, never preload /assets/uploads/* (lazy/eager <img> still loads them).
+function limitImagePreloads(doc) {
+  let kept = 0;
+  return doc.replace(/<link\b[^>]*\brel=["']preload["'][^>]*\bas=["']image["'][^>]*\/?>/gi, (tag) => {
+    if (/\/assets\/uploads\//i.test(tag)) return '';
+    kept += 1;
+    return kept <= 3 ? tag : '';
+  });
+}
+
 function applyPrerenderedDocument(templateHtml, route, rawRenderedHtml, helmet) {
   let doc = templateHtml;
 
@@ -216,7 +228,7 @@ function applyPrerenderedDocument(templateHtml, route, rawRenderedHtml, helmet) 
     throw new Error(`Suspense hidden template still present in prerendered route: ${route}`);
   }
 
-  return doc;
+  return limitImagePreloads(doc);
 }
 
 /**

@@ -7,6 +7,7 @@ import {
 } from '../utils/imageUrlUtils';
 import { CRITICAL_BUILTIN_IMAGE_OVERRIDES } from '../data/criticalImageSeed';
 import { isIncognitoCheckMode } from '../utils/adminImageInspectorEvent';
+import { fetchWithTimeout } from '../utils/resilientFetch';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 
@@ -1295,10 +1296,10 @@ class ProductImageManagerService {
             ];
       for (const ep of endpoints) {
         try {
-          const res = await fetch(ep.url, {
+          const res = await fetchWithTimeout(ep.url, {
             cache: ep.cacheMode,
             ...(incognitoCheck ? { credentials: 'omit' as RequestCredentials } : {})
-          });
+          }, 4000);
           if (res.ok) {
             const json = await res.json();
             if (json?.success && json?.data) {
@@ -1313,10 +1314,10 @@ class ProductImageManagerService {
       if (!srv) {
         try {
           const phpMediaFlag = includeFullMedia && !incognitoCheck ? '&includeMedia=1' : '';
-          const phpRes = await fetch(`/api.php?action=get_product_images${phpMediaFlag}&_t=${Date.now()}`, {
+          const phpRes = await fetchWithTimeout(`/api.php?action=get_product_images${phpMediaFlag}&_t=${Date.now()}`, {
             cache: 'no-store',
             ...(incognitoCheck ? { credentials: 'omit' as RequestCredentials } : {})
-          });
+          }, 4000);
           if (phpRes.ok) {
             const phpJson = await phpRes.json();
             if (phpJson?.success && phpJson?.data) {
@@ -1333,7 +1334,7 @@ class ProductImageManagerService {
           `/assets/uploads/product-image-overrides.json?_t=${Date.now()}`
         ]) {
           try {
-            const staticRes = await fetch(fallbackUrl, { cache: 'no-store' });
+            const staticRes = await fetchWithTimeout(fallbackUrl, { cache: 'no-store' }, 3000);
             if (staticRes.ok) {
               const parsed = await staticRes.json();
               if (parsed && typeof parsed === 'object' && parsed.overrides) {
