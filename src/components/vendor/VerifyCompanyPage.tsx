@@ -129,9 +129,9 @@ export const VerifyCompanyPage: React.FC<VerifyCompanyPageProps> = ({
                   )}
                   {Number(company?.tradeAssuranceLimitUsd || company?.assuranceLimit || 0) > 0 && (
                     <tr>
-                      <th className="bg-slate-50 px-4 py-3 font-semibold text-slate-700">Assurance Limit (USD)</th>
+                      <th className="bg-slate-50 px-4 py-3 font-semibold text-slate-700">Verification</th>
                       <td className="px-4 py-3 text-slate-900 font-semibold">
-                        ${Number(company.tradeAssuranceLimitUsd || company.assuranceLimit).toLocaleString()}
+                        KYB Verified · Documents Checked — not payment cover
                       </td>
                     </tr>
                   )}

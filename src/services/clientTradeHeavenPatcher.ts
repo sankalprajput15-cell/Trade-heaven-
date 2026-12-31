@@ -234,7 +234,7 @@ export function buildClientTradeHeavenBuyers(
         ? `$${(annual / 1_000_000).toFixed(1)}M / yr`
         : `$${Math.round(annual / 1_000).toLocaleString()}K / yr`;
     const escrow = Math.min(2_000_000, Math.max(150_000, Math.round((estVal * 0.5) / 10_000) * 10_000));
-    const tier: BuyerTier = 'BASIC';
+    const tier: BuyerTier = 'FREE';
 
     return {
       id: `sample-buyer-${rfqCode}`,
@@ -245,7 +245,7 @@ export function buildClientTradeHeavenBuyers(
       city: item.buyerCity || item.buyerCountry,
       address: `${item.destinationPort}, ${item.buyerCountry}`,
       establishedYear: 2016 + (idx % 7),
-      businessType: 'Sample Market Demand Profile',
+      businessType: 'Corporate Importer',
       tier,
       isVerifiedKYC: false,
       trustScore: 0,

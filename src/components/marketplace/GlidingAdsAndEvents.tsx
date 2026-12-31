@@ -104,7 +104,6 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
       const tierStr = String(comp.tier || 'GOLD').toUpperCase();
       const tier: 'VIP' | 'GA' | 'GOLD' =
         tierStr.includes('VIP') ? 'VIP' : tierStr.includes('PLAT') ? 'GA' : 'GOLD';
-      const assuranceK = Math.max(50, Math.round(Number(comp.tradeAssuranceLimitUsd || 150000) / 1000));
       return {
         id: `company-ad-${comp.id || idx}`,
         companyId: comp.id,
@@ -115,7 +114,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
         headline: comp.companyName,
         subline: comp.description || tpl.subline,
         offerHighlight: tpl.offerHighlight,
-        assuranceLabel: `$${assuranceK}k Trade Assurance`,
+        assuranceLabel: 'KYB Verified · Documents Checked',
         bannerImage: BANNER_POOL[idx % BANNER_POOL.length],
         accentClass: tpl.accentClass
       };

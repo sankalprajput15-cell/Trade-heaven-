@@ -48712,10 +48712,11 @@ app.post('/api/send_outreach_email.php', async (req, res) => {
     let dispatchError = '';
     if (mode === 'send') {
       try {
-        const receipt = await automatedSmtpService.sendPlatformEmail({
-          to: toEmail,
+        const receipt = await automatedSmtpService.sendCustomAdminEmail({
+          recipientEmail: toEmail,
           subject,
-          html: `<div style="font-family:Arial,sans-serif;white-space:pre-line;">${textBody.replace(/</g, '&lt;')}</div>`,
+          introMessage: textBody,
+          rawHtmlOverride: `<div style="font-family:Arial,sans-serif;white-space:pre-line;">${textBody.replace(/</g, '&lt;')}</div>`,
           category: 'BUYER_OUTREACH' as EmailHistoryCategory
         });
         if (receipt?.success) {

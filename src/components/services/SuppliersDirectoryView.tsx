@@ -362,11 +362,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
 
   const isUserPremium = securityService.isAllowedToViewContacts(currentUser);
 
-  const formatTradeLimit = (limitUsd?: number) => {
-    const baseUsd = limitUsd && limitUsd > 0 ? limitUsd : 150000;
-    const converted = baseUsd * (curr.rateToUSD || 1);
-    return `${curr.symbol}${(converted / 1000).toFixed(0)}k`;
-  };
+  const formatTradeLimit = (_limitUsd?: number) => 'KYB Verified';
 
   return (
     <div id="suppliers-directory-root" className="scroll-mt-28 space-y-6">
@@ -647,9 +643,9 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
-                        <div className="text-[11px] text-slate-400">Trade Limit</div>
+                        <div className="text-[11px] text-slate-400">Verification</div>
                         <div className="font-mono font-semibold text-emerald-700 tabular-nums truncate mt-0.5">
-                          {formatTradeLimit(company.tradeAssuranceLimitUsd)} <span className="text-[10px] font-normal text-slate-400">/FOB·CIF</span>
+                          {formatTradeLimit(company.tradeAssuranceLimitUsd)}
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
