@@ -455,9 +455,9 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             <div className="text-sm font-extrabold text-slate-900 mt-0.5 truncate">{primaryCategory}</div>
           </div>
           <div className="p-4">
-            <div className="text-[11px] font-bold text-slate-500 uppercase">Trade Assurance Limit</div>
+            <div className="text-[11px] font-bold text-slate-500 uppercase">Verification</div>
             <div className="text-sm font-extrabold text-emerald-700 font-mono mt-0.5">
-              ${Number(resolvedCompany.tradeAssuranceLimitUsd || 250000).toLocaleString()} USD
+              KYB Verified · Documents Checked
             </div>
           </div>
           <div className="p-4">

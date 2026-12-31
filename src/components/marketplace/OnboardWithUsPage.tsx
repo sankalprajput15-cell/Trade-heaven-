@@ -469,7 +469,7 @@ export const OnboardWithUsPage: React.FC<Props> = ({
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Direct Factory Pricing (Zero Markup)
                   </li>
                   <li className="flex items-center gap-1.5 text-emerald-700 font-medium">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-600" /> 100% trade protection Milestone Protection
+                    <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Verification + inspection coordination
                   </li>
                   <li className="flex items-center gap-1.5 text-emerald-700 font-medium">
                     <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Post Free Targeted Buy RFQs

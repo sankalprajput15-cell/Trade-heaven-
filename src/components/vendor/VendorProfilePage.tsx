@@ -815,7 +815,7 @@ export const VendorProfilePage: React.FC<Props> = ({
                     </div>
                   ) : (
                     <div className="text-base font-black text-emerald-700 mt-1 font-mono">
-                      ${(Number(profile.tradeAssuranceLimitUsd || 0) / 1000).toFixed(0)}k USD
+                      KYB Verified
                     </div>
                   )}
                 </div>

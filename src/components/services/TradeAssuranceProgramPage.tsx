@@ -21,10 +21,10 @@ const PRICING_FACTORS: Array<{ factor: string; details: string }> = [
   {
     factor: 'Type of Assurance',
     details:
-      'Supplier/KYB Verification Certificate, Standard Order Protection, or Bulk Commodity / Energy / STS Coverage',
+      'Supplier/KYB Verification Certificate, Standard verification, or bulk commodity inspection coordination',
   },
   {
-    factor: 'Order Value & Coverage Limit',
+    factor: 'Order Value & Verification Scope',
     details: 'Total shipment value and requested coverage cap',
   },
   {

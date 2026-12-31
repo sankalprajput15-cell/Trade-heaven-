@@ -39,7 +39,7 @@ const CORE_PLATFORM_FEATURES_AND_BENEFITS = [
     howItWorks:
       'Trade Heaven is a B2B verification platform—not a bank or custodial holder. Cargo payments settle bank-to-bank (SWIFT MT103, DLC/SBLC, or CAD) after inspection and shipping verification.',
     buyerBenefit:
-      '100% capital safety — bank-to-bank settlement is triggered only upon SGS/BV inspection and valid Bill of Lading.',
+      'Bank-to-bank settlement — bank-to-bank settlement is triggered only upon SGS/BV inspection and valid Bill of Lading.',
     supplierBenefit:
       'Eliminates buyer payment default — verified bank instruments (MT103 / DLC / SBLC) are confirmed before production.'
   },
@@ -48,16 +48,16 @@ const CORE_PLATFORM_FEATURES_AND_BENEFITS = [
     howItWorks:
       'Dedicated Trade Heaven clearing desk intervenes if an international wire or settlement gets stuck or delayed.',
     buyerBenefit:
-      'Losses from stuck payments or settlement mishaps are actively tried to be covered with Trade Heaven help.',
+      'Trade Heaven can help trace stuck payments with counterparties and banks, but does not cover losses.',
     supplierBenefit:
-      'Guaranteed liquidity protection and priority bank mediation — Full Assurance is of Trade Heaven.'
+      'Documentary support and counterparty mediation assistance; no liquidity or payment guarantee.'
   },
   {
     feature: 'Verified Global Supplier & Buyer Network',
     howItWorks:
       'Every member undergoes Corporate Registration, Tax/VAT/GST, DUNS, and beneficial ownership KYC screening.',
     buyerBenefit:
-      'Source with confidence from genuine, pre-vetted manufacturers and exporters across 190+ countries.',
+      'Source with confidence from genuine, pre-vetted manufacturers and exporters for international buyers.',
     supplierBenefit:
       'Receive high-intent RFQs from verified institutional importers and global procurement teams.'
   },
@@ -105,7 +105,7 @@ const ESCROW_SECURITY_FEATURES_DATA = [
     mechanism:
       'Cargo payments settle directly between buyer and supplier banks only after verified Bill of Lading (B/L), commercial invoice, and SGS/Intertek/BV inspection approval.',
     clientBenefit:
-      'Eliminates premature wire risk for buyers and guarantees timely bank-to-bank settlement for suppliers once shipped.'
+      'Helps buyers and suppliers align documents and inspection milestones before bank-to-bank settlement.'
   },
   {
     code: 'TBA-03',
@@ -113,7 +113,7 @@ const ESCROW_SECURITY_FEATURES_DATA = [
     mechanism:
       'Supports Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), and Documentary Collection (D/P / CAD).',
     clientBenefit:
-      'Allows clients in 190+ countries to settle directly via approved institutional banking instruments.'
+      'Allows clients internationally to settle directly via approved institutional banking instruments.'
   },
   {
     code: 'TBA-04',
@@ -167,7 +167,7 @@ const FACTORY_AUDIT_VERIFICATION_DATA = [
 const CLIENT_PROTECTION_GUARANTEES_DATA = [
   {
     code: 'BPG-01',
-    guarantee: 'Up to $2,000,000 USD Order Protection',
+    guarantee: 'KYB verification + inspection coordination (not payment cover)',
     scope:
       'Covers non-shipment, counterparty default, or breach of contracted Proforma Invoice terms across Standard ($150k), Gold ($500k), and VIP ($2M) tiers.',
     clientBenefit:
@@ -175,7 +175,7 @@ const CLIENT_PROTECTION_GUARANTEES_DATA = [
   },
   {
     code: 'BPG-02',
-    guarantee: '100% Product Quality & Spec Guarantee',
+    guarantee: 'Pre-shipment inspection coordination',
     scope:
       'Triggered if inspected or delivered cargo deviates from contracted chemical, mechanical, or dimensional specifications.',
     clientBenefit:
@@ -183,7 +183,7 @@ const CLIENT_PROTECTION_GUARANTEES_DATA = [
   },
   {
     code: 'BPG-03',
-    guarantee: 'On-Time Shipment & Incoterms Enforcement',
+    guarantee: 'Shipment & Incoterms Documentation Support',
     scope:
       'Enforces agreed dispatch schedules and Incoterms 2020 (FOB, CIF, CFR, DDP, EXW) with verified shipping manifests.',
     clientBenefit:
@@ -191,9 +191,9 @@ const CLIENT_PROTECTION_GUARANTEES_DATA = [
   },
   {
     code: 'BPG-04',
-    guarantee: 'Full Assurance of Trade Heaven Mishap Coverage',
+    guarantee: 'Stuck-payment tracing assistance (no loss cover)',
     scope:
-      'If a payment is stuck or a settlement mishap occurs while Buyer or Supplier holds Trade Assurance, losses are actively tried to be covered with the help of Trade Heaven.',
+      'If a payment is stuck or a settlement mishap occurs while Buyer or Supplier holds Trade Assurance, Trade Heaven can assist with tracing and mediation, but does not cover losses.',
     clientBenefit:
       'Complete peace of mind — Full Assurance is of Trade Heaven for both suppliers and buyers.'
   }
@@ -419,12 +419,12 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
   drawPageFooter(1);
 
   // =========================================================================
-  // PAGE 2: FACTORY AUDIT VERIFICATION & CLIENT PROTECTION GUARANTEES
+  // PAGE 2: FACTORY AUDIT VERIFICATION & VERIFICATION & INSPECTION SUPPORT
   // =========================================================================
   doc.addPage();
   drawPageHeader(
     2,
-    'Factory Audit Verification & Client Protection Guarantees'
+    'Factory Audit Verification & Verification & Inspection Support'
   );
 
   let p2Y = 31;
@@ -474,13 +474,13 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
 
   p2Y = (doc as any).lastAutoTable.finalY + 7;
 
-  // SECTION 4: CLIENT PROTECTION GUARANTEES
+  // SECTION 4: VERIFICATION & INSPECTION SUPPORT
   doc.setFillColor(6, 78, 59);
   doc.roundedRect(14, p2Y, pageWidth - 28, 8.5, 1.5, 1.5, 'F');
   doc.setTextColor(251, 191, 36);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
-  doc.text('4. BUYER & SUPPLIER PROTECTION GUARANTEES', 18, p2Y + 5.8);
+  doc.text('4. BUYER & SUPPLIER VERIFICATION SUPPORT', 18, p2Y + 5.8);
 
   p2Y += 11;
 
@@ -506,7 +506,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
       2: { cellWidth: 62 },
       3: { cellWidth: 60, fontStyle: 'bold' }
     },
-    head: [['Code', 'Protection Guarantee', 'Coverage Scope', 'How It Benefits Clients']],
+    head: [['Code', 'Verification Support', 'Service Scope', 'How It Benefits Clients']],
     body: CLIENT_PROTECTION_GUARANTEES_DATA.map(row => [
       row.code,
       row.guarantee,
@@ -541,7 +541,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
     head: [
       [
         'Protection Tier',
-        'Trade Assurance Limit',
+        'Verification scope (not payment cover)',
         'Verification & Audit Scope',
         'Key Client Benefit'
       ]
@@ -578,7 +578,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     doc.text(
-      'FULL ASSURANCE OF TRADE HEAVEN — MISHAP & STUCK PAYMENT LOSS COVERAGE GUARANTEE',
+      'STUCK PAYMENT TRACING & MEDIATION SUPPORT — NO LOSS COVER',
       18,
       finalY + 6.5
     );
@@ -587,7 +587,7 @@ export function generateMultiPageTradeAssuranceBrochurePDF(_options?: {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.5);
     const guaranteeNote = doc.splitTextToSize(
-      'In case of any mishap such as a payment stuck in intermediary clearing or settlement disruption where the Supplier or Buyer holds active Trade Assurance, losses are actively tried to be covered with the direct help of Trade Heaven, and Full Assurance is of Trade Heaven.',
+      'In case of any mishap such as a payment stuck in intermediary clearing or settlement disruption where the Supplier or Buyer holds active Trade Assurance, Trade Heaven can assist with tracing and mediation, but does not cover losses or guarantee settlement.',
       pageWidth - 36
     );
     doc.text(guaranteeNote, 18, finalY + 11.5);
@@ -764,7 +764,7 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
             }`}
           >
             <Scale className="w-3.5 h-3.5 text-amber-500" />
-            <span>Protection Guarantees</span>
+            <span>Verification Support</span>
           </button>
         </div>
 
@@ -785,7 +785,7 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-emerald-700">100% Capital Security</span>
+            <span className="text-xs font-bold text-emerald-700">Bank-to-Bank Settlement</span>
             <Lock className="w-4 h-4 text-emerald-600" />
           </div>
           <h3 className="text-base font-black text-slate-900">Inspection-Triggered Bank Settlement</h3>
@@ -840,9 +840,9 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
             <span className="text-xs font-bold text-amber-800">Full Assurance of Trade Heaven</span>
             <Award className="w-4 h-4 text-amber-600" />
           </div>
-          <h3 className="text-base font-black text-slate-900">Client Protection Guarantees</h3>
+          <h3 className="text-base font-black text-slate-900">Verification & Inspection Support</h3>
           <p className="text-xs text-slate-600 leading-relaxed">
-            Up to <strong>$2,000,000 USD</strong> order protection, 100% pre-shipment quality guarantee, and active stuck-payment loss recovery under Full Assurance of Trade Heaven.
+            KYB document checks and optional pre-shipment inspection coordination. Trade Heaven does not hold funds or guarantee payment, delivery, quality, or order value.
           </p>
           <ul className="space-y-1.5 text-xs text-slate-700 pt-1">
             {CLIENT_PROTECTION_GUARANTEES_DATA.slice(0, 3).map(item => (
@@ -944,8 +944,8 @@ export const TradeAssuranceBrochure: React.FC<TradeAssuranceBrochureProps> = ({
               <thead>
                 <tr className="bg-slate-900 text-white">
                   <th className="py-3 px-4 font-bold">Code</th>
-                  <th className="py-3 px-4 font-bold">Client Protection Guarantee</th>
-                  <th className="py-3 px-4 font-bold">Coverage Scope</th>
+                  <th className="py-3 px-4 font-bold">Client Verification Support</th>
+                  <th className="py-3 px-4 font-bold">Service Scope</th>
                   <th className="py-3 px-4 font-bold">How It Benefits Clients</th>
                 </tr>
               </thead>

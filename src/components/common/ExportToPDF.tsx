@@ -1267,7 +1267,7 @@ export const generatePaymentReceiptPDF = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.4);
   doc.text(
-    'TRADE ASSURANCE MISHAP & STUCK PAYMENT LOSS COVERAGE (FULL ASSURANCE OF TRADE HEAVEN)',
+    'STUCK PAYMENT TRACING & MEDIATION SUPPORT — NO LOSS COVER',
     margin + 4,
     y + 5.2
   );
@@ -1276,7 +1276,7 @@ export const generatePaymentReceiptPDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.8);
   const assuranceText =
-    'In case of any mishap such as a stuck payment or intermediary bank clearing delay where the Supplier or Buyer holds active Trade Assurance, losses are actively tried to be covered with the direct help of Trade Heaven, and Full Assurance is of Trade Heaven.';
+    'In case of any mishap such as a stuck payment or intermediary bank clearing delay where the Supplier or Buyer holds active Trade Assurance, Trade Heaven can assist with tracing and mediation, but does not cover losses or guarantee settlement.';
   doc.text(doc.splitTextToSize(assuranceText, contentWidth - 8), margin + 4, y + 9.8);
 
   // =========================================================================
@@ -1440,7 +1440,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   const overviewLines = doc.splitTextToSize(
-    'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder—designed to eliminate cross-border payment risk, counterparty fraud, and quality disputes for Importers, Buyers, Manufacturers, and Exporters. All cargo payments settle directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or CAD) after Verification-Backed Trade Assurance ($150,000 USD to $2,000,000 USD) and third-party pre-shipment inspection (SGS / Intertek / BV).',
+    'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder—designed to reduce documentation and counterparty risk for Importers, Buyers, Manufacturers, and Exporters. All cargo payments settle directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC / SBLC, or CAD) after verification + inspection coordination (not payment cover) and third-party pre-shipment inspection (SGS / Intertek / BV).',
     contentWidth - 8
   );
   doc.text(overviewLines, margin + 4, y + 12);
@@ -1477,7 +1477,7 @@ export const generateTradeAssuranceBrochurePDF = (
     },
     {
       step: 'FEAT 05',
-      title: 'Inspection-Triggered Bank Settlement & Full Mishap Loss Coverage',
+      title: 'Inspection-Aligned Bank-to-Bank Settlement (No Loss Cover)',
       desc: 'Once shipping and inspection milestones pass, approved bank-to-bank instruments settle directly to the Supplier without buyer default risk, while protecting the Buyer against off-spec cargo or non-shipment.'
     }
   ];
@@ -1529,7 +1529,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   const supplierBullets = [
-    '• Zero Buyer Default Risk: Bank-to-bank settlement instruments (MT103 / DLC / SBLC) are verified under Trade Assurance before production or dispatch.',
+    '• Buyer-default risk remains with the contracting parties and their banks: Bank-to-bank settlement instruments (MT103 / DLC / SBLC) are verified under Trade Assurance before production or dispatch.',
     '• Higher Global RFQ Conversion: Verified factory & compliance credentials build instant trust with Tier-1 importers.',
     '• Bank & LC Underwriting Credibility: Supports MT700 DLC, SBLC, and multi-currency international trade finance.',
     '• Stuck Payment Recovery Support: Trade Heaven actively intervenes with correspondent banks to clear held wires.'
@@ -1556,9 +1556,9 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.5);
   const buyerBullets = [
-    '• 100% Milestone-Gated Release: Funds are never released until Bill of Lading & SGS/TUV inspection pass.',
+    '• Inspection-aligned milestones: buyer and supplier agree bank-to-bank terms against Bill of Lading & SGS/TUV inspection documents; Trade Heaven does not hold or release funds.',
     '• Pre-Vetted Counterparty KYC: Confirms real Legal Registration, Tax/VAT ID, DUNS, and factory existence.',
-    '• Up to $2,000,000 USD Protection: Guaranteed coverage against non-delivery, delayed cargo, or off-spec goods.',
+    '• Verification + inspection coordination only: no guarantee against non-delivery, delay, or off-spec goods.',
     '• End-to-End Supply Chain Visibility: Complete transparency from factory production line to destination customs.'
   ];
   let by = y + 12;
@@ -1570,7 +1570,7 @@ export const generateTradeAssuranceBrochurePDF = (
 
   y += dualBoxH + 4;
 
-  // Section 4: Mishap & Stuck Payment Protection Guarantee Banner
+  // Section 4: Mishap & Stuck Payment Verification Support Banner
   doc.setFillColor(15, 23, 42);
   doc.setDrawColor(16, 185, 129);
   doc.setLineWidth(0.6);
@@ -1580,7 +1580,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.text(
-    'FULL ASSURANCE OF TRADE HEAVEN — MISHAP & STUCK PAYMENT LOSS COVERAGE GUARANTEE',
+    'STUCK PAYMENT TRACING & MEDIATION SUPPORT — NO LOSS COVER',
     margin + 4,
     y + 6.5
   );
@@ -1589,7 +1589,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.8);
   const mishapGuaranteeLines = doc.splitTextToSize(
-    'In case of any transactional mishap—such as a payment stuck in intermediary bank clearing, correspondent SWIFT hold, customs settlement disruption, or counterparty default—where the Supplier or Buyer holds active Trade Assurance, losses are actively tried to be covered with the direct help of Trade Heaven, and Full Assurance is of Trade Heaven up to the active USD coverage limit.',
+    'In case of any transactional mishap—such as a payment stuck in intermediary bank clearing, correspondent SWIFT hold, customs settlement disruption, or counterparty default—where the Supplier or Buyer holds active Trade Assurance, Trade Heaven can assist with tracing and mediation, but does not cover losses or guarantee settlement .',
     contentWidth - 8
   );
   doc.text(mishapGuaranteeLines, margin + 4, y + 12);
@@ -1645,21 +1645,21 @@ export const generateTradeAssuranceBrochurePDF = (
   const tiers = [
     {
       name: '01. STANDARD TRADE ASSURANCE PROTECTION',
-      limit: '$150,000 USD Trade Assurance Limit',
+      limit: 'Standard verification — not payment cover',
       auditor: 'Trade Heaven Corporate KYC & Tax Registry Desk',
       features:
         'Includes Legal Registration & Tax/VAT Verification, Inspection-Triggered Bank Settlement (SGS / Intertek / BV), Milestone Verification, and Stuck Payment / Mishap Assistance for Buyers and Suppliers.'
     },
     {
       name: '02. GOLD AUDITED TRADE ASSURANCE PROTECTION (MOST POPULAR)',
-      limit: '$500,000 USD Trade Assurance Limit',
+      limit: 'Gold verification — not payment cover',
       auditor: 'SGS / Bureau Veritas + Trade Heaven Compliance Desk',
       features:
-        'Includes Full Corporate KYC + ISO 9001 & Quality Audit Verification, Priority Bank-to-Bank Settlement Clearing, Pre-Shipment Inspection Integration, and Priority Buyer/Supplier Mishap Loss Coverage.'
+        'Includes Full Corporate KYC + ISO 9001 & Quality Audit Verification, Priority Bank-to-Bank Settlement Clearing, Pre-Shipment Inspection Integration, and Priority stuck-payment tracing assistance (no loss cover).'
     },
     {
       name: '03. VIP SOVEREIGN TRADE ASSURANCE & ON-SITE PLANT AUDIT',
-      limit: '$2,000,000 USD Trade Assurance Limit',
+      limit: 'VIP verification — not payment cover',
       auditor: 'On-Site Physical Plant Audit (SGS / TUV Rheinland / BV)',
       features:
         'Designed for High-Value Bulk Commodities & Industrial Machinery. Includes Physical Factory Capacity Audit, MT700 DLC / SBLC Bank Underwriting Support, and Dedicated Senior Trade Mediator.'
@@ -1727,7 +1727,7 @@ export const generateTradeAssuranceBrochurePDF = (
       detail: 'Dedicated Trade Heaven arbitration and compliance specialists resolve shipping or specification discrepancies within 72 hours.'
     },
     {
-      title: '6. Global Reach Across 190+ Trade Corridors',
+      title: '6. Global Reach Across International Trade Corridors',
       detail: 'Connects verified manufacturers, bulk commodity exporters, and institutional buyers with end-to-end customs and freight support.'
     }
   ];
@@ -1772,7 +1772,7 @@ export const generateTradeAssuranceBrochurePDF = (
   doc.setFontSize(7.8);
   const onboardingInstructions = [
     '1. Select Your Protection Tier: Choose Standard ($150k), Gold Audited ($500k), or VIP Sovereign ($2M) coverage based on your order volume.',
-    '2. Align Order Terms under Trade Assurance: Link your Proforma Invoice and Incoterms so both Buyer and Supplier are protected under Full Assurance of Trade Heaven.',
+    '2. Align Order Terms under Trade Assurance: Link your Proforma Invoice and Incoterms so verification scope and inspection arrangements are documented; neither party is covered by Trade Heaven for payment or delivery.',
     '3. 24/7 Executive Client Support: Contact help@tradeheaven.net or +91 8532934479 for supplier/buyer onboarding, Trade Assurance certificates, or stuck-payment assistance.'
   ];
   let vy = y2 + 12;

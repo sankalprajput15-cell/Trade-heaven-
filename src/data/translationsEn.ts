@@ -215,9 +215,9 @@ export const EN_TRANSLATIONS: Translations = {
   signIn: 'Sign In',
   registerFree: 'Register Free',
   signOut: 'Sign Out',
-  tradeAssurance: '100% trade protection & Trade Assurance',
+  tradeAssurance: 'KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding',
 
-  heroBadge: '180+ Global Ports • Verified Cross-Border Trade Network',
+  heroBadge: 'Verified Cross-Border Trade Network — USA, Canada, UK & Europe',
   heroTitle1: 'The Next-Generation',
   heroTitleGradient: 'Global B2B Marketplace',
   heroTitle2: '& Cross-Border Sourcing Platform',
@@ -276,8 +276,8 @@ export const EN_TRANSLATIONS: Translations = {
   statsVolumeLabel: 'Facilitated Cross-Border Volume',
   statsSuppliers: '85,000+',
   statsSuppliersLabel: 'Verified Exporting Factories',
-  statsCountries: '180+',
-  statsCountriesLabel: 'Active Destination Ports',
+  statsCountries: '4',
+  statsCountriesLabel: 'Focus Regions: USA, Canada, UK & Europe',
   statsSpeed: '< 2 Hours',
   statsSpeedLabel: 'Average Supplier Response Time',
 
@@ -291,7 +291,7 @@ export const EN_TRANSLATIONS: Translations = {
   catChemicals: 'Petrochemicals & Raw Polymers',
 
   productsSectionTitle: 'Verified Direct Factory Products & Volume Wholesale',
-  productsSectionSubtitle: 'Source directly from audited manufacturing plants with live FOB/CIF tier pricing and guaranteed lead times.',
+  productsSectionSubtitle: 'Source directly from audited manufacturing plants with live FOB/CIF tier pricing and supplier-confirmed lead times.',
   viewAllProducts: 'View All Products',
   contactSupplier: 'Contact Supplier',
   requestQuotation: 'Request Instant Quote',
@@ -321,7 +321,7 @@ export const EN_TRANSLATIONS: Translations = {
   footerNewsletterSubtitle: 'Get weekly commodity price indices, tariff updates, and high-value buying leads delivered directly.',
   footerSubscribeBtn: 'Subscribe Free',
   footerRights: 'All rights reserved. Global trade verification and authentication active.',
-  escrowGuaranteed: '100% Verification-Backed Trade Assurance & Quality Guaranteed',
+  escrowGuaranteed: 'Verification + inspection coordination — not payment cover',
 
   ctaTitle: 'Ready to Expand Your International Wholesale Operations?',
   ctaSubtitle: 'Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support.',

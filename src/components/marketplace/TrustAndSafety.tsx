@@ -75,18 +75,18 @@ export const TrustAndSafety: React.FC = () => {
           <div className="space-y-3 max-w-4xl">
             <div className="inline-flex items-center gap-2 text-emerald-300 font-bold text-xs uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>Full Assurance of Trade Heaven — Stuck Payment &amp; Mishap Protection</span>
+              <span>Stuck Payment Tracing &amp; Mediation Support — No Loss Cover</span>
             </div>
             <h2 className="text-2xl md:text-3xl font-extrabold text-white tracking-tight">
               Protected Against Stuck Payments &amp; Trade Mishaps
             </h2>
             <p className="text-emerald-100/90 text-sm md:text-base leading-relaxed">
-              In case of any transactional mishap—such as a <strong>payment stuck in clearing</strong>, correspondent bank hold, or settlement bottleneck—where either the <strong>Supplier or the Buyer holds active Trade Assurance</strong>, losses are actively reviewed for recovery with the direct assistance of <strong>Trade Heaven</strong>, and <strong>Full Assurance is of Trade Heaven</strong> up to the certified Trade Assurance coverage limit.
+              In case of any transactional mishap—such as a <strong>payment stuck in clearing</strong>, correspondent bank hold, or settlement bottleneck—where either the <strong>Supplier or the Buyer holds active Trade Assurance</strong>, Trade Heaven can assist with tracing and mediation, but does not cover losses<strong>Trade Heaven</strong>, and <strong>Full Assurance is of Trade Heaven</strong> up to the certified Trade Assurance verification scope.
             </p>
           </div>
           <div className="shrink-0 bg-emerald-900/70 border border-emerald-700/80 rounded-2xl p-5 text-left space-y-1.5">
             <div className="text-xs font-semibold text-emerald-300 uppercase tracking-wider">Assurance Underwriter</div>
-            <div className="text-lg font-black text-white">100% Trade Heaven Backed</div>
+            <div className="text-lg font-black text-white">No Fund Holding</div>
             <div className="text-xs text-emerald-200">Covers Verified Suppliers &amp; Buyers</div>
           </div>
         </div>

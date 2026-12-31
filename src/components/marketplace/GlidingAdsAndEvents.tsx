@@ -81,8 +81,8 @@ const AD_TAGLINES = [
   {
     tag: 'Premium Supplier Spotlight',
     headline: 'High-Capacity Industrial & Commercial Export Showcase',
-    subline: 'Factory-direct pricing with zero middleman markup and guaranteed 24-hour RFQ response.',
-    offerHighlight: '100% Trade Assurance Covered',
+    subline: 'Factory-direct pricing with zero middleman markup and fast RFQ response during UK/US business hours.',
+    offerHighlight: 'KYB Verified · Inspection Available',
     accentClass: 'from-[#0F294D]/92 via-[#172554]/80 to-[#0F294D]/25'
   }
 ];
@@ -104,7 +104,6 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
       const tierStr = String(comp.tier || 'GOLD').toUpperCase();
       const tier: 'VIP' | 'GA' | 'GOLD' =
         tierStr.includes('VIP') ? 'VIP' : tierStr.includes('PLAT') ? 'GA' : 'GOLD';
-      const assuranceK = Math.max(50, Math.round(Number(comp.tradeAssuranceLimitUsd || 150000) / 1000));
       return {
         id: `company-ad-${comp.id || idx}`,
         companyId: comp.id,
@@ -115,7 +114,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
         headline: comp.companyName,
         subline: comp.description || tpl.subline,
         offerHighlight: tpl.offerHighlight,
-        assuranceLabel: `$${assuranceK}k Trade Assurance`,
+        assuranceLabel: 'KYB Verified · Documents Checked',
         bannerImage: BANNER_POOL[idx % BANNER_POOL.length],
         accentClass: tpl.accentClass
       };

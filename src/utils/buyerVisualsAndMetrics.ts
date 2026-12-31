@@ -363,7 +363,7 @@ export function resolveBuyerAnnualPurchasing(buyer: Partial<DetailedBuyerProfile
 }
 
 /**
- * Returns a guaranteed finite positive USD number for Trade Protection Capacity (never NaN).
+ * Returns a guaranteed finite positive USD number for Verification badge (never NaN).
  */
 export function resolveBuyerTradeProtectionUsd(buyer: Partial<DetailedBuyerProfile> & Record<string, any>): number {
   const escrow = Number(buyer.tradeAssuranceEscrowSecuredUsd);
@@ -380,15 +380,10 @@ export function resolveBuyerTradeProtectionUsd(buyer: Partial<DetailedBuyerProfi
 }
 
 /**
- * Formats Trade Protection Capacity cleanly (e.g. "$150k", "$500k", "$1.5M") — NEVER "$NaNk".
+ * Formats Verification badge cleanly (e.g. "$150k", "$500k", "$1.5M") — NEVER "$NaNk".
  */
-export function formatBuyerTradeProtection(buyer: Partial<DetailedBuyerProfile> & Record<string, any>): string {
-  const usd = resolveBuyerTradeProtectionUsd(buyer);
-  if (usd >= 1_000_000) {
-    const millions = usd / 1_000_000;
-    return `$${Number.isInteger(millions) ? millions.toFixed(0) : millions.toFixed(1)}M`;
-  }
-  return `$${Math.round(usd / 1000).toLocaleString()}k`;
+export function formatBuyerTradeProtection(_buyer: Partial<DetailedBuyerProfile> & Record<string, any>): string {
+  return 'KYB Verified';
 }
 
 /**

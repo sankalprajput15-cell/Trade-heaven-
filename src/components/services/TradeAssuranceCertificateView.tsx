@@ -96,7 +96,7 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
     auditingBody: 'Trade Heaven KYC & Corporate Registry Desk',
     deliverables: [
       'Official searchable Certificate Serial Number (THC-2026-XXXX)',
-      'Up to $150,000 USD Verification-Backed Trade Assurance Limit',
+      'Standard document-check verification (not payment cover)',
       'Country-Specific Sovereign Govt. Document Verification (GST/IEC in India; EIN, VAT/EORI, ABN, TRN, or USCC globally)',
       'Verified Trade Assurance Badge on Storefront & Product Listings',
       'Downloadable & Printable Official Compliance Credential'
@@ -114,7 +114,7 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
     recommended: true,
     deliverables: [
       'Official searchable Certificate Serial Number (THC-2026-XXXX)',
-      'Up to $500,000 USD Verification-Backed Trade Assurance Limit',
+      'Gold document-check verification (not payment cover)',
       'Factory Production Line, ISO 9001 & Quality Control Audit Verification',
       'Pre-Shipment Inspection & Lab Testing Clearance Integration',
       'Priority Placement in Global Verified Suppliers Directory',
@@ -132,7 +132,7 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
     auditingBody: 'SGS / TÜV Rheinland / Intertek On-Site',
     deliverables: [
       'Official searchable Certificate Serial Number (THC-2026-XXXX)',
-      'Up to $2,000,000 USD Verification-Backed Trade Assurance Limit',
+      'VIP document-check verification (not payment cover)',
       'On-Site Physical Factory / Warehouse / Tank Storage Inspection',
       'Bank-to-Bank SWIFT MT103, Documentary Letter of Credit (MT700 DLC / SBLC) & CAD Clearance',
       'Dedicated Senior Trade Mediation Officer & 24/7 Dispute Arbitration',
@@ -405,7 +405,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
             name: 'Trade Heaven (TradeHeaven Ecom Solution LLP)',
             url: 'https://tradeheaven.net'
           },
-          areaServed: 'Global (190+ Countries)',
+          areaServed: 'Global (International)',
           description:
             'Official Trade Heaven portal where global manufacturers, exporters, and corporate buyers can request a Trade Assurance Certificate (fees will be told by a Customer Executive) and verify any Trade Assurance Certificate serial number (THC-2026-XXXX) in real time.',
           offers: CERTIFICATE_PLANS.map(plan => ({
@@ -444,7 +444,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               '@type': 'HowToStep',
               position: 4,
               name: 'Search & Verify Certificate Number',
-              text: 'Use the live Certificate Verification Registry to search by Certificate Serial Number (e.g., THC-2026-KRX-81042) or company name to inspect live coverage limits.'
+              text: 'Use the live Certificate Verification Registry to search by Certificate Serial Number (e.g., THC-2026-KRX-81042) or company name to inspect live verification scopes.'
             }
           ]
         },
@@ -456,7 +456,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
               name: 'What is a Trade Assurance Certificate on Trade Heaven?',
               acceptedAnswer: {
                 '@type': 'Answer',
-                text: 'A Trade Assurance Certificate on Trade Heaven is an official B2B verification and audit credential issued to verified exporters, manufacturers, and buyers. Each certificate carries a unique serial number (e.g., THC-2026-KRX-81042) and specifies a USD Trade Assurance Limit ($150,000 to $2,000,000 USD) supporting Inspection-Triggered Bank Settlement, pre-shipment quality compliance (SGS/TÜV/BV), and on-time cargo dispatch.'
+                text: 'A Trade Assurance Certificate on Trade Heaven is an official B2B verification and audit credential issued to verified exporters, manufacturers, and buyers. Each certificate carries a unique serial number (e.g., THC-2026-KRX-81042) and specifies a verification scope (not payment cover) ($150,000 to $2,000,000 USD) supporting Inspection-Triggered Bank Settlement, pre-shipment quality compliance (SGS/TÜV/BV), and on-time cargo dispatch.'
               }
             },
             {
@@ -597,7 +597,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
       'VERIFICATION-BACKED TRADE ASSURANCE CLEARANCE',
       '--------------------------------------------------------------------',
       `Certification Tier        : ${cert.tierTitle}`,
-      `Trade Assurance Limit     : $${cert.coverageLimitUsd.toLocaleString()} USD (${formatPrice(cert.coverageLimitUsd)})`,
+      `Verification scope (not payment cover)     : $${cert.coverageLimitUsd.toLocaleString()} USD (${formatPrice(cert.coverageLimitUsd)})`,
       `Assurance Reference ID    : ${cert.escrowVaultId}`,
       `Auditing & KYC Authority  : ${cert.auditingBody}`,
       `Compliance Standards      : ${cert.isoStandards.join(', ')}`,
@@ -609,7 +609,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
       '--------------------------------------------------------------------',
       'STRICT ACTUAL-LOSS-ONLY INSURANCE & INDEMNITY UNDERWRITING CLAUSE',
       '--------------------------------------------------------------------',
-      '1. VERIFIED DIRECT LOSSES ONLY: Insurance and Trade Assurance indemnity',
+      '1. VERIFIED DIRECT LOSSES ONLY: Trade Heaven does not provide insurance or indemnity; any insurance must be arranged separately',
       '   strictly covers proven, quantifiable, direct actual financial or',
       '   physical cargo losses only (verified via Trade Heaven Verification',
       '   Registry, Bill of Lading, and official SGS / Bureau Veritas /',
@@ -714,7 +714,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                 Full Assurance of Trade Heaven — Mishap & Stuck Payment Guarantee
               </div>
               <p style="margin: 6px 0 0; font-size: 13px; line-height: 1.55; color: #064e3b;">
-                In case of any mishap—such as a payment stuck in intermediary bank clearing or settlement disruption—where the Supplier or Buyer holds active Trade Assurance, losses are actively tried to be covered with the direct help of <strong>Trade Heaven</strong>, and <strong>Full Assurance is of Trade Heaven</strong> up to $2,000,000 USD.
+                In case of any mishap—such as a payment stuck in intermediary bank clearing or settlement disruption—where the Supplier or Buyer holds active Trade Assurance, losses are actively tried to be covered with the direct help of <strong>Trade Heaven</strong>, and <strong>Full Assurance is of Trade Heaven</strong> .
               </p>
             </div>
 
@@ -726,7 +726,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                     </div>
                     <div><strong>Serial Number:</strong> <code>${activeCert.certificateNumber}</code> (${activeCert.status === 'ACTIVE_VERIFIED' ? 'ACTIVE & VERIFIED' : activeCert.status})</div>
                     <div><strong>Certified Entity:</strong> ${activeCert.companyName} (${activeCert.country})</div>
-                    <div><strong>Trade Assurance Limit:</strong> $${activeCert.coverageLimitUsd.toLocaleString()} USD (${activeCert.tierTitle})</div>
+                    <div><strong>Verification scope (not payment cover):</strong> $${activeCert.coverageLimitUsd.toLocaleString()} USD (${activeCert.tierTitle})</div>
                     <div><strong>Assurance Reference ID:</strong> <code>${activeCert.escrowVaultId}</code></div>
                   </div>`
                 : ''
@@ -851,17 +851,17 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
     {
       question: 'What is a Trade Heaven Trade Assurance Certificate?',
       answer:
-        'A Trade Assurance Certificate on Trade Heaven is an official verification and corporate compliance credential. It certifies that the holder has passed Corporate KYC, Legal Registration, Tax/VAT verification, and (for Gold/VIP tiers) third-party factory or commodity inspection. It assigns a binding USD Trade Assurance Limit ($150,000 to $2,000,000 USD) supporting Inspection-Triggered Bank Settlement against payment default, delayed shipment, or off-spec cargo.'
+        'A Trade Assurance Certificate on Trade Heaven is an official verification and corporate compliance credential. It certifies that the holder has passed Corporate KYC, Legal Registration, Tax/VAT verification, and (for Gold/VIP tiers) third-party factory or commodity inspection. It assigns a binding verification scope (not payment cover) ($150,000 to $2,000,000 USD) supporting Inspection-Triggered Bank Settlement against payment default, delayed shipment, or off-spec cargo.'
     },
     {
       question: 'How do I search and verify a company’s Trade Assurance Certificate number?',
       answer:
-        'Use the Certificate Verification Registry search bar at the top of this page. Enter the unique Certificate Serial Number (formatted as THC-2026-XXXX, such as THC-2026-KRX-81042 or THC-2026-ATL-90214), the company name, or their legal registration ID. The live registry immediately displays the certificate status, active USD coverage limit, auditing authority, expiration date, and cryptographic audit hash.'
+        'Use the Certificate Verification Registry search bar at the top of this page. Enter the unique Certificate Serial Number (formatted as THC-2026-XXXX, such as THC-2026-KRX-81042 or THC-2026-ATL-90214), the company name, or their legal registration ID. The live registry immediately displays the certificate status, active USD verification scope, auditing authority, expiration date, and cryptographic audit hash.'
     },
     {
       question: 'How much does it cost to request a Trade Assurance Certificate from Trade Heaven?',
       answer:
-        'Customers can request any of our three certification tiers online: (1) Standard Trade Assurance Certificate ($150,000 USD Trade Assurance limit); (2) Gold Audited Trade Assurance Certificate ($500,000 USD limit); or (3) VIP Sovereign Trade Assurance & On-Site Plant Audit ($2,000,000 USD limit). Once you submit your request, our Customer Executive will contact you and inform you of the applicable certification fees.'
+        'Customers can request any of our three certification tiers online: (1) Standard Verification Certificate (document check only); (2) Gold Verification Certificate (document check only); or (3) VIP Sovereign Trade Assurance & On-Site Plant Audit ($2,000,000 USD limit). Once you submit your request, our Customer Executive will contact you and inform you of the applicable certification fees.'
     },
     {
       question: 'How does the certificate protect payments during an international B2B order?',
@@ -876,7 +876,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
     {
       question: 'What happens in case of a mishap like a stuck payment when the supplier or buyer has Trade Assurance?',
       answer:
-        'In case of any transactional mishap—such as a payment stuck in clearing, correspondent bank hold, or settlement disruption—where the Supplier or Buyer holds active Trade Assurance, losses are actively tried to be covered with the direct help of Trade Heaven, and Full Assurance is of Trade Heaven up to the certificate’s USD protection limit.'
+        'In case of any transactional mishap—such as a payment stuck in clearing, correspondent bank hold, or settlement disruption—where the Supplier or Buyer holds active Trade Assurance, Trade Heaven can assist with tracing and mediation, but does not cover losses or guarantee settlement .'
     }
   ];
 
@@ -1097,7 +1097,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
           <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-800">
             <div className="text-slate-400">Bank Settlement Protocol</div>
             <div className="text-lg sm:text-xl font-black text-emerald-400 mt-1">
-              100% Milestone-Gated
+              Inspection-Aligned
             </div>
             <div className="text-[11px] text-slate-400 mt-0.5">Bill of Lading &amp; customs clearance verified</div>
           </div>
@@ -1187,7 +1187,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                     <span>2. Supplier &amp; Buyer Protection Benefits</span>
                   </div>
                   <p className="text-slate-300 leading-relaxed">
-                    Dedicated comparison explaining how Suppliers eliminate buyer payment default risk and how Buyers guarantee 100% pre-shipment quality &amp; on-time Bill of Lading delivery.
+                    Dedicated comparison explaining document checks, inspection coordination, and bank-to-bank settlement milestones. Trade Heaven does not guarantee payment, quality, or delivery.
                   </p>
                 </div>
 
@@ -1197,7 +1197,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                     <span>3. Stuck Payment &amp; Mishap Coverage</span>
                   </div>
                   <p className="text-emerald-100/90 leading-relaxed">
-                    Explicit guarantee that in case of any stuck payment or intermediary clearing delay, losses are actively tried to be covered with the help of Trade Heaven and Full Assurance is of Trade Heaven.
+                    If a payment is stuck or delayed, Trade Heaven can assist with tracing and mediation, but does not cover losses.
                   </p>
                 </div>
 
@@ -1601,7 +1601,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
 
                   <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-slate-500">Trade Assurance Limit:</span>
+                      <span className="text-slate-500">Verification scope (not payment cover):</span>
                       <span className="font-mono tabular-nums font-black text-emerald-700">
                         {formatPrice(plan.coverageLimitUsd)} (${(plan.coverageLimitUsd / 1000).toFixed(0)}k USD)
                       </span>
@@ -1654,7 +1654,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                 Request Trade Assurance Certificate Application
               </h3>
               <p className="text-xs text-slate-600 mt-0.5">
-                Selected Package: <strong>{selectedPlan.name}</strong> · Coverage Limit:{' '}
+                Selected Package: <strong>{selectedPlan.name}</strong> · Verification Scope:{' '}
                 <strong className="font-mono tabular-nums">{formatPrice(selectedPlan.coverageLimitUsd)}</strong> · Fee:{' '}
                 <strong className="text-amber-700">Will be told by Customer Executive</strong>
               </p>
@@ -1707,7 +1707,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
                 </div>
               </div>
               <p className="text-xs text-emerald-800">
-                Your Trade Assurance Certificate for <strong>{newlyIssuedCert.companyName}</strong> with a guaranteed protection limit of{' '}
+                Your Trade Assurance Certificate for <strong>{newlyIssuedCert.companyName}</strong> with a verification scope (not payment cover) for{' '}
                 <strong className="font-mono tabular-nums">${newlyIssuedCert.coverageLimitUsd.toLocaleString()} USD</strong> is now live and searchable in the registry above using serial number{' '}
                 <strong className="font-mono tabular-nums">{newlyIssuedCert.certificateNumber}</strong>.
               </p>
@@ -1884,7 +1884,7 @@ export const TradeAssuranceCertificateView: React.FC<Props> = ({
             03. Complete Guide to Trade Heaven Trade Assurance Certificates
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-            This authoritative reference explains how Trade Heaven&apos;s Trade Assurance Certificate program underwrites cross-border wholesale contracts across 190+ countries.
+            This authoritative reference explains how Trade Heaven&apos;s Trade Assurance Certificate program underwrites cross-border wholesale contracts for international buyers.
           </p>
         </div>
 
