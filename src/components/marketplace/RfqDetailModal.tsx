@@ -55,6 +55,7 @@ import {
 } from '../../services/freeLeadService';
 import { PitchBuyerModal } from './PitchBuyerModal';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
+import { isSampleOrGeneratedRfq, isRealProvenanceRfq } from '../../utils/verificationBadgeUtils';
 import { HelpDeskContactFallback } from '../common/HelpDeskContactFallback';
 import { BuyLeadDirectChatModal } from '../chat/BuyLeadDirectChatModal';
 import { openAdminBuyerDeskForLead } from '../../services/multiIdentityChatService';
@@ -103,7 +104,8 @@ export const RfqDetailModal: React.FC<Props> = ({
   const [dailyQuota, setDailyQuota] = useState<SupplierDailyMessageQuota>(() =>
     getLocalFreeMemberMessageQuota(currentUser)
   );
-  const isPaidLead = isPaidEntity(rfq);
+  const isSampleRfq = isSampleOrGeneratedRfq(rfq as any) || !isRealProvenanceRfq(rfq as any);
+  const isPaidLead = !isSampleRfq && isPaidEntity(rfq);
   const isAdminUser = Boolean(
     currentUser && (String(currentUser.role || '').toUpperCase() === 'ADMIN' || currentUser.isVerifiedAdmin === true)
   );
@@ -337,6 +339,11 @@ export const RfqDetailModal: React.FC<Props> = ({
                 <span>•</span>
                 <span>Posted: {getFreshRfqDate(rfq)}</span>
               </p>
+              {isSampleRfq && (
+                <p className="mt-2 inline-flex px-2 py-1 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold">
+                  Sample — not a real buyer · Preview only · No contact or quotation
+                </p>
+              )}
             </div>
           </div>
 
@@ -421,6 +428,7 @@ export const RfqDetailModal: React.FC<Props> = ({
             <span>Received Factory Quotes ({quotes.length})</span>
           </button>
 
+          {!isSampleRfq && (
           <button
             onClick={() => setActiveTab('SUBMIT_QUOTE')}
             className={`py-3 px-4 text-xs font-bold border-b-2 transition-all whitespace-nowrap cursor-pointer flex items-center gap-2 ${
@@ -432,6 +440,7 @@ export const RfqDetailModal: React.FC<Props> = ({
             <PlusCircle className="w-4 h-4 text-emerald-600" />
             <span className="text-emerald-700">Submit Factory Quotation</span>
           </button>
+          )}
         </div>
 
         {/* Modal Scrollable Content */}

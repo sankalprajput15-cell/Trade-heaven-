@@ -362,7 +362,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
 
   const isUserPremium = securityService.isAllowedToViewContacts(currentUser);
 
-  const formatTradeLimit = (_limitUsd?: number) => 'KYB Verified';
+  const formatTradeLimit = (verified?: boolean) => (verified ? 'KYB Verified' : 'Verification on request');
 
   return (
     <div id="suppliers-directory-root" className="scroll-mt-28 space-y-6">
@@ -645,7 +645,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
                         <div className="text-[11px] text-slate-400">Verification</div>
                         <div className="font-mono font-semibold text-emerald-700 tabular-nums truncate mt-0.5">
-                          {formatTradeLimit(company.tradeAssuranceLimitUsd)}
+                          {formatTradeLimit(isVerifiedPaidMember)}
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
