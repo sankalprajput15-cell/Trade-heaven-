@@ -207,7 +207,7 @@ function pumpImageQueue(): void {
   }
 }
 
-export function enqueueBackgroundImagePreload(rawUrls: Array<string | undefined | null>, maxItems = 48): void {
+export function enqueueBackgroundImagePreload(rawUrls: Array<string | undefined | null>, maxItems = 12): void {
   if (typeof window === 'undefined' || isConstrainedConnection()) return;
   let added = 0;
   for (const raw of rawUrls) {
@@ -270,7 +270,7 @@ export function startWholeSiteBackgroundPreload(options?: {
       scheduleIdle(() => {
         runLoaderWave(WAVE_1_CORE, 350, () => {
           if (options?.getSeedImageUrls) {
-            enqueueBackgroundImagePreload(options.getSeedImageUrls(), 48);
+            enqueueBackgroundImagePreload(options.getSeedImageUrls(), 12);
           }
           runLoaderWave(WAVE_2_SECONDARY, 450, () => {
             runLoaderWave(WAVE_3_EXTENDED, 550, () => {

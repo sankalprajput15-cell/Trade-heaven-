@@ -18,6 +18,7 @@ import {
 } from './types';
 import { api, getDeletedProductIdsSet, getDeletedRfqIdsSet, markProductIdsDeleted, syncDeletedProductIdsFromServer } from './services/apiService';
 import { apiClient } from './services/apiClient';
+import { fetchWithTimeout } from './utils/resilientFetch';
 import { productImageManagerService } from './services/productImageManagerService';
 import { CATEGORIES_TREE } from './data/coreLightData';
 import {
@@ -852,9 +853,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
     const syncFromServer = async () => {
       try {
-        const res = await fetch(`/api/v1/public/custom-catalog?_t=${Date.now()}`, {
+        const res = await fetchWithTimeout(`/api/v1/public/custom-catalog?_t=${Date.now()}`, {
           cache: 'no-store'
-        });
+        }, 4000);
         if (!res.ok) return;
         const contentType = res.headers.get('content-type') || '';
         if (contentType && !contentType.includes('application/json')) return;
@@ -2409,7 +2410,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         if ((c as any)?.logoUrl) warmUrls.push((c as any).logoUrl);
       }
       if (warmUrls.length > 0) {
-        enqueueBackgroundImagePreload(warmUrls, 48);
+        enqueueBackgroundImagePreload(warmUrls, 12);
       }
       if (isAdmin) {
         startAdminBackgroundPreload();
