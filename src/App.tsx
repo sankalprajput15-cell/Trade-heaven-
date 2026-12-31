@@ -3390,15 +3390,10 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     setSelectedProduct(prev => (prev && prev.id === productId ? null : prev));
   };
 
-  const handleInitiateEscrow = (thread: NegotiationThread) => {
-    setCheckoutData({
-      planId: thread.id,
-      title: `Trade Protection Deposit: ${thread.productTitle}`,
-      description: `${thread.orderQuantity} units @ $${thread.currentPriceUsd}/unit (${thread.currentIncoterm}) to ${thread.destinationPort}`,
-      amountUsd: thread.currentPriceUsd * thread.orderQuantity,
-      type: 'ESCROW_DEPOSIT',
-      supplierCompany: thread.supplierCompany
-    });
+  const handleInitiateEscrow = (_thread: NegotiationThread) => {
+    // Disabled for claims safety: Trade Heaven does not hold funds or offer escrow deposits.
+    // Settlement is bank-to-bank between buyer and supplier; verification/inspection
+    // coordination only. Backend types are retained for data compatibility.
   };
 
   const handleOpenPaymentCheckout = (data: PaymentCheckoutData) => {

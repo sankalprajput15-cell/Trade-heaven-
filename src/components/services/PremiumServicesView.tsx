@@ -328,7 +328,7 @@ export const PremiumServicesView: React.FC<Props> = ({
           </h2>
           <p className="text-xs text-slate-600">
             {activeTab === 'SUPPLIER'
-              ? 'Direct factory listing expansion, guaranteed RFQ matching, and global verified exporter seals.'
+              ? 'Direct factory listing expansion, RFQ matching subject to category demand, and global verified exporter seals.'
               : 'Unlock direct factory export desk lines, verified KYC trust credentials, sample inspections, and dedicated procurement assistance.'}
           </p>
         </div>
@@ -434,8 +434,8 @@ export const PremiumServicesView: React.FC<Props> = ({
                             'Dedicated Human Account Manager',
                             'Unlimited Direct Buy Lead Unlocks',
                             'On-Site Factory Video Audit Verification',
-                            'Guaranteed RFQ Introductions',
-                            '$2,000,000 trade protection Vault Capacity',
+                            'RFQ Introductions',
+                            'Verification + inspection coordination (not payment cover)',
                             'Enable funds receiving option from buyers directly on site'
                           ]
                       ).map((feat, fIdx) => {
@@ -1067,7 +1067,7 @@ export const PremiumServicesView: React.FC<Props> = ({
 
               {/* Secure Checkout Note */}
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-[11px] text-slate-500 leading-relaxed">
-                <strong>Treasury Payment Link Safeguard:</strong> Payment links are issued directly by Trade Heaven Treasury with 256-bit SSL encryption and trade protection guarantees.
+                <strong>Treasury Payment Link Safeguard:</strong> Payment links are issued directly by Trade Heaven Treasury with 256-bit SSL encryption and document-check verification.
               </div>
             </div>
           </div>

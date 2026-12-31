@@ -2,7 +2,7 @@ export const TRADE_ASSURANCE_FAQS: Array<{ question: string; answer: string }> =
   {
     question: 'How much does a Trade Heaven Trade Assurance Certificate cost?',
     answer:
-      'Trade Heaven Trade Assurance Certificates use custom modular pricing rather than a single fixed rate. Your quote depends on the type of assurance selected, total order value and requested coverage limit, Incoterms, and optional verification or inspection modules. Every client receives a written, itemized quote before making any payment—contact Trade Heaven for assistance and pricing tailored to your transaction.',
+      'Trade Heaven Trade Assurance Certificates use custom modular pricing rather than a single fixed rate. Your quote depends on the type of assurance selected, total order value and requested verification scope, Incoterms, and optional verification or inspection modules. Every client receives a written, itemized quote before making any payment—contact Trade Heaven for assistance and pricing tailored to your transaction.',
   },
   {
     question: "Why doesn't Trade Heaven charge a single flat fee?",

@@ -81,8 +81,8 @@ const AD_TAGLINES = [
   {
     tag: 'Premium Supplier Spotlight',
     headline: 'High-Capacity Industrial & Commercial Export Showcase',
-    subline: 'Factory-direct pricing with zero middleman markup and guaranteed 24-hour RFQ response.',
-    offerHighlight: '100% Trade Assurance Covered',
+    subline: 'Factory-direct pricing with zero middleman markup and fast RFQ response during UK/US business hours.',
+    offerHighlight: 'KYB Verified · Inspection Available',
     accentClass: 'from-[#0F294D]/92 via-[#172554]/80 to-[#0F294D]/25'
   }
 ];

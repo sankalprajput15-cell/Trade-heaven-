@@ -155,7 +155,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
     'Third-Party Audited Quality (ISO 9001), Security (SOC 2) & Country-Specific Government Verification',
     'VERIFICATION SCOPE',
     '5 Core Pillars',
-    '190+ Countries Checked'
+    'International Document Checks'
   );
 
   let y = 39;
@@ -166,7 +166,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
   const metrics = [
     { label: 'AUDIT ARCHITECTURE', value: '5 Core Pillars', sub: 'Independent 3rd-Party Proof', accent: [37, 99, 235] as [number, number, number] },
     { label: 'QUALITY & SECURITY', value: 'ISO 9001 & SOC 2', sub: 'Audited QC & Data Controls', accent: [16, 185, 129] as [number, number, number] },
-    { label: 'LEGAL JURISDICTION', value: '190+ Countries', sub: 'Home Govt. Docs Checked', accent: [245, 158, 11] as [number, number, number] },
+    { label: 'LEGAL JURISDICTION', value: 'International', sub: 'Home Govt. Docs Checked', accent: [245, 158, 11] as [number, number, number] },
     { label: 'CREDENTIAL SERIAL', value: 'THC-TRUST-2026', sub: 'Live Registry Searchable', accent: [99, 102, 241] as [number, number, number] }
   ];
 
@@ -337,7 +337,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
     '• Accelerates enterprise buyer procurement and KYC onboarding from weeks to minutes.',
     '• Priority top-tier placement across Trade Heaven directory & global RFQ matching.',
     '• High-resolution QR-verifiable PDF certificate for Proforma Invoices & tenders.',
-    '• Full eligibility for Verification-Backed Trade Assurance & Direct-Loss Assurance coverage.'
+    '• Full eligibility for Verification-Backed Trade Assurance & document-check verification.'
   ];
   const buyBenefits = [
     '• Eliminates shell intermediaries by matching legal entity & corporate bank account.',

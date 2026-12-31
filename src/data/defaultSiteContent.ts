@@ -596,9 +596,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     supportPhone: "+1 (800) 555-TRADE / +91 85329 34479",
     whatsappNumber: "+91 85329 34479",
     whatsappUrl: "https://wa.me/918532934479?text=Hello%20Trade%20Heaven,%20I%20am%20inquiring%20about%20verified%20suppliers,%20RFQs,%20and%20B2B%20trade.",
-    officeAddress: "Trade Heaven Global HQ, 140 Fenchurch St, London EC3M 6BL, UK & Operations Hub in Mumbai, India",
-    escrowBadgeNotice: "100% trade protection & Trade Assurance Protected",
-    countriesNotice: "180+ Countries Sourcing"
+    officeAddress: "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India",
+    escrowBadgeNotice: "KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding",
+    countriesNotice: "USA, Canada, UK & Europe Focus"
   },
   homepage: {
     announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
@@ -618,7 +618,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     },
     bannerImageCol1: "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp",
     bannerTitleCol1: "Verified Container Sourcing",
-    bannerDescCol1: "Direct FOB / CIF container shipments with factory audit guarantee.",
+    bannerDescCol1: "Direct FOB / CIF container shipments with factory document checks.",
     bannerImageCol2: "/assets/uploads/category-machinery-industrial.jpg",
     bannerTitleCol2: "2026 Global Sourcing & Manufacturing Expo",
     bannerSubtitleCol2: "Connect directly with 10,000+ verified Asian & European production plants.",
@@ -771,7 +771,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         country: "Sweden",
         countryFlag: "🇸🇪",
         avatar: "/assets/uploads/category-chemicals-polymers.jpg",
-        quote: "We sourced thirty 40HQ containers of high-purity industrial chemicals through Trade Heaven. The trade protection custody and third-party TÜV pre-shipment inspection gave our board 100% peace of mind.",
+        quote: "We sourced thirty 40HQ containers of high-purity industrial chemicals through Trade Heaven. Document checks and third-party TÜV pre-shipment inspection coordination helped our board review the order.",
         rating: 5,
         verifiedDealSize: "$420,000 CIF Gothenburg",
         category: "Industrial Chemicals"
@@ -823,10 +823,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   suppliersPage: {
     title: "Audited Global Exporters & Manufacturing Directory",
-    subtitle: "Partner with ISO 9001, CE, and SGS audited production facilities across 180+ countries with verified export records.",
+    subtitle: "Partner with ISO 9001, CE, and SGS audited production facilities for international buyers with verified export records.",
     bannerImageUrl: "/assets/uploads/b2b_factory_machinery_hero_1795156798466.jpg",
     badgeText: "Vetted Manufacturing Facilities",
-    auditGuaranteeText: "Every Gold and VIP supplier on Trade Heaven undergoes rigorous on-site factory verification, corporate registry audits, and financial solvency checks."
+    auditGuaranteeText: "Gold and VIP suppliers showing a Verified badge have had corporate documents checked; factory/inspection checks are available for selected suppliers and orders."
   },
   postRfqPage: {
     title: "Post Your Sourcing Requirement (RFQ)",
@@ -836,7 +836,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     step1Title: "1. Specify Product & Quantity",
     step2Title: "2. Delivery & Incoterms Requirements",
     step3Title: "3. Buyer Credentials & Submission",
-    guaranteeText: "100% Buyer Privacy Guarantee: Your personal contact information is protected until you choose to accept a supplier's quote."
+    guaranteeText: "Buyer Privacy: Your personal contact information is protected until you choose to accept a supplier's quote."
   },
   postSellOfferPage: {
     title: "Post a Wholesale Product / Sell Offer",
@@ -872,10 +872,10 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     vipConsultingButtonText: "Schedule VIP Consultation"
   },
   escrowPolicy: {
-    title: "100% Verification-Backed Trade Assurance & Bank-to-Bank Settlement",
+    title: "Verification + Inspection Coordination & Bank-to-Bank Settlement",
     subtitle: "Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after agreed SGS/Intertek/BV inspection and document verification.",
     bankRailNotice: "Cargo payments settle directly between buyer and supplier through verified Tier-1 banking rails (SWIFT MT103, DLC, SBLC, or Documentary Collection).",
-    guaranteeNotice: "Verification-Backed Trade Assurance coverage terms, inspection triggers (SGS / Intertek / BV), and claim procedures are specified in writing on each issued certificate.",
+    guaranteeNotice: "Verification scope and inspection coordination (SGS / Intertek / BV where arranged) are specified in writing. This is not insurance, payment cover, or fund holding.",
     milestones: [
       {
         step: "01",
@@ -902,13 +902,13 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         tag: "Final Settlement"
       }
     ],
-    refundTermsSnippet: "Coverage caps, claim triggers for documented non-shipment or verified inspection deviation, and dispute timelines are governed strictly by the written Trade Assurance Certificate."
+    refundTermsSnippet: "Verification scope, inspection arrangements, and dispute-support process are governed by the written service terms. Trade Heaven does not guarantee payment, delivery, or order value."
   },
   clientAdminPage: {
     title: "Client Billing & Treasury Operations",
     subtitle: "Manage platform subscription tiers, review wire transfer payments, download official tax invoices, and configure banking details.",
     wireInstructionsNotice: "The Bank Transfer Instructions are as follows: Beneficiary Account Name - TRADEHEAVEN ECOM SOLUTION LLP | A/c No: 44153189222 | A/c type: Current account Bank Account | Bank Name - State Bank Of India | Branch Name & Address - State Bank of India NTPC dibiyapur auraiya, Uttar Pradesh, 206244 | SWIFT CODE: SBININBB124 | IFSC Code: SBIN0010346",
-    treasuryGuarantee: "Enterprise Banking Rail protected by State Bank Of India."
+    treasuryGuarantee: "Settlement is bank-to-bank between buyer and supplier through their own banks."
   },
   tradeToolsPage: {
     title: "Global Trade Intelligence & Calculation Tools",
@@ -918,9 +918,9 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     piGeneratorDesc: "Generate export-ready proforma invoices compliant with international trade law."
   },
   headerAndFooter: {
-    headerEscrowNotice: "100% trade protection & Trade Assurance Protected",
-    headerCountriesNotice: "180+ Countries Sourcing",
-    footerTagline: "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries.",
+    headerEscrowNotice: "KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding",
+    headerCountriesNotice: "USA, Canada, UK & Europe Focus",
+    footerTagline: "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants for international buyers.",
     footerMission: "Empowering transparent global trade through Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD), KYB Verification, and SGS/Intertek Inspection Support.",
     footerCopyright: "© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.",
     footerIsoText: "Govt. Registered LLP (MCA) • GST Compliant Entity",
