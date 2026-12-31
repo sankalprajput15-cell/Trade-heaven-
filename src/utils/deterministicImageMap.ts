@@ -36,6 +36,7 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['urea', /\burea\b/],
   ['caustic', /caustic|naoh|sodium\s*hydroxide/],
   ['cement', /cement|clinker/],
+  ['generator', /generator|genset/],
   ['jet_a1', /jet\s*a-?1|aviation\s*(turbine\s*)?fuel|jp\s*54/],
   ['en590', /en\s*590|ulsd|\bdiesel\b/],
   ['bitumen', /bitumen|asphalt/],
@@ -45,7 +46,6 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['rice', /rice|basmati|paddy/],
   ['bamboo', /\bbamboo\b/],
   ['berries', /berr|strawberry|blueberry|raspberry/],
-  ['generator', /generator|genset/],
 ];
 export function deterministicCategoryFor(subject: string): DeterministicCategory | null {
   const s = String(subject || '').toLowerCase();
@@ -55,6 +55,22 @@ export function deterministicCategoryFor(subject: string): DeterministicCategory
 export function deterministicImageFor(subject: string): string | null {
   const key = deterministicCategoryFor(subject);
   return key ? DETERMINISTIC_CATEGORY_IMAGES[key] : null;
+}
+/**
+ * PERMANENT PRECEDENCE: for a mapped category the deterministic image wins
+ * over EVERY other source — server overrides (media_overrides /
+ * product-image-overrides.json), localStorage/IndexedDB overrides, manual/
+ * locked/audit entries, title rules, URL replacements, category/global
+ * defaults, buyer bannerUrl and catalog src. Overrides are not deleted
+ * (admin data preserved); they are simply never consulted for mapped
+ * subjects, so a stale/mismatched override can never resurface live.
+ * Returns null only for unmapped subjects (normal override flow applies).
+ */
+export function deterministicOverrideImageFor(subject: string): string | null {
+  return deterministicImageFor(subject);
+}
+export function isDeterministicSubject(subject: string): boolean {
+  return deterministicCategoryFor(subject) !== null;
 }
 /** Forbidden tokens: an image URL for a category must never contain these. */
 export const FORBIDDEN_IMAGE_TOKENS: Record<string, string[]> = {

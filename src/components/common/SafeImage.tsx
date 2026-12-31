@@ -24,6 +24,7 @@ import {
   normalizeVisualQueryKey,
   resolveLocalMirroredImageUrl
 } from '../../utils/imageUrlUtils';
+import { deterministicOverrideImageFor } from '../../utils/deterministicImageMap';
 import bundledHeroLogistics from '../../assets/images/b2b_global_logistics_hero_1795156803921.webp';
 import bundledFactoryMachinery from '../../assets/images/b2b_factory_machinery_hero_1795156798466.webp';
 import bundledBulkAgri from '../../assets/images/b2b_bulk_trade_hero_1795156798871.webp';
@@ -305,6 +306,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   );
 
   const candidates = useMemo(() => {
+    // DUMB LOOKUP: mapped deterministic category => exactly one candidate.
+    // No override/sourceUrl/masterUrl/visual-pool/hash fallback can resurface.
+    if (!isLogoOrAvatar && !skipTitleRule) {
+      const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''} ${alt || ''}`);
+      if (fixed) return [optimizeImageUrl(fixed, { width: optimalWidth, isThumbnail }), fixed].filter((v, i, a) => a.indexOf(v) === i);
+    }
     const list: string[] = [];
     const lowerSupplier = (supplierName || '').toLowerCase();
     const pid = (productId || '').trim();
@@ -669,7 +676,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     return list.filter(
       u => u && !FAILED_IMAGE_URLS.has(u) && !isGenericOrPlaceholderImageUrl(u) && !isSyntheticSpecCardOrPlaceholder(u)
     );
-  }, [src, effectiveSrc, fallbackSrc, isLogoOrAvatar, hasManualOverride, visualPool, optimalWidth, isThumbnail, productId, imageIndex, productTitle, category, alt, supplierName, type]);
+  }, [src, effectiveSrc, fallbackSrc, isLogoOrAvatar, hasManualOverride, visualPool, optimalWidth, isThumbnail, productId, imageIndex, productTitle, category, alt, supplierName, type, skipTitleRule]);
 
   // Only run background remote image discovery when Admin Live Edit is active and no candidate exists
   useEffect(() => {
