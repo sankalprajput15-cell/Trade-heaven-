@@ -3,6 +3,7 @@ import { ActiveView } from '../../types';
 import { getCatalogCompanies } from '../../data/catalogLoader';
 import { CountryFlag } from '../common/CountryFlag';
 import { getCompanyPath } from '../../utils/companySeo';
+import { getEntityVerificationBadge } from '../../utils/verificationBadgeUtils';
 import {
   ArrowRight,
   Award,
@@ -82,7 +83,7 @@ const AD_TAGLINES = [
     tag: 'Premium Supplier Spotlight',
     headline: 'High-Capacity Industrial & Commercial Export Showcase',
     subline: 'Factory-direct pricing with zero middleman markup and fast RFQ response during UK/US business hours.',
-    offerHighlight: 'KYB Verified · Inspection Available',
+    offerHighlight: 'Inspection Available on Request',
     accentClass: 'from-[#0F294D]/92 via-[#172554]/80 to-[#0F294D]/25'
   }
 ];
@@ -114,7 +115,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
         headline: comp.companyName,
         subline: comp.description || tpl.subline,
         offerHighlight: tpl.offerHighlight,
-        assuranceLabel: 'KYB Verified · Documents Checked',
+        assuranceLabel: getEntityVerificationBadge({ tier: comp.tier, isVerifiedKYC: (comp as any).isVerifiedKYC }).isKycVerified ? 'KYB Verified · Documents Checked' : 'Featured Listing · Documents on Request',
         bannerImage: (() => {
           const own = String((comp as any).bannerUrl || (comp as any).logoUrl || '');
           if (/^\/(assets|src)\//.test(own) || /^https:\/\/tradeheaven\.net\/assets\//.test(own)) return own;

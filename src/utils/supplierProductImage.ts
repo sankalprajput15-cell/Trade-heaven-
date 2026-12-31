@@ -166,7 +166,7 @@ function resolveProductPrimaryPhoto(prod: Product): string {
     (/bamboo/.test(prodHay) && /vanilla|used-clothing|apple-powder|coffee-tea|aromatherapy|copper|cathode|diesel|crude|rice|basmati/.test(lowerCandidate)) ||
     (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice|bamboo/.test(lowerCandidate)) ||
     (/\b(?:jam|marmalade|fruit\s*spread)\b/.test(prodHay) && !/jam|marmalade|spread|jelly|preserve/.test(lowerCandidate)) ||
-    (/germanium|gecl4/.test(prodHay) && /jade|gold|plastic|film|microcontroller|cnc/.test(lowerCandidate)) ||
+    (/germanium|gecl4/.test(prodHay) && /jade|gold|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash/.test(lowerCandidate)) ||
     (/(?:^|[-_/])(?:jesus|christ|church|religion|religious|bible|angel|saint|crucifix|temple|mosque|synagogue|chapel|prayer|worship)(?:[-_/]|$)/.test(lowerCandidate));
   if (
     candidate &&
@@ -195,7 +195,7 @@ export function pickVerifiedSectorImage(
   } else if (/\b(?:jam|jams|marmalade|preserve|preserves|fruit\s*spread|fruit\s*jelly)\b/.test(s) && !/\b(?:machine|kettle|paper\s*jam)\b/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.jam_spreads;
   } else if (/germanium|gecl4/.test(s)) {
-    pool = /gecl4|tetrachloride/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals : VERIFIED_SECTOR_PRODUCT_IMAGES.metal;
+    pool = /gecl4|tetrachloride/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals : /lens|aspheric|optics|optical|infrared|window|dome|wafer|substrate/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.electronics : VERIFIED_SECTOR_PRODUCT_IMAGES.metal;
   } else if (/diesel|en590|jet\s*a-?1|avgas|petrol|crude|espo|bitumen|fuel|lng|lpg|gasoline|bunker|refiner|petroleum|ethical\s*oils/.test(s) && !/generator|genset|bladder|tank/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.fuel;
   } else if (/\bcoal\b|anthracite|coking|thermal\s*coal/.test(s)) {

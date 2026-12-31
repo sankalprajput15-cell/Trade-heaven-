@@ -18,6 +18,7 @@ import { BuyLeadDirectChatModal } from '../chat/BuyLeadDirectChatModal';
 import { BuyLeadChatTarget } from '../../services/multiIdentityChatService';
 import { useAuth } from '../../context/AuthContext';
 import { normalizeCompanyNameKey } from '../../utils/commodityUnits';
+import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
 import {
   resolveVerifiedBuyerBanner,
   resolveVerifiedBuyerFallbackBanner,
@@ -778,7 +779,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                       }`}>
                         {buyer.tier} BUYER RFQ
                       </span>
-                      {buyer.isVerifiedKYC && (
+                      {isEffectivelyVerifiedEntity({ tier: buyer.tier, isVerifiedKYC: buyer.isVerifiedKYC }) && (
                         <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-500 text-white shadow-2xs flex items-center gap-1">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>KYC VERIFIED</span>

@@ -189,7 +189,11 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
       liveProds = [];
     }
     for (const p of [...products, ...getCatalogProducts(), ...liveProds]) {
-      if (doesProductBelongToStorefront(p, resolvedCompany.id, companyAsUser)) {
+      if (
+        doesProductBelongToStorefront(p, resolvedCompany.id, companyAsUser) ||
+        doesProductBelongToStorefront(p, companyId, companyAsUser) ||
+        generateCompanySlug(p.supplierName || '') === generateCompanySlug(resolvedCompany.companyName || '')
+      ) {
         if (!merged.has(p.id)) {
           merged.set(p.id, sanitizeCommodityListing(p));
         }
@@ -457,7 +461,9 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
           <div className="p-4">
             <div className="text-[11px] font-bold text-slate-500 uppercase">Verification</div>
             <div className="text-sm font-extrabold text-emerald-700 font-mono mt-0.5">
-              KYB Verified · Documents Checked
+              {getEntityVerificationBadge({ tier: resolvedCompany.tier, isVerifiedKYC: resolvedCompany.isVerifiedKYC, membershipStatus: (resolvedCompany as any).membershipStatus }).isKycVerified
+                ? 'KYB Verified · Documents Checked'
+                : 'Verification on request'}
             </div>
           </div>
           <div className="p-4">
