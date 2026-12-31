@@ -51,7 +51,6 @@ interface SafeImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
   enableAdminImageEdit?: boolean;
   onAdminOpenTarget?: () => void;
   siteLocationLabel?: string;
-  skipTitleRule?: boolean;
   onExhaustedFallback?: () => void;
 }
 
@@ -170,7 +169,6 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   enableAdminImageEdit,
   onAdminOpenTarget,
   siteLocationLabel,
-  skipTitleRule = false,
   onExhaustedFallback,
   loading: callerLoading,
   decoding: callerDecoding,
@@ -235,8 +233,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       productId,
       productTitle: isLogoOrAvatar ? undefined : productTitle,
       category: isLogoOrAvatar ? undefined : category,
-      imageIndex,
-      skipTitleRule
+      imageIndex
     })
   );
 
@@ -249,8 +246,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         productId,
         productTitle: isLogoOrAvatar ? undefined : productTitle,
         category: isLogoOrAvatar ? undefined : category,
-        imageIndex,
-        skipTitleRule
+        imageIndex
       });
       if (nextEffective !== prevEffectiveSrcRef.current) {
         prevEffectiveSrcRef.current = nextEffective;
@@ -277,7 +273,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       liveModeSubscribers.delete(handleLive);
       adminAuthSubscribers.delete(handleAdminAuth);
     };
-  }, [src, productId, productTitle, category, imageIndex, isLogoOrAvatar, skipTitleRule]);
+  }, [src, productId, productTitle, category, imageIndex, isLogoOrAvatar]);
 
   const optimalWidth = useMemo(() => {
     if (targetWidth && targetWidth > 0) return targetWidth;
@@ -294,10 +290,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         productId,
         productTitle: isLogoOrAvatar ? undefined : productTitle,
         category: isLogoOrAvatar ? undefined : category,
-        imageIndex,
-        skipTitleRule
+        imageIndex
       }),
-    [src, productId, productTitle, category, imageIndex, isLogoOrAvatar, skipTitleRule, overrideVersion]
+    [src, productId, productTitle, category, imageIndex, isLogoOrAvatar, overrideVersion]
   );
 
   const hasManualOverride = useMemo(
@@ -308,7 +303,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const candidates = useMemo(() => {
     // DUMB LOOKUP: mapped deterministic category => exactly one candidate.
     // No override/sourceUrl/masterUrl/visual-pool/hash fallback can resurface.
-    if (!isLogoOrAvatar && !skipTitleRule) {
+    if (!isLogoOrAvatar) {
       const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''} ${alt || ''}`);
       if (fixed) return [optimizeImageUrl(fixed, { width: optimalWidth, isThumbnail }), fixed].filter((v, i, a) => a.indexOf(v) === i);
     }
@@ -678,7 +673,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     return list.filter(
       u => u && !FAILED_IMAGE_URLS.has(u) && !isGenericOrPlaceholderImageUrl(u) && !isSyntheticSpecCardOrPlaceholder(u)
     );
-  }, [src, effectiveSrc, fallbackSrc, isLogoOrAvatar, hasManualOverride, visualPool, optimalWidth, isThumbnail, productId, imageIndex, productTitle, category, alt, supplierName, type, skipTitleRule]);
+  }, [src, effectiveSrc, fallbackSrc, isLogoOrAvatar, hasManualOverride, visualPool, optimalWidth, isThumbnail, productId, imageIndex, productTitle, category, alt, supplierName, type]);
 
   // Only run background remote image discovery when Admin Live Edit is active and no candidate exists
   useEffect(() => {

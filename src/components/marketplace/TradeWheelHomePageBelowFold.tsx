@@ -31,6 +31,7 @@ import {
 import { productImageManagerService } from '../../services/productImageManagerService';
 import { pickVerifiedSectorImage, resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { isGenericOrPlaceholderImageUrl, isMismatchedProductImageUrl } from '../../utils/imageUrlUtils';
+import { deterministicOverrideImageFor } from '../../utils/deterministicImageMap';
 import { getFreshRfqDate } from '../../utils/rfqDateUtils';
 import {
   belongsToPrimarySector,
@@ -417,15 +418,29 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       selected = dedupeRfqList(sorted).slice(0, recentRfqsLimit);
     }
 
-    // Reserve explicit manual RFQ ID overrides first, then deduplicate & fix any repeated or mismatched photos across the visible grid
+    // Deterministic mapped category beats any RFQ-id override: consult it
+    // first so a stale/mismatched override can never resurface on a
+    // homepage RFQ card. Overrides only apply to unmapped RFQs.
     const usedRfqUrls = new Set<string>();
     const normalizeImgKey = (u?: string) => String(u || '').trim().split('?')[0].toLowerCase();
+    const rfqSubject = (r: RfqRequirement) => `${r.productName || r.title || ''} ${r.category || ''}`;
     for (const r of selected) {
+      if (deterministicOverrideImageFor(rfqSubject(r))) continue;
       const directOv = r?.id ? productImageManagerService.getProductImage(r.id) : undefined;
       const k = normalizeImgKey(directOv);
       if (k) usedRfqUrls.add(k);
     }
     return selected.map(r => {
+      const subject = rfqSubject(r);
+      const fixed = deterministicOverrideImageFor(subject);
+      if (fixed) {
+        return {
+          ...r,
+          image: fixed,
+          image_url: fixed,
+          images: [fixed]
+        };
+      }
       const directOv = r?.id ? productImageManagerService.getProductImage(r.id) : undefined;
       if (directOv) {
         return {
@@ -435,7 +450,6 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
           images: [directOv]
         };
       }
-      const subject = `${r.productName || r.title || ''} ${r.category || ''}`;
       const rawUrl = String((r as any).image_url || (r as any).image || (r as any).images?.[0] || '').trim();
       const rawKey = normalizeImgKey(rawUrl);
       const needsFreshUnique =
@@ -714,7 +728,6 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         productTitle={rfq.productName || rfq.title}
                         category={rfq.category}
                         type="rfq"
-                        skipTitleRule={true}
                         isThumbnail={true}
                         enableAdminImageEdit={true}
                         siteLocationLabel="Homepage Recent RFQs"
@@ -1226,7 +1239,6 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       productTitle={media.productOfSupplyTitle || comp.companyName}
                       category={media.productOfSupplyCategory || comp.businessType}
                       type="product"
-                      skipTitleRule={true}
                       isThumbnail={true}
                       enableAdminImageEdit={true}
                       siteLocationLabel="Verified Suppliers Showcase"
