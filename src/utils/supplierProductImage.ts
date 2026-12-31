@@ -6,6 +6,7 @@ import {
 } from '../services/productImageManagerService';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
 import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS, isCleanVerifiedBuyerBannerUrl } from './buyerVisualsAndMetrics';
+import { deterministicImageFor } from './deterministicImageMap';
 
 const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   fuel: [
@@ -111,14 +112,6 @@ const ALL_VERIFIED_FALLBACK_IMAGES = Array.from(
   new Set(Object.values(VERIFIED_SECTOR_PRODUCT_IMAGES).flat())
 );
 
-function hashSeed(input: string): number {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
-}
 
 /**
  * Returns true ONLY if the given URL is a genuine uploaded raster photograph
@@ -196,6 +189,8 @@ export function pickVerifiedSectorImage(
   usedImageUrls?: Set<string>
 ): string {
   const s = String(subjectText || '').toLowerCase();
+  const fixed = deterministicImageFor(s);
+  if (fixed) return fixed; // deterministic: same subject, same image, always
   let pool: string[] = [];
   let isStrictSector = true;
   if (/audit\s*bureau|trade\s*audit|sgs\s*\/\s*tuv|inspection\s*bureau|testing\s*lab|certification\s*body|pre-shipment\s*inspection/.test(s)) {
@@ -265,33 +260,8 @@ export function pickVerifiedSectorImage(
     isStrictSector = false;
   }
 
-  const h = hashSeed(seed || subjectText || 'trade-heaven');
-  if (usedImageUrls) {
-    const normalizeTrack = (u: string) => String(u || '').split('?')[0];
-    // Search strictly inside the matched sector pool first so unrelated sectors never cross-contaminate
-    for (let i = 0; i < pool.length; i++) {
-      const candidate = pool[(h + i) % pool.length];
-      const base = normalizeTrack(candidate);
-      if (!usedImageUrls.has(candidate) && !usedImageUrls.has(base)) {
-        usedImageUrls.add(candidate);
-        usedImageUrls.add(base);
-        return candidate;
-      }
-    }
-    // Only spill into ALL_VERIFIED_FALLBACK_IMAGES when no specific sector was matched!
-    if (!isStrictSector) {
-      for (let i = 0; i < ALL_VERIFIED_FALLBACK_IMAGES.length; i++) {
-        const candidate = ALL_VERIFIED_FALLBACK_IMAGES[(h + i) % ALL_VERIFIED_FALLBACK_IMAGES.length];
-        const base = normalizeTrack(candidate);
-        if (!usedImageUrls.has(candidate) && !usedImageUrls.has(base)) {
-          usedImageUrls.add(candidate);
-          usedImageUrls.add(base);
-          return candidate;
-        }
-      }
-    }
-  }
-  return pool[h % pool.length];
+  void seed; void usedImageUrls; void isStrictSector;
+  return pool[0]; // fixed first verified image per sector — no hash/rotation
 }
 
 export type SupplierLike = Omit<Partial<CompanyProfile & DetailedVendorProfile>, 'tier'> & {
@@ -390,12 +360,7 @@ export function getSupplierSupplyProducts(
   scored.sort((a, b) => b.score - a.score);
   if (scored.length > 0) {
     const topBucket = scored.slice(0, Math.min(36, scored.length));
-    const offset = hashSeed(`${sid}::${sname}::supp`) % Math.max(1, topBucket.length);
-    const rotated = [
-      ...topBucket.slice(offset),
-      ...topBucket.slice(0, offset)
-    ].map(s => s.prod);
-    return { directProducts: [], matchedProducts: rotated.slice(0, 8) };
+    return { directProducts: [], matchedProducts: topBucket.map(s => s.prod).slice(0, 8) };
   }
 
   // Deterministic strict-sector fallback (never return unrelated random products like crab for oil or jet for PCB)
