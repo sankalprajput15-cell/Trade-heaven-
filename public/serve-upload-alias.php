@@ -2,8 +2,10 @@
 /**
  * Ultra-lightweight static virtual-image-alias resolver for Apache / BigRock cPanel.
  * Resolves missing /assets/uploads/<name> requests via direct match, virtual-image-aliases.json,
- * timestamp/extension normalization, or slug-prefix match across real files on disk,
- * serving valid assets with 1-year immutable caching and genuine HTTP 404 for invalid paths.
+ * timestamp/extension normalization only. NEVER slug-prefix/glob matching:
+ * an arbitrary same-stem file is a different product photo (this served
+ * PVDF/rice/floorplan bytes for urea/coffee/caustic). Missing = genuine 404.
+ * Exact/alias hits serve with 1-year immutable caching.
  */
 declare(strict_types=1);
 
@@ -109,28 +111,7 @@ if ($resolvedFile === null) {
     }
 }
 
-// 4. Fallback: long B2B slug prefix match (handles rotated hex hash / timestamp suffixes)
-if ($resolvedFile === null && preg_match('/^(?:trade-heaven|auto|cat)-([a-z0-9-]+?)-(?:[a-f0-9]{8,14}|\d{10,14})\.(?:webp|jpe?g|png|gif|avif)$/i', $fileName, $m)) {
-    $slugStem = strtolower($m[1]);
-    if (strlen($slugStem) >= 12) {
-        $prefixes = array_unique([
-            'trade-heaven-' . $slugStem,
-            'auto-' . $slugStem,
-            'cat-' . $slugStem,
-        ]);
-        foreach ($prefixes as $prefix) {
-            $matches = @glob($realUploadsDir . DIRECTORY_SEPARATOR . $prefix . '-*', GLOB_NOSORT);
-            if (is_array($matches) && count($matches) > 0) {
-                foreach ($matches as $candidate) {
-                    if (is_file($candidate)) {
-                        $resolvedFile = $candidate;
-                        break 2;
-                    }
-                }
-            }
-        }
-    }
-}
+// 4. No slug-prefix glob fallback by design (see header): 404 below.
 
 if ($resolvedFile === null) {
     header('Cache-Control: public, max-age=300');
