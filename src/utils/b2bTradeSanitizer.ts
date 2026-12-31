@@ -1178,6 +1178,12 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     ...(product.supplierName ? { supplierName: locCleaned.companyName } : {}),
     ...(product.supplierCountry || vanillaOrigin ? { supplierCountry: alignedSupplierCountry } : {}),
     ...(alignedPortOfDispatch ? { portOfDispatch: alignedPortOfDispatch } : {}),
+    ...(isVanillaProduct && vanillaOrigin
+      ? {
+          supplierLocation: vanillaOrigin === 'Indonesia' ? 'Jakarta, Indonesia' : vanillaOrigin,
+          location: vanillaOrigin === 'Indonesia' ? 'Jakarta, Indonesia' : vanillaOrigin
+        }
+      : {}),
     ...(isSampleProduct
       ? {
           provenance: 'ai_generated_sample',
@@ -1576,11 +1582,18 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
     .replace(/\bVerified B2B Exporter\b/gi, 'Sample supplier profile')
     .replace(/\bVerified\b/gi, 'Sample')
     .replace(/\btop-rated supplier\b/gi, 'sample supplier profile');
+  // Vanilla sample company: Jakarta city is the provenance; a Madagascar
+  // country field on the same seed profile made flag/location/port disagree
+  // with the Indonesia-origin vanilla product. Align to Jakarta, Indonesia.
+  const isVanillaJakartaSample =
+    isSampleCompany &&
+    /vanilla/i.test(`${company.companyName || ''} ${company.primaryCategory || ''} ${company.description || ''}`) &&
+    /jakarta/i.test(`${company.city || ''} ${company.description || ''}`);
   return {
     ...company,
     companyName: fixed.companyName,
-    city: company.city ? fixed.city : company.city,
-    country: fixed.country,
+    city: isVanillaJakartaSample ? 'Jakarta' : company.city ? fixed.city : company.city,
+    country: isVanillaJakartaSample ? 'Indonesia' : fixed.country,
     isVerifiedKYC: safeIsVerifiedKYC,
     ...(safeIsVerifiedKYC ? {} : { trustScore: undefined }),
     ...(isSampleCompany
