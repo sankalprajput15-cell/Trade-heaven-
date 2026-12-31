@@ -420,7 +420,7 @@ export function resolveSupplierProductMedia(
   const galleryMap = new Map<string, { url: string; title: string; category: string; productId?: string }>();
 
   if (isReverseEnergy) {
-    const coalImg = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.coal[0];
+    const coalImg = deterministicImageFor('coal') || VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.coal[0];
     galleryMap.set(coalImg, {
       url: coalImg,
       title: 'South African Export Thermal & Coking Coal',
@@ -429,7 +429,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(coalImg);
   } else if (isEthicalOils) {
-    const fuelImg = VERIFIED_SECTOR_PRODUCT_IMAGES.fuel[0];
+    const fuelImg = deterministicImageFor('en590 diesel') || VERIFIED_SECTOR_PRODUCT_IMAGES.fuel[0];
     galleryMap.set(fuelImg, {
       url: fuelImg,
       title: 'EN590 10ppm Diesel, Jet A-1 & Crude Petroleum Mandates',
@@ -453,7 +453,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(auditImg);
   } else if (isJoyBamboo) {
-    const bambooImg = VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo[0];
+    const bambooImg = deterministicImageFor('bamboo') || VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo[0];
     galleryMap.set(bambooImg, {
       url: bambooImg,
       title: 'Florida Farm-Grown Timber Bamboo Poles & Culms',

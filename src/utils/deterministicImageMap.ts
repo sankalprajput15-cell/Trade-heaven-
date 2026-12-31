@@ -36,6 +36,7 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['urea', /\burea\b/],
   ['caustic', /caustic|naoh|sodium\s*hydroxide/],
   ['cement', /cement|clinker/],
+  ['generator', /generator|genset/],
   ['jet_a1', /jet\s*a-?1|aviation\s*(turbine\s*)?fuel|jp\s*54/],
   ['en590', /en\s*590|ulsd|\bdiesel\b/],
   ['bitumen', /bitumen|asphalt/],
@@ -45,7 +46,6 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['rice', /rice|basmati|paddy/],
   ['bamboo', /\bbamboo\b/],
   ['berries', /berr|strawberry|blueberry|raspberry/],
-  ['generator', /generator|genset/],
 ];
 export function deterministicCategoryFor(subject: string): DeterministicCategory | null {
   const s = String(subject || '').toLowerCase();
