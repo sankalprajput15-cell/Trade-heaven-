@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Deterministic image validation — fails (exit 1) on any mismatch.
 // Run: node scripts/validate-images.mjs  (wired into `npm run build`)
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const mapSrc = readFileSync('src/utils/deterministicImageMap.ts','utf8');
 const entries = [...mapSrc.matchAll(/^\s{2}(\w+):\s*'([^']+)'/gm)].map(m=>[m[1],m[2]]);
@@ -74,5 +74,44 @@ for (const tok of ['pvdf','floorplan','silver']) if (!imageUrlUtils.includes(tok
 // Validator must stay wired into the build so a bypass fails the deploy.
 const pkg = JSON.parse(readFileSync('package.json','utf8'));
 if (!String(pkg.scripts?.build || '').startsWith('node scripts/validate-images.mjs &&')) { console.error('BUILD WIRING FAIL package.json build must run validate-images first'); fail++; }
+
+// Repo-embedded deterministic files must actually exist in public/ with a
+// decodable embedded raster — a mapping to a missing file is exactly how
+// the alias resolver substituted wrong-product bytes. Server-only mappings
+// (email-assets/*) stay non-fatal: only /assets/deterministic/ hard-fails.
+for (const [k,url] of entries) {
+  const m = url.match(/^https:\/\/tradeheaven\.net(\/assets\/deterministic\/[A-Za-z0-9._-]+)$/);
+  if (!m) continue;
+  const local = 'public' + m[1];
+  if (!existsSync(local)) { console.error('DETERMINISTIC FILE MISSING in repo',k,url,'expected',local); fail++; continue; }
+  const svg = readFileSync(local,'utf8');
+  const emb = svg.match(/<image[^>]+href="data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)"/);
+  if (!emb || Buffer.from(emb[2],'base64').length < 5000) { console.error('DETERMINISTIC SVG EMBED INVALID',k,local); fail++; }
+}
+// Exact-title classifier cases, evaluated against the REAL RULES regexes
+// parsed from deterministicImageMap.ts (with [_-]+ -> space normalization).
+const ruleSrc = [...mapSrc.matchAll(/\['(\w+)',\s*\/((?:[^\/\\]|\\.)+)\/\]/g)].map(m=>[m[1],new RegExp(m[2])]);
+if (!mapSrc.includes(String.raw`replace(/[_-]+/g, ' ')`)) { console.error('CLASSIFIER NORMALIZE FAIL deterministicImageMap must normalize [_-]+ to space'); fail++; }
+const classify = (title) => { const t = title.toLowerCase().replace(/[_-]+/g,' '); for (const [k,re] of ruleSrc) if (re.test(t)) return k; return null; };
+const titleCases = [
+  ['ICUMSA 45 Refined White Cane Sugar','sugar'],
+  ['Urea 46% Prilled Granular Agricultural Fertilizer','urea'],
+  ['Arabica Robusta Green Coffee Beans','coffee'],
+  ['Caustic Soda Pearls Flakes 99% Sodium Hydroxide','caustic'],
+  ['Ultra Pure Germanium Ingot','germanium'],
+  ['Infrared Optical Germanium Lens Blank','germanium_lens'],
+  ['Strawberry Jam Preserves','jam'],
+  ['Portland Cement OPC 42.5N Bulk','cement'],
+  ['Electrolytic Copper Cathodes Grade A','copper_cathode'],
+  ['copper_cathode','copper_cathode'],
+  ['germanium-lens','germanium_lens'],
+];
+for (const [title,want] of titleCases) { const got = classify(title); if (got !== want) { console.error('CLASSIFIER FAIL',JSON.stringify(title),'want',want,'got',got); fail++; } }
+// The alias resolver must never glob/slug-prefix match an arbitrary same-stem
+// file again — missing upload aliases are a genuine 404.
+const aliasPhp = readFileSync('public/serve-upload-alias.php','utf8');
+if (/glob\s*\(/.test(aliasPhp) || /slugStem|slug-prefix match \(handles/.test(aliasPhp)) { console.error('ALIAS GLOB FAIL serve-upload-alias.php must not slug-prefix glob'); fail++; }
+// Deterministic SVGs are real embedded photos, not placeholders.
+if (!imageUrlUtils.includes(String.raw`assets\/deterministic`)) { console.error('DETERMINISTIC SVG EXEMPTION MISSING imageUrlUtils isGenericOrPlaceholderImageUrl'); fail++; }
 console.log(`validate-images: ${entries.length} mappings, ${scanned} data files scanned, ${dataWarnings} data warning(s), ${fail} failure(s)`);
 process.exit(fail?1:0);

@@ -4,18 +4,21 @@
  * no rotation, no used-set probing, no server-override reshuffle for these
  * categories: same subject always resolves to the same URL on every surface,
  * every reload, every visitor. Changing an image = editing this file in a PR.
+ * Repo-embedded images live in public/assets/deterministic/*.svg (base64
+ * WebP inside SVG text, since binary push is unavailable) so the bytes are
+ * versioned with this map and can never be substituted by a server alias.
  * scripts/validate-images.mjs fails CI if a mapping is missing, duplicated
  * across unrelated categories, or contains a forbidden mismatch token.
  */
 export const DETERMINISTIC_CATEGORY_IMAGES = {
-  jam: 'https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg',
-  germanium_lens: 'https://tradeheaven.net/assets/uploads/trade-heaven-infrared-optical-germanium-lens-blan-b29b5ea2a3c5.webp',
-  germanium: 'https://tradeheaven.net/assets/uploads/auto-ultra-pure-germanium-dioxide-geo2-99-ca43c420a71d.jpg',
-  sugar: 'https://tradeheaven.net/assets/uploads/trade-heaven-icumsa-45-refined-white-cane-sugar-d-e0e68da017f5.webp',
-  coffee: 'https://tradeheaven.net/assets/uploads/trade-heaven-arabica-robusta-green-coffee-beans-e--1795631518741.webp',
-  urea: 'https://tradeheaven.net/assets/uploads/trade-heaven-urea-46-prilled-granular-agricultura-010e7093a7b3.webp',
-  caustic: 'https://tradeheaven.net/assets/uploads/trade-heaven-caustic-soda-pearls-flakes-99-sodium-039bcbdd25a9.webp',
-  cement: 'https://tradeheaven.net/assets/uploads/trade-heaven-portland-cement-opc-42-5n-42-5r-bulk-c0f00c041ee1.webp',
+  jam: 'https://tradeheaven.net/assets/deterministic/jam-20270101.svg',
+  germanium_lens: 'https://tradeheaven.net/assets/deterministic/germanium-lens-20270101.svg',
+  germanium: 'https://tradeheaven.net/assets/deterministic/germanium-20270101.svg',
+  sugar: 'https://tradeheaven.net/assets/deterministic/sugar-20270101.svg',
+  coffee: 'https://tradeheaven.net/assets/deterministic/coffee-20270101.svg',
+  urea: 'https://tradeheaven.net/assets/deterministic/urea-20270101.svg',
+  caustic: 'https://tradeheaven.net/assets/deterministic/caustic-20270101.svg',
+  cement: 'https://tradeheaven.net/assets/deterministic/cement-20270101.svg',
   petroleum: 'https://tradeheaven.net/email-assets/hero.jpg',
   en590: 'https://tradeheaven.net/email-assets/en590.jpg',
   jet_a1: 'https://tradeheaven.net/email-assets/en590.jpg',
@@ -25,7 +28,7 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   bamboo: 'https://tradeheaven.net/email-assets/bamboo.png',
   berries: 'https://tradeheaven.net/email-assets/berries.jpg',
   generator: 'https://tradeheaven.net/email-assets/generator.jpg',
-  copper_cathode: 'https://tradeheaven.net/assets/uploads/trade-heaven-electrolytic-copper-cathodes-grade-a-65785f901945.webp',
+  copper_cathode: 'https://tradeheaven.net/assets/deterministic/copper-cathode-20270101.svg',
 } as const;
 export type DeterministicCategory = keyof typeof DETERMINISTIC_CATEGORY_IMAGES;
 /** Ordered classifier: specific commodities before generic sectors. */
@@ -50,7 +53,8 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['berries', /berr|strawberry|blueberry|raspberry/],
 ];
 export function deterministicCategoryFor(subject: string): DeterministicCategory | null {
-  const s = String(subject || '').toLowerCase();
+  // Normalize slug separators so 'copper_cathode' / 'germanium-lens' classify like spaced titles.
+  const s = String(subject || '').toLowerCase().replace(/[_-]+/g, ' ');
   for (const [key, re] of RULES) if (re.test(s)) return key;
   return null;
 }

@@ -222,6 +222,9 @@ export function resolveLocalMirroredImageUrl(url?: string): string {
 export function isGenericOrPlaceholderImageUrl(url?: string): boolean {
   const clean = String(url || '').trim().toLowerCase();
   if (!clean) return true;
+  // Repo-embedded deterministic product photos (base64 WebP in SVG) are real
+  // photos, not synthetic spec cards — never treat them as placeholders.
+  if (/\/assets\/deterministic\/[a-z0-9-]+\.svg(?:\?|$)/.test(clean)) return false;
   if (clean.startsWith('data:image/svg') || clean.endsWith('.svg')) return true;
   if (BLOCKED_ADMIN_UPLOAD_CLIENT_RE.test(clean)) return true;
   return GENERIC_PLACEHOLDER_PATTERNS.some(p => clean.includes(p));
