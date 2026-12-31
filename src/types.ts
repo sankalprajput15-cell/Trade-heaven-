@@ -167,7 +167,7 @@ export interface UserDeletionLogEntry {
   complianceRef?: string;
 }
 
-export type SupplierTier = 'FREE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'VIP';
+export type SupplierTier = 'FREE' | 'SILVER' | 'GOLD' | 'PLATINUM' | 'VIP' | 'SAMPLE';
 export type Incoterm = 'EXW' | 'FOB' | 'CIF' | 'CFR' | 'DDP' | 'DAP' | 'FCA' | 'CIP' | 'TTO';
 export type Currency = 'USD' | 'EUR' | 'GBP' | 'CNY' | 'INR' | 'AED' | 'JPY';
 
@@ -223,6 +223,9 @@ export interface CompanyProfile {
   };
   socialMeta?: Record<string, any>;
   socialFeedCache?: Record<string, any>;
+  provenance?: string;
+  isSample?: boolean;
+  previewOnly?: boolean;
 }
 
 export interface VolumePriceTier {
@@ -290,6 +293,9 @@ export interface Product {
   hsCode?: string;
   warrantyMonths?: number;
   isFeatured?: boolean;
+  provenance?: string;
+  isSample?: boolean;
+  previewOnly?: boolean;
 }
 
 export interface RfqRequirement {

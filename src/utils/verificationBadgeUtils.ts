@@ -36,11 +36,30 @@ export function isKycEligibleTier(tier?: string | null): boolean {
   return isPaidPlanTier(tier) && norm !== 'BASIC' && norm !== 'SILVER' && !norm.startsWith('BASIC_') && !norm.startsWith('SILVER_');
 }
 
+export function isSampleEntity(input: Record<string, any> | null | undefined): boolean {
+  if (!input) return false;
+  const prov = String(input.provenance || input.source || '').toLowerCase();
+  const tier = String(input.tier || input.supplierTier || '').toUpperCase();
+  return (
+    tier === 'SAMPLE' ||
+    input.isSample === true ||
+    input.isSampleCompany === true ||
+    input.isSampleProduct === true ||
+    input.previewOnly === true ||
+    prov === 'ai_generated_sample' ||
+    prov === 'sample' ||
+    prov === 'seed' ||
+    prov === 'mock'
+  );
+}
+
 export function isEffectivelyVerifiedEntity(input: {
   tier?: string | null;
   isVerifiedKYC?: boolean | null;
   supplierIsVerified?: boolean | null;
+  [key: string]: any;
 }): boolean {
+  if (isSampleEntity(input)) return false;
   if (!isKycEligibleTier(input.tier)) return false;
   return Boolean(input.isVerifiedKYC ?? input.supplierIsVerified);
 }
@@ -50,6 +69,7 @@ export function getDisplayTrustScore(input: {
   isVerifiedKYC?: boolean | null;
   supplierIsVerified?: boolean | null;
   trustScore?: number | null;
+  [key: string]: any;
 }): number | null {
   if (!isEffectivelyVerifiedEntity(input)) return null;
   const n = Number(input.trustScore);
@@ -58,6 +78,7 @@ export function getDisplayTrustScore(input: {
 }
 
 export interface EntityVerificationBadge {
+  isSample: boolean;
   isPaid: boolean;
   isFree: boolean;
   isKycVerified: boolean;
@@ -75,6 +96,7 @@ export interface EntityVerificationBadge {
 
 export function getPlanTierLabel(tier?: string | null): string {
   const norm = String(tier || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (norm === 'SAMPLE') return 'Sample';
   if (!isPaidPlanTier(tier)) return 'Free Member';
   if (norm === 'PLATINUM' || norm === 'VIP' || norm === 'VIP_BUSINESS' || norm === 'ENTERPRISE') {
     return 'VIP Business';
@@ -91,7 +113,19 @@ export function getEntityVerificationBadge(input: {
   supplierIsVerified?: boolean | null;
   trustScore?: number | null;
   membershipStatus?: string | null;
+  [key: string]: any;
 }): EntityVerificationBadge {
+  if (isSampleEntity(input)) {
+    return {
+      isSample: true,
+      isPaid: false,
+      isFree: false,
+      isKycVerified: false,
+      tierLabel: 'Sample',
+      trustScore: null,
+      badgeText: 'Sample — Preview only'
+    };
+  }
   const isPaid =
     isPaidPlanTier(input.tier) &&
     String(input.membershipStatus || '').trim().toLowerCase() !== 'free';
@@ -110,6 +144,7 @@ export function getEntityVerificationBadge(input: {
       ? `${tierLabel} · KYC Verified`
       : tierLabel;
   return {
+    isSample: false,
     isPaid,
     isFree: !isPaid,
     isKycVerified,

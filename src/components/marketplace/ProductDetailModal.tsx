@@ -9,6 +9,7 @@ import { QuickProductImageModal } from '../admin/DedicatedProductImageSystem';
 import { resolveRealisticB2bMoq } from '../../utils/b2bTradeSanitizer';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { getCompanyPath, generateCompanySlug } from '../../utils/companySeo';
+import { isSampleEntity } from '../../utils/verificationBadgeUtils';
 import { SupplierDirectDeskWidget } from './SupplierDirectDeskWidget';
 import { 
   X, 
@@ -48,6 +49,7 @@ export const ProductDetailModal: React.FC<Props> = ({
   onStartNegotiation
 }) => {
   const { isAdmin } = useAuth();
+  const isSampleProduct = isSampleEntity(product as any);
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedIncoterm, setSelectedIncoterm] = useState<Incoterm>(product?.supportedIncoterms?.[0] || 'FOB');
@@ -187,7 +189,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                   <div className="px-3 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-amber-400/40 text-white shadow-md flex items-center gap-1.5 min-w-0">
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="text-[11px] font-black tracking-wide truncate text-amber-300">
-                      {product?.supplierName || 'Verified Direct Manufacturer'}
+                      {product?.supplierName || (isSampleProduct ? 'Sample Supplier — Preview only' : 'Direct Manufacturer')}
                     </span>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider shrink-0">
@@ -242,9 +244,9 @@ export const ProductDetailModal: React.FC<Props> = ({
               {/* Verified Supplier Trust Card */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-slate-600">Verified Manufacturer</div>
+                  <div className="text-xs font-bold text-slate-600">{isSampleProduct ? 'Sample Supplier — Preview only' : 'Supplier'}</div>
                   <span className="text-[10px] px-2 py-0.5 rounded font-black bg-amber-100 text-amber-900 border border-amber-300">
-                    {product.supplierTier} TIER
+                    {isSampleProduct ? 'SAMPLE — PREVIEW ONLY' : `${product.supplierTier} TIER`}
                   </span>
                 </div>
 
@@ -265,7 +267,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                 <div className="grid grid-cols-2 gap-2 text-xs pt-2 border-t border-slate-200">
                   <div>
                     <span className="text-slate-500 text-[11px] font-medium">Trust Score:</span>
-                    <div className="font-black text-emerald-600 font-mono">{product.supplierTrustScore} / 100</div>
+                    <div className="font-black text-emerald-600 font-mono">{isSampleProduct ? '—' : `${product.supplierTrustScore ?? '—'} / 100`}</div>
                   </div>
                   <div>
                     <span className="text-slate-500 text-[11px] font-medium">Dispatch Port:</span>
@@ -283,7 +285,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                   }}
                   className="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-blue-600 border border-slate-200 text-xs font-bold flex items-center justify-center gap-1 transition-colors shadow-xs cursor-pointer"
                 >
-                  <span>Visit Verified Storefront &amp; Factory Audit</span>
+                  <span>{isSampleProduct ? 'View Sample Storefront Preview' : 'Visit Storefront'}</span>
                 </a>
               </div>
             </div>
@@ -408,6 +410,12 @@ export const ProductDetailModal: React.FC<Props> = ({
 
                 {/* Action Buttons: Negotiation & WhatsApp Direct */}
                 <div className="space-y-2">
+                  {isSampleProduct ? (
+                    <div className="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
+                      Sample — Preview only. No quote, inquiry, or WhatsApp action is available for this listing.
+                    </div>
+                  ) : (
+                    <>
                   <button
                     type="submit"
                     disabled={inquirySent}
@@ -440,6 +448,8 @@ export const ProductDetailModal: React.FC<Props> = ({
                       Confirmed
                     </span>
                   </div>
+                    </>
+                  )}
                 </div>
               </form>
             </div>
@@ -489,6 +499,7 @@ export const ProductDetailModal: React.FC<Props> = ({
         </div>
       </div>
 
+      {!isSampleProduct && (
       <SupplierDirectDeskWidget
         mode="standing"
         company={{
@@ -503,6 +514,7 @@ export const ProductDetailModal: React.FC<Props> = ({
         preselectedProduct={product}
         onNavigateCompanyPage={(cid) => onOpenStorefront(cid)}
       />
+      )}
     </div>
   );
 };

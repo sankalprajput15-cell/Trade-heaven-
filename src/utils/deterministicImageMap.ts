@@ -9,6 +9,7 @@
  */
 export const DETERMINISTIC_CATEGORY_IMAGES = {
   jam: 'https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg',
+  germanium_lens: 'https://tradeheaven.net/assets/uploads/trade-heaven-infrared-optical-germanium-lens-blan-b29b5ea2a3c5.webp',
   germanium: 'https://tradeheaven.net/assets/uploads/auto-ultra-pure-germanium-dioxide-geo2-99-ca43c420a71d.jpg',
   sugar: 'https://tradeheaven.net/assets/uploads/trade-heaven-icumsa-45-refined-white-cane-sugar-d-e0e68da017f5.webp',
   coffee: 'https://tradeheaven.net/assets/uploads/trade-heaven-arabica-robusta-green-coffee-beans-e--1795631518741.webp',
@@ -30,6 +31,7 @@ export type DeterministicCategory = keyof typeof DETERMINISTIC_CATEGORY_IMAGES;
 /** Ordered classifier: specific commodities before generic sectors. */
 const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['jam', /\b(jam|marmalade|fruit\s*spread|preserves?)\b/],
+  ['germanium_lens', /(?:germanium[^.]*\b(?:lens|lenses|aspheric|optical|optics|window|dome)\b|\b(?:lens|lenses|aspheric|infrared\s+optical|precision\s+optics)\b[^.]*germanium)/],
   ['germanium', /germanium|gecl4/],
   ['sugar', /icumsa|\bsugar\b/],
   ['coffee', /coffee|arabica|robusta/],
@@ -75,6 +77,7 @@ export function isDeterministicSubject(subject: string): boolean {
 /** Forbidden tokens: an image URL for a category must never contain these. */
 export const FORBIDDEN_IMAGE_TOKENS: Record<string, string[]> = {
   jam: ['jesus','christ','church','collagen','machine','dragon','jelly-candy','your-logo','warehouse','city'],
+  germanium_lens: ['dioxide','geo2','microscop','inverter','massage','ceramic','jade','gold','plastic','film','microcontroller','cnc','copper','cathode','silicon','polysilicon','port','container'],
   germanium: ['jade','gold','plastic','film','microcontroller','cnc','copper','cathode','silicon','polysilicon','port','container'],
   sugar: ['tray','bagasse','trailer','library','osmosis','rice','basmati'],
   coffee: ['vanilla','rice','basmati'],

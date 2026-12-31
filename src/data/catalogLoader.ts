@@ -42,11 +42,16 @@ interface FullCatalogStore {
   };
 }
 
+const markSampleProduct = (p: Product): Product =>
+  sanitizeProductForB2B({ ...p, provenance: 'ai_generated_sample', isSample: true, previewOnly: true } as Product);
+const markSampleCompany = (c: CompanyProfile): CompanyProfile =>
+  sanitizeCompanyForB2B({ ...c, provenance: 'ai_generated_sample', isSample: true, previewOnly: true } as CompanyProfile);
+
 const store: FullCatalogStore = {
   loaded: false,
-  products: HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(p => sanitizeProductForB2B(p)),
+  products: HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(markSampleProduct),
   rfqs: HOMEPAGE_SEED_RFQS.filter(r => !isSyntheticOrMismatchedCatalogEntry(r)).map(r => sanitizeRfqForB2B(r)),
-  companies: HOMEPAGE_SEED_COMPANIES.filter(c => !isSyntheticOrMismatchedCatalogEntry(c)).map(c => sanitizeCompanyForB2B(c)),
+  companies: HOMEPAGE_SEED_COMPANIES.filter(c => !isSyntheticOrMismatchedCatalogEntry(c)).map(markSampleCompany),
   buyers: HOMEPAGE_SEED_BUYERS.filter(b => !isSyntheticOrMismatchedCatalogEntry(b)),
   quotes: HOMEPAGE_SEED_QUOTES,
   bankAccounts: HOMEPAGE_SEED_BANK_ACCOUNTS,
@@ -108,7 +113,7 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
   const fallback = sanitizeCompanyForB2B(fallbackCompany || store.companies.find(c => c.id === companyId) || {});
   return {
     id: companyId,
-    companyName: fallback.companyName || 'Verified Global Supplier',
+    companyName: fallback.companyName || 'Sample Supplier — Preview only',
     legalRegistrationNumber: fallback.legalRegistrationNumber || 'REG-VERIFIED',
     country: fallback.country || 'Global',
     city: fallback.city || 'Trade Hub',
@@ -116,19 +121,19 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
     establishedYear: fallback.establishedYear || 2016,
     employeeCount: fallback.employeeCount || '100-500 Employees',
     annualExportVolume: fallback.annualExportVolume || '$10M - $50M USD',
-    tier: fallback.tier || 'GOLD',
-    verificationStatus: fallback.verificationStatus || 'VERIFIED',
-    trustScore: fallback.trustScore || 96,
+    tier: fallback.tier || 'SAMPLE',
+    verificationStatus: fallback.verificationStatus || 'SAMPLE_PREVIEW_ONLY',
+    trustScore: fallback.trustScore || 0,
     responseRate: fallback.responseRate || 98,
     avgResponseTime: fallback.avgResponseTime || '< 2 Hours',
     onTimeDeliveryRate: fallback.onTimeDeliveryRate || 98.5,
     mainCategories: fallback.mainCategories || ['Industrial & Wholesale'],
-    certifications: fallback.certifications || ['ISO 9001:2015', 'SGS Verified'],
+    certifications: fallback.certifications || ['Sample — Preview only'],
     contactPerson: fallback.contactPerson || 'Export Director',
     contactEmail: fallback.contactEmail || 'export@tradeheaven.net',
     contactPhone: fallback.contactPhone || '+1-800-TRADE-HV',
-    tagline: fallback.tagline || 'Verified Factory Direct Global Exporter',
-    aboutOverview: fallback.aboutOverview || 'Verified international manufacturer and wholesale exporter on Trade Heaven.',
+    tagline: fallback.tagline || 'Sample supplier profile — preview only',
+    aboutOverview: fallback.aboutOverview || 'Sample supplier profile shown for preview only.',
     logoUrl: fallback.logoUrl,
     bannerUrl: fallback.bannerUrl,
     factoryProfile: {
@@ -197,13 +202,16 @@ export async function loadFullCatalogData(): Promise<FullCatalogStore> {
       );
       store.products = mockMod.MOCK_PRODUCTS
         .filter(p => !isSyntheticOrMismatchedCatalogEntry(p))
-        .map(p => sanitizeProductForB2B(p));
+        .map(markSampleProduct);
       store.rfqs = mockMod.MOCK_RFQS
         .filter(r => !isSyntheticOrMismatchedCatalogEntry(r))
         .map(r => sanitizeRfqForB2B(r));
-      store.companies = [...extraCompanies, ...mockMod.MOCK_COMPANIES]
-        .filter(c => !isSyntheticOrMismatchedCatalogEntry(c))
-        .map(c => sanitizeCompanyForB2B(c));
+      store.companies = [
+        ...extraCompanies,
+        ...mockMod.MOCK_COMPANIES
+          .filter(c => !isSyntheticOrMismatchedCatalogEntry(c))
+          .map(markSampleCompany)
+      ];
       store.buyers = mockMod.MOCK_BUYER_PROFILES.filter(b => !isSyntheticOrMismatchedCatalogEntry(b));
       store.quotes = mockMod.MOCK_QUOTES;
       store.bankAccounts = mockMod.MOCK_BANK_ACCOUNTS;
