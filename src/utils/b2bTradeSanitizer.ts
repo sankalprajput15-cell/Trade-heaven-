@@ -1131,6 +1131,9 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     product.supplierCountry || ''
   );
   const sanitizedDescription = (cleanDescription || '')
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[contact protected]')
+    .replace(/(?:WhatsApp|Tel|Phone|Mobile|Cell|C|O)\s*:\s*\+?[0-9][0-9\s().-]{6,}[0-9]/gi, '[contact protected]')
+    .replace(/\+\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[contact protected]')
     .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
     .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1');
   // Origin in the title must match the supplier country shown with its flag
@@ -1488,8 +1491,15 @@ export function sanitizeCompanyAndLocation(companyName?: string, city?: string, 
       cityLower.includes(` ${cityKey}`)
     ) {
       if (!rule.accepted || !rule.accepted.test(cCountry)) {
-        cCountry = rule.country;
-        if (cityKey === 'singapore') cCity = 'Singapore';
+        // Explicit supplier country is the flag/origin provenance; a mismatched
+        // seed city (e.g. Jakarta on a Papua New Guinea vanilla supplier) must
+        // not override it. Drop the city instead.
+        if (cCountry && cCountry !== 'Global') {
+          cCity = cCountry;
+        } else {
+          cCountry = rule.country;
+          if (cityKey === 'singapore') cCity = 'Singapore';
+        }
       }
       break;
     }
@@ -1508,6 +1518,9 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
   const rawDesc = String(company.description || '');
   const cleanDesc = rawDesc
     ? rawDesc
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[contact protected]')
+        .replace(/(?:WhatsApp|Tel|Phone|Mobile|Cell|C|O)\s*:\s*\+?[0-9][0-9\s().-]{6,}[0-9]/gi, '[contact protected]')
+        .replace(/\+\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[contact protected]')
         .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
         .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1')
     : rawDesc;

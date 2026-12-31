@@ -927,7 +927,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
         customDesc ||
         (isFreeTier
           ? `${cleanCompanyName || u.name} — Newly Registered Free Member on Trade Heaven (${u.country || 'Global'}). Upgrade to Premium Partner for priority global buyer placement.`
-          : `${cleanCompanyName || u.name} (Supplier Contact: ${u.name}) — ${planCertLabel} & Verified B2B Exporter on Trade Heaven (${customCity ? `${customCity}, ` : ''}${u.country || 'Global'}).`),
+          : `${cleanCompanyName || u.name} — ${planCertLabel}${isKycEligibleTier(resolvedTier) && Boolean(u.isVerified) ? ' & Verified B2B Exporter' : ''} on Trade Heaven (${customCity ? `${customCity}, ` : ''}${u.country || 'Global'}).`),
       contactPerson: u.name || (u as any).contactName || cleanCompanyName,
       contactEmail: u.email || '',
       contactPhone: '', // guest/public directory must not expose personal phone
