@@ -3938,7 +3938,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           selectedBlogSlug={selectedBlogSlug}
           selectedWholesaleSlug={selectedWholesaleSlug}
         />
-        <React.Suspense key={activeView} fallback={<TradeHeavenDataLoader size="fullscreen" />}>
+        <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
           <NotFoundView
             attemptedView={typeof window !== 'undefined' ? window.location.pathname : initialPath}
             onNavigate={handleNavigate}
@@ -4181,7 +4181,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               onSelectCountry={handleOpenCountryHub}
             />
           ) : (
-          <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
+          <React.Suspense key={activeView} fallback={<TradeHeavenDataLoader size="fullscreen" />}>
             {(() => {
               switch (activeView as string) {
               case 'ABOUT_US':
