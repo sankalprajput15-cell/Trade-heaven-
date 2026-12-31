@@ -742,9 +742,9 @@ export const PremiumServicesView: React.FC<Props> = ({
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="p-4 sm:p-6 text-sm font-black text-slate-900 w-1/4">Feature Capability</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-emerald-700 w-1/4 text-center border-l border-emerald-100 bg-emerald-50/50">Basic Business ($1100/yr)</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/4 text-center border-l border-blue-100 bg-blue-50/50">Premium Partner ($2100/yr)</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-amber-700 w-1/4 text-center border-l border-amber-100 bg-amber-50/50">VIP Business ($6100/yr)</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-emerald-700 w-1/4 text-center border-l border-emerald-100 bg-emerald-50/50">Basic Business ($1,100/yr)</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/4 text-center border-l border-blue-100 bg-blue-50/50">Premium Partner ($2,100/yr)</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-amber-700 w-1/4 text-center border-l border-amber-100 bg-amber-50/50">VIP Business ($6,100/yr)</th>
                 </tr>
               </thead>
               <tbody className="text-sm">
@@ -752,20 +752,19 @@ export const PremiumServicesView: React.FC<Props> = ({
                   <td className="p-4 sm:p-6 font-bold text-slate-700">Verified Exporter Badge</td>
                   <td className="p-4 sm:p-6 text-center font-bold text-emerald-900 border-l border-emerald-100 bg-emerald-50/50">
                     <div className="flex items-center justify-center gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                      <span>Included</span>
+                      <span>Not included — Verification on request</span>
                     </div>
                   </td>
                   <td className="p-4 sm:p-6 text-center font-bold text-blue-900 border-l border-blue-100 bg-blue-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <BadgeCheck className="w-4 h-4 text-blue-600" />
-                      <span>Verified Gold</span>
+                      <span>After KYC review</span>
                     </div>
                   </td>
                   <td className="p-4 sm:p-6 text-center font-bold text-amber-900 border-l border-amber-100 bg-amber-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <Crown className="w-4 h-4 text-amber-600" />
-                      <span>VIP Elite Status</span>
+                      <span>After KYC review</span>
                     </div>
                   </td>
                 </tr>
@@ -868,7 +867,7 @@ export const PremiumServicesView: React.FC<Props> = ({
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="p-4 sm:p-6 text-sm font-black text-slate-900 w-1/3">Feature Capability</th>
                   <th className="p-4 sm:p-6 text-sm font-black text-slate-500 w-1/3 text-center border-l border-slate-200">Standard Access (Free)</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/3 text-center border-l border-blue-100 bg-blue-50/50">Advance Buyer Plan ($6100/yr)</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/3 text-center border-l border-blue-100 bg-blue-50/50">Advance Buyer Plan ($6,100/yr)</th>
                 </tr>
               </thead>
               <tbody className="text-sm">

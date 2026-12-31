@@ -293,7 +293,7 @@ export const RfqCreationModal: React.FC<Props> = ({
             Post Buy Requirement &amp; Request Factory Quotes
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-xl font-normal">
-            Broadcast your purchase specifications to 480,000+ verified factories worldwide. Receive competitive FOB/CIF proforma quotations within 24 hours.
+            Broadcast your purchase specifications to registered suppliers. Quotations depend on real supplier response.
           </p>
         </div>
 

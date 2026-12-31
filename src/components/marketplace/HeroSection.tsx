@@ -536,7 +536,7 @@ export const HeroSection: React.FC<Props> = ({
                       : searchTargetMode === 'SUPPLIERS'
                       ? t('searchSupplierPlaceholder')
                       : searchTargetMode === 'BUYERS'
-                      ? 'Search verified global buyers, importers, or countries...'
+                      ? 'Search buyers, importers, or countries...'
                       : t('searchOmniPlaceholder')
                   }
                   aria-label="Search wholesale products, suppliers, buyers, or RFQs"
@@ -996,7 +996,7 @@ export const HeroSection: React.FC<Props> = ({
                     Welcome to Trade Heaven
                   </div>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Access verified exporters, direct RFQs &amp; wholesale prices.
+                    Access supplier listings, RFQs with provenance labels &amp; wholesale prices.
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-2">

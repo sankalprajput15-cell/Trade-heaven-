@@ -87,7 +87,7 @@ export interface EntityVerificationBadge {
   /**
    * Non-contradictory single badge string shared across /shop, Home Featured,
    * /suppliers, and Storefront:
-   * - Free tier => 'Free Member' (never KYC Verified)
+   * - Free tier => 'Free Member · Unverified' (never KYC Verified)
    * - Paid + real KYC evidence => '{tierLabel} · KYC Verified'
    * - Paid without KYC evidence => '{tierLabel}' (never '{tierLabel} · Unverified')
    */
@@ -139,7 +139,7 @@ export function getEntityVerificationBadge(input: {
       })
     : null;
   const badgeText = !isPaid
-    ? 'Free Member'
+    ? 'Free Member · Unverified'
     : isKycVerified
       ? `${tierLabel} · KYC Verified`
       : tierLabel;

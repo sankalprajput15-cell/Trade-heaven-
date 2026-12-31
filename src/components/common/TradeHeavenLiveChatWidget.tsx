@@ -138,7 +138,7 @@ export const TradeHeavenLiveChatWidget: React.FC<Props> = ({
       id: 'welcome-1',
       sender: 'ai',
       senderName: 'Trade Heaven Concierge',
-      text: `👋 **Welcome to Trade Heaven Global Trade Desk!**\n\nI am your 24/7 **Trade Concierge & Sourcing Specialist**.\n\nYou can ask about products, check verified factory suppliers, calculate shipping, or get assistance anytime without logging in.\n\n• **Direct Factory Sourcing:** 480,000+ audited manufacturers\n• **Instant RFQs:** Post buying requirements for free quotes\n• **Trade Protection Certificate:** 100% capital protection\n• **Official WhatsApp Desk:** Connect directly at **+91 8532934479**`,
+      text: `👋 **Welcome to Trade Heaven Global Trade Desk!**\n\nI am your 24/7 **Trade Concierge & Sourcing Specialist**.\n\nYou can ask about products, check verified factory suppliers, calculate shipping, or get assistance anytime without logging in.\n\n• **Direct Factory Sourcing:** Browse supplier listings with provenance labels\n• **Instant RFQs:** Post buying requirements for free quotes\n• **Trade Protection:** Verification status shown per supplier; no capital guarantee\n• **Official WhatsApp Desk:** Connect directly at **+91 8532934479**`,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);

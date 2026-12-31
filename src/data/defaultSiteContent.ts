@@ -674,7 +674,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Briefcase",
         image: "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp",
         badge: "Verified Tannery",
-        productCount: "2,420+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-1",
@@ -683,7 +683,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Cpu",
         image: "https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg",
         badge: "Top Sourced",
-        productCount: "48,200+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-2",
@@ -692,7 +692,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Car",
         image: "/assets/uploads/category-automotive-ev.jpg",
         badge: "High Growth",
-        productCount: "32,900+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-3",
@@ -701,7 +701,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Radio",
         image: "https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg",
         badge: "Verified OEM",
-        productCount: "64,100+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-4",
@@ -710,7 +710,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "FlaskConical",
         image: "/assets/uploads/category-chemicals-polymers.jpg",
         badge: "REACH Compliant",
-        productCount: "28,500+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-5",
@@ -719,7 +719,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Scissors",
         image: "https://tradeheaven.net/assets/uploads/category-textiles-garments.jpg",
         badge: "LWG / OEKO-TEX",
-        productCount: "52,400+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-6",
@@ -728,7 +728,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Sun",
         image: "https://tradeheaven.net/assets/uploads/category-renewable-solar.jpg",
         badge: "CE / TÜV Certified",
-        productCount: "19,800+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-7",
@@ -737,7 +737,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Wheat",
         image: "https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg",
         badge: "Phytosanitary Cert",
-        productCount: "41,300+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-8",
@@ -746,7 +746,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Stethoscope",
         image: "https://tradeheaven.net/assets/uploads/category-medical-diagnostics.jpg",
         badge: "FDA 510(k) / CE",
-        productCount: "15,700+ Products"
+        productCount: "Browse listings"
       },
       {
         id: "cat-9",
@@ -755,7 +755,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         iconName: "Box",
         image: "https://tradeheaven.net/assets/uploads/category-building-construction.jpg",
         badge: "ASTM / ISO",
-        productCount: "37,000+ Products"
+        productCount: "Browse listings"
       }
     ],
     flashDealsHeading: "Limited-Time Factory Direct Flash Deals",

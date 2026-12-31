@@ -1038,7 +1038,7 @@ export const ProductCatalog: React.FC<Props> = ({
 
   // Endless paginated subset (10 distinct suppliers per page — never repeat prior items)
   const effectivePageSize = 10;
-  const totalPages = Math.max(currentPage + 1, Math.ceil(filtered.length / effectivePageSize));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / effectivePageSize));
   const lastLoggedDemandRef = useRef<string>('');
   useEffect(() => {
     const cleanQ = sanitizeSearchKeyword(searchTerm).trim();
@@ -1982,7 +1982,7 @@ export const ProductCatalog: React.FC<Props> = ({
                       itemsPerPageOptions={productItemsPerPageOptions}
                       itemLabel="products"
                       scrollTargetId="product-catalog-section"
-                      endlessNextOnly={true}
+                      endlessNextOnly={false}
                       maxFreePages={!isUserPaidMember ? 5 : undefined}
                       isLoadingNextPage={isLiveDiscovering && currentPage > 1}
                       onMaxFreePagesExceeded={() => {

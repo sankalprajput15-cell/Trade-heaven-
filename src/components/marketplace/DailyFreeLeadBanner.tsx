@@ -16,6 +16,7 @@ import {
 import { getFreeLeadStatus, FreeLeadState, claimDailyFreeLead, isPaidEntity, isPaidMemberUser } from '../../services/freeLeadService';
 import { RfqRequirement, AuthUser } from '../../types';
 import { useAuth } from '../../context/AuthContext';
+import { isSampleOrGeneratedRfq } from '../../utils/verificationBadgeUtils';
 
 interface Props {
   onUpgradeToPlans?: () => void;
@@ -65,10 +66,11 @@ export const DailyFreeLeadBanner: React.FC<Props> = ({
     }
   };
 
+  const isFeaturedSample = Boolean(featuredRfq && isSampleOrGeneratedRfq(featuredRfq));
   const isFeaturedPaid = Boolean(featuredRfq && isPaidEntity(featuredRfq));
 
   const handleQuickClaimFeatured = () => {
-    if (featuredRfq && status.canClaim) {
+    if (featuredRfq && !isFeaturedSample && status.canClaim) {
       if (isFeaturedPaid && !isPaidMember) {
         if (onUpgradeToPlans) onUpgradeToPlans();
         return;
@@ -170,7 +172,7 @@ export const DailyFreeLeadBanner: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center gap-2 flex-wrap shrink-0">
-            {status.canClaim && featuredRfq ? (
+            {status.canClaim && featuredRfq && !isFeaturedSample ? (
               isFeaturedPaid && !isPaidMember ? (
                 <button
                   type="button"
