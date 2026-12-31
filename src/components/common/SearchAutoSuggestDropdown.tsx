@@ -1448,7 +1448,7 @@ export const SearchAutoSuggestDropdown: React.FC<DropdownProps> = ({
                             {isAutoDemand && (
                               <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-0.5 shrink-0">
                                 <TrendingUp className="w-2.5 h-2.5 text-emerald-600" />
-                                <span>Verified Market Demand</span>
+                                <span>Market Demand</span>
                               </span>
                             )}
                             <span className="text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
