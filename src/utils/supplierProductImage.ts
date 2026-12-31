@@ -26,8 +26,8 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
     'https://tradeheaven.net/assets/uploads/trade-heaven-wyoming-black-jade-cabochon-nephrite-7135e13c13e6.jpg'
   ],
   vanilla: [
-    'https://tradeheaven.net/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-99c41d23cf61.jpg',
-    'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg'
+    ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /vanilla/i.test(u)),
+    'https://tradeheaven.net/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-99c41d23cf61.jpg'
   ],
   rice: [
     'https://tradeheaven.net/assets/uploads/auto-indian-basmati-rice-1121-extra-long--b9611999a625.webp',
@@ -35,6 +35,7 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
     'https://tradeheaven.net/assets/uploads/trade-heaven-commercial-rice-milling-machine-paddy-plan-205fcf87c665.jpg'
   ],
   seafood: [
+    ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /shrimp|lobster|crab|seafood|salmon|tuna|prawn/i.test(u)),
     'https://tradeheaven.net/assets/uploads/auto-high-quality-frozen-vannamei-shrimp--c9baf33d336a.jpg',
     'https://tradeheaven.net/assets/uploads/auto-high-quality-frozen-vannamei-shrimp--eb64f3a87a7a.jpg'
   ],
@@ -42,10 +43,13 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
     '/assets/uploads/trade-heaven-refined-sunflower-oil-rfso-biodiesel--1795633069437.webp',
     'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg'
   ],
-  agro: [
-    ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food,
-    'https://tradeheaven.net/assets/uploads/auto-raw-cashew-nuts-w320-w240-export-ker-f4a3e9d74f16.jpg',
+  jam_spreads: [
+    ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.jam_spreads,
     'https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg'
+  ],
+  agro: [
+    ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => !/jam|marmalade|fruit[-_ ]?spread/i.test(u)),
+    'https://tradeheaven.net/assets/uploads/auto-raw-cashew-nuts-w320-w240-export-ker-f4a3e9d74f16.jpg'
   ],
   machinery: [
     ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.machinery_industrial,
@@ -160,7 +164,10 @@ function resolveProductPrimaryPhoto(prod: Product): string {
     (/en590|jet\s*a-?1|espo|blco|crude\s*oil|diesel\s*fuel|fuel\s*oil|ethical\s*oils/.test(prodHay) && /crab|lobster|shrimp|salmon|seafood|argan|vanilla|grain|wheat|rice|bamboo|used-clothing/.test(lowerCandidate)) ||
     (/rice|basmati|paddy|grain|wheat|flour/.test(prodHay) && !/\bbamboo\b/.test(prodHay) && /bamboo|forest|timber|wood|cane|charcoal|diesel|en590|jet[-_]?a1|crude|crab|shrimp|lobster|copper|cathode/.test(lowerCandidate)) ||
     (/bamboo/.test(prodHay) && /vanilla|used-clothing|apple-powder|coffee-tea|aromatherapy|copper|cathode|diesel|crude|rice|basmati/.test(lowerCandidate)) ||
-    (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice|bamboo/.test(lowerCandidate));
+    (/microelectronic|semiconductor|pcb|ic\s*chip|electronics/.test(prodHay) && /jet|en590|diesel|crude|crab|shrimp|vanilla|wheat|rice|bamboo/.test(lowerCandidate)) ||
+    (/\b(?:jam|marmalade|fruit\s*spread)\b/.test(prodHay) && !/jam|marmalade|spread|jelly|preserve/.test(lowerCandidate)) ||
+    (/germanium|gecl4/.test(prodHay) && /jade|gold|plastic|film|microcontroller|cnc/.test(lowerCandidate)) ||
+    (/(?:^|[-_/])(?:jesus|christ|church|religion|religious|bible|angel|saint|crucifix|temple|mosque|synagogue|chapel|prayer|worship)(?:[-_/]|$)/.test(lowerCandidate));
   if (
     candidate &&
     !isCrossSectorMismatch &&
@@ -185,11 +192,15 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.audit;
   } else if (/\bbamboo\b|timber\s*bamboo|bamboo\s*culm|bamboo\s*pole|bamboo\s*stick/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo;
+  } else if (/\b(?:jam|jams|marmalade|preserve|preserves|fruit\s*spread|fruit\s*jelly)\b/.test(s) && !/\b(?:machine|kettle|paper\s*jam)\b/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.jam_spreads;
+  } else if (/germanium|gecl4/.test(s)) {
+    pool = /gecl4|tetrachloride/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals : VERIFIED_SECTOR_PRODUCT_IMAGES.metal;
   } else if (/diesel|en590|jet\s*a-?1|avgas|petrol|crude|espo|bitumen|fuel|lng|lpg|gasoline|bunker|refiner|petroleum|ethical\s*oils/.test(s) && !/generator|genset|bladder|tank/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.fuel;
   } else if (/\bcoal\b|anthracite|coking|thermal\s*coal/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.coal;
-  } else if (/vanilla|spice|cinnamon|cardamom|clove|pepper|saffron/.test(s)) {
+  } else if (/vanilla|cinnamon|cardamom|clove|saffron/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.vanilla;
   } else if (/rice|basmati|paddy|flour|grain|wheat/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.rice;
@@ -197,13 +208,13 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.seafood;
   } else if (/sunflower|cooking\s*oil|edible\s*oil|biodiesel|palm\s*oil|olive\s*oil/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.oil;
-  } else if (/jade|nephrite|gem|cabochon|gold|bullion|dore|mineral/.test(s)) {
+  } else if (/jade|nephrite|cabochon/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.jade;
-  } else if (/copper|alumin|steel|metal|iron|wire|scrap|cathode|ingot|zinc|nickel|brass|alloy|rebar|coil/.test(s)) {
+  } else if (/copper|alumin|steel|metal|iron|wire|scrap|cathode|ingot|zinc|nickel|brass|alloy|rebar|coil|gold|bullion|dore|germanium/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.metal;
   } else if (/solar|battery|lithium|photovoltaic|inverter|wind|renewable|clean\s*energy/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.solar;
-  } else if (/auto|vehicle|car|truck|tire|tyre|wheel|motorsport|ev\b|brake|engine/.test(s) && !/clearing|sewer|pool|construct/.test(s)) {
+  } else if (/\bauto\b|vehicle|\bcars?\b|truck|tire|tyre|wheel|motorsport|ev\b|brake|engine/.test(s) && !/clearing|sewer|pool|construct/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.automotive;
   } else if (/pcb|microelectronic|electronic|semiconductor|chip|led|sensor|server|laptop|cable|circuit|computer|tech/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.electronics;
@@ -217,7 +228,7 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals;
   } else if (/brick|cement|concrete|building|construct|pipe|tile|pool|glass|timber|wood|plywood|marble|granite/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.building;
-  } else if (/cashew|nut|coffee|cocoa|sugar|fruit|veg|broccoli|avocado|garlic|jam|food|agro|agri|corn|maize|soy|tea|honey|meat|beef|chicken|farm/.test(s)) {
+  } else if (/cashew|\bnuts?\b|coffee|cocoa|sugar|fruit|\bveg\b|broccoli|avocado|garlic|\bfood\b|agro|agri|corn|maize|soy|\btea\b|honey|meat|beef|chicken|\bfarm\b|spice|pepper/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.agro;
   } else if (/machin|excavat|cnc|mill|weld|crane|pump|valve|motor|generator|genset|turbine|compressor|conveyor|tractor|power\s*equip|industrial|manufactur|bladder|tank/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.machinery;
