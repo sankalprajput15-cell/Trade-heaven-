@@ -519,7 +519,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {customSubheading ||
-              'Smooth auto-sliding showcase of verified export listings ranked by supplier verification and audit tier.'}
+              'Showcase of export listings with provenance and verification status shown per supplier.'}
           </p>
         </div>
 

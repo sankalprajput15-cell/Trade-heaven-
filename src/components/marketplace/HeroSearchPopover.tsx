@@ -70,7 +70,7 @@ const SITE_TOOLS: SiteToolResult[] = [
     id: 'tool-rfq',
     name: 'Post Custom Sourcing RFQ (Buy Lead)',
     category: 'Procurement',
-    description: 'Publish your specifications directly to 12,500+ verified factories for competitive quotes in 24h.',
+    description: 'Publish your specifications to registered suppliers for competitive quotes.',
     actionType: 'rfq',
     badge: '24h Quotes'
   },

@@ -217,11 +217,11 @@ export const EN_TRANSLATIONS: Translations = {
   signOut: 'Sign Out',
   tradeAssurance: 'KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding',
 
-  heroBadge: 'Verified Cross-Border Trade Network — USA, Canada, UK & Europe',
+  heroBadge: 'Cross-Border Trade Network — USA, Canada, UK & Europe',
   heroTitle1: 'The Next-Generation',
   heroTitleGradient: 'Global B2B Marketplace',
   heroTitle2: '& Cross-Border Sourcing Platform',
-  heroSubtitle: 'Connecting verified manufacturers, exporters, and wholesale buyers worldwide with direct RFQ broadcasting, transparent FOB/CIF pricing, and Verification-Backed Trade Assurance.',
+  heroSubtitle: 'Connecting manufacturers, exporters, and wholesale buyers worldwide with RFQ broadcasting, transparent FOB/CIF pricing, and provenance labels on every listing.',
   heroSearchBtn: 'Find Deals',
   heroCategoryAll: 'All Sectors',
   searchProductsTab: 'Products',

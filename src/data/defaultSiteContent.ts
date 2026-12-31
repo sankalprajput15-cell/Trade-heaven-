@@ -664,8 +664,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         color: "bg-purple-600"
       }
     ],
-    featuredCategoriesHeading: "Explore Verified Industrial Sectors & Raw Materials",
-    featuredCategoriesSubheading: "Browse over 450+ sub-sectors with direct manufacturer contact and compliance documentation.",
+    featuredCategoriesHeading: "Explore Industrial Sectors & Raw Materials",
+    featuredCategoriesSubheading: "Browse industrial sub-sectors; contact and documentation depend on supplier verification.",
     categoriesList: [
       {
         id: "cat-leather-belts",
@@ -673,7 +673,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         description: "Full-grain cowhide belts, buffalo grain dress belts, scaffolding tool belts, exotic crocodile belts.",
         iconName: "Briefcase",
         image: "/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp",
-        badge: "Verified Tannery",
+        badge: "Leather Goods",
         productCount: "Browse listings"
       },
       {
@@ -700,7 +700,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         description: "SMD microcontrollers, OLED display panels, power transformers, sensors.",
         iconName: "Radio",
         image: "https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg",
-        badge: "Verified OEM",
+        badge: "Electronics",
         productCount: "Browse listings"
       },
       {
@@ -856,7 +856,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     faqs: [
       {
         q: "What is the difference between Free and Gold Exporter membership?",
-        a: "Gold Verified Suppliers receive a verified audit badge, 30 daily high-priority quotes (compared to 3), instant WhatsApp buy lead notifications, top category rankings, and a dedicated bilingual Key Account Manager."
+        a: "Premium suppliers may receive a verified badge after KYC review, priority placement, and lead notifications subject to real demand."
       },
       {
         q: "How does the Trade Heaven Trade Assurance Certificate work?",
