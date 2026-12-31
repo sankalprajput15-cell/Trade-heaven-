@@ -1036,7 +1036,7 @@ export const HeroSection: React.FC<Props> = ({
                     Tell Us What You Need
                   </div>
                   <div className="text-[10px] text-slate-500">
-                    Receive multiple supplier quotes in 24h
+                    Receive supplier quotes when real suppliers respond
                   </div>
                 </div>
                 <PlusCircle className="w-4 h-4 text-[#EA580C] shrink-0" />
