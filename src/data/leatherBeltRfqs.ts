@@ -1,9 +1,11 @@
 import { RfqRequirement } from '../types';
+import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS } from '../utils/verifiedBuyerImagePools';
+const LEATHER_POOL = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.textiles_leather_apparel.filter((u) => /leather|belt|cowhide/i.test(u));
 
-const IMG_PEBBLE_TAN = '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
-const IMG_STACK_FIVE = '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
-const IMG_FOUR_CATALOG = '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
-const IMG_FLYER_TWOTONE = '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
+const IMG_PEBBLE_TAN = LEATHER_POOL[0] || '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
+const IMG_STACK_FIVE = LEATHER_POOL[1] || '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
+const IMG_FOUR_CATALOG = LEATHER_POOL[2] || '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
+const IMG_FLYER_TWOTONE = LEATHER_POOL[3] || '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp';
 
 export const GLOBAL_LEATHER_BELT_RFQS: RfqRequirement[] = [
   {

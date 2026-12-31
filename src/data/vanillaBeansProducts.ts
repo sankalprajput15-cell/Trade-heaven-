@@ -1,4 +1,5 @@
 import { Product } from '../types';
+import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS } from '../utils/verifiedBuyerImagePools';
 
 const RAW_VANILLA_PRODUCTS: any[] = [
   {
@@ -643,14 +644,10 @@ const RAW_VANILLA_PRODUCTS: any[] = [
   }
 ];
 
-export const VANILLA_BEAN_IMAGES = [
+export const VANILLA_BEAN_IMAGES = Array.from(new Set([
   '/assets/uploads/trade-heaven-certified-madagascar-bourbon-vanilla-e2a6bf12f44e.webp',
-  '/assets/uploads/trade-heaven-certified-madagascar-bourbon-vanilla-e2a6bf12f44e.webp',
-  '/assets/uploads/trade-heaven-certified-madagascar-bourbon-vanilla-e2a6bf12f44e.webp',
-  '/assets/uploads/trade-heaven-certified-madagascar-bourbon-vanilla-e2a6bf12f44e.webp',
-  '/assets/uploads/trade-heaven-certified-madagascar-bourbon-vanilla-e2a6bf12f44e.webp',
-  '/assets/uploads/trade-heaven-certified-madagascar-bourbon-vanilla-e2a6bf12f44e.webp'
-];
+  ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /vanilla/i.test(u))
+]));
 
 export const GLOBAL_VANILLA_PRODUCTS: Product[] = RAW_VANILLA_PRODUCTS.map((p, idx) => {
   const moqNum = parseInt(p.minOrderQuantity || '10', 10) || 10;

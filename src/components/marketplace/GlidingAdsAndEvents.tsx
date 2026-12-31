@@ -115,7 +115,18 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
         subline: comp.description || tpl.subline,
         offerHighlight: tpl.offerHighlight,
         assuranceLabel: 'KYB Verified · Documents Checked',
-        bannerImage: BANNER_POOL[idx % BANNER_POOL.length],
+        bannerImage: (() => {
+          const own = String((comp as any).bannerUrl || (comp as any).logoUrl || '');
+          if (/^\/(assets|src)\//.test(own) || /^https:\/\/tradeheaven\.net\/assets\//.test(own)) return own;
+          const hay = `${comp.companyName} ${comp.description || ''} ${(comp as any).industry || ''} ${comp.country || ''}`.toLowerCase();
+          if (/rice|husk|agro|food|vanilla|berry|jam|seafood|crab|shrimp|grain|oil|meat|sugar/.test(hay)) return bulkTradeBanner;
+          if (/jet|fuel|diesel|en590|petroleum|energy/.test(hay)) return globalLogisticsBanner;
+          if (/machin|industrial|factory|equipment|generator/.test(hay)) return factoryMachineryBanner;
+          if (/korea|vietnam|china|india|indonesia|madagascar|asia/.test(hay)) return asiaTradeBanner;
+          if (/united states|usa|canada|america/.test(hay)) return americasTradeBanner;
+          if (/europe|uk|united kingdom|germany|france|poland/.test(hay)) return europeTradeBanner;
+          return BANNER_POOL[idx % BANNER_POOL.length];
+        })(),
         accentClass: tpl.accentClass
       };
     });

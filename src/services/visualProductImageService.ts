@@ -175,6 +175,8 @@ const COMPOUND_PRODUCT_NORMALIZATIONS_CLIENT: Array<[RegExp, string]> = [
 
 const OFF_TOPIC_CANDIDATE_RE =
   /(nasa|solar_flare|sunspot|eclipse|astronomy|telescope|observatory|nebula|galaxy|spacecraft|soho_|sdo_|sunset|sunrise|mountain_valley|canyon|glacier|volcano|konark|sun_temple|cathedral|mosque|pagoda|monument|ruins|statue|sculpture|tate_modern|turbine_hall|ai_weiwei|exhibition|installation|museum|herbarium|botanical_plate|botanical_illustration|engraving|lithograph|etching|woodcut|watercolor|encyclopedia|cyclopedia|dictionary|book_page|page_\d|plate_\d|flora_of|biodiversity_heritage|bhl_|popular_science|illustrations_of|natural_history|us_navy|soldier|military|selfie|wedding|diagram|chart|logo|icon|coat_of_arms|flag|signature|screenshot|pdf|djvu|infographic|cartoon|drawing|painting|sketch|poster|brochure|advert|newspaper|magazine|catalogue|postcard|statelib|fortepan|bundesarchiv|18[89]\d|19[0-8]\d|spec[-_]?sheet|datasheet|data[-_]?sheet|details[-_]?card|specification[-_]?sheet|price[-_]?list|quotation|invoice|certificate|msds|test[-_]?report|comparison[-_]?chart|spec[-_]?card|text[-_]?card|flexpay|hsn\.com|qvc\.com|steampowered|steamcommunity)/i;
+const OFF_TOPIC_RELIGION_RE =
+  /(?:^|[^a-z])(?:jesus|christ|christian|christianity|church|chapel|cathedral|religion|religious|bible|biblical|angel|angels|saint|saints|crucifix|temple|mosque|synagogue|priest|pastor|pope|vatican|prayer|worship|gospel|missionary|cross(?![-_ ](?:border|country|reference|sell|docking|section)))(?:[^a-z]|$)/i;
 
 const CLIENT_GENERIC_MODIFIERS = new Set([
   'fresh', 'raw', 'black', 'white', 'red', 'green', 'yellow', 'blue', 'golden', 'silver',
@@ -225,7 +227,7 @@ function isCandidateOffTopicClient(
   productName: string
 ): boolean {
   const checkHay = `${cand.title || ''} ${cand.url || ''} ${cand.sourceDomain || ''}`.toLowerCase();
-  if (OFF_TOPIC_CANDIDATE_RE.test(checkHay)) return true;
+  if (OFF_TOPIC_CANDIDATE_RE.test(checkHay) || OFF_TOPIC_RELIGION_RE.test(checkHay)) return true;
   const cleaned = cleanProductSearchSubject(productName);
   const allToks = Array.from(new Set(extractTopicTokensClient(cleaned)));
   if (allToks.length === 0) return false;
@@ -2153,7 +2155,7 @@ async function fetchWikimediaCommonsCorsCandidates(
             const info = Array.isArray(p?.imageinfo) ? p.imageinfo[0] : null;
             if (!info) continue;
             const rawTitle = String(p?.title || '');
-            if (OFF_TOPIC_CANDIDATE_RE.test(rawTitle)) continue;
+            if (OFF_TOPIC_CANDIDATE_RE.test(rawTitle) || OFF_TOPIC_RELIGION_RE.test(rawTitle)) continue;
             const mime = String(info.mime || '').toLowerCase();
             if (!mime.includes('jpeg') && !mime.includes('png') && !mime.includes('webp')) continue;
             const w = Number(info.width || 0);
@@ -2165,7 +2167,7 @@ async function fetchWikimediaCommonsCorsCandidates(
 
             const readableTitle = rawTitle.replace(/^File:/i, '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
             const checkHay = `${readableTitle} ${thumbUrl}`.toLowerCase();
-            if (OFF_TOPIC_CANDIDATE_RE.test(checkHay)) continue;
+            if (OFF_TOPIC_CANDIDATE_RE.test(checkHay) || OFF_TOPIC_RELIGION_RE.test(checkHay)) continue;
 
             const coreHits = requiredTokens.filter(tk => tokenMatchesHaystackWordBoundary(tk, checkHay));
             const compactPhrase = requiredTokens.slice(0, 2).join('');

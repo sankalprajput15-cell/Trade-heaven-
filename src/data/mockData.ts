@@ -10342,7 +10342,15 @@ export const MOCK_PRODUCTS: Product[] = (() => {
       },
       usedPrimaryProductImages
     );
-    const rest = existingImages.filter(img => String(img).split('?')[0].trim() !== uniquePrimary);
+    const seenGallery = new Set<string>([String(uniquePrimary).split('?')[0].trim()]);
+    const rest = existingImages.filter(img => {
+      const base = String(img).split('?')[0].trim();
+      if (!base || seenGallery.has(base)) return false;
+      if (/unsplash\.com|pexels\.com|picsum|vecteezy/i.test(base)) return false;
+      if (/(?:^|[-_/])(?:jesus|christ|church|religion|religious|bible|angel|saint|crucifix|temple|mosque|synagogue|chapel|prayer|worship)(?:[-_/]|$)/i.test(base)) return false;
+      seenGallery.add(base);
+      return true;
+    });
     return {
       ...p,
       images: [uniquePrimary, ...rest]
