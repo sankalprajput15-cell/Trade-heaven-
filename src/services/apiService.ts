@@ -910,14 +910,14 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
       kycVerificationDate: isFreeTier
         ? undefined
         : (u as any).kycVerificationDate || ((u as any).createdAt ? String((u as any).createdAt).slice(0, 10) : undefined),
-      trustScore: !isFreeTier && Boolean(u.isVerified) ? 95 : undefined,
+      trustScore: undefined, // no fabricated trust score without evidence
       responseRate: isFreeTier ? '94%' : '98%',
       avgResponseTime: '< 2 hours',
       totalEmployees: '10-50 Staff',
       annualRevenueUsd: isFreeTier ? 'Emerging Exporter' : '$10M - $50M USD',
       mainMarkets: ['Global', 'Asia-Pacific', 'Europe', 'North America'],
-      tradeAssuranceLimitUsd: isFreeTier ? 0 : 500000,
-      completedOrdersCount: isFreeTier ? 1 : 85,
+      tradeAssuranceLimitUsd: 0,
+      completedOrdersCount: Number((u as any).completedOrdersCount || 0),
       logoUrl:
         u.avatarUrl && !u.avatarUrl.includes('unsplash.com')
           ? u.avatarUrl
@@ -930,10 +930,10 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
           : `${cleanCompanyName || u.name} (Supplier Contact: ${u.name}) — ${planCertLabel} & Verified B2B Exporter on Trade Heaven (${customCity ? `${customCity}, ` : ''}${u.country || 'Global'}).`),
       contactPerson: u.name || (u as any).contactName || cleanCompanyName,
       contactEmail: u.email || '',
-      contactPhone: u.phone || '+1 800-555-0199',
+      contactPhone: '', // guest/public directory must not expose personal phone
       certifications: isFreeTier
         ? ['Free Member', 'Newly Registered']
-        : [planCertLabel, 'KYC Verified Supplier', 'Newly Registered', ...userCategories.slice(0, 2)],
+        : [planCertLabel, 'Newly Registered', ...userCategories.slice(0, 2)],
       createdAt: (u as any).createdAt || undefined,
       isNewlyRegistered: true
     };
@@ -3504,10 +3504,10 @@ export const api = {
     } catch {}
     return {
       announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
-      heroHeadline: "Connect with 5M+ Verified Global Buyers & Manufacturers",
-      heroSubheadline: "Direct factory wholesale prices, verified ISO/CE audits, Incoterms FOB/CIF container shipping, and Trade Protection Certificate payment protection.",
-      verifiedBuyersCount: "5,200,000+",
-      activeSuppliersCount: "480,000+",
+      heroHeadline: "Connect with Global Buyers & Manufacturers",
+      heroSubheadline: "Direct factory wholesale prices, verification status shown per supplier, Incoterms FOB/CIF container shipping, and Trade Protection Certificate payment protection.",
+      verifiedBuyersCount: "Real + Sample",
+      activeSuppliersCount: "Directory",
       supportedCountriesCount: 184,
       featuredKeywords: ["CNC Milling", "LiFePO4 48V", "Forged Wheels", "TOPCon Solar", "HDPE Granules", "ST25 Rice", "Organic Denim"]
     };

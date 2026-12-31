@@ -34,19 +34,15 @@ interface Props {
 }
 
 export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className = '' }) => {
-  const MIN = 5687;
-  const MAX = 23098;
-  const getRandom = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
-
-  const [metrics, setMetrics] = useState({
-    buyers: 16420,
-    rfqs: 21830,
-    inquiries: 8590
+  const [metrics] = useState({
+    buyers: 0,
+    rfqs: DEFAULT_TRADE_LEADS.length,
+    inquiries: 0
   });
 
   const [currentLeadIndex, setCurrentLeadIndex] = useState(0);
   const [opacity, setOpacity] = useState(1);
-  const [leadTimeAgo, setLeadTimeAgo] = useState('Just now');
+  const [leadTimeAgo, setLeadTimeAgo] = useState('Sample preview');
 
   // Single visibility-aware timer for metric counters & lead rotation (avoids background render wakeups)
   useEffect(() => {
@@ -54,19 +50,9 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
     const feedInterval = setInterval(() => {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       tickCount += 1;
-      setMetrics(prev => {
-        const nextDelta = () => Math.floor(Math.random() * 31) - 10;
-        const clamp = (v: number) => (v < MIN ? MIN + 15 : v > MAX ? MAX - 15 : v);
-        return {
-          buyers: tickCount % 2 === 0 ? clamp(prev.buyers + nextDelta()) : prev.buyers,
-          rfqs: tickCount % 3 === 0 ? clamp(prev.rfqs + nextDelta()) : prev.rfqs,
-          inquiries: clamp(prev.inquiries + nextDelta())
-        };
-      });
       if (tickCount % 2 === 0) {
         setCurrentLeadIndex(prev => (prev + 1) % DEFAULT_TRADE_LEADS.length);
-        const mins = Math.floor(Math.random() * 4) + 1;
-        setLeadTimeAgo(`${mins}m ago`);
+        setLeadTimeAgo('Sample preview');
       }
     }, 3500);
 
@@ -93,7 +79,7 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
       >
         <div id="metric-live-buyers">
           <span className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold" style={{ color: '#94a3b8' }}>
-            Live Buyers Online
+            Real Buyers Online
           </span>
           <div
             id="stat-buyers"
@@ -106,7 +92,7 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
 
         <div id="metric-active-rfqs">
           <span className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold" style={{ color: '#94a3b8' }}>
-            Active RFQs
+            Sample RFQ Previews
           </span>
           <div
             id="stat-rfqs"
@@ -119,7 +105,7 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
 
         <div id="metric-inquiries-today">
           <span className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold" style={{ color: '#94a3b8' }}>
-            Inquiries Today
+            Real Inquiries Today
           </span>
           <div
             id="stat-inquiries"

@@ -745,12 +745,8 @@ function persistSessionCacheToLocalStorage(): void {
 }
 
 export function fisherYatesShuffle<T>(list: T[]): T[] {
-  const arr = [...list];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
+  // Stable order: image assignment must not change between loads/renders.
+  return [...list];
 }
 
 export function normalizeVisualQueryKey(productName: string, category?: string): string {

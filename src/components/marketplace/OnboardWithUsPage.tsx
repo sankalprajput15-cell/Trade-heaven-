@@ -274,7 +274,7 @@ export const OnboardWithUsPage: React.FC<Props> = ({
                 </div>
                 <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
                   <Lock className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="font-semibold text-slate-200">100% Trade Protection Guarantee</span>
+                  <span className="font-semibold text-slate-200">Trade Protection Options</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 col-span-2 sm:col-span-1">
                   <Award className="w-4 h-4 text-blue-400 shrink-0" />
@@ -297,16 +297,16 @@ export const OnboardWithUsPage: React.FC<Props> = ({
 
               <div className="space-y-3 text-xs">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-300">Audited Factory Directs:</span>
-                  <span className="font-mono font-bold text-amber-300 text-sm">480,000+</span>
+                  <span className="text-slate-300">Supplier Directory:</span>
+                  <span className="font-mono font-bold text-amber-300 text-sm">Directory</span>
                 </div>
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-300">Verified Global Buyers:</span>
-                  <span className="font-mono font-bold text-emerald-300 text-sm">5,200,000+</span>
+                  <span className="text-slate-300">RFQ Demand (provenance shown):</span>
+                  <span className="font-mono font-bold text-emerald-300 text-sm">Real + Sample</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-300">Active Procurement RFQs:</span>
-                  <span className="font-mono font-bold text-blue-300 text-sm">$480M+ Monthly</span>
+                  <span className="font-mono font-bold text-blue-300 text-sm">Real + Sample labelled</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-slate-300">Fraud &amp; Fake Lead Rate:</span>

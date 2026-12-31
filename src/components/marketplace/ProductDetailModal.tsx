@@ -194,7 +194,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                     {product?.supplierCountry || 'Global Origin'}
                   </span>
                 </div>
-                <button
+                {isAdmin && (<button
                   type="button"
                   onClick={() => setIsImageModalOpen(true)}
                   className="absolute bottom-3 right-3 z-20 px-3 py-1.5 rounded-xl bg-blue-600/95 hover:bg-blue-700 text-white text-xs font-bold shadow-lg flex items-center gap-1.5 cursor-pointer backdrop-blur-xs transition-all hover:scale-105"
@@ -202,9 +202,9 @@ export const ProductDetailModal: React.FC<Props> = ({
                 >
                   <ImageIcon className="w-3.5 h-3.5 text-blue-200" />
                   <span>Admin: Upload / Change Product Images</span>
-                </button>
+                </button>)}
               </div>
-              {isImageModalOpen && (
+              {isAdmin && isImageModalOpen && (
                 <QuickProductImageModal
                   product={product}
                   onClose={() => setIsImageModalOpen(false)}
