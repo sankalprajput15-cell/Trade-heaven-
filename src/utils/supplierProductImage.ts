@@ -91,6 +91,16 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
     '/assets/uploads/trade-heaven-eco-friendly-fsc-certified-bamboo-wo-25f70d67b5b9.webp',
     '/assets/uploads/cat-bamboo-canes-wire-baskets-flower-sti-e6866a62109e.webp'
   ],
+  sugar: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /icumsa|sugar/i.test(u) && !/snap-peas|sugar-free|jam/i.test(u)),
+  coffee: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /coffee/i.test(u)),
+  urea: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.chemicals_polymers.filter((u) => /urea/i.test(u)),
+  caustic: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.chemicals_polymers.filter((u) => /caustic/i.test(u)),
+  cement: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.construction_building.filter((u) => /cement/i.test(u)),
+  jet_a1: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.aviation_fuel.filter((u) => !/sugar-meat/i.test(u)),
+  en590: [...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.en590_diesel],
+  petroleum: [...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.petroleum_crude],
+  copper_cathode: [...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.copper_metal.filter((u) => /cathode/i.test(u)), 'https://tradeheaven.net/assets/uploads/trade-heaven-electrolytic-copper-cathodes-grade-a-65785f901945.webp'],
+  germanium: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.general_trade.filter((u) => /germanium|geo2/i.test(u)),
   audit: [
     'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
     ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.electronics_tech.slice(0, 2)
@@ -193,9 +203,27 @@ export function pickVerifiedSectorImage(
   } else if (/\bbamboo\b|timber\s*bamboo|bamboo\s*culm|bamboo\s*pole|bamboo\s*stick/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo;
   } else if (/\b(?:jam|jams|marmalade|preserve|preserves|fruit\s*spread|fruit\s*jelly)\b/.test(s) && !/\b(?:machine|kettle|paper\s*jam)\b/.test(s)) {
-    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.jam_spreads;
+    pool = (() => { const f = (s.match(/strawberry|apricot|raspberry|blueberry|blackberry|cherry|marmalade|orange/) || [])[0]; const m = f ? VERIFIED_SECTOR_PRODUCT_IMAGES.jam_spreads.filter((u) => u.toLowerCase().includes(f)) : []; return m.length ? m : VERIFIED_SECTOR_PRODUCT_IMAGES.jam_spreads.filter((u) => !/collagen|machine|dragon|dried|jelly-candy|your-logo/i.test(u)); })();
   } else if (/germanium|gecl4/.test(s)) {
-    pool = /gecl4|tetrachloride/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals : /lens|aspheric|optics|optical|infrared|window|dome|wafer|substrate/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.electronics : VERIFIED_SECTOR_PRODUCT_IMAGES.metal;
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.germanium.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.germanium : (/gecl4|tetrachloride/.test(s) ? VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals.filter((u) => !/urea|caustic|hdpe|pvc/i.test(u)) : VERIFIED_SECTOR_PRODUCT_IMAGES.electronics.filter((u) => !/copper|cathode|truck|tyre|scrap/i.test(u)));
+  } else if (/jet\s*a-?1|jp\s*54|aviation\s*(?:turbine\s*)?fuel|aviation\s*kerosene/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.jet_a1;
+  } else if (/icumsa|refined\s*(?:white\s*)?sugar|\bsugar\b/.test(s) && !/jam|spread/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.sugar.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.sugar : VERIFIED_SECTOR_PRODUCT_IMAGES.agro;
+  } else if (/coffee|arabica|robusta/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.coffee.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.coffee : VERIFIED_SECTOR_PRODUCT_IMAGES.agro;
+  } else if (/\burea\b/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.urea.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.urea : VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals;
+  } else if (/caustic|naoh|sodium\s*hydroxide/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.caustic.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.caustic : VERIFIED_SECTOR_PRODUCT_IMAGES.chemicals;
+  } else if (/cement|clinker/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.cement.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.cement : VERIFIED_SECTOR_PRODUCT_IMAGES.building;
+  } else if (/copper\s*cathode|electrolytic\s*copper/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.copper_cathode;
+  } else if (/en\s*590|ulsd|diesel/.test(s) && !/generator|genset|tank/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.en590;
+  } else if (/petroleum|crude|bitumen|espo|blco|mazut/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.petroleum.length ? VERIFIED_SECTOR_PRODUCT_IMAGES.petroleum : VERIFIED_SECTOR_PRODUCT_IMAGES.fuel;
   } else if (/diesel|en590|jet\s*a-?1|avgas|petrol|crude|espo|bitumen|fuel|lng|lpg|gasoline|bunker|refiner|petroleum|ethical\s*oils/.test(s) && !/generator|genset|bladder|tank/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.fuel;
   } else if (/\bcoal\b|anthracite|coking|thermal\s*coal/.test(s)) {

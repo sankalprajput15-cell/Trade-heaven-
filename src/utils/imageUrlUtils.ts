@@ -352,9 +352,16 @@ export function isMismatchedProductImageUrl(
     return true;
   }
 
+  if (/\b(?:jam|marmalade|fruit\s*spread)\b/i.test(target) && !/(jam|marmalade|spread|jelly|preserve)/i.test(lowerUrl)) return true;
+  if (/(germanium|gecl4)/i.test(target) && /(jade|gold|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash|container-port|port-photo)/i.test(lowerUrl)) return true;
+  if (/(icumsa|\bsugar\b)/i.test(target) && !/(jam)/i.test(target) && /(vanilla|coffee|cnc|tray|bagasse|library|trailer|water-treatment)/i.test(lowerUrl)) return true;
+  if (/\burea\b/i.test(target) && /(cnc|en590|diesel|caustic|hdpe|pvc)/i.test(lowerUrl)) return true;
+  if (/cement/i.test(target) && /(showroom|swimming|pool|timber|excavator)/i.test(lowerUrl)) return true;
+  if (/copper\s*cathode/i.test(target) && /(cable|wire|scrap|tyre|truck)/i.test(lowerUrl)) return true;
+  if (/jet\s*a-?1/i.test(target) && /(engine-cutaway|diesel|en590|sugar-meat)/i.test(lowerUrl)) return true;
   const fileName = lowerUrl.split('/').pop() || '';
   const autoMatch =
-    fileName.match(/^(?:trade-heaven|auto|verified)-([a-z0-9-]+)-[a-f0-9]{6,16}\.(?:webp|jpe?g|png)$/i) ||
+    fileName.match(/^(?:trade-heaven|auto|verified|cat|th-live-buyer|category)-([a-z0-9-]+)-[a-f0-9]{6,16}\.(?:webp|jpe?g|png)$/i) ||
     fileName.match(/^(?:verified-belt)-\d+\.(?:webp|jpe?g|png)$/i);
   if (autoMatch) {
     const rawSlug = autoMatch[1] || 'leather-belt';

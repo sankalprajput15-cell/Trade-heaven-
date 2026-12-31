@@ -54,12 +54,12 @@ import mumbaiCityBg from '../../assets/images/mumbai_city_skyline_1796468787789.
 import tokyoCityBg from '../../assets/images/tokyo_city_skyline_1796468788365.webp';
 
 const SECTOR_CITY_BG_MAP: Record<string, string> = {
-  'sector-agriculture': mumbaiCityBg,
-  'sector-machinery': asiaCityBg,
-  'sector-apparel': europeCityBg,
-  'sector-beauty': tokyoCityBg,
-  'sector-packaging': menaCityBg,
-  'sector-home-garden': inlineRfqPortBg
+  'sector-agriculture': '/assets/uploads/category-agriculture-agro.jpg',
+  'sector-machinery': '/assets/uploads/category-machinery-industrial.jpg',
+  'sector-apparel': '/assets/uploads/category-textiles-garments.jpg',
+  'sector-beauty': '/assets/uploads/category-medical-diagnostics.jpg',
+  'sector-packaging': '/assets/uploads/category-chemicals-polymers.jpg',
+  'sector-home-garden': '/assets/uploads/auto-custom-flexible-rigid-pcb-manufactur-1c8d5d08f584.jpg'
 };
 const SECTOR_CITY_BG_FALLBACKS = [
   mumbaiCityBg,

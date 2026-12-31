@@ -537,7 +537,27 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       };
       let verifiedRealFallback: string = bundledHeroLogistics;
       if (/germanium|aspheric|infrared\s+lens|optical\s+lens|precision\s+optics/.test(subjectText)) {
-        verifiedRealFallback = '/assets/uploads/category-electronics-semiconductors.jpg';
+        verifiedRealFallback = pickPoolItem(['/assets/uploads/auto-ultra-pure-germanium-dioxide-geo2-1795631518741.jpg','/assets/uploads/category-electronics-semiconductors.jpg']);
+      } else if (/\b(?:jam|marmalade|fruit\s*spread)\b/.test(subjectText)) {
+        verifiedRealFallback = pickPoolItem(['/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg']);
+      } else if (/rice\s*husk|briquet/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/auto-rice-husk-briquettes-at-best-price-i-7adc22a5f71f.jpg';
+      } else if (/crab|lobster/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/auto-seafood-fresh-and-frozen-lobster-fro-e9d3f58876a0.jpg';
+      } else if (/icumsa|\bsugar\b/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/trade-heaven-icumsa-45-refined-white-cane-sugar-d-e0e68da017f5.webp';
+      } else if (/coffee|arabica|robusta/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/trade-heaven-arabica-robusta-green-coffee-beans-e--1795631518741.webp';
+      } else if (/\burea\b/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/trade-heaven-urea-46-prilled-granular-agricultura-010e7093a7b3.webp';
+      } else if (/caustic|sodium\s*hydroxide/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/trade-heaven-caustic-soda-pearls-flakes-99-sodium-039bcbdd25a9.webp';
+      } else if (/cement|clinker/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/trade-heaven-portland-cement-opc-42-5n-42-5r-bulk-c0f00c041ee1.webp';
+      } else if (/copper\s*cathode|electrolytic\s*copper/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/cat-electrolytic-copper-cathodes-592fd29670c1.webp';
+      } else if (/jet\s*a-?1|aviation\s*(?:turbine\s*)?fuel/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/cat-aviation-turbine-fuel-jet-a-1-astm-d-2a21a5bd19d4.webp';
       } else if (/vanilla|pod|bean|extract|spice/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-740e336d72f4.jpg',
@@ -600,19 +620,18 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         /\b(automotive|vehicle|sedan|suv|motorsport|tire|tyre|brake)\b/.test(subjectText) &&
         !/\b(pool|excavation|sewer|clearing|vegetable|slicing|aggregate|gravel|lounger|conveyor|scraper)\b/.test(subjectText)
       ) {
-        verifiedRealFallback = bundledFactoryMachinery;
+        verifiedRealFallback = '/assets/uploads/category-automotive-ev.jpg';
       } else if (/textile|apparel|fabric|garment|cotton|silk|yarn|saree|leather|clothing|shirt|jacket|denim|embroid/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/auto-after-textiles-garments-fabrics-fb8fc8da50d5.jpg',
           '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp'
         ]);
       } else if (/semiconductor|microchip|silicon|pcb|circuit|electronic|chip|led|cable|sensor|server/.test(subjectText)) {
-        verifiedRealFallback = bundledFactoryMachinery;
+        verifiedRealFallback = '/assets/uploads/auto-custom-flexible-rigid-pcb-manufactur-1c8d5d08f584.jpg';
       } else if (/chemical|polymer|hdpe|ldpe|resin|petrochemical|solvent|acid|urea|fertilizer|plastic|pvc/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/category-chemicals-polymers.jpg',
           '/assets/uploads/trade-heaven-urea-46-prilled-granular-agricultura-2d1c2b80f34e.webp',
-          '/assets/uploads/cat-refinery-direct-bulk-en590-diesel--c92e6c70ac39.webp'
         ]);
       } else if (/glove|medical|surgical|pharma|hospital|mask|syringe|diagnostic|mri|health/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/auto-medical-diagnostic-supplies-091372446a61.jpg';
@@ -620,7 +639,6 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/auto-copper-wire-scrap-d9db2a79d9d1.jpg',
           '/assets/uploads/trade-heaven-certified-copper-wire-scrap-millberr-0b794fe068fa.webp',
-          '/assets/uploads/cat-steel-edible-oils-commodities-22fd544e67aa-1795702704606.webp'
         ]);
       } else if (EXPLICIT_MACHINERY_RX.test(subjectText) || /\b(industrial|equipment)\b/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
