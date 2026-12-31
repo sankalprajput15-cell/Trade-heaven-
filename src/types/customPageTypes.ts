@@ -171,7 +171,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         type,
         props: {
           eyebrow: 'Global B2B Trade Desk',
-          headline: 'Direct Factory Sourcing With 100% Trade Assurance',
+          headline: 'Direct Factory Sourcing With Trade Assurance Options',
           subheadline: 'Connect directly with audited international manufacturers, compare container-load FOB pricing, and settle directly bank-to-bank with Verification-Backed Trade Assurance.',
           backgroundImageUrl: '',
           overlayOpacity: 75,

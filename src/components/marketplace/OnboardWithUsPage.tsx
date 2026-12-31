@@ -274,7 +274,7 @@ export const OnboardWithUsPage: React.FC<Props> = ({
                 </div>
                 <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2">
                   <Lock className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span className="font-semibold text-slate-200">100% Trade Protection Guarantee</span>
+                  <span className="font-semibold text-slate-200">Trade Protection Options</span>
                 </div>
                 <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 flex items-center gap-2 col-span-2 sm:col-span-1">
                   <Award className="w-4 h-4 text-blue-400 shrink-0" />

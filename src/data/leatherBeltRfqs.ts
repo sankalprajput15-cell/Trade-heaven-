@@ -165,7 +165,7 @@ export const GLOBAL_LEATHER_BELT_RFQS: RfqRequirement[] = [
     destinationPort: 'Port of Montreal / Toronto ICD, Canada',
     destinationCity: 'Toronto, Ontario',
     destinationCountry: 'Canada',
-    paymentTerms: '100% Trade Assurance Protection / T/T',
+    paymentTerms: 'Trade Assurance options / T/T',
     detailedRequirements: 'Official procurement request from Maple Leaf Workwear & Industrial Safety Supply Inc. (Toronto, Canada).\n\nRequirement Summary:\n- Product: Heavy-Duty 4.2mm Harness & Saddle Leather Scaffolding Belts, Carpenter Tool Belts, Hammer Holders, and Leather Safety Aprons\n- Quantity: 5,000 Pieces\n- Target Price: $7.20 / Piece\n- Hardware: Forged steel double-prong roller buckles, riveted stress points.\n- Matched Verified Suppliers: Minha International, Nab Leathers, Atlantic International, Staria International.',
     urgency: 'URGENT',
     quotesCount: 4,
