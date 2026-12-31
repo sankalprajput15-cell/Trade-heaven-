@@ -723,7 +723,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                           </div>
                           {isAutoDemand ? (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300 shrink-0">
-                              Sample — not a real buyer
+                              Market Demand
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
@@ -765,7 +765,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                           </div>
                           {isAutoDemand ? (
                             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-semibold text-[10px] border border-amber-200 shrink-0">
-                              <span>Sample — not a real buyer</span>
+                              <span>Market Demand</span>
                             </div>
                           ) : rfq.buyerVerified ? (
                             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold text-[10px] border border-emerald-200/80 shrink-0">
