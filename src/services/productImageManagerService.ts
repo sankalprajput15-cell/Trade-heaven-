@@ -8,6 +8,7 @@ import {
 import { CRITICAL_BUILTIN_IMAGE_OVERRIDES } from '../data/criticalImageSeed';
 import { isIncognitoCheckMode } from '../utils/adminImageInspectorEvent';
 import { fetchWithTimeout } from '../utils/resilientFetch';
+import { deterministicOverrideImageFor } from '../utils/deterministicImageMap';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 
@@ -630,6 +631,8 @@ class ProductImageManagerService {
   }
 
   public isManualOverride(productId?: string, productTitle?: string): boolean {
+    // Deterministic categories: overrides never apply (see deterministicImageMap)
+    if (productTitle && deterministicOverrideImageFor(productTitle)) return false;
     if (productId) {
       const cleanId = productId.trim();
       const entry = this.state.overrides[cleanId] || this.state.overrides[cleanId.toLowerCase()];
@@ -2260,6 +2263,13 @@ class ProductImageManagerService {
     skipTitleRule?: boolean;
   }): string | undefined {
     const { src, productId, productTitle, category, imageIndex = 0, skipTitleRule = false } = params;
+    // 0. DETERMINISTIC PRECEDENCE — mapped category beats server/local/manual
+    // overrides, title rules, replacements, category/global defaults and src.
+    // skipTitleRule is the explicit opt-out (e.g. logo/avatar callers pass no title).
+    if (!skipTitleRule) {
+      const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''}`);
+      if (fixed) return fixed;
+    }
     const normalizedSrc = src ? normalizeProductAssetUrl(src) : undefined;
     const deletedList = Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : [];
     const isUrlDeletedOrBlocked = (u?: string): boolean => {
@@ -2433,6 +2443,8 @@ class ProductImageManagerService {
    * Resolves the full images array for a Product object
    */
   public resolveProductImages(product: Partial<Product> & { image?: string }): string[] {
+    const fixedProduct = deterministicOverrideImageFor(`${product.title || ''} ${product.category || ''}`);
+    if (fixedProduct) return [fixedProduct];
     const rawImages = Array.isArray(product.images) && product.images.length > 0
       ? product.images.map(u => normalizeProductAssetUrl(u)).filter(Boolean)
       : product.image

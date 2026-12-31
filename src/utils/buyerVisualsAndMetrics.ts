@@ -1,5 +1,6 @@
 import { DetailedBuyerProfile } from '../types';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
+import { deterministicOverrideImageFor } from './deterministicImageMap';
 
 /**
  * 100% VISUALLY-AUDITED LOCAL PRODUCT & SECTOR PHOTOS
@@ -132,6 +133,12 @@ export function detectBuyerVisualSector(buyer: Partial<DetailedBuyerProfile>): B
     productCtx
   );
 
+  // Deterministic commodity keys first: germanium is NOT generic electronics/copper
+  if (/germanium|gecl4/.test(ctx)) return 'electronics_tech';
+  if (/copper\s*cathode|electrolytic\s*copper/.test(ctx)) return 'copper_metal';
+  if (/\b(?:urea|caustic|sodium\s*hydroxide)\b/.test(ctx)) return 'chemicals_polymers';
+  if (/\b(?:cement|clinker)\b/.test(ctx)) return 'construction_building';
+  // sugar/coffee/icumsa/arabica/robusta fall through to AGRO_FOOD_RX below
   // Order matters: check specific fuel & commodity domains before generic terms
   if (/\b(?:jet\s*-?\s*a\s*-?\s*1|jp\s*-?\s*54|aviation\s*fuel|aviation\s*kerosene|turbine\s*fuel|aerojet)\b/i.test(ctx) && !/\ben\s*-?\s*590\b/i.test(ctx)) {
     return 'aviation_fuel';
@@ -192,6 +199,11 @@ export function resolveVerifiedBuyerBanner(
   buyer: Partial<DetailedBuyerProfile>,
   usedBannersAcrossPages?: Set<string>
 ): string {
+  // Deterministic mapped category beats existing bannerUrl/server override
+  const fixedBanner = deterministicOverrideImageFor(
+    `${(buyer.targetCategories || []).join(' ')} ${buyer.description || ''} ${buyer.companyName || ''}`
+  );
+  if (fixedBanner) return fixedBanner;
   const existing = String(buyer.bannerUrl || '').split('?')[0].trim();
   if (
     isCleanVerifiedBuyerBannerUrl(existing) &&
@@ -259,6 +271,10 @@ export function resolveVerifiedBuyerFallbackBanner(
   buyer: Partial<DetailedBuyerProfile>,
   primaryBanner: string
 ): string {
+  const fixedFallback = deterministicOverrideImageFor(
+    `${(buyer.targetCategories || []).join(' ')} ${buyer.description || ''} ${buyer.companyName || ''}`
+  );
+  if (fixedFallback) return fixedFallback;
   const sector = detectBuyerVisualSector(buyer);
   const primaryPool: readonly string[] = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS[sector];
   const primaryClean = String(primaryBanner || '').split('?')[0].trim();
@@ -315,6 +331,10 @@ export function resolveUniquePageAwareProductImage(
   },
   usedImagesAcrossPages: Set<string>
 ): string {
+  const fixedUnique = deterministicOverrideImageFor(
+    `${ctx.title || ''} ${ctx.category || ''} ${ctx.description || ''}`
+  );
+  if (fixedUnique) return fixedUnique;
   const candidates = [
     ...(ctx.existingUrl ? [ctx.existingUrl] : []),
     ...(Array.isArray(ctx.candidateUrls) ? ctx.candidateUrls : [])

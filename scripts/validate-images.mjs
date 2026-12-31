@@ -31,5 +31,15 @@ for (const f of walk('src/data')) { const t=readFileSync(f,'utf8'); scanned++;
     if (bad) { console.error('DATA MISMATCH',f,m[1],m[2]); fail++; }
   }
 }
+// Precedence: deterministic must be consulted BEFORE overrides in every resolver
+const pim = readFileSync('src/services/productImageManagerService.ts','utf8');
+const detIdx = pim.indexOf('deterministicOverrideImageFor(`${productTitle');
+const ovIdx = pim.indexOf('// 1. Check direct productId override');
+if (detIdx < 0 || ovIdx < 0 || detIdx > ovIdx) { console.error('PRECEDENCE FAIL productImageManagerService.resolveImageSrc'); fail++; }
+const safe = readFileSync('src/components/common/SafeImage.tsx','utf8');
+if (!safe.includes('DUMB LOOKUP') || safe.indexOf('deterministicOverrideImageFor') > safe.indexOf('const ovRecord')) { console.error('PRECEDENCE FAIL SafeImage candidates'); fail++; }
+const buyer = readFileSync('src/utils/buyerVisualsAndMetrics.ts','utf8');
+for (const fn of ['fixedBanner','fixedFallback','fixedUnique']) if (!buyer.includes(fn)) { console.error('PRECEDENCE FAIL buyer',fn); fail++; }
+for (const k of ['germanium|gecl4','copper\\s*cathode','urea|caustic','cement|clinker']) if (!buyer.includes(k)) { console.error('BUYER DETECTOR KEY MISSING',k); fail++; }
 console.log(`validate-images: ${entries.length} mappings, ${scanned} data files scanned, ${fail} failure(s)`);
 process.exit(fail?1:0);

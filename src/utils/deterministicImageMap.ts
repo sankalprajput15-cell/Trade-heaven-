@@ -56,6 +56,22 @@ export function deterministicImageFor(subject: string): string | null {
   const key = deterministicCategoryFor(subject);
   return key ? DETERMINISTIC_CATEGORY_IMAGES[key] : null;
 }
+/**
+ * PERMANENT PRECEDENCE: for a mapped category the deterministic image wins
+ * over EVERY other source — server overrides (media_overrides /
+ * product-image-overrides.json), localStorage/IndexedDB overrides, manual/
+ * locked/audit entries, title rules, URL replacements, category/global
+ * defaults, buyer bannerUrl and catalog src. Overrides are not deleted
+ * (admin data preserved); they are simply never consulted for mapped
+ * subjects, so a stale/mismatched override can never resurface live.
+ * Returns null only for unmapped subjects (normal override flow applies).
+ */
+export function deterministicOverrideImageFor(subject: string): string | null {
+  return deterministicImageFor(subject);
+}
+export function isDeterministicSubject(subject: string): boolean {
+  return deterministicCategoryFor(subject) !== null;
+}
 /** Forbidden tokens: an image URL for a category must never contain these. */
 export const FORBIDDEN_IMAGE_TOKENS: Record<string, string[]> = {
   jam: ['jesus','christ','church','collagen','machine','dragon','jelly-candy','your-logo','warehouse','city'],
