@@ -147,6 +147,9 @@ export function isSampleOrGeneratedRfq(rfq: Record<string, any> | null | undefin
     src === 'auto_generated' ||
     src === 'sample' ||
     String(rfq.id || '').startsWith('rfq-auto-') ||
-    String(rfq.reviewStatus || '').toUpperCase() === 'PENDING_ADMIN_REVIEW'
+    String(rfq.reviewStatus || '').toUpperCase() === 'PENDING_ADMIN_REVIEW' ||
+    // Seed/catalog RFQs carry no provenance, source, or source URL at all;
+    // without real provenance they must be labelled Sample, never real buyers.
+    (!prov && !src && !rfq.sourceUrl)
   );
 }

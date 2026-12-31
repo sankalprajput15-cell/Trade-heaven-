@@ -276,6 +276,12 @@ export function isMismatchedProductImageUrl(
   if (!target.trim()) return false;
 
   if (
+    /(germanium|aspheric|infrared\s+lens|optical\s+lens)/i.test(target) &&
+    /(copper|cathode|scrap|jade|gold|photo-1518770660439|photo-1555664424|photo-1581092160607)/i.test(lowerUrl)
+  ) {
+    return true;
+  }
+  if (
     lowerUrl.includes('agricultural_rice_husk_powder') &&
     !/(rice|husk|agri|biomass|briquette|pellet|ash|powder)/i.test(target)
   ) {

@@ -536,7 +536,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         return pool[h % pool.length];
       };
       let verifiedRealFallback: string = bundledHeroLogistics;
-      if (/vanilla|pod|bean|extract|spice/.test(subjectText)) {
+      if (/germanium|aspheric|infrared\s+lens|optical\s+lens|precision\s+optics/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/category-electronics-semiconductors.jpg';
+      } else if (/vanilla|pod|bean|extract|spice/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-740e336d72f4.jpg',
           '/assets/uploads/auto-gourmet-grade-a-madagascar-bourbon-v-91a4a8e3bfe3.jpg'
