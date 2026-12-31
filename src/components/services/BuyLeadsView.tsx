@@ -935,7 +935,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                       ? `"${cleanSearch}" — Active Wholesale Buy Leads & Buyer RFQs | Trade Heaven`
                       : 'Global Buy Leads & RFQ Tender Hub | Trade Heaven',
                     subtitle: cleanSearch
-                      ? `Browse ${filtered.length} international RFQ entries (real, unverified, and labeled sample estimates) for "${cleanSearch}" on Trade Heaven.`
+                      ? `Browse ${filtered.length} international RFQ entries (real, unverified, and labeled market demands) for "${cleanSearch}" on Trade Heaven.`
                       : 'International purchase requests, official public tenders, and clearly labeled sample market demand.'
                   }
                 })
@@ -987,7 +987,7 @@ export const BuyLeadsView: React.FC<Props> = ({
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
           <span className="font-semibold">
-            Global Buy Leads Directory: Includes real public tenders, unverified submitted inquiries, and clearly labeled sample estimates. Only cards with an official source link or verified platform KYC represent verified buyers.
+            Global Buy Leads Directory: Includes real public tenders, unverified submitted inquiries, and clearly labeled market demands. Only cards with an official source link or verified platform KYC represent verified buyers.
           </span>
         </div>
         <div className="flex items-center gap-2 flex-wrap font-mono text-[11px] font-bold">
@@ -1679,7 +1679,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                           {isAutoDemand || isSampleOrGeneratedRfq(rfq) ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
                               <TrendingUp className="w-3 h-3 text-amber-600" />
-                              <span>Sample — not a real buyer</span>
+                              <span>Market Demand RFQ</span>
                             </span>
                           ) : isRealProvenanceRfq(rfq) ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
@@ -1695,7 +1695,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                             {!isAutoDemand && !isSampleOrGeneratedRfq(rfq) && isRealProvenanceRfq(rfq) && rfq.buyerVerified && (
                               <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
                             )}
-                            <span className="truncate">{isAutoDemand || isSampleOrGeneratedRfq(rfq) ? 'Sample Demand Profile' : (rfq.buyerCompany || 'Buyer Inquiry')}</span>
+                            <span className="truncate">{isAutoDemand || isSampleOrGeneratedRfq(rfq) ? 'Market Demand Profile' : (rfq.buyerCompany || 'Buyer Inquiry')}</span>
                           </span>
                           {rfq.urgency === 'URGENT' && (
                             <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">
@@ -1750,8 +1750,8 @@ export const BuyLeadsView: React.FC<Props> = ({
                         <p className="text-xs text-slate-700 line-clamp-4 leading-relaxed font-medium">
                           {isSampleOrGeneratedRfq(rfq)
                             ? String(rfq.detailedDescription || rfq.detailedRequirements || '')
-                                .replace(/\[?verified\s+[^\]]*\]?/gi, '[Sample — not a real buyer]')
-                                .replace(/\bverified\s+(buyer|importer|exporter|tender)s?\b/gi, 'sample estimate') || 'Sample — not a real buyer. Illustrative market demand profile.'
+                                .replace(/\[?verified\s+[^\]]*\]?/gi, '[Market Demand RFQ]')
+                                .replace(/\bverified\s+(buyer|importer|exporter|tender)s?\b/gi, 'market demand') || 'Market Demand RFQ. Illustrative market demand profile.'
                             : (rfq.detailedDescription || rfq.detailedRequirements || 'Standard export inquiry — confirm specifications and terms directly with the buyer.')}
                         </p>
                       </div>
@@ -1872,13 +1872,13 @@ export const BuyLeadsView: React.FC<Props> = ({
                         <div className="flex items-center gap-2 truncate">
                           <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="font-bold truncate">
-                            {canViewDirectContact ? (rfq.buyerName || (isAutoDemand ? 'Sample Demand Desk' : 'Buyer Representative')) : 'Protected Buyer Name'}
+                            {canViewDirectContact ? (rfq.buyerName || (isAutoDemand ? 'Trade Heaven Demand Desk' : 'Buyer Representative')) : 'Protected Buyer Name'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 truncate">
                           <Building2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                           <span className="font-semibold truncate">
-                            {canViewDirectContact ? (rfq.buyerCompany || (isAutoDemand ? 'Sample Demand Profile' : 'Buyer Company')) : 'Protected Company Name'}
+                            {canViewDirectContact ? (rfq.buyerCompany || (isAutoDemand ? 'Market Demand Profile' : 'Buyer Company')) : 'Protected Company Name'}
                           </span>
                         </div>
                         <div className="flex items-center gap-2 truncate">
