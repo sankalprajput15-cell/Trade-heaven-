@@ -538,8 +538,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         return pool[h % pool.length];
       };
       let verifiedRealFallback: string = bundledHeroLogistics;
-      if (/germanium|aspheric|infrared\s+lens|optical\s+lens|precision\s+optics/.test(subjectText)) {
-        verifiedRealFallback = pickPoolItem(['/assets/uploads/auto-ultra-pure-germanium-dioxide-geo2-1795631518741.jpg','/assets/uploads/category-electronics-semiconductors.jpg']);
+      if (/(?:germanium[^.]*\b(?:lens|lenses|aspheric|optical|optics|window|dome)\b|\b(?:lens|lenses|aspheric|infrared\s+optical|precision\s+optics)\b[^.]*germanium)/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/trade-heaven-infrared-optical-germanium-lens-blan-b29b5ea2a3c5.webp';
+      } else if (/germanium|gecl4/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/auto-ultra-pure-germanium-dioxide-geo2-1795631518741.jpg';
       } else if (/\b(?:jam|marmalade|fruit\s*spread)\b/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem(['/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg']);
       } else if (/rice\s*husk|briquet/.test(subjectText)) {

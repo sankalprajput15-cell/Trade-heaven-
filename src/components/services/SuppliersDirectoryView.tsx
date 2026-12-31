@@ -25,7 +25,7 @@ import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndM
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyMonogram, normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
-import { getEntityVerificationBadge, isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
+import { getEntityVerificationBadge, isEffectivelyVerifiedEntity, isSampleEntity } from '../../utils/verificationBadgeUtils';
 import { useAuth } from '../../context/AuthContext';
 import regeneratedSupplierCoalImg from '../../assets/images/regenerated_image_1794231796775.jpg';
 import { 
@@ -519,11 +519,13 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       usedSupplierImagesAcrossPages
                     );
               const entityBadge = getEntityVerificationBadge({
+                ...company,
                 tier: company.tier,
                 isVerifiedKYC: company.isVerifiedKYC,
                 trustScore: company.trustScore,
                 membershipStatus: (company as any).membershipStatus
               });
+              const isSampleCompany = entityBadge.isSample || isSampleEntity(company);
               const isVerifiedPaidMember = entityBadge.isKycVerified;
               const isFreeMemberCard = entityBadge.isFree;
               const memberBadgeText = entityBadge.badgeText;
@@ -644,7 +646,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
                         <div className="text-[11px] text-slate-400">Verification</div>
                         <div className="font-mono font-semibold text-emerald-700 tabular-nums truncate mt-0.5">
-                          {formatTradeLimit(isVerifiedPaidMember)}
+                          {isSampleCompany ? 'Sample — Preview only' : formatTradeLimit(isVerifiedPaidMember)}
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
@@ -730,6 +732,12 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
 
                   {/* Streamlined Action Bar: Send Quote, WhatsApp, Share, Bookmark */}
                   <div className="pt-3.5 mt-3.5 border-t border-slate-100 flex items-center gap-2">
+                    {isSampleCompany ? (
+                      <span className="flex-1 py-2 px-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
+                        Sample — Preview only
+                      </span>
+                    ) : (
+                      <>
                     <button
                       type="button"
                       onClick={() => {
@@ -763,6 +771,8 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                       <span>WhatsApp</span>
                     </a>
+                      </>
+                    )}
 
                     <button
                       type="button"

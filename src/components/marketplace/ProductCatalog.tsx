@@ -421,6 +421,13 @@ export const ProductCatalog: React.FC<Props> = ({
 
   const getTierBadge = (tier?: SupplierTier | string | null) => {
     const info = getEntityVerificationBadge({ tier });
+    if (info.isSample) {
+      return (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300">
+          Sample — Preview only
+        </span>
+      );
+    }
     if (info.isFree) {
       return (
         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] text-slate-600 bg-slate-100 border border-slate-200">
@@ -1769,6 +1776,8 @@ export const ProductCatalog: React.FC<Props> = ({
                     const businessType = supplier?.businessType || 'Manufacturer & Exporter';
                     const effectiveTier = supplier?.tier || product.supplierTier;
                     const badge = getEntityVerificationBadge({
+                      ...product,
+                      ...(supplier || {}),
                       tier: effectiveTier,
                       isVerifiedKYC: supplier?.isVerifiedKYC,
                       supplierIsVerified: product.supplierIsVerified,
@@ -1788,7 +1797,7 @@ export const ProductCatalog: React.FC<Props> = ({
                       >
                         <div className="space-y-2 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            {getTierBadge(badge.isFree ? 'FREE' : effectiveTier)}
+                            {getTierBadge(badge.isSample ? 'SAMPLE' : badge.isFree ? 'FREE' : effectiveTier)}
                             {badge.isKycVerified && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" /> KYC Verified
@@ -1869,6 +1878,11 @@ export const ProductCatalog: React.FC<Props> = ({
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
+                            {badge.isSample ? (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
+                                Sample — Preview only
+                              </span>
+                            ) : (
                             <button
                               type="button"
                               onClick={() => {
@@ -1890,6 +1904,7 @@ export const ProductCatalog: React.FC<Props> = ({
                               <MessageCircle className="w-3.5 h-3.5 shrink-0" />
                               <span>Inquire</span>
                             </button>
+                            )}
                             <a
                               href={getCompanyPath({ id: product.supplierId, companyName: product.supplierName })}
                               onClick={(e) => {

@@ -353,6 +353,7 @@ export function isMismatchedProductImageUrl(
   }
 
   if (/\b(?:jam|marmalade|fruit\s*spread)\b/i.test(target) && !/(jam|marmalade|spread|jelly|preserve)/i.test(lowerUrl)) return true;
+  if (/(?:germanium[^.]*\b(?:lens|lenses|aspheric|optical|optics)\b|\b(?:lens|lenses|aspheric)\b[^.]*germanium)/i.test(target) && /(dioxide|geo2|microscop|inverter|massage|ceramic|jade|gold|silver|plastic|cnc|copper|cathode|scrap|unsplash)/i.test(lowerUrl)) return true;
   if (/(germanium|gecl4)/i.test(target) && /(jade|gold|silver|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash|container-port|port-photo)/i.test(lowerUrl)) return true;
   if (/(icumsa|\bsugar\b)/i.test(target) && !/(jam)/i.test(target) && /(vanilla|coffee|cnc|tray|bagasse|library|trailer|water-treatment)/i.test(lowerUrl)) return true;
   if (/\burea\b/i.test(target) && /(cnc|pvdf|en590|diesel|caustic|hdpe|pvc)/i.test(lowerUrl)) return true;
