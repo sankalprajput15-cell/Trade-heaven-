@@ -45,7 +45,7 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['petroleum', /petroleum|crude|espo|blco|mazut|fuel\s*oil/],
   ['coal', /\bcoal\b|anthracite|coking/],
   ['copper_cathode', /copper\s*cathode|electrolytic\s*copper/],
-  ['rice', /rice|basmati|paddy/],
+  ['rice', /\brice\b|basmati|paddy/],
   ['bamboo', /\bbamboo\b/],
   ['berries', /berr|strawberry|blueberry|raspberry/],
 ];
