@@ -345,7 +345,7 @@ export function isMismatchedProductImageUrl(
   if (/(coffee|arabica|robusta)/i.test(target) && !/vanilla/i.test(target) && /(vanilla|sidath-vimukthi)/i.test(lowerUrl)) {
     return true;
   }
-  if (/(rice|basmati|paddy|jasmine\s*rice|sella|grain|wheat)/i.test(target) && !/\bbamboo\b/i.test(target) && /(bamboo|forest|timber|wood|cane|charcoal|diesel|en590|jet[-_]?a1|crude|seafood|crab|shrimp|lobster|copper)/i.test(lowerUrl)) {
+  if (/(\brice\b|basmati|paddy|jasmine\s*rice|sella|grain|wheat)/i.test(target) && !/\bbamboo\b/i.test(target) && /(bamboo|forest|timber|wood|cane|charcoal|diesel|en590|jet[-_]?a1|crude|seafood|crab|shrimp|lobster|copper)/i.test(lowerUrl)) {
     return true;
   }
   if (/(corn|maize)/i.test(target) && !/(fish|tuna|shrimp|seafood|prawn)/i.test(target) && /(yellowfin|tuna|fish|shrimp|lobster|crab|seafood|salmon)/i.test(lowerUrl)) {
@@ -353,12 +353,14 @@ export function isMismatchedProductImageUrl(
   }
 
   if (/\b(?:jam|marmalade|fruit\s*spread)\b/i.test(target) && !/(jam|marmalade|spread|jelly|preserve)/i.test(lowerUrl)) return true;
-  if (/(germanium|gecl4)/i.test(target) && /(jade|gold|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash|container-port|port-photo)/i.test(lowerUrl)) return true;
+  if (/(germanium|gecl4)/i.test(target) && /(jade|gold|silver|plastic|film|microcontroller|cnc|copper|cathode|scrap|unsplash|container-port|port-photo)/i.test(lowerUrl)) return true;
   if (/(icumsa|\bsugar\b)/i.test(target) && !/(jam)/i.test(target) && /(vanilla|coffee|cnc|tray|bagasse|library|trailer|water-treatment)/i.test(lowerUrl)) return true;
-  if (/\burea\b/i.test(target) && /(cnc|en590|diesel|caustic|hdpe|pvc)/i.test(lowerUrl)) return true;
-  if (/cement/i.test(target) && /(showroom|swimming|pool|timber|excavator)/i.test(lowerUrl)) return true;
-  if (/copper\s*cathode/i.test(target) && /(cable|wire|scrap|tyre|truck)/i.test(lowerUrl)) return true;
+  if (/\burea\b/i.test(target) && /(cnc|pvdf|en590|diesel|caustic|hdpe|pvc)/i.test(lowerUrl)) return true;
+  if (/cement/i.test(target) && /(showroom|floorplan|floor-plan|swimming|pool|timber|excavator)/i.test(lowerUrl)) return true;
+  if (/copper\s*cathode/i.test(target) && /(cable|wire|scrap|tyre|truck|silver)/i.test(lowerUrl)) return true;
   if (/jet\s*a-?1/i.test(target) && /(engine-cutaway|diesel|en590|sugar-meat)/i.test(lowerUrl)) return true;
+  if (/pvdf/i.test(lowerUrl) && !/pvdf/i.test(target)) return true;
+  if (/(floorplan|floor-plan)/i.test(lowerUrl) && !/(floorplan|floor plan|architect|blueprint)/i.test(target)) return true;
   const fileName = lowerUrl.split('/').pop() || '';
   const autoMatch =
     fileName.match(/^(?:trade-heaven|auto|verified|cat|th-live-buyer|category)-([a-z0-9-]+)-[a-f0-9]{6,16}\.(?:webp|jpe?g|png)$/i) ||

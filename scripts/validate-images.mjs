@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Deterministic image validation — fails (exit 1) on any mismatch.
-// Run: node scripts/validate-images.mjs  (add to CI / pre-deploy)
+// Run: node scripts/validate-images.mjs  (wired into `npm run build`)
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 const mapSrc = readFileSync('src/utils/deterministicImageMap.ts','utf8');
@@ -41,5 +41,34 @@ if (!safe.includes('DUMB LOOKUP') || safe.indexOf('deterministicOverrideImageFor
 const buyer = readFileSync('src/utils/buyerVisualsAndMetrics.ts','utf8');
 for (const fn of ['fixedBanner','fixedFallback','fixedUnique']) if (!buyer.includes(fn)) { console.error('PRECEDENCE FAIL buyer',fn); fail++; }
 for (const k of ['germanium|gecl4','copper\\s*cathode','urea|caustic','cement|clinker']) if (!buyer.includes(k)) { console.error('BUYER DETECTOR KEY MISSING',k); fail++; }
+// RFQ bypass guards: no title-rule opt-out anywhere in src, and RFQ image
+// injection must consult the deterministic map BEFORE any getProductImage
+// override, so a stale RFQ-id override can never beat a mapped category.
+for (const f of walk('src')) {
+  const srcText = readFileSync(f,'utf8');
+  if (srcText.includes('skipTitleRule')) { console.error('SKIP-TITLE-RULE bypass present in',f); fail++; }
+}
+const home = readFileSync('src/components/marketplace/TradeWheelHomePageBelowFold.tsx','utf8');
+const sanitizedIdx = home.indexOf('const sanitizedRfqs');
+const homeDetIdx = home.indexOf('deterministicOverrideImageFor(', sanitizedIdx);
+const homeOvIdx = home.indexOf('getProductImage(', sanitizedIdx);
+if (sanitizedIdx < 0 || homeDetIdx < 0 || homeOvIdx < 0 || homeDetIdx > homeOvIdx || !home.includes('deterministicOverrideImageFor(subject)')) {
+  console.error('PRECEDENCE FAIL sanitizedRfqs: deterministic must precede getProductImage RFQ override'); fail++;
+}
+const rfqSvc = readFileSync('src/services/rfqMarketDemandService.ts','utf8');
+const prewarmIdx = rfqSvc.indexOf('export function prewarmAndAutoSaveRfqImages');
+const rfqDetIdx = rfqSvc.indexOf('deterministicOverrideImageFor(', prewarmIdx);
+const rfqOvIdx = rfqSvc.indexOf('getProductImage(', prewarmIdx);
+if (prewarmIdx < 0 || rfqDetIdx < 0 || rfqOvIdx < 0 || rfqDetIdx > rfqOvIdx) {
+  console.error('PRECEDENCE FAIL rfqMarketDemandService: deterministic must precede getProductImage RFQ override injection'); fail++;
+}
+// Rice must be a whole word so "price" never classifies as rice.
+if (!mapSrc.includes(String.raw`\brice\b`) || mapSrc.includes('/rice|basmati')) { console.error('RICE REGEX FAIL deterministicImageMap: use \\brice\\b'); fail++; }
+const imageUrlUtils = readFileSync('src/utils/imageUrlUtils.ts','utf8');
+if (!imageUrlUtils.includes(String.raw`\brice\b`)) { console.error('RICE REGEX FAIL imageUrlUtils: use \\brice\\b'); fail++; }
+for (const tok of ['pvdf','floorplan','silver']) if (!imageUrlUtils.includes(tok)) { console.error('FORBIDDEN TOKEN MISSING imageUrlUtils',tok); fail++; }
+// Validator must stay wired into the build so a bypass fails the deploy.
+const pkg = JSON.parse(readFileSync('package.json','utf8'));
+if (!String(pkg.scripts?.build || '').startsWith('node scripts/validate-images.mjs &&')) { console.error('BUILD WIRING FAIL package.json build must run validate-images first'); fail++; }
 console.log(`validate-images: ${entries.length} mappings, ${scanned} data files scanned, ${fail} failure(s)`);
 process.exit(fail?1:0);

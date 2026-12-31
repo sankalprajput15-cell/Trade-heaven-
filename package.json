@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && esbuild serverApp.ts --bundle --platform=node --format=cjs --packages=external --minify --outfile=dist/server.cjs && cp -f public/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt",
+    "build": "node scripts/validate-images.mjs && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && esbuild serverApp.ts --bundle --platform=node --format=cjs --packages=external --minify --outfile=dist/server.cjs && cp -f public/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt dist/7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a.txt",
     "start": "node server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "validate:images": "node scripts/validate-images.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",

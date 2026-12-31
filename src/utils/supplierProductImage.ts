@@ -225,7 +225,7 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.coal;
   } else if (/vanilla|cinnamon|cardamom|clove|saffron/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.vanilla;
-  } else if (/rice|basmati|paddy|flour|grain|wheat/.test(s)) {
+  } else if (/\brice\b|basmati|paddy|flour|grain|wheat/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.rice;
   } else if (/shrimp|seafood|fish|lobster|crab|tuna|salmon|prawn|marine\s*food/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.seafood;

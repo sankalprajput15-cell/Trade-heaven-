@@ -602,7 +602,6 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                           productTitle={supplierMedia.productOfSupplyTitle || `${company.companyName} ${company.description || ''}`}
                           category={isMelissaCompany ? 'CHEMICALS' : (supplierMedia.productOfSupplyCategory || company.businessType)}
                           type="product"
-                          skipTitleRule={true}
                           isThumbnail
                           onExhaustedFallback={() =>
                             setFailedThumbIds(prev => (prev[company.id] ? prev : { ...prev, [company.id]: true }))
