@@ -6,6 +6,7 @@ import { generateContextualPageRfqs, ContextualPageRfqOptions } from '../data/wo
 import { sanitizeRealContactPhone, sanitizeRealContactEmail, isSyntheticFakeRfqRecord } from '../utils/realContactValidator';
 import { productImageManagerService } from './productImageManagerService';
 import { isGenericOrPlaceholderImageUrl } from '../utils/imageUrlUtils';
+import { deterministicOverrideImageFor } from '../utils/deterministicImageMap';
 import { resolveRealisticB2bMoq, sanitizeRfqForB2B } from '../utils/b2bTradeSanitizer';
 import { buildClientTradeHeavenRfqs } from './clientTradeHeavenPatcher';
 
@@ -469,6 +470,18 @@ export function prewarmAndAutoSaveRfqImages(rfqs: RfqRequirement[]): void {
   rfqs.slice(0, 24).forEach((rfq, idx) => {
     const cleanTitle = String(rfq.productName || rfq.title || '').trim();
     if (cleanTitle.length < 3) return;
+
+    // Deterministic mapped category beats any RFQ-id override and any
+    // background visual discovery/auto-upload: inject it first and stop,
+    // so no override can be written over a mapped RFQ.
+    const fixed = deterministicOverrideImageFor(`${cleanTitle} ${rfq.category || ''}`);
+    if (fixed) {
+      rfq.image = fixed;
+      (rfq as any).image_url = fixed;
+      rfq.images = [fixed];
+      claimedBatchUrls.add(fixed.split('?')[0]);
+      return;
+    }
 
     // Only reuse an existing override bound specifically to this exact RFQ ID (never copy another listing's image by title)
     const existingIdOverride = productImageManagerService.getProductImage(rfq.id);

@@ -2260,16 +2260,14 @@ class ProductImageManagerService {
     productTitle?: string;
     category?: string;
     imageIndex?: number;
-    skipTitleRule?: boolean;
   }): string | undefined {
-    const { src, productId, productTitle, category, imageIndex = 0, skipTitleRule = false } = params;
+    const { src, productId, productTitle, category, imageIndex = 0 } = params;
     // 0. DETERMINISTIC PRECEDENCE — mapped category beats server/local/manual
     // overrides, title rules, replacements, category/global defaults and src.
-    // skipTitleRule is the explicit opt-out (e.g. logo/avatar callers pass no title).
-    if (!skipTitleRule) {
-      const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''}`);
-      if (fixed) return fixed;
-    }
+    // No opt-out: logo/avatar callers pass no title/category, so the
+    // deterministic lookup simply returns null for them.
+    const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''}`);
+    if (fixed) return fixed;
     const normalizedSrc = src ? normalizeProductAssetUrl(src) : undefined;
     const deletedList = Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : [];
     const isUrlDeletedOrBlocked = (u?: string): boolean => {
@@ -2294,7 +2292,7 @@ class ProductImageManagerService {
       return undefined;
     };
     const getExplicitTitleRule = (): ProductImageOverrideEntry | undefined => {
-      if (skipTitleRule || !productTitle) return undefined;
+      if (!productTitle) return undefined;
       const normT = productTitle.trim().toLowerCase().replace(/\s+/g, ' ');
       if (!normT) return undefined;
       const rule = this.state.overrides[`title:${normT}`];
