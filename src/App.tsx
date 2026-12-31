@@ -3824,7 +3824,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       return;
     }
     if (target === 'SUPPLIERS_DIRECTORY' || target === 'SUPPLIERS' || target === 'EXPORTERS') {
+      setSelectedProduct(null);
+      setSelectedRfqForModal(null);
+      setStorefrontCompanyId(null);
       setActiveView('SUPPLIERS_DIRECTORY');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (target === 'BUYERS_DIRECTORY' || target === 'BUYERS' || target === 'VERIFIED_BUYERS' || target === 'IMPORTERS') {
@@ -3934,7 +3938,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           selectedBlogSlug={selectedBlogSlug}
           selectedWholesaleSlug={selectedWholesaleSlug}
         />
-        <React.Suspense fallback={<TradeHeavenDataLoader size="fullscreen" />}>
+        <React.Suspense key={activeView} fallback={<TradeHeavenDataLoader size="fullscreen" />}>
           <NotFoundView
             attemptedView={typeof window !== 'undefined' ? window.location.pathname : initialPath}
             onNavigate={handleNavigate}

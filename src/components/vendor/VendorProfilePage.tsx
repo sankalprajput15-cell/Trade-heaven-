@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getEntityVerificationBadge } from '../../utils/verificationBadgeUtils';
 import { 
   DetailedVendorProfile, 
   Product, 
@@ -18,6 +19,7 @@ import { PremiumContactGate } from '../common/PremiumContactGate';
 import { securityService } from '../../services/securityService';
 import { getAllSuppliersWithUsers } from '../../services/apiService';
 import { getSavedLiveProducts } from '../../services/liveCatalogSearchService';
+import { getCatalogProducts } from '../../data/catalogLoader';
 import { UnifiedContactInquiryModal } from '../modals/UnifiedContactInquiryModal';
 import { SafeImage } from '../common/SafeImage';
 import { tradeHeavenMediationService } from '../../services/tradeHeavenMediatorEngine';
@@ -402,11 +404,12 @@ export const VendorProfilePage: React.FC<Props> = ({
   const curr = (CURRENCY_RATES || []).find(c => c.code === selectedCurrency) || CURRENCY_RATES?.[0] || { code: 'USD', symbol: '$', rateToUSD: 1 };
 
   const mergedProductsPool = React.useMemo(() => {
-    const base = products && products.length > 0 ? products : MOCK_PRODUCTS;
-    const savedLive = getSavedLiveProducts();
-    if (savedLive.length === 0) return base;
-    const seen = new Set(base.map(p => p.id));
-    return [...base, ...savedLive.filter(p => p?.id && !seen.has(p.id))];
+    const seen = new Set<string>();
+    const merged: typeof MOCK_PRODUCTS = [];
+    for (const p of [...(products || []), ...getCatalogProducts(), ...MOCK_PRODUCTS, ...getSavedLiveProducts()]) {
+      if (p?.id && !seen.has(p.id)) { seen.add(p.id); merged.push(p); }
+    }
+    return merged;
   }, [products]);
   
   const directCompanyProducts = mergedProductsPool.filter(p => {
@@ -434,7 +437,7 @@ export const VendorProfilePage: React.FC<Props> = ({
 
     const prodSup = (p.supplierName || '').trim().toLowerCase();
     const profName = (profile.companyName || '').trim().toLowerCase();
-    return Boolean(prodSup && profName && prodSup === profName);
+    return Boolean(prodSup && profName && (prodSup === profName || prodSup.replace(/[^a-z0-9]+/g,'-') === profName.replace(/[^a-z0-9]+/g,'-')));
   });
 
   const supplierMedia = React.useMemo(
@@ -799,7 +802,7 @@ export const VendorProfilePage: React.FC<Props> = ({
                   <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Trade Assurance
                   </div>
-                  {String(profile.tier || '').toUpperCase() === 'FREE' ? (
+                  {!getEntityVerificationBadge({ tier: profile.tier, isVerifiedKYC: profile.isVerifiedKYC }).isKycVerified ? (
                     <div className="mt-1 space-y-1">
                       <div className="text-sm font-black text-amber-700">Upgrade Eligible</div>
                       {(onOpenUpgradeModal || onNavigate) && (
