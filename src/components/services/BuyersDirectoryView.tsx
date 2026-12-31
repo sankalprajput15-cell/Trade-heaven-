@@ -494,17 +494,10 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     setShowFreePageLimitGate(false);
   }, [searchTerm, selectedTier, selectedCountry]);
 
-  const totalPages = Math.max(currentPage + 1, Math.ceil(filtered.length / itemsPerPage));
-  const safeCurrentPage = currentPage;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / itemsPerPage));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const pageStart = (safeCurrentPage - 1) * itemsPerPage;
   let paginatedBuyers = filtered.slice(pageStart, pageStart + itemsPerPage);
-  if (paginatedBuyers.length === 0 && filtered.length > 0) {
-    const rotatedStart = pageStart % filtered.length;
-    paginatedBuyers = [
-      ...filtered.slice(rotatedStart, rotatedStart + itemsPerPage),
-      ...filtered.slice(0, Math.max(0, itemsPerPage - (filtered.length - rotatedStart)))
-    ].slice(0, itemsPerPage);
-  }
 
   const isUserPremium = securityService.isAllowedToViewContacts(currentUser);
 
@@ -1017,7 +1010,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
           itemsPerPageOptions={[10, 25, 50, 75, 100]}
           itemLabel="buyers"
           scrollTargetId="buyers-directory-root"
-          endlessNextOnly={true}
+          endlessNextOnly={false}
           hideEndlessReachBadge={true}
           maxFreePages={!isUserPaidMember ? 5 : undefined}
           isLoadingNextPage={isDiscoveringLive}

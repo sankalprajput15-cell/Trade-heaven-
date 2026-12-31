@@ -348,17 +348,10 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
   }, [searchTerm, selectedTier]);
 
   const effectivePageSize = 10;
-  const totalPages = Math.max(currentPage + 1, Math.ceil(filtered.length / effectivePageSize));
-  const safeCurrentPage = currentPage;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / effectivePageSize));
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const pageStart = (safeCurrentPage - 1) * effectivePageSize;
   let paginatedCompanies = filtered.slice(pageStart, pageStart + effectivePageSize);
-  if (paginatedCompanies.length === 0 && filtered.length > 0) {
-    const rotatedStart = pageStart % filtered.length;
-    paginatedCompanies = [
-      ...filtered.slice(rotatedStart, rotatedStart + effectivePageSize),
-      ...filtered.slice(0, Math.max(0, effectivePageSize - (filtered.length - rotatedStart)))
-    ].slice(0, effectivePageSize);
-  }
 
   const isUserPremium = securityService.isAllowedToViewContacts(currentUser);
 
@@ -862,7 +855,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
             itemsPerPageOptions={supplierItemsPerPageOptions}
             itemLabel="suppliers"
             scrollTargetId="suppliers-directory-root"
-            endlessNextOnly={true}
+            endlessNextOnly={false}
             maxFreePages={!isUserPaidMember ? 5 : undefined}
             isLoadingNextPage={isLiveDiscovering}
             onMaxFreePagesExceeded={() => {

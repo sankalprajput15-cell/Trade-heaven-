@@ -187,7 +187,7 @@ export const CATEGORIES_TREE = [
       'Crocodile & Exotic Leather Belts',
       'Leather Wallets & Bags'
     ],
-    count: '2,420+ Verified Suppliers | 1,180+ RFQs'
+    count: 'Sample listings · Preview only'
   },
   {
     id: 'cat-bamboo-wood-products',

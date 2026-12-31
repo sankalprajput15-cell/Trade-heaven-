@@ -388,6 +388,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         else if (/\b(icumsa\s*45|icumsa\s*150|refined\s*(?:cane\s*|white\s*)?sugar)\b/.test(text)) fam = 'icumsa';
         else if (/\b(basmati|1121\s*steam|golden\s*sella)\b/.test(text)) fam = 'basmati';
         else if (/\bvanilla\b/.test(text)) fam = 'vanilla';
+        else if (/germanium|gecl4/.test(text)) fam = 'germanium';
         else if (/\b(crude\s*oil|espo|blco)\b/.test(text)) fam = 'crude-oil';
         else if (/\b(prilled\s*urea|granular\s*urea|urea\s*46|\burea\b)\b/.test(text)) fam = 'urea';
         else if (/\b(frozen\s*(?:prawns?|shrimp)|vannamei|black\s*tiger\s*prawns?|prawns?|shrimp)\b/.test(text)) fam = 'prawns';
@@ -709,7 +710,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
           <div className={`grid ${rfqGridColsClass} gap-3 sm:gap-4`}>
             {sanitizedRfqs.map((rfq, idx) => {
               const safeQty = Math.max(1, Number(rfq.targetQuantity || 20));
-              const safeBids = Math.max(1, Number(rfq.quotesCount || 2));
+              const safeBids = Math.max(0, Number(rfq.quotesCount || 0));
               const safePrice = Number(rfq.targetPriceUsd || 0) > 0 ? Number(rfq.targetPriceUsd) : 120;
               const rawPhoto =
                 (rfq as any).image_url || (rfq as any).image || (rfq as any).images?.[0] || '';
@@ -746,7 +747,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         </span>
                         {isSampleOrGeneratedRfq(rfq) ? (
                           <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0">
-                            Market Demand
+                            Sample — Preview only
                           </span>
                         ) : (
                           <span className="font-bold text-emerald-700 shrink-0 tabular-nums">
@@ -789,7 +790,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       <span className="hidden sm:inline text-[10px] text-slate-500 font-normal">
                         {rfq.postedLabel || getFreshRfqDate(rfq)}
                       </span>
-                      <span>{'Quote →'}</span>
+                      <span>{isSampleOrGeneratedRfq(rfq) ? 'Preview only' : 'Quote →'}</span>
                     </span>
                   </div>
                 </article>
@@ -921,6 +922,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         Number(prod.fobPriceUsd || 0) > 0
                           ? Number(prod.fobPriceUsd)
                           : spec.benchmarkUnitPriceUsd;
+                      const priceTiers = Array.isArray(prod.priceTiers) ? prod.priceTiers.filter(t => Number(t?.priceUsd || 0) > 0) : [];
+                      const minUnitPrice = Number(priceTiers[priceTiers.length - 1]?.priceUsd ?? unitPrice) || unitPrice;
+                      const maxUnitPrice = Number(priceTiers[0]?.priceUsd ?? unitPrice) || unitPrice;
                       return (
                         <article
                           key={prod.id}
@@ -950,7 +954,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                                 {prod.title}
                               </h4>
                               <div className="text-xs font-black text-[#0F294D] tabular-nums truncate">
-                                {formatPrice(unitPrice)}
+                                {minUnitPrice > 0 && maxUnitPrice > minUnitPrice ? `${formatPrice(minUnitPrice)} – ${formatPrice(maxUnitPrice)}` : formatPrice(unitPrice)}
                                 <span className="text-[10px] font-medium text-slate-500"> / {spec.unitSingular}</span>
                               </div>
                               <div className="text-[10px] text-slate-500 truncate">
