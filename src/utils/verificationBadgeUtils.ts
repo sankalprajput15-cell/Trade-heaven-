@@ -29,12 +29,17 @@ export function isPaidPlanTier(tier?: string | null): boolean {
   return /\b(BASIC|SILVER|GOLD|PLATINUM|VIP|PRO|ENTERPRISE|PREMIUM|ESTABLISHMENT)\b/.test(norm);
 }
 
+export function isKycEligibleTier(tier?: string | null): boolean {
+  const norm = String(tier || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+  return isPaidPlanTier(tier) && norm !== 'BASIC' && !norm.startsWith('BASIC_');
+}
+
 export function isEffectivelyVerifiedEntity(input: {
   tier?: string | null;
   isVerifiedKYC?: boolean | null;
   supplierIsVerified?: boolean | null;
 }): boolean {
-  if (!isPaidPlanTier(input.tier)) return false;
+  if (!isKycEligibleTier(input.tier)) return false;
   return Boolean(input.isVerifiedKYC ?? input.supplierIsVerified);
 }
 
@@ -89,7 +94,7 @@ export function getEntityVerificationBadge(input: {
     isPaidPlanTier(input.tier) &&
     String(input.membershipStatus || '').trim().toLowerCase() !== 'free';
   const tierLabel = isPaid ? getPlanTierLabel(input.tier) : 'Free Member';
-  const isKycVerified = isPaid && Boolean(input.isVerifiedKYC ?? input.supplierIsVerified);
+  const isKycVerified = isPaid && isKycEligibleTier(input.tier) && Boolean(input.isVerifiedKYC ?? input.supplierIsVerified);
   const trustScore = isKycVerified
     ? getDisplayTrustScore({
         tier: input.tier,
