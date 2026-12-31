@@ -315,6 +315,12 @@ export function resolveRealisticB2bMoq(item: {
     moq = clampOrPickQty(existingQty, 25, 1000, [50, 100, 250, 500], seed);
     price = clampOrPickPrice(rawPrice, 18, 145, seed);
   }
+  // 2b. Discrete jewellery / optics / sporting goods — Pieces, NEVER Metric Tons/Liters
+  else if (/\b(pool\s*cue|ferrule|earrings?|hoop\s*earrings?|necklace|bracelet|pendant|brooch|cufflinks?|germanium|aspheric\s*lens|optical\s*lens|diamond[-\s]*turned)\b/i.test(titleText) && !isScrap) {
+    unit = 'Pieces';
+    moq = clampOrPickQty(existingQty, 100, 20000, [500, 1000, 2500, 5000], seed);
+    price = clampOrPickPrice(rawPrice, 0.8, 180, seed);
+  }
   // 3. Complete Turnkey Plants / Production Lines / Power Plants (NOT standalone spares/scrap)
   else if (
     TURNKEY_PLANT_REGEX.test(titleText) &&
