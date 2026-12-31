@@ -81,8 +81,8 @@ const AD_TAGLINES = [
   {
     tag: 'Premium Supplier Spotlight',
     headline: 'High-Capacity Industrial & Commercial Export Showcase',
-    subline: 'Factory-direct pricing with zero middleman markup and guaranteed 24-hour RFQ response.',
-    offerHighlight: 'Trade Assurance Options Available',
+    subline: 'Factory-direct pricing with zero middleman markup and fast RFQ response during UK/US business hours.',
+    offerHighlight: 'KYB Verified · Inspection Available',
     accentClass: 'from-[#0F294D]/92 via-[#172554]/80 to-[#0F294D]/25'
   }
 ];
@@ -104,7 +104,6 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
       const tierStr = String(comp.tier || 'GOLD').toUpperCase();
       const tier: 'VIP' | 'GA' | 'GOLD' =
         tierStr.includes('VIP') ? 'VIP' : tierStr.includes('PLAT') ? 'GA' : 'GOLD';
-      const assuranceK = Math.max(50, Math.round(Number(comp.tradeAssuranceLimitUsd || 150000) / 1000));
       return {
         id: `company-ad-${comp.id || idx}`,
         companyId: comp.id,
@@ -115,8 +114,19 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
         headline: comp.companyName,
         subline: comp.description || tpl.subline,
         offerHighlight: tpl.offerHighlight,
-        assuranceLabel: `$${assuranceK}k Trade Assurance`,
-        bannerImage: BANNER_POOL[idx % BANNER_POOL.length],
+        assuranceLabel: 'KYB Verified · Documents Checked',
+        bannerImage: (() => {
+          const own = String((comp as any).bannerUrl || (comp as any).logoUrl || '');
+          if (/^\/(assets|src)\//.test(own) || /^https:\/\/tradeheaven\.net\/assets\//.test(own)) return own;
+          const hay = `${comp.companyName} ${comp.description || ''} ${(comp as any).industry || ''} ${comp.country || ''}`.toLowerCase();
+          if (/rice|husk|agro|food|vanilla|berry|jam|seafood|crab|shrimp|grain|oil|meat|sugar/.test(hay)) return bulkTradeBanner;
+          if (/jet|fuel|diesel|en590|petroleum|energy/.test(hay)) return globalLogisticsBanner;
+          if (/machin|industrial|factory|equipment|generator/.test(hay)) return factoryMachineryBanner;
+          if (/korea|vietnam|china|india|indonesia|madagascar|asia/.test(hay)) return asiaTradeBanner;
+          if (/united states|usa|canada|america/.test(hay)) return americasTradeBanner;
+          if (/europe|uk|united kingdom|germany|france|poland/.test(hay)) return europeTradeBanner;
+          return BANNER_POOL[idx % BANNER_POOL.length];
+        })(),
         accentClass: tpl.accentClass
       };
     });

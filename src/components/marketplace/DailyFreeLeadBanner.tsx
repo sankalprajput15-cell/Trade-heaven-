@@ -213,7 +213,7 @@ export const DailyFreeLeadBanner: React.FC<Props> = ({
             <p className="font-bold leading-snug text-slate-900">
               Want Serious, Ready-to-Buy Importers?{' '}
               <span className="font-normal text-slate-700">
-                Skip the risk and unlock pre-vetted global buyers, guaranteed RFQs, and secure trade protection.
+                Skip the risk and access buyer RFQs when real demand is available, with sample demand clearly labelled.
               </span>
             </p>
           </div>

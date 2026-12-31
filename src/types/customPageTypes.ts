@@ -171,7 +171,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         type,
         props: {
           eyebrow: 'Global B2B Trade Desk',
-          headline: 'Direct Factory Sourcing With Trade Assurance Options',
+          headline: 'Direct Factory Sourcing With KYB Verification',
           subheadline: 'Connect directly with audited international manufacturers, compare container-load FOB pricing, and settle directly bank-to-bank with Verification-Backed Trade Assurance.',
           backgroundImageUrl: '',
           overlayOpacity: 75,
@@ -252,7 +252,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
           items: [
             { title: 'Verified Exporters', description: 'Every factory completes compliance screening, registration checks, and capacity review.', tag: 'Trust' },
             { title: 'Verification-Backed Trade Assurance', description: 'Bank-to-bank settlements (SWIFT MT103, DLC, SBLC, or CAD) aligned to pre-shipment SGS / Intertek inspection and Bill of Lading milestones.', tag: 'Security' },
-            { title: 'Global Logistics', description: 'Door-to-port and CIF/FOB container scheduling across 180+ trading corridors.', tag: 'Freight' }
+            { title: 'Global Logistics', description: 'Door-to-port and CIF/FOB container scheduling across international trading corridors.', tag: 'Freight' }
           ]
         },
         style: baseStyle
@@ -264,8 +264,8 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         props: {
           columns: 4,
           items: [
-            { value: '180+', label: 'Countries Covered', sublabel: 'Active import & export corridors' },
-            { value: '100%', label: 'Inspection-Verified', sublabel: 'Bank-to-bank settlement milestones' },
+            { value: '4', label: 'Focus Regions', sublabel: 'USA, Canada, UK & Europe' },
+            { value: 'KYB', label: 'Documents Checked', sublabel: 'Inspection coordination; bank-to-bank settlement' },
             { value: '24 hrs', label: 'Supplier Response', sublabel: 'Direct manufacturer quotes' },
             { value: 'SGS / TÜV', label: 'Audit Standards', sublabel: 'Pre-shipment quality checks' }
           ]
@@ -327,7 +327,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
               price: '$6,500',
               cadence: 'per year',
               highlighted: false,
-              features: ['Guaranteed Buyer Matchmaking', 'Custom Page & Ad Spotlight', 'SGS Pre-Shipment Coordination', 'Full Treasury Support'],
+              features: ['Buyer RFQ Access', 'Custom Page & Ad Spotlight', 'SGS Pre-Shipment Coordination', 'Full Treasury Support'],
               ctaLabel: 'Talk to Advisors',
               ctaAction: 'OPEN_CONTACT_MODAL',
               ctaTarget: 'CONTACT_US'

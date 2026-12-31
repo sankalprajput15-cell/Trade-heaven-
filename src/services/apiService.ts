@@ -35,6 +35,8 @@ import { bigrockApi, mapInquiryToRfq, DbListing } from './bigrockApi';
 import { productImageManagerService, normalizeProductAssetUrl } from './productImageManagerService';
 import { getSavedLiveSuppliers } from './liveCatalogSearchService';
 import { pickVerifiedSectorImage } from '../utils/supplierProductImage';
+// Shared used-set so company logo/banner fallbacks do not repeat across profiles in a session.
+const usedCompanyImageUrls = new Set<string>();
 import {
   sanitizeProductForB2B,
   sanitizeRfqForB2B,
@@ -919,8 +921,8 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
       logoUrl:
         u.avatarUrl && !u.avatarUrl.includes('unsplash.com')
           ? u.avatarUrl
-          : pickVerifiedSectorImage(`${cleanCompanyName || u.name || ''} ${u.country || ''} ${userCategories.join(' ')}`, u.id),
-      bannerUrl: pickVerifiedSectorImage(`${cleanCompanyName || u.name || ''} industrial export`, `${u.id}-banner`),
+          : pickVerifiedSectorImage(`${cleanCompanyName || u.name || ''} ${u.country || ''} ${userCategories.join(' ')}`, u.id, usedCompanyImageUrls),
+      bannerUrl: pickVerifiedSectorImage(`${cleanCompanyName || u.name || ''} ${userCategories.join(' ')}`, `${u.id}-banner`, usedCompanyImageUrls),
       description:
         customDesc ||
         (isFreeTier
@@ -1124,7 +1126,7 @@ export const api = {
         isPremium: false,
         membershipStatus: 'free',
         tier: 'FREE',
-        avatarUrl: pickVerifiedSectorImage(`${payload.companyName || payload.name || ''}`, clean)
+        avatarUrl: pickVerifiedSectorImage(`${payload.companyName || payload.name || ''}`, clean, usedCompanyImageUrls)
       };
 
       stored[newUser.id] = newUser;
@@ -1170,7 +1172,7 @@ export const api = {
       membershipStatus: 'free',
       tier: application.roleIntent === 'VERIFIED_SUPPLIER' ? 'SILVER' : 'FREE',
       joinedDate: new Date().toISOString().split('T')[0],
-      avatarUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, userId)
+      avatarUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, userId, usedCompanyImageUrls)
     };
 
     stored[newUser.id] = newUser;
@@ -1202,8 +1204,8 @@ export const api = {
         certifications: (application.certifications?.length ?? 0) > 0 ? application.certifications : ['ISO 9001:2015', 'CE Certified'],
         factorySizeSqM: 18000,
         productionLines: 6,
-        logoUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, userId),
-        bannerUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, `${userId}-banner`),
+        logoUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, userId, usedCompanyImageUrls),
+        bannerUrl: pickVerifiedSectorImage(`${application.companyName} ${(application.primaryCategories || []).join(' ')}`, `${userId}-banner`, usedCompanyImageUrls),
         description: `Verified manufacturer & exporter specializing in ${(application.primaryCategories || []).join(', ') || 'industrial manufacturing'}. KYB verified facility supporting direct bank-to-bank settlement and SGS/Intertek inspection.`,
         contactPerson: application.fullName,
         contactEmail: application.corporateEmail,
@@ -3106,8 +3108,8 @@ export const api = {
       certifications: supplier.certifications || ['ISO 9001:2015', 'CE Marking'],
       factorySizeSqM: supplier.factorySizeSqM || 25000,
       productionLines: supplier.productionLines || 8,
-      logoUrl: supplier.logoUrl && !supplier.logoUrl.includes('unsplash.com') ? supplier.logoUrl : pickVerifiedSectorImage(`${supplier.companyName || ''} ${supplier.description || ''}`, supplier.id),
-      bannerUrl: supplier.bannerUrl && !supplier.bannerUrl.includes('unsplash.com') ? supplier.bannerUrl : pickVerifiedSectorImage(`${supplier.companyName || ''} ${supplier.description || ''}`, `${supplier.id || 'supp'}-banner`),
+      logoUrl: supplier.logoUrl && !supplier.logoUrl.includes('unsplash.com') ? supplier.logoUrl : pickVerifiedSectorImage(`${supplier.companyName || ''} ${supplier.description || ''}`, supplier.id, usedCompanyImageUrls),
+      bannerUrl: supplier.bannerUrl && !supplier.bannerUrl.includes('unsplash.com') ? supplier.bannerUrl : pickVerifiedSectorImage(`${supplier.companyName || ''} ${supplier.description || ''}`, `${supplier.id || 'supp'}-banner`, usedCompanyImageUrls),
       description: supplier.description || 'Exporter of premium commercial and industrial goods with verified audits.',
       contactPerson: supplier.contactPerson || callerUser?.name || 'Export Sales Director',
       contactEmail: supplier.contactEmail || callerUser?.email || 'support@tradeheaven.net',
@@ -3472,8 +3474,8 @@ export const api = {
       activeRfqsCount: 1,
       completedImportsCount: 15,
       tradeAssuranceEscrowSecuredUsd: 500000,
-      logoUrl: buyer.logoUrl && !buyer.logoUrl.includes('unsplash.com') ? buyer.logoUrl : pickVerifiedSectorImage(`${buyer.companyName || ''} ${(buyer.targetCategories || []).join(' ')}`, buyer.id),
-      bannerUrl: buyer.bannerUrl && !buyer.bannerUrl.includes('unsplash.com') ? buyer.bannerUrl : pickVerifiedSectorImage(`${buyer.companyName || ''} ${(buyer.targetCategories || []).join(' ')}`, `${buyer.id || 'buyer'}-banner`),
+      logoUrl: buyer.logoUrl && !buyer.logoUrl.includes('unsplash.com') ? buyer.logoUrl : pickVerifiedSectorImage(`${buyer.companyName || ''} ${(buyer.targetCategories || []).join(' ')}`, buyer.id, usedCompanyImageUrls),
+      bannerUrl: buyer.bannerUrl && !buyer.bannerUrl.includes('unsplash.com') ? buyer.bannerUrl : pickVerifiedSectorImage(`${buyer.companyName || ''} ${(buyer.targetCategories || []).join(' ')}`, `${buyer.id || 'buyer'}-banner`, usedCompanyImageUrls),
       description: buyer.description || 'Verified enterprise importer and wholesale distributor.',
       contactPerson: buyer.contactPerson || callerUser?.name || 'Director of Procurement',
       contactDesignation: buyer.contactDesignation || 'Procurement Lead',
@@ -3502,10 +3504,10 @@ export const api = {
     } catch {}
     return {
       announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
-      heroHeadline: "Connect with 5M+ Verified Global Buyers & Manufacturers",
-      heroSubheadline: "Direct factory wholesale prices, verified ISO/CE audits, Incoterms FOB/CIF container shipping, and Trade Protection Certificate payment protection.",
-      verifiedBuyersCount: "5,200,000+",
-      activeSuppliersCount: "480,000+",
+      heroHeadline: "Connect with Global Buyers & Manufacturers",
+      heroSubheadline: "Direct factory wholesale prices, verification status shown per supplier, Incoterms FOB/CIF container shipping, and Trade Protection Certificate payment protection.",
+      verifiedBuyersCount: "Real + Sample",
+      activeSuppliersCount: "Directory",
       supportedCountriesCount: 184,
       featuredKeywords: ["CNC Milling", "LiFePO4 48V", "Forged Wheels", "TOPCon Solar", "HDPE Granules", "ST25 Rice", "Organic Denim"]
     };

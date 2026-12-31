@@ -469,7 +469,7 @@ export const PitchBuyerModal: React.FC<Props> = ({
                 <span>🛡️ Want Serious, Ready-to-Buy Importers?</span>
               </div>
               <p className="text-[11px] text-slate-300 font-normal">
-                Skip the risk and unlock pre-vetted global buyers, guaranteed RFQs, and secure trade protection.
+                Skip the risk and access buyer RFQs when real demand is available, with sample demand clearly labelled.
               </p>
             </div>
 
