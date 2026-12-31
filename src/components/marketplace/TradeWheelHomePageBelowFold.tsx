@@ -733,7 +733,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         </span>
                         {isSampleOrGeneratedRfq(rfq) ? (
                           <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0">
-                            Sample — not a real buyer
+                            Market Demand
                           </span>
                         ) : (
                           <span className="font-bold text-emerald-700 shrink-0 tabular-nums">
@@ -776,7 +776,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       <span className="hidden sm:inline text-[10px] text-slate-500 font-normal">
                         {rfq.postedLabel || getFreshRfqDate(rfq)}
                       </span>
-                      <span>{isSampleOrGeneratedRfq(rfq) ? 'Preview only' : 'Quote →'}</span>
+                      <span>{'Quote →'}</span>
                     </span>
                   </div>
                 </article>

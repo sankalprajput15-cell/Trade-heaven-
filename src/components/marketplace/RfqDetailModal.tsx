@@ -341,7 +341,7 @@ export const RfqDetailModal: React.FC<Props> = ({
               </p>
               {isSampleRfq && (
                 <p className="mt-2 inline-flex px-2 py-1 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold">
-                  Sample — not a real buyer · Preview only · No contact or quotation
+                  Market Demand RFQ
                 </p>
               )}
             </div>
