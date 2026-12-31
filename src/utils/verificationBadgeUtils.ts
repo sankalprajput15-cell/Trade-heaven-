@@ -31,7 +31,9 @@ export function isPaidPlanTier(tier?: string | null): boolean {
 
 export function isKycEligibleTier(tier?: string | null): boolean {
   const norm = String(tier || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
-  return isPaidPlanTier(tier) && norm !== 'BASIC' && !norm.startsWith('BASIC_');
+  // SILVER is the internal tier code for the Basic Plan (apiService maps Basic -> SILVER),
+  // so Basic/SILVER must never be KYC/KYB eligible.
+  return isPaidPlanTier(tier) && norm !== 'BASIC' && norm !== 'SILVER' && !norm.startsWith('BASIC_') && !norm.startsWith('SILVER_');
 }
 
 export function isEffectivelyVerifiedEntity(input: {

@@ -3,7 +3,7 @@ import {
   stripMismatchedCategoryModifiers,
   sanitizeProductSpecifications
 } from './catalogIntegrity';
-import { isPaidPlanTier, isSampleOrGeneratedRfq } from './verificationBadgeUtils';
+import { isPaidPlanTier, isKycEligibleTier, isSampleOrGeneratedRfq } from './verificationBadgeUtils';
 
 function hashSeed(input: string): number {
   let h = 2166136261;
@@ -1117,8 +1117,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       ? Number(product.rating.toFixed(1))
       : undefined;
 
-  const isSupplierPaid = isPaidPlanTier(product.supplierTier);
-  const safeSupplierIsVerified = isSupplierPaid ? Boolean(product.supplierIsVerified) : false;
+  const safeSupplierIsVerified = isKycEligibleTier(product.supplierTier) ? Boolean(product.supplierIsVerified) : false;
   const supplierTrustScore =
     safeSupplierIsVerified &&
     typeof product.supplierTrustScore === 'number' &&
@@ -1134,11 +1133,18 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
   const sanitizedDescription = (cleanDescription || '')
     .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
     .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1');
+  // Origin in the title must match the supplier country shown with its flag
+  // (seed vanilla titles carried an independent origin, e.g. Indonesia Origin
+  // beside a Papua New Guinea supplier/flag).
+  const alignedTitle =
+    cleanTitle && product.supplierCountry && locCleaned.country && locCleaned.country !== 'Global'
+      ? cleanTitle.replace(/-\s*[A-Za-z][A-Za-z ]*?\s+Origin\b/g, `- ${locCleaned.country} Origin`)
+      : cleanTitle;
 
   const result = {
     ...product,
     ...(resolvedCategory ? { category: resolvedCategory } : {}),
-    ...(cleanTitle ? { title: cleanTitle } : {}),
+    ...(alignedTitle ? { title: alignedTitle } : {}),
     ...(sanitizedDescription ? { description: sanitizedDescription } : {}),
     ...(cleanSpecs !== undefined ? { specifications: cleanSpecs } : {}),
     ...(product.supplierName ? { supplierName: locCleaned.companyName } : {}),
@@ -1510,7 +1516,7 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
     ? rawEmail.replace(/\s+/g, '').toLowerCase()
     : rawEmail;
   const isPaid = isPaidPlanTier(company.tier) && String(company.membershipStatus || '').toLowerCase() !== 'free';
-  const safeIsVerifiedKYC = isPaid ? Boolean(company.isVerifiedKYC) : false;
+  const safeIsVerifiedKYC = isPaid && isKycEligibleTier(company.tier) ? Boolean(company.isVerifiedKYC) : false;
   return {
     ...company,
     companyName: fixed.companyName,

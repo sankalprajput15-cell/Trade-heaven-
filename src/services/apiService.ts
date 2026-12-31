@@ -43,7 +43,7 @@ import {
   sanitizeCompanyForB2B,
   dedupeSampleRfqsByFamilyAndCountry
 } from '../utils/b2bTradeSanitizer';
-import { isPaidPlanTier } from '../utils/verificationBadgeUtils';
+import { isPaidPlanTier, isKycEligibleTier } from '../utils/verificationBadgeUtils';
 import {
   sanitizeRealContactPhone,
   sanitizeRealContactEmail,
@@ -780,7 +780,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
     const effectivePaid =
       isPaidPlanTier(effectiveTier) &&
       String(matchedUser?.membershipStatus || (s as any).membershipStatus || '').trim().toLowerCase() !== 'free';
-    const effectiveVerified = !effectivePaid
+    const effectiveVerified = !effectivePaid || !isKycEligibleTier(effectiveTier)
       ? false
       : overrideVal
         ? overrideVal !== 'free' && overrideVal !== 'pending'
@@ -902,7 +902,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
             : 'Trading Company'),
       tier: resolvedTier,
       status: u.status === 'SUSPENDED' ? 'SUSPENDED' : (u.status === 'PENDING' || (u.status as string) === 'PENDING_REVIEW') ? 'PENDING_REVIEW' : 'ACTIVE',
-      isVerifiedKYC: isFreeTier
+      isVerifiedKYC: isFreeTier || !isKycEligibleTier(resolvedTier)
         ? false
         : overrideVal
           ? overrideVal !== 'free' && overrideVal !== 'pending'
@@ -2101,12 +2101,12 @@ export const api = {
         })(),
         supplierIsVerified: ((): boolean => {
           const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
-          if (!isPaidPlanTier(rawTier)) return false;
+          if (!isKycEligibleTier(rawTier)) return false;
           return Boolean(l?.supplierIsVerified ?? l?.supplier_is_verified ?? false);
         })(),
         supplierTrustScore: ((): number | undefined => {
           const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
-          const verified = isPaidPlanTier(rawTier) && Boolean(l?.supplierIsVerified ?? l?.supplier_is_verified ?? false);
+          const verified = isKycEligibleTier(rawTier) && Boolean(l?.supplierIsVerified ?? l?.supplier_is_verified ?? false);
           if (!verified) return undefined;
           const ts = Number(l?.supplierTrustScore ?? l?.supplier_trust_score);
           return Number.isFinite(ts) && ts > 0 ? ts : undefined;

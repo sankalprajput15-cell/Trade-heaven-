@@ -382,8 +382,10 @@ export function resolveBuyerTradeProtectionUsd(buyer: Partial<DetailedBuyerProfi
 /**
  * Formats Verification badge cleanly (e.g. "$150k", "$500k", "$1.5M") — NEVER "$NaNk".
  */
-export function formatBuyerTradeProtection(_buyer: Partial<DetailedBuyerProfile> & Record<string, any>): string {
-  return 'KYB Verified';
+export function formatBuyerTradeProtection(buyer: Partial<DetailedBuyerProfile> & Record<string, any>): string {
+  const tier = String(buyer?.tier || '').trim().toUpperCase();
+  const eligible = ['GOLD', 'PLATINUM', 'VIP', 'PREMIUM', 'ESTABLISHMENT', 'ENTERPRISE'].some(k => tier.includes(k));
+  return eligible && Boolean(buyer?.isVerifiedKYC) ? 'KYB Verified' : 'Verification on request';
 }
 
 /**
