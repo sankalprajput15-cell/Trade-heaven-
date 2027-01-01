@@ -8,7 +8,7 @@ import {
 import { CRITICAL_BUILTIN_IMAGE_OVERRIDES } from '../data/criticalImageSeed';
 import { isIncognitoCheckMode } from '../utils/adminImageInspectorEvent';
 import { fetchWithTimeout } from '../utils/resilientFetch';
-import { deterministicOverrideImageFor } from '../utils/deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantFor, deterministicVariantPoolForCategory, deterministicCategoryFor } from '../utils/deterministicImageMap';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 
@@ -2267,7 +2267,7 @@ class ProductImageManagerService {
     // No opt-out: logo/avatar callers pass no title/category, so the
     // deterministic lookup simply returns null for them.
     const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''}`);
-    if (fixed) return fixed;
+    if (fixed) return deterministicVariantFor(`${productTitle || ''} ${category || ''}`, `${productId || ''}:${productTitle || ''}:${imageIndex}`) || fixed;
     const normalizedSrc = src ? normalizeProductAssetUrl(src) : undefined;
     const deletedList = Array.isArray(this.state.deletedUrls) ? this.state.deletedUrls : [];
     const isUrlDeletedOrBlocked = (u?: string): boolean => {
@@ -2442,7 +2442,13 @@ class ProductImageManagerService {
    */
   public resolveProductImages(product: Partial<Product> & { image?: string }): string[] {
     const fixedProduct = deterministicOverrideImageFor(`${product.title || ''} ${product.category || ''}`);
-    if (fixedProduct) return [fixedProduct];
+    if (fixedProduct) {
+      const cat = deterministicCategoryFor(`${product.title || ''} ${product.category || ''}`);
+      const pool = cat ? deterministicVariantPoolForCategory(cat) : [fixedProduct];
+      const start = pool.findIndex(u => u === deterministicVariantFor(`${product.title || ''} ${product.category || ''}`, `${product.id || ''}:${product.title || ''}`));
+      const rot = start > 0 ? [...pool.slice(start), ...pool.slice(0, start)] : pool;
+      return rot.slice(0, Math.max(1, Math.min(6, rot.length)));
+    }
     const rawImages = Array.isArray(product.images) && product.images.length > 0
       ? product.images.map(u => normalizeProductAssetUrl(u)).filter(Boolean)
       : product.image

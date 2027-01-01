@@ -45,6 +45,59 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   copper_cathode: 'https://tradeheaven.net/assets/deterministic/copper-cathode-20270101.svg',
 } as const;
 export type DeterministicCategory = keyof typeof DETERMINISTIC_CATEGORY_IMAGES;
+import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS as POOLS } from './verifiedBuyerImagePools';
+const poolUrls=(...keys:string[])=>keys.flatMap(k=>(POOLS as any)[k]||[]) as string[];
+const fileHas=(urls:string[],re:RegExp,not?:RegExp)=>urls.filter(u=>re.test(u)&&!(not&&not.test(u)));
+/** Canonical same-category variant pools: head + filename-filtered verified variants.
+ *  Unique per supplier/product seed within category; never cross-category. */
+export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
+  jam: fileHas(poolUrls('jam_spreads','agro_food'),/jam|marmalade|preserves|fruit[-_ ]?spread/i,/collagen|machine|dragon|dried|jelly-candy|your-logo|sugar-free/i),
+  sugar: fileHas(poolUrls('agro_food'),/icumsa|sugar/i,/snap-peas|sugar-free|jam|rice|tray|bagasse/i),
+  coffee: fileHas(poolUrls('agro_food'),/coffee|arabica|robusta/i,/vanilla|rice/i),
+  rice: fileHas(poolUrls('agro_food'),/basmati|jasmine[-_ ]?rice|rice[-_ ]?1121|1121.*rice/i,/husk|milling|cake|tteokbokki|bamboo/i),
+  seafood: fileHas(poolUrls('agro_food'),/shrimp|prawn|lobster|crab|seafood|salmon|tuna|vannamei/i,/diesel|en590|grain|rice/i),
+  en590: poolUrls('en590_diesel'),
+  jet_a1: fileHas(poolUrls('aviation_fuel'),/jet|aviation/i,/sugar-meat|ts-1|engine|navy/i),
+  petroleum: poolUrls('petroleum_crude'),
+  espo: fileHas(poolUrls('petroleum_crude'),/espo|crude/i,/hero|sunflower|shrimp/i),
+  coal: poolUrls('coal'),
+  copper_cathode: fileHas(poolUrls('copper_metal'),/cathode/i),
+  cashew: fileHas(poolUrls('agro_food'),/cashew/i),
+  gold: fileHas(poolUrls('copper_metal'),/gold|bullion/i),
+  scrap: fileHas(poolUrls('copper_metal'),/scrap|millberry/i),
+  tires: fileHas(poolUrls('automotive_ev'),/tires?|tyres?/i,/scrap/i),
+  welder: fileHas(poolUrls('machinery_industrial'),/weld/i),
+  excavator: fileHas(poolUrls('machinery_industrial'),/excavat/i),
+  lithium: fileHas(poolUrls('solar_renewable'),/lithium|battery/i),
+  urea: fileHas(poolUrls('chemicals_polymers'),/urea/i,/pvdf/i),
+  caustic: fileHas(poolUrls('chemicals_polymers'),/caustic/i,/soda-ash/i),
+  cement: fileHas(poolUrls('construction_building'),/cement/i,/showroom|pool/i),
+  germanium: fileHas(poolUrls('general_trade','electronics_tech'),/germanium|geo2/i,/jade|gold|plastic|cnc|copper|silicon|port/i),
+  sunflower_oil: fileHas(poolUrls('agro_food'),/sunflower/i,/vanilla|rice|diesel/i),
+  vanilla: fileHas(poolUrls('agro_food'),/vanilla/i,/coffee|cinnamon/i),
+  bamboo: fileHas(poolUrls('agro_food','general_trade'),/bamboo/i),
+  berries: fileHas(poolUrls('agro_food'),/berr|strawberry|blueberry|raspberry/i,/jam/i),
+  leather: fileHas(poolUrls('textiles_leather_apparel'),/leather|cowhide/i),
+};
+export function normalizeImageKey(url?:string|null):string{
+  let u=String(url||'').trim().split('?')[0].toLowerCase();
+  if(u.startsWith('/')) u='https://tradeheaven.net'+u;
+  return u;
+}
+export function deterministicVariantPoolForCategory(cat:DeterministicCategory):string[]{
+  const head=DETERMINISTIC_CATEGORY_IMAGES[cat];
+  const vars=(DETERMINISTIC_CATEGORY_VARIANTS[cat]||[]).map(u=>u.startsWith('/')?'https://tradeheaven.net'+u:u);
+  return Array.from(new Map([head,...vars].map(u=>[normalizeImageKey(u),u])).values());
+}
+export function deterministicVariantFor(subject:string,seed='',used?:Set<string>):string|null{
+  const cat=deterministicCategoryFor(subject); if(!cat) return null;
+  return seededPickUnique(deterministicVariantPoolForCategory(cat),seed||subject,used);
+}
+export function isDeterministicVariantUrl(subject:string,url?:string|null):boolean{
+  const cat=deterministicCategoryFor(subject); if(!cat||!url) return false;
+  const k=normalizeImageKey(url);
+  return deterministicVariantPoolForCategory(cat).some(u=>normalizeImageKey(u)===k);
+}
 /** Ordered classifier: specific commodities before generic sectors. */
 const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['jam', /\b(jam|marmalade|fruit\s*spread|preserves?)\b/],
@@ -76,7 +129,7 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['copper_cathode', /copper\s*cathode|electrolytic\s*copper(?!\s*powder)/],
   ['rice_husk', /rice\s*husk|husk\s*(pellet|briquette)/],
   ['vanilla', /vanilla/],
-  ['rice', /\brice\b|basmati|paddy/],
+  ['rice', /\brice\b|basmati|paddy|\bgrains?\b|wheat|corn|maize|soybean/],
   ['bamboo', /\bbamboo\b/],
   ['berries', /berr|strawberry|blueberry|raspberry/],
 ];
@@ -148,7 +201,8 @@ export function seededPickUnique(pool: readonly string[], seed: string, used?: S
   for (let i = 0; i < input.length; i++) { h ^= input.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
   for (let i = 0; i < clean.length; i++) {
     const cand = clean[(h + i) % clean.length];
-    if (!used || !used.has(cand)) { if (used) used.add(cand); return cand; }
+    const key = normalizeImageKey(cand);
+    if (!used || (!used.has(cand) && !used.has(key))) { if (used) { used.add(cand); used.add(key); } return cand; }
   }
   return clean[h % clean.length];
 }

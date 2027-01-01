@@ -31,7 +31,7 @@ import {
 import { productImageManagerService } from '../../services/productImageManagerService';
 import { pickVerifiedSectorImage, resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { isGenericOrPlaceholderImageUrl, isMismatchedProductImageUrl } from '../../utils/imageUrlUtils';
-import { deterministicOverrideImageFor } from '../../utils/deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantFor } from '../../utils/deterministicImageMap';
 import { getFreshRfqDate } from '../../utils/rfqDateUtils';
 import {
   belongsToPrimarySector,
@@ -430,12 +430,8 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       const subject = rfqSubject(r);
       const fixed = deterministicOverrideImageFor(subject);
       if (fixed) {
-        return {
-          ...r,
-          image: fixed,
-          image_url: fixed,
-          images: [fixed]
-        };
+        const variant = deterministicVariantFor(subject, `rfq:${r.id || ''}:${r.productName || r.title || ''}`, usedRfqUrls) || fixed;
+        return { ...r, image: variant, image_url: variant, images: [variant] };
       }
       const directOv = r?.id ? productImageManagerService.getProductImage(r.id) : undefined;
       if (directOv) {
@@ -510,12 +506,12 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       return true;
     });
     const sliced = dedupedOrdered.slice(0, verifiedSuppliersLimit);
-    const usedThumbs = new Set<string>();
+    const usedThumbs = new Set<string>([...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image)].map(u => String(u || '').split('?')[0].toLowerCase().trim()).filter(Boolean));
     return sliced.map(comp => ({
       company: comp,
       media: resolveSupplierProductMedia(comp, sanitizedProductsPool, usedThumbs)
     }));
-  }, [allVisibleSuppliers, displayCfg.pinnedSupplierIds, verifiedSuppliersLimit, sanitizedProductsPool]);
+  }, [allVisibleSuppliers, displayCfg.pinnedSupplierIds, verifiedSuppliersLimit, sanitizedProductsPool, featuredProductsList, sanitizedRfqs]);
 
   // Latest Registered Companies (prioritize newest added / server-registered companies, bounded to 8)
   const newlyRegisteredLayout =
@@ -551,7 +547,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     // hubs must not repeat them.
     const usedProductIds = new Set<string>(featuredProductsList.map(p => p.id));
     const usedImageKeys = new Set<string>(
-      [...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image)]
+      [...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image), ...verifiedSuppliersWithMedia.map(x => x.media.productOfSupplyImage)]
         .map(u => String(u || '').split('?')[0].toLowerCase().trim()).filter(Boolean)
     );
     const usedSupplierIds = new Set<string>(verifiedSuppliersWithMedia.map(x => x.company.id));
