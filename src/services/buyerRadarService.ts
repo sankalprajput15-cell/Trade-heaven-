@@ -313,6 +313,7 @@ export const buyerRadarService = {
       businessType: string;
       targetRole: BuyerRadarTargetRole;
       waveNumber?: number;
+      autoSave?: boolean;
     },
     user?: AuthUser | null,
     scope: BuyerRadarScope = 'ADMIN'

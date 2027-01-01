@@ -3020,6 +3020,9 @@ function th_presence_load() {
     return $out;
 }
 function th_presence_save($sessions) { @file_put_contents(th_presence_file(), json_encode($sessions), LOCK_EX); }
+function th_auth_events_file() { return __DIR__ . '/.th_auth_events.json'; }
+function th_auth_events_load() { $f=th_auth_events_file(); if(is_file($f)){ $d=json_decode((string)@file_get_contents($f),true); if(is_array($d)) return $d; } return []; }
+function th_auth_event_record($type,$s) { $events=th_auth_events_load(); array_unshift($events,['id'=>'evt-'.time().'-'.substr(md5(($s['email']??'').microtime(true)),0,8),'eventType'=>$type,'email'=>(string)($s['email']??''),'name'=>(string)($s['name']??''),'role'=>(string)($s['role']??''),'companyName'=>(string)($s['companyName']??''),'country'=>(string)($s['country']??''),'currentView'=>(string)($s['currentView']??''),'ipAddress'=>(string)($_SERVER['REMOTE_ADDR']??''),'timestamp'=>gmdate('c')]); @file_put_contents(th_auth_events_file(),json_encode(array_slice($events,0,100)),LOCK_EX); }
 function th_speed_scan() {
     $dirs = [__DIR__ . '/uploads', __DIR__ . '/images', __DIR__ . '/product-images'];
     $files = 0; $bytes = 0; $over = 0; $overBytes = 0;
@@ -3072,7 +3075,7 @@ switch ($action) {
                 $sessions[$em] = ['userId'=>(string)($claims['uid'] ?? ''),'email'=>$em,'name'=>(string)($claims['name'] ?? 'Master Admin'),
                   'role'=>'ADMIN','tier'=>'VIP','companyName'=>'Trade Heaven','country'=>'','currentView'=>'CLIENT_ADMIN','lastAction'=>'Viewing Admin Console',
                   'loggedInAt'=>$now,'lastActiveAt'=>$now,'lastActionAt'=>$now];
-                th_presence_save($sessions);
+                th_presence_save($sessions); th_auth_event_record('LOGIN',$sessions[$em]);
             }
         }
         $now = time(); $list = []; $online = 0;
@@ -3083,7 +3086,7 @@ switch ($action) {
             $list[] = $s;
         }
         $c = th_core_counts($pdo, $db_connected);
-        th_admin_json_out(['success'=>true,'sessions'=>$list,'recentAuthEvents'=>[],
+        th_admin_json_out(['success'=>true,'sessions'=>$list,'recentAuthEvents'=>th_auth_events_load(),
           'onlineCount'=>$online,'activeSessionCount'=>count($list),'totalRegisteredUsers'=>$c['users'],
           'authAlertSettings'=>['emailAlertsEnabled'=>true]]);
     }
@@ -3487,21 +3490,24 @@ switch ($action) {
         $claims = verifySignedAuthToken(th_api_extract_bearer_token());
         if (is_array($claims) && !empty($claims['email'])) {
             $sessions = th_presence_load(); $em = strtolower((string)$claims['email']); $now = time();
-            $prev = $sessions[$em] ?? [];
+            $prev = $sessions[$em] ?? []; $isNewSession = empty($prev);
             $sessions[$em] = array_merge($prev, ['userId'=>(string)($claims['uid'] ?? ''),'email'=>$em,
               'name'=>(string)($claims['name'] ?? $prev['name'] ?? ''),'role'=>strtoupper((string)($claims['role'] ?? 'BUYER')),
               'tier'=>(string)($claims['tier'] ?? 'FREE'),'companyName'=>(string)($claims['companyName'] ?? ''),
               'country'=>(string)($claims['country'] ?? ''),'currentView'=>(string)($input['currentView'] ?? 'HOMEPAGE'),
               'lastAction'=>(string)($input['lastAction'] ?? 'Active'),'loggedInAt'=>(int)($prev['loggedInAt'] ?? $now),'lastActiveAt'=>$now]);
-            th_presence_save($sessions);
+            th_presence_save($sessions); if($isNewSession) th_auth_event_record('LOGIN',$sessions[$em]);
         }
         echo json_encode(["status" => "success", "success" => true, "timestamp" => date("Y-m-d H:i:s")]);
         exit;
     }
 
-    case 'logout':
+    case 'logout': {
+        $claims = verifySignedAuthToken(th_api_extract_bearer_token());
+        if (is_array($claims) && !empty($claims['email'])) { $sessions=th_presence_load(); $em=strtolower((string)$claims['email']); if(isset($sessions[$em])){ th_auth_event_record('LOGOUT',$sessions[$em]); unset($sessions[$em]); th_presence_save($sessions); } }
         echo json_encode(["status" => "success", "success" => true, "message" => "Logged out successfully"]);
         exit;
+    }
 
     case 'get_users':
     case 'users':

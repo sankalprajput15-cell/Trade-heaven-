@@ -166,6 +166,13 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
   const [stats, setStats] = useState<BuyerRadarStats>(EMPTY_STATS);
   const [liveDiscoveredCount, setLiveDiscoveredCount] = useState(0);
   const [liveSessionSearches, setLiveSessionSearches] = useState(0);
+  const [autoSaveSearches, setAutoSaveSearches] = useState<boolean>(() => {
+    try { return localStorage.getItem('th_buyer_radar_autosave') !== 'off'; } catch { return true; }
+  });
+  const toggleAutoSaveSearches = (enabled: boolean) => {
+    setAutoSaveSearches(enabled);
+    try { localStorage.setItem('th_buyer_radar_autosave', enabled ? 'on' : 'off'); } catch {}
+  };
 
   // Live Web Search state (supports multi-wave deep search!)
   const [searchingTenders, setSearchingTenders] = useState(false);
@@ -286,7 +293,8 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
           market: market.trim() || 'Global',
           businessType,
           targetRole,
-          waveNumber: nextWave
+          waveNumber: nextWave,
+          autoSave: autoSaveSearches
         },
         currentUser,
         scope
@@ -309,13 +317,10 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
         }
         return merged;
       });
-      setSearches((prev) => [res.session, ...prev.filter((s) => s.id !== res.session.id)]);
-      setStats(res.stats);
-      setLearningRules(res.learningRules);
-      await loadState();
+      if (autoSaveSearches) { setSearches((prev) => [res.session, ...prev.filter((s) => s.id !== res.session.id)]); setStats(res.stats); setLearningRules(res.learningRules); await loadState(); }
       triggerToast(
         'success',
-        `Wave ${nextWave} loaded ${res.leads.length} grounded ${targetRole === 'SUPPLIERS' ? 'supplier' : 'buyer tender'} result${res.leads.length === 1 ? '' : 's'} — auto-saved.`
+        `Wave ${nextWave} loaded ${res.leads.length} grounded ${targetRole === 'SUPPLIERS' ? 'supplier' : 'buyer tender'} result${res.leads.length === 1 ? '' : 's'} — ${autoSaveSearches ? 'auto-saved to your private CRM pipeline' : 'preview only, not saved'}.`
       );
     } catch (err: any) {
       setTenderError(err?.message || 'Live web search failed.');
@@ -358,6 +363,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
         setLiveDiscoveredCount((prev) => prev + newUniquePlaces.length);
         setLiveSessionSearches((prev) => Math.max(prev, waveNumber));
       }
+      if (!autoSaveSearches) return; // Preview only: explicit Save on a place still works.
       try {
         const res = await buyerRadarService.saveMapSearch(
           {
@@ -396,7 +402,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
         setStateError(msg);
       }
     },
-    [productQuery, market, radiusKm, businessType, targetRole, currentUser, scope]
+    [productQuery, market, radiusKm, businessType, targetRole, currentUser, scope, autoSaveSearches]
   );
 
   const handleSaveMapPlaceLead = async (place: TransientMapBuyer, autoApprove: boolean) => {
@@ -721,7 +727,7 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               : 'Find Real-Time Global Buyers & Active Tenders'}
           </h2>
           <p className="text-xs sm:text-sm text-blue-100 max-w-2xl">
-            Multi-wave continuous discovery for suppliers and buyers — auto-saves every search, learns from your rejections, and syncs approved leads to Google Sheets, Gmail &amp; Calendar.
+            Multi-wave continuous discovery for suppliers and buyers. Auto-save is {autoSaveSearches ? 'ON: searches and new leads save to your private CRM pipeline' : 'OFF: searches are preview-only and are not saved'}; it learns from your rejections, and approved leads can sync to Google Sheets, Gmail &amp; Calendar.
           </p>
 
           {/* Dual Role Switcher */}
@@ -908,6 +914,11 @@ export const BuyerRadarModule: React.FC<BuyerRadarModuleProps> = ({
               </button>
             </div>
           </div>
+
+          <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 cursor-pointer">
+            <input type="checkbox" checked={autoSaveSearches} onChange={(e) => toggleAutoSaveSearches(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#EA580C]" />
+            <span className="text-xs text-slate-700"><strong className="text-[#0F294D]">Auto-save searches &amp; leads</strong> — when ON, every Map/Live Web search and its new leads are saved to your private Trade Heaven CRM pipeline. Turn OFF for preview-only searching; explicitly saving a place still works.</span>
+          </label>
 
           {/* Regional Presets */}
           <div className="flex flex-wrap items-center gap-2 pt-1">

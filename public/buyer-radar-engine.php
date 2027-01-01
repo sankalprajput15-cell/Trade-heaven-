@@ -474,6 +474,7 @@ if (!function_exists('th_handle_buyer_radar_action')) {
             $targetRole = strtoupper((string)($input['targetRole'] ?? 'BUYERS')) === 'SUPPLIERS' ? 'SUPPLIERS' : 'BUYERS';
             $businessType = trim((string)($input['businessType'] ?? 'Importer / Wholesaler'));
             $wave = max(1, (int)($input['waveNumber'] ?? 1));
+            $autoSave = !isset($input['autoSave']) || !empty($input['autoSave']);
             if ($q === '') th_br_json(['success' => false, 'message' => 'Enter a product or commodity keyword.'], 400);
 
             $store = th_br_load_store($pdo, $ownerKey);
@@ -511,10 +512,9 @@ if (!function_exists('th_handle_buyer_radar_action')) {
                     'createdAt' => $now,
                     'updatedAt' => $now
                 ];
-                array_unshift($store['leads'], $lead);
+                if ($autoSave) { array_unshift($store['leads'], $lead); $savedNew++; }
                 $existingFp[$fp] = true;
                 $returned[] = $lead;
-                $savedNew++;
             }
 
             $session = [
@@ -532,11 +532,10 @@ if (!function_exists('th_handle_buyer_radar_action')) {
                 'appliedBoosts' => [],
                 'appliedExclusions' => [],
                 'citations' => array_slice($citations, 0, 10),
-                'summaryMarkdown' => "Live non-Indian registry scan discovered $savedNew verified organizations for $q ($market).",
+                'summaryMarkdown' => $autoSave ? "Live non-Indian registry scan discovered $savedNew verified organizations for $q ($market)." : "Preview only — auto-save is off, so this search and its leads were not saved.",
                 'createdAt' => $now
             ];
-            array_unshift($store['searches'], $session);
-            th_br_save_store($pdo, $store, $ownerKey);
+            if ($autoSave) { array_unshift($store['searches'], $session); th_br_save_store($pdo, $store, $ownerKey); }
             th_br_json([
                 'success' => true,
                 'fallbackUsed' => true,

@@ -7,7 +7,7 @@ export const DatabaseDiagnosticTool: React.FC = () => {
   const [testForm, setTestForm] = useState({
     name: 'Diagnostic Test User',
     email: `test_user_${Date.now()}@tradeheaven.net`,
-    password: 'SecurePassword123!',
+    password: '',
     company_name: 'Diagnostic Corp LLC',
     country: 'United States',
     accountType: 'BUYER' as 'BUYER' | 'SUPPLIER',
@@ -71,10 +71,7 @@ export const DatabaseDiagnosticTool: React.FC = () => {
         accountType: testForm.accountType
       };
 
-      console.log('[DiagnosticTool] Sending test register payload:', payload);
-
-      const serializedPayload = JSON.stringify(payload, null, 2);
-      console.log('[DatabaseDiagnosticTool] Serialized Registration Payload:', serializedPayload);
+      const redactedPayload = { ...payload, password: '••••••••' };
 
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -103,7 +100,7 @@ export const DatabaseDiagnosticTool: React.FC = () => {
         ok: res.ok,
         durationMs: duration,
         responseJson: jsonParsed,
-        requestPayload: payload
+        requestPayload: redactedPayload
       });
 
       // Refresh users list
@@ -220,7 +217,9 @@ export const DatabaseDiagnosticTool: React.FC = () => {
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Password</label>
                 <input
-                  type="text"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Enter a temporary test password"
                   value={testForm.password}
                   onChange={e => setTestForm({ ...testForm, password: e.target.value })}
                   className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
