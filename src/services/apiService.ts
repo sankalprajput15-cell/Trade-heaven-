@@ -897,8 +897,8 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
       legalRegistrationNumber: `REG-${String(u.id).slice(-6).toUpperCase()}`,
       country: u.country || 'Global',
       city: customCity || u.country || 'Export Hub',
-      address: customAddress || `${u.country || 'International'} Commercial Trade Zone`,
-      establishedYear: (u as any).createdAt ? new Date((u as any).createdAt).getFullYear() : new Date().getFullYear(),
+      address: customAddress || '',
+      establishedYear: (u as any).establishedYear && Number((u as any).establishedYear) < new Date().getFullYear() ? Number((u as any).establishedYear) : undefined,
       businessType:
         (u as any).businessType ||
         (userCategories.length > 0

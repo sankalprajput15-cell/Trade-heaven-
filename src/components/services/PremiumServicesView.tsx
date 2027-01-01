@@ -432,7 +432,7 @@ export const PremiumServicesView: React.FC<Props> = ({
                         ? plan.featuresList
                         : [
                             'Dedicated Human Account Manager',
-                            'Unlimited Direct Buy Lead Unlocks',
+                            '60+ Buy Lead Credits / month',
                             'On-Site Factory Video Audit Verification',
                             'RFQ Introductions',
                             'Verification + inspection coordination (not payment cover)',
@@ -561,9 +561,9 @@ export const PremiumServicesView: React.FC<Props> = ({
                       {(plan.featuresList && plan.featuresList.length > 0
                         ? plan.featuresList
                         : [
-                            'Certified Factory Audit Badge',
-                            'Unlimited Product Listings',
-                            '100 Buy Lead Inquiries / month',
+                            'Verified Exporter Badge after KYC review',
+                            'Up to 100 Product Listings',
+                            '40 Buy Lead Credits / month',
                             'Top Search Placement Priority',
                             'Factory Video Tour Integration'
                           ]
@@ -666,7 +666,7 @@ export const PremiumServicesView: React.FC<Props> = ({
                     {(plan.featuresList && plan.featuresList.length > 0
                       ? plan.featuresList
                       : [
-                          'Standard Verified Exporter Badge',
+                          'Verification on request',
                           'Up to 50 Product Listings',
                           '20 Buy Lead Credits / month',
                           'Standard Trade Protection'
@@ -800,13 +800,13 @@ export const PremiumServicesView: React.FC<Props> = ({
                   <td className="p-4 sm:p-6 text-center font-bold text-blue-900 border-l border-blue-100 bg-blue-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                      <span>Up to 150</span>
+                      <span>Up to 100</span>
                     </div>
                   </td>
                   <td className="p-4 sm:p-6 text-center font-bold text-amber-900 border-l border-amber-100 bg-amber-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                      <span>Unlimited</span>
+                      <span>200+</span>
                     </div>
                   </td>
                 </tr>
@@ -821,23 +821,23 @@ export const PremiumServicesView: React.FC<Props> = ({
                   <td className="p-4 sm:p-6 text-center font-bold text-blue-900 border-l border-blue-100 bg-blue-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                      <span>50 / month</span>
+                      <span>40 / month</span>
                     </div>
                   </td>
                   <td className="p-4 sm:p-6 text-center font-bold text-amber-900 border-l border-amber-100 bg-amber-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                      <span>Unlimited</span>
+                      <span>60+ / month</span>
                     </div>
                   </td>
                 </tr>
                 <tr className="hover:bg-slate-50 transition-colors">
                   <td className="p-4 sm:p-6 font-bold text-slate-700">Dedicated Account Manager</td>
-                  <td className="p-4 sm:p-6 text-center text-slate-400 border-l border-emerald-100 bg-emerald-50/50">—</td>
+                  <td className="p-4 sm:p-6 text-center font-bold text-emerald-900 border-l border-emerald-100 bg-emerald-50/50">Dedicated Account Manager / Export CSR</td>
                   <td className="p-4 sm:p-6 text-center font-bold text-blue-900 border-l border-blue-100 bg-blue-50/50">
                     <div className="flex items-center justify-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-blue-600" />
-                      <span>Priority Support</span>
+                      <span>International Export Manager & Account Manager</span>
                     </div>
                   </td>
                   <td className="p-4 sm:p-6 text-center font-bold text-amber-900 border-l border-amber-100 bg-amber-50/50">
