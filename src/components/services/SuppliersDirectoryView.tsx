@@ -485,7 +485,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                   company.id === 'comp-reverse-energy-sa' ||
                   (company.companyName || '').toLowerCase().includes('reverse energy');
                 const countryDisplay = isMelissaCompany ? 'Australia' : (company.country || 'Global');
-                const cityDisplay = isMelissaCompany ? 'Sydney' : (company.city || countryDisplay);
+                const rawCityDisplay = isMelissaCompany ? 'Sydney' : (company.city || countryDisplay); const cityDisplay = (/\d/.test(String(rawCityDisplay)) && /(street|road|avenue|lane|drive|suite|apt|floor|building|plot|block)/i.test(String(rawCityDisplay))) || String(rawCityDisplay).length > 48 ? countryDisplay : String(rawCityDisplay).split(',')[0].trim();
                 const flagEmoji = getCountryFlag(countryDisplay);
                 const isBookmarked = savedSupplierIds.includes(company.id);
                 const categoryLabel = isMelissaCompany
@@ -548,7 +548,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                           {categoryLabel}
                         </span>
                         <span aria-hidden="true" className="text-slate-300">·</span>
-                        {!isSampleCompany && company.establishedYear ? (
+                        {!isSampleCompany && company.establishedYear && Number(company.establishedYear) > 1900 && Number(company.establishedYear) < new Date().getFullYear() ? (
                           <span className="text-slate-400 font-mono text-[11px] shrink-0">
                             Est. {company.establishedYear}
                           </span>

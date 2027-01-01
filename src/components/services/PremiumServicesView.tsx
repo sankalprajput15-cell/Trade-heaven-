@@ -337,12 +337,12 @@ export const PremiumServicesView: React.FC<Props> = ({
           {activeTab === 'SUPPLIER' ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
-              <span>Audited Factory Assurance</span>
+              <span>Verification on request</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
               <BadgeCheck className="w-4 h-4 text-blue-600" />
-              <span>Verified Importer Status</span>
+              <span>Importer plans</span>
             </span>
           )}
 
@@ -915,71 +915,6 @@ export const PremiumServicesView: React.FC<Props> = ({
             </table>
           </div>
 
-          {/* TESTIMONIAL CAROUSEL */}
-          <div className="mt-16 bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 rounded-3xl p-8 sm:p-12 shadow-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-8 opacity-10">
-              <Quote className="w-32 h-32 text-white" />
-            </div>
-            
-            <div className="relative z-10">
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-2">
-                  <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
-                  <span className="text-white font-bold text-sm tracking-wide uppercase">Enterprise Buyer Success Stories</span>
-                </div>
-                
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={() => setTestimonialIndex(prev => prev === 0 ? BUYER_TESTIMONIALS.length - 1 : prev - 1)}
-                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button 
-                    onClick={() => setTestimonialIndex(prev => (prev + 1) % BUYER_TESTIMONIALS.length)}
-                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </div>
-              </div>
-              
-              <div key={testimonialIndex} className="min-h-[180px] flex flex-col justify-center animate-in fade-in slide-in-from-right-4 duration-500">
-                <p className="text-xl sm:text-2xl lg:text-3xl font-black text-white leading-tight mb-8">
-                  "{BUYER_TESTIMONIALS[testimonialIndex].quote}"
-                </p>
-                <div className="flex items-center gap-4">
-                  <img 
-                    src={optimizeImageUrl(BUYER_TESTIMONIALS[testimonialIndex].image, { width: 160, quality: 75, isThumbnail: true })} 
-                    alt={BUYER_TESTIMONIALS[testimonialIndex].author}
-                    width={56}
-                    height={56}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-14 h-14 rounded-full border-2 border-white/20 object-cover bg-slate-800 shrink-0"
-                  />
-                  <div>
-                    <h4 className="text-white font-bold text-base">{BUYER_TESTIMONIALS[testimonialIndex].author}</h4>
-                    <p className="text-blue-200 text-xs sm:text-sm">{BUYER_TESTIMONIALS[testimonialIndex].role}, {BUYER_TESTIMONIALS[testimonialIndex].company}</p>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Carousel Dots */}
-              <div className="flex items-center gap-2 mt-8">
-                {BUYER_TESTIMONIALS.map((_, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setTestimonialIndex(idx)}
-                    aria-label={`Go to testimonial ${idx + 1}`}
-                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                      idx === testimonialIndex ? 'bg-amber-400 w-8' : 'bg-white/20 hover:bg-white/40 w-2.5'
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

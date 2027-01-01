@@ -670,7 +670,10 @@ export function buildInstantSearchBundleForKeyword(
       address: `${hub.port} Export Processing Zone, ${hub.city}, ${hub.country}`,
       establishedYear: 2008 + (i % 14),
       businessType: hub.businessType,
-      tier: hub.tier,
+      tier: 'SAMPLE' as CompanyProfile['tier'],
+      provenance: 'ai_generated_sample',
+      isSample: true,
+      previewOnly: true,
       status: 'ACTIVE',
       isVerifiedKYC: false,
       trustScore: 0,
@@ -697,7 +700,10 @@ export function buildInstantSearchBundleForKeyword(
       supplierId: suppId,
       supplierName: companyName,
       supplierCountry: hub.country,
-      supplierTier: hub.tier,
+      supplierTier: 'SAMPLE',
+      provenance: 'ai_generated_sample',
+      isSample: true,
+      previewOnly: true,
       supplierTrustScore: supplierProfile.trustScore,
       supplierIsVerified: supplierProfile.isVerifiedKYC,
       title: resolvedTitle,
@@ -780,6 +786,7 @@ function scheduleLiveDiscovery(rawQuery: string, opts?: LiveSearchClarificationO
   const baseNorm = normalizeSearchCacheKey(rawQuery);
   if (!cacheKey || baseNorm.length < 3) return;
   latestRequestedLiveKey = cacheKey;
+  pendingScheduledKeys.clear();
   pendingScheduledKeys.add(cacheKey);
   if (liveDiscoverTimerId !== null) {
     clearTimeout(liveDiscoverTimerId);
@@ -806,6 +813,7 @@ export function getSavedLiveSuppliers(): CompanyProfile[] {
 export function saveSearchBundleToCache(bundle: SavedSearchBundle, persistImmediately = false): void {
   hydrateFromLocalStorage();
   if (!bundle || !bundle.normalizedKeyword) return;
+  bundle = { ...bundle, products: filterPublicReal(bundle.products), suppliers: filterPublicReal(bundle.suppliers) };
   memorySearchCache.set(bundle.normalizedKeyword, bundle);
   // Only add completed/live-fetched bundles to the global cross-query product/supplier pools so partial keystrokes never pollute global results
   if (bundle.liveFetched) {
@@ -845,7 +853,7 @@ export function getOrCreateInstantSearchBundle(
 
   const existing = memorySearchCache.get(cacheKey);
   if (existing && existing.liveFetched) {
-    return existing;
+    return { ...existing, products: filterPublicReal(existing.products), suppliers: filterPublicReal(existing.suppliers) };
   }
 
   scheduleLiveDiscovery(rawQuery, opts);
@@ -942,7 +950,7 @@ export async function discoverAndSaveLiveCatalog(
             savedAt: Date.now()
           };
           saveSearchBundleToCache(liveBundle);
-          return liveBundle;
+          return { ...liveBundle, products: filterPublicReal(liveBundle.products), suppliers: filterPublicReal(liveBundle.suppliers) };
         }
       }
     } catch {

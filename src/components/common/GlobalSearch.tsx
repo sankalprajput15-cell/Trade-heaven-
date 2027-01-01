@@ -31,6 +31,7 @@ import { getAllSuppliersWithUsers } from '../../services/apiService';
 import { ActiveView, Product, Currency } from '../../types';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
 import { exactSkuMatches, productSkuValues } from '../../utils/exactSkuSearch';
+import { filterPublicReal } from '../../utils/publicVisibility';
 
 export interface GlobalSearchProps {
   onNavigate: (view: ActiveView | string, props?: any) => void;
@@ -257,14 +258,14 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
           id: cat.id || `cat-${catLower.replace(/\s+/g, '-')}`,
           name: catName,
           matchedSubcategory: matchedSub,
-          count: cat.count || 'Wholesale Directory',
+          count: 'Browse listings',
           iconName: cat.icon || 'Layers'
         });
       }
     });
 
     // Also check product catalog categories not yet in tree
-    const productCatalog = products || [];
+    const productCatalog = filterPublicReal(products || []);
     productCatalog.forEach(p => {
       if (p.category) {
         const cLower = p.category.toLowerCase();
@@ -274,7 +275,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
             id: `prod-cat-${cLower.replace(/\s+/g, '-')}`,
             name: p.category,
             matchedSubcategory: p.subCategory?.toLowerCase().includes(normalizedQuery) ? p.subCategory : undefined,
-            count: 'Verified Products',
+            count: 'Browse listings',
             iconName: 'Package'
           });
         }
@@ -287,7 +288,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   // 2. Real-time Product Matches
   const productResults: Product[] = useMemo(() => {
     if (!normalizedQuery) return [];
-    const sourceProducts = products || [];
+    const sourceProducts = filterPublicReal(products || []);
 
     const exactOnly = exactSkuMatches(sourceProducts, normalizedQuery, p => productSkuValues(p));
     if (exactOnly) return exactOnly.slice(0, 6);
@@ -331,7 +332,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   // 3. Real-time Suppliers Matches (Matches by Supplier Name, Company Name, Email, Country, or Description)
   const supplierResults = useMemo(() => {
     if (!normalizedQuery) return [];
-    const allSuppliers = getAllSuppliersWithUsers();
+    const allSuppliers = filterPublicReal(getAllSuppliersWithUsers());
     const scored: { company: typeof allSuppliers[0]; score: number }[] = [];
 
     allSuppliers.forEach(c => {
@@ -365,7 +366,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   // 4. Real-time RFQs Matches
   const rfqResults = useMemo(() => {
     if (!normalizedQuery) return [];
-    return MOCK_RFQS.filter(r => {
+    return filterPublicReal(MOCK_RFQS).filter(r => {
       const name = (r.productName || r.title || '').toLowerCase();
       const category = (r.category || '').toLowerCase();
       const buyerCountry = (r.buyerCountry || '').toLowerCase();

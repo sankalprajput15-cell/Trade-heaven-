@@ -265,8 +265,8 @@ export const INITIAL_SAAS_PLANS: SaaSPlan[] = [
     allowedModels: ['gemini-2.5-flash', 'gemini-1.5-flash', 'text-embedding-004'],
     featureKeys: ['function_calling_json', 'web_search_grounding'],
     featuresList: [
-      '**Verified & Genuine Orders:**',
-      'Verified & Genuine Order Matching (Up to 20/mo)',
+      '**Buyer RFQ Matching (subject to demand):**',
+      'Buyer RFQ matching subject to demand (Up to 20/mo)',
       '**Catalog & Listings:**',
       'Dedicated Catalogue Page (Up to 50 Product Listings)',
       '10 Ready to Ship Listings',
@@ -317,8 +317,8 @@ export const INITIAL_SAAS_PLANS: SaaSPlan[] = [
     allowedModels: ['gemini-2.5-pro', 'gemini-2.5-flash', 'text-embedding-004'],
     featureKeys: ['function_calling_json', 'web_search_grounding', 'access_gemini_2_5_pro'],
     featuresList: [
-      '**Verified & Genuine Orders:**',
-      '40 Verified & Genuine Orders / Month + Advance Terms',
+      '**Buyer RFQ Matching (subject to demand):**',
+      '40 Buyer RFQ matches subject to demand / Month + Advance Terms',
       '**Catalog & Listings:**',
       'Dedicated Catalogue Page (Up to 100 Products & 20 Digital Catalog)',
       '50 Ready to Ship Listings',
@@ -369,8 +369,8 @@ export const INITIAL_SAAS_PLANS: SaaSPlan[] = [
     allowedModels: ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash-thinking-exp', 'text-embedding-004'],
     featureKeys: ['function_calling_json', 'web_search_grounding', 'access_gemini_2_5_pro', 'access_flash_thinking'],
     featuresList: [
-      '**Verified & Genuine Orders:**',
-      '60+ Verified & Genuine Orders / Month + Priority Verification-Backed Trade Assurance',
+      '**Buyer RFQ Matching (subject to demand):**',
+      '60+ Buyer RFQ matches subject to demand / Month + Priority Verification-Backed Trade Assurance',
       '**Catalog & Listings:**',
       'Dedicated Catalogue Page (200+ Products & Custom Flipbook)',
       '100 Ready to Ship Listings',
@@ -423,8 +423,8 @@ export const INITIAL_SAAS_PLANS: SaaSPlan[] = [
     allowedModels: ['gemini-2.5-pro', 'gemini-2.5-flash', 'text-embedding-004'],
     featureKeys: ['access_gemini_2_5_pro', 'web_search_grounding'],
     featuresList: [
-      '**Verified & Genuine Orders:**',
-      'Verified & Genuine Order Tracking & Trade Assurance',
+      '**Buyer RFQ Matching (subject to demand):**',
+      'Order tracking',
       '**Catalog & Listings:**',
       'Dedicated Catalogue Page Access for Global Sourcing',
       'Unlimited Ready to Ship Inventories Access',
