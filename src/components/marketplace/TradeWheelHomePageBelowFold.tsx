@@ -84,6 +84,47 @@ import {
   UserPlus
 } from 'lucide-react';
 
+// --- Homepage company-section integrity (Featured vs Latest) ---
+// Featured Global Suppliers is the audited/verified strip: only paid,
+// KYC-verified, non-sample companies may appear there. Free, unverified
+// (incl. paid Basic/SILVER, which is never KYC-eligible per
+// verificationBadgeUtils), sample/preview/placeholder catalog entries and
+// suspended/pending profiles are excluded — including CMS-pinned ones.
+// The section is never backfilled with ineligible companies; if none
+// qualify it renders nothing (existing length guard) instead of
+// mislabelling free/sample companies as featured/audited.
+const normalizeCompanyNameKey = (name?: string): string =>
+  String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const companyVerificationBadge = (c: CompanyProfile) =>
+  getEntityVerificationBadge({
+    // Spread first so isSample/previewOnly/provenance reach isSampleEntity;
+    // passing only tier/KYC fields would hide sample status.
+    ...(c as any),
+    tier: c.tier,
+    isVerifiedKYC: c.isVerifiedKYC,
+    trustScore: c.trustScore,
+    membershipStatus: (c as any).membershipStatus
+  });
+
+const isFeaturedEligibleCompany = (c: CompanyProfile): boolean => {
+  if (!c || !c.id || !normalizeCompanyNameKey(c.companyName)) return false;
+  if (c.status === 'SUSPENDED' || c.status === 'PENDING_REVIEW') return false;
+  if (isSyntheticOrMismatchedCatalogEntry(c)) return false;
+  const badge = companyVerificationBadge(c);
+  return !badge.isSample && badge.isPaid && badge.isKycVerified;
+};
+
+const featuredTierRank = (c: CompanyProfile): number => {
+  const tier = String(c.tier || '').toUpperCase();
+  if (tier === 'VIP' || tier === 'PLATINUM') return 3;
+  if (tier === 'GOLD') return 2;
+  return 1;
+};
+
 export interface TradeWheelHomePageBelowFoldProps {
   products: Product[];
   rfqs?: RfqRequirement[];
@@ -491,17 +532,28 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
   const verifiedSuppliersWithMedia = useMemo(() => {
     const pinnedIds = displayCfg.pinnedSupplierIds || [];
-    let ordered: CompanyProfile[] = allVisibleSuppliers;
-    if (pinnedIds.length > 0) {
-      const byId = new Map(allVisibleSuppliers.map(c => [c.id, c]));
-      const pinned = pinnedIds.map(id => byId.get(id)).filter(Boolean) as CompanyProfile[];
-      const pinnedSet = new Set(pinned.map(c => c.id));
-      ordered = [...pinned, ...allVisibleSuppliers.filter(c => !pinnedSet.has(c.id))];
-    }
+    // Eligibility gate first: pinned ids do not bypass it, and pool order
+    // (newest registrations first, from getAllSuppliersWithUsers) must not
+    // decide Featured — that is what duplicated Latest and surfaced
+    // free/unverified/sample companies here.
+    const eligible = allVisibleSuppliers.filter(isFeaturedEligibleCompany);
+    const byId = new Map(eligible.map(c => [c.id, c]));
+    const pinned = pinnedIds.map(id => byId.get(id)).filter(Boolean) as CompanyProfile[];
+    const pinnedSet = new Set(pinned.map(c => c.id));
+    const rankedRest = eligible
+      .filter(c => !pinnedSet.has(c.id))
+      .sort((a, b) => {
+        const tierDiff = featuredTierRank(b) - featuredTierRank(a);
+        if (tierDiff !== 0) return tierDiff;
+        return (Number(b.trustScore) || 0) - (Number(a.trustScore) || 0);
+      });
+    const ordered: CompanyProfile[] = [...pinned, ...rankedRest];
+    const seenIds = new Set<string>();
     const seenNames = new Set<string>();
     const dedupedOrdered = ordered.filter(c => {
-      const n = String(c.companyName || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-      if (!n || seenNames.has(n)) return false;
+      const n = normalizeCompanyNameKey(c.companyName);
+      if (!n || seenIds.has(c.id) || seenNames.has(n)) return false;
+      seenIds.add(c.id);
       seenNames.add(n);
       return true;
     });
@@ -519,7 +571,21 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
   const newlyRegisteredLimit = clampGridInt(newlyRegisteredLayout.itemCount, 4, 8, 8);
   const newlyRegisteredCompanies = useMemo(() => {
     const mockIds = new Set(getCatalogCompanies().map(c => c.id));
-    const scored = [...allVisibleSuppliers].sort((a, b) => {
+    // No company may appear in both Featured and Latest (by id or by
+    // normalized name, since the same company can exist under two ids).
+    // Sample/preview catalog entries are not registrations, so they are
+    // excluded here too rather than backfilling Latest; real free
+    // registrations remain eligible and keep their Free/Unverified badge.
+    const featuredIds = new Set(verifiedSuppliersWithMedia.map(x => x.company.id));
+    const featuredNames = new Set(
+      verifiedSuppliersWithMedia.map(x => normalizeCompanyNameKey(x.company.companyName)).filter(Boolean)
+    );
+    const candidates = allVisibleSuppliers.filter(c => {
+      if (featuredIds.has(c.id) || featuredNames.has(normalizeCompanyNameKey(c.companyName))) return false;
+      if (c.status === 'SUSPENDED' || c.status === 'PENDING_REVIEW') return false;
+      return !companyVerificationBadge(c).isSample;
+    });
+    const scored = [...candidates].sort((a, b) => {
       const aDyn = Number(!mockIds.has(a.id) || Boolean((a as any).isNewlyRegistered));
       const bDyn = Number(!mockIds.has(b.id) || Boolean((b as any).isNewlyRegistered));
       if (aDyn !== bDyn) return bDyn - aDyn;
@@ -537,8 +603,19 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       const bTs = Number.isFinite(bTsRaw) ? bTsRaw : 0;
       return bTs - aTs;
     });
-    return scored.slice(0, newlyRegisteredLimit);
-  }, [allVisibleSuppliers, newlyRegisteredLimit]);
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+    const deduped: CompanyProfile[] = [];
+    for (const c of scored) {
+      const n = normalizeCompanyNameKey(c.companyName);
+      if (!n || seenIds.has(c.id) || seenNames.has(n)) continue;
+      seenIds.add(c.id);
+      seenNames.add(n);
+      deduped.push(c);
+      if (deduped.length >= newlyRegisteredLimit) break;
+    }
+    return deduped;
+  }, [allVisibleSuppliers, newlyRegisteredLimit, verifiedSuppliersWithMedia]);
 
   // 6 Industry Sector Showcases (strictly compact: 4 products + up to 5 suppliers per sector)
   const sectorShowcasesData = useMemo(() => {
@@ -792,7 +869,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       <span className="hidden sm:inline text-[10px] text-slate-500 font-normal">
                         {rfq.postedLabel || getFreshRfqDate(rfq)}
                       </span>
-                      <span>{isSampleOrGeneratedRfq(rfq) ? 'Preview only' : 'Quote →'}</span>
+                      <span>'View details →'</span>
                     </span>
                   </div>
                 </article>
@@ -1312,7 +1389,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                     }
                     return (
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
-                        <span>{badge.tierLabel}</span>
+                        <span>{badge.isSample ? 'Preview only' : 'Documents on request'}</span>
                       </span>
                     );
                   })()}

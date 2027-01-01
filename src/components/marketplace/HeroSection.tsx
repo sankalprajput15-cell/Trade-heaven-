@@ -617,7 +617,7 @@ export const HeroSection: React.FC<Props> = ({
               <span className="truncate">{t('allCategories')}</span>
             </div>
             <span className="text-[11px] font-medium text-slate-300 tabular-nums whitespace-nowrap shrink-0">
-              {CATEGORIES_TREE.length} sectors
+              {orderedCategories.length} sectors
             </span>
           </div>
 
@@ -688,7 +688,7 @@ export const HeroSection: React.FC<Props> = ({
             }}
             className="shrink-0 w-full px-3.5 py-2.5 bg-slate-50/90 hover:bg-slate-100/90 border-t border-slate-200/80 rounded-b-[11px] flex items-center justify-between gap-2 text-xs font-semibold text-[#0F294D] hover:text-[#EA580C] transition-colors cursor-pointer group"
           >
-            <span className="truncate">Browse All {CATEGORIES_TREE.length} Categories</span>
+            <span className="truncate">Browse All {orderedCategories.length} Categories</span>
             <ArrowRight className="w-3.5 h-3.5 text-[#EA580C] shrink-0 transition-transform group-hover:translate-x-0.5" />
           </button>
 

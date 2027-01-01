@@ -511,7 +511,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
         {/* Corporate Trust & Legal Strip */}
         <div className="mt-6 pt-5 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
-            <span className="font-bold text-slate-900">{hf?.footerCopyright || '© 2025–2026 TradeHeaven Ecom Solution LLP. All rights reserved.'}</span>
+            <span className="font-bold text-slate-900">{(() => { const raw = hf?.footerCopyright || '© 2025–2027 TradeHeaven Ecom Solution LLP. All rights reserved.'; const yr = new Date().getFullYear(); return raw.replace(/©\s*(\d{4})\s*[\u2013-]\s*\d{4}/, (_m, start) => `© ${start}\u2013${Math.max(yr, Number(start))}`); })()}</span>
             <span className="hidden sm:inline text-slate-300">•</span>
             <span className="text-slate-700 font-medium">{hf?.footerIsoText || 'Govt. Registered LLP (MCA) • GST Compliant Entity'}</span>
             <span className="hidden sm:inline text-slate-300">•</span>

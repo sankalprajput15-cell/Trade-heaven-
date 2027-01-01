@@ -148,18 +148,43 @@ export const CategoryMegaMenu: React.FC<Props> = ({
   const categoryLayout = displayConfig.sectionLayouts?.categoryShowcase || DEFAULT_SITE_SECTION_LAYOUTS.categoryShowcase;
   const [showAllCategories, setShowAllCategories] = React.useState(false);
 
-  const allCategoriesPool = (hp?.categoriesList && hp.categoriesList.length > 0) 
-    ? hp.categoriesList 
-    : (CATEGORIES_TREE || []).map(c => ({
+  // Single canonical taxonomy: CATEGORIES_TREE (same list/count as the hero
+  // sidebar). CMS categoriesList entries are featured overrides for matching
+  // tree categories (by id, exact name, or the legacy cat-1..cat-9 aliases),
+  // shown first — not a separate 10-category pool that contradicted the hero.
+  const allCategoriesPool = React.useMemo(() => {
+    const alias: Record<string, string> = {
+      'cat-leather-belts': 'cat-leather-belts-goods',
+      'cat-1': 'cat-machinery',
+      'cat-2': 'cat-automotive',
+      'cat-3': 'cat-electronics',
+      'cat-4': 'cat-chemicals',
+      'cat-5': 'cat-textiles-apparel-footwear',
+      'cat-6': 'cat-renewable',
+      'cat-7': 'cat-farm-products',
+      'cat-8': 'cat-medical',
+      'cat-9': 'cat-builders-hardware',
+    };
+    const cms = hp?.categoriesList || [];
+    const overrideByTreeId = new Map<string, (typeof cms)[number]>();
+    cms.forEach(c => overrideByTreeId.set(alias[c.id] || c.id, c));
+    const tree = (CATEGORIES_TREE || []).map(c => {
+      const o = overrideByTreeId.get(c.id) || cms.find(x => x.name === c.name);
+      return {
         id: c.id,
-        name: c.name,
-        description: (c.subcategories || []).join(', '),
+        name: o?.name || c.name,
+        description: o?.description || (c.subcategories || []).join(', '),
         subcategories: c.subcategories || [],
-        iconName: c.icon,
-        image: (c as any).image || 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
-        badge: 'Verified',
-        productCount: c.count || '25,000+ Items'
-      }));
+        iconName: o?.iconName || c.icon,
+        image: o?.image || (c as any).image || 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
+        badge: o?.badge || '',
+        // Never surface the tree's unverified supplier/RFQ counts.
+        productCount: o?.productCount || 'Browse listings',
+        featured: Boolean(o),
+      };
+    });
+    return [...tree.filter(c => c.featured), ...tree.filter(c => !c.featured)];
+  }, [hp?.categoriesList]);
 
   const visibleCategoriesPool = React.useMemo(() => {
     const hiddenSet = new Set(displayConfig.hiddenCategoryIds || []);
