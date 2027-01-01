@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 const mapSrc = readFileSync('src/utils/deterministicImageMap.ts','utf8');
 const entries = [...mapSrc.matchAll(/^\s{2}(\w+):\s*'([^']+)'/gm)].map(m=>[m[1],m[2]]);
-const required = ['jam','germanium_lens','germanium','sugar','coffee','urea','caustic','cement','petroleum','en590','jet_a1','bitumen','coal','rice','bamboo','berries','generator','copper_cathode'];
+const required = ['jam','germanium_lens','germanium','sugar','coffee','urea','caustic','cement','petroleum','espo','sunflower_oil','seafood','cashew','gold','leather','scrap','tires','welder','excavator','lithium','en590','jet_a1','bitumen','coal','rice','bamboo','berries','generator','copper_cathode'];
 let fail = 0;
 const seen = new Map();
 for (const k of required) if (!entries.find(e=>e[0]===k)) { console.error('MISSING mapping',k); fail++; }
@@ -13,15 +13,18 @@ for (const [k,url] of entries) {
   if (!/^https:\/\/tradeheaven\.net\//.test(url)) { console.error('NON-CANONICAL url',k,url); fail++; }
   if (/unsplash|pexels|vecteezy|placeholder/i.test(url)) { console.error('PLACEHOLDER url',k,url); fail++; }
   const prev = seen.get(url);
-  if (prev && prev!==k && !['en590','jet_a1'].includes(k)) { console.error('DUPLICATE image across categories',prev,k,url); fail++; }
+  if (prev && prev!==k) { console.error('DUPLICATE image across categories',prev,k,url); fail++; }
   seen.set(url,k);
 }
 // Forbidden tokens per category (mirrors FORBIDDEN_IMAGE_TOKENS)
-const forbidden = { jam:['jesus','christ','church','collagen','machine','warehouse'], germanium_lens:['dioxide','geo2','microscop','inverter','massage','ceramic','jade','gold','plastic','cnc','copper','cathode','silicon','port'], germanium:['jade','gold','plastic','cnc','copper','cathode','silicon','port'], sugar:['tray','trailer','library','rice'], coffee:['vanilla','rice'], urea:['cnc','pvdf'], caustic:['soda-ash'], cement:['showroom','pool'], petroleum:['airplane','seat','cabin'], jet_a1:['engine','navy','seat'] };
+const forbidden = { jam:['jesus','christ','church','collagen','machine','warehouse'], germanium_lens:['dioxide','geo2','microscop','inverter','massage','ceramic','jade','gold','plastic','cnc','copper','cathode','silicon','port'], germanium:['jade','gold','plastic','cnc','copper','cathode','silicon','port'], sugar:['tray','trailer','library','rice'], coffee:['vanilla','rice'], urea:['cnc','pvdf'], caustic:['soda-ash'], cement:['showroom','pool'], petroleum:['airplane','seat','cabin','hero.jpg','email-assets'], jet_a1:['engine','navy','seat','ts-1','turbine-blade'], espo:['hero.jpg','sunflower','shrimp'], sunflower_oil:['vanilla','rice','diesel'], seafood:['diesel','en590'], gold:['alibaba'] };
 for (const [k,url] of entries) for (const tok of forbidden[k]||[]) if (url.toLowerCase().includes(tok)) { console.error('FORBIDDEN token',k,tok,url); fail++; }
 // No hash/random selection may return in the deterministic resolver path
 const spi = readFileSync('src/utils/supplierProductImage.ts','utf8');
-if (/pool\[h % pool\.length\]|\(h \+ i\) % pool\.length|Math\.random/.test(spi)) { console.error('HASH/RANDOM selection present in supplierProductImage.ts'); fail++; }
+if (/Math\.random/.test(spi)) { console.error('RANDOM selection present in supplierProductImage.ts'); fail++; }
+if (/return pool\[0\]/.test(spi)) { console.error('POOL[0] identical supplier head in supplierProductImage.ts'); fail++; }
+if (!spi.includes('seededPickUnique') || !spi.includes('deterministicVariantPool')) { console.error('SUPPLIER SEEDED-UNIQUE MISSING supplierProductImage.ts'); fail++; }
+if (/\/category-[a-z-]+\.jpg/.test(spi)) { console.error('CATEGORY GENERIC in supplier pools'); fail++; }
 // Scan data files for known mismatch pairings (title keyword near wrong image token)
 const walk=(d)=>readdirSync(d).flatMap(f=>{const p=join(d,f);return statSync(p).isDirectory()?walk(p):/\.(ts|tsx)$/.test(f)?[p]:[]});
 let scanned=0; let dataWarnings=0;
@@ -105,6 +108,21 @@ const titleCases = [
   ['Electrolytic Copper Cathodes Grade A','copper_cathode'],
   ['copper_cathode','copper_cathode'],
   ['germanium-lens','germanium_lens'],
+  ['ESPO Blend Crude Oil Russia Origin','espo'],
+  ['Bulk ESPO Crude Oil Tanker Cargo','espo'],
+  ['Refined Sunflower Oil 1L 5L','sunflower_oil'],
+  ['Sunflower Cooking Oil Bulk','sunflower_oil'],
+  ['Frozen Vannamei Shrimp Seafood','seafood'],
+  ['Raw Cashew Nuts W320','cashew'],
+  ['Gold Bullion Bars 1kg','gold'],
+  ['Full Grain Leather Belt','leather'],
+  ['Copper Wire Scrap Millberry','scrap'],
+  ['Radial Truck Tires TBR','tires'],
+  ['Multi Process Inverter Welder MIG TIG','welder'],
+  ['Hydraulic Crawler Excavator','excavator'],
+  ['Lithium Carbonate Battery Grade','lithium'],
+  ['Petroleum Crude Oil Distillation','petroleum'],
+  ['Jet Fuel TS-1','jet_a1'],
 ];
 for (const [title,want] of titleCases) { const got = classify(title); if (got !== want) { console.error('CLASSIFIER FAIL',JSON.stringify(title),'want',want,'got',got); fail++; } }
 // The alias resolver must never glob/slug-prefix match an arbitrary same-stem
@@ -113,5 +131,29 @@ const aliasPhp = readFileSync('public/serve-upload-alias.php','utf8');
 if (/glob\s*\(/.test(aliasPhp) || /slugStem|slug-prefix match \(handles/.test(aliasPhp)) { console.error('ALIAS GLOB FAIL serve-upload-alias.php must not slug-prefix glob'); fail++; }
 // Deterministic SVGs are real embedded photos, not placeholders.
 if (!imageUrlUtils.includes(String.raw`assets\/deterministic`)) { console.error('DETERMINISTIC SVG EXEMPTION MISSING imageUrlUtils isGenericOrPlaceholderImageUrl'); fail++; }
+// Pools: rejected + category-generic + TS-1 hard-fail; no URL in two pools.
+const poolsSrc = readFileSync('src/utils/verifiedBuyerImagePools.ts','utf8');
+const REJECTED = [/auto-refinery-en590-diesel-jet-494d2057d1de/i,/cat-en590-diesel-10ppm-fuel-3a8ee6673ceb/i,/auto-en590-diesel-10ppm-fuel-edc87800bda4/i,/auto-automotive-diesel-fuel-en-590-10-ppm-4a281f0a/i,/auto-automotive-diesel-fuel-en-590-10pp-d4152d507b/i,/auto-automotive-diesel-fuel-590-7dcf9ede6689/i,/auto-diesel-fuel-oil-319b5de9c01a/i,/auto-diesel-fuel-oil-135e5b2b2966/i,/auto-diesel-fuel-oil-tank-38bbfdd6d5c6/i,/auto-diesel-fuel-oil-tank-86a013b06229/i,/auto-lukarco-specialty-en590-espo/i,/auto-aviation-turbine-fuel-jet-fuel-a-1-5a56f0d8bd53/i,/auto-aviation-turbine-jet-fuel-193d5d06edfd/i,/auto-bulk-espo-blend-crude-oil/i,/auto-electrolytic-copper-cathodes-37b361f18603/i,/auto-electrolytic-copper-cathodes-e301175d11f4/i,/auto-solar-lithium-ess-battery-packs-4ce4dac7034c/i,/auto-mini-excavator-3-5-ton-with-rubber-t-43ed1cc8af32/i,/auto-crawler-hydraulic-excavator-4639321ab81a/i,/auto-deformed-reinforcing-steel-rebar-8ea5b6484a5b/i,/cerave|fried-chicken|car-seat/i,/\/category-[a-z-]+\.jpg/i,/jet-fuel-ts-?1/i];
+for (const rx of REJECTED) if (rx.test(poolsSrc)) { console.error('REJECTED/GENERIC in verifiedBuyerImagePools',rx); fail++; }
+const poolUrls = [...poolsSrc.matchAll(/"([^"]+)"/g)].map(m=>m[1]);
+const poolSeen = new Map();
+for (const u of poolUrls) { if (poolSeen.has(u)) { console.error('DUPLICATE pool url',u); fail++; } poolSeen.set(u,1); }
+// Buyer mapped uniqueness + no cross-category spill in banner resolver
+const buyerSrc = readFileSync('src/utils/buyerVisualsAndMetrics.ts','utf8');
+if (!buyerSrc.includes('deterministicVariantPool') || !buyerSrc.includes('seededPickUnique')) { console.error('BUYER VARIANT POOL MISSING'); fail++; }
+// Homepage dedupe + category banner != card + hero ESPO/alt
+const homeSrc = readFileSync('src/components/marketplace/TradeWheelHomePageBelowFold.tsx','utf8');
+for (const marker of ['featuredProductsList.map(p => p.id)','usedImageKeys','usedSupplierIds']) if (!homeSrc.includes(marker)) { console.error('HOMEPAGE DEDUPE MISSING',marker); fail++; }
+if (/\/category-[a-z-]+\.jpg/.test(homeSrc)) { console.error('CATEGORY GENERIC on homepage'); fail++; }
+const defaults = readFileSync('src/data/defaultSiteContent.ts','utf8');
+if (/\/category-[a-z-]+\.jpg|espo-blend-crude-oil-tanker-car/.test(defaults)) { console.error('CATEGORY GENERIC/ESPO hero in defaultSiteContent'); fail++; }
+const bannerImgs = [...defaults.matchAll(/bannerImageCol\d: "([^"]+)"/g)].map(m=>m[1]);
+const catImgs = [...defaults.matchAll(/categoriesList: \[[\s\S]*?\n    \],/g)].flatMap(m=>[...m[0].matchAll(/image: "([^"]+)"/g)].map(x=>x[1]));
+for (const b of bannerImgs) if (catImgs.includes(b)) { console.error('CATEGORY BANNER = CARD image',b); fail++; }
+if (new Set(catImgs).size !== catImgs.length) { console.error('DUPLICATE category card images'); fail++; }
+const heroOpt = readFileSync('src/utils/heroImageOptimization.ts','utf8');
+const heroImgs = [...heroOpt.matchAll(/baseImage: '([^']+)'/g)].map(m=>m[1]);
+if (new Set(heroImgs).size !== heroImgs.length) { console.error('DUPLICATE hero view images'); fail++; }
+if (/baseImage: '[^']*(\/category-[a-z-]+\.jpg|espo-blend-crude-oil-tanker-car)/.test(heroOpt)) { console.error('HERO ESPO/GENERIC baseImage'); fail++; }
 console.log(`validate-images: ${entries.length} mappings, ${scanned} data files scanned, ${dataWarnings} data warning(s), ${fail} failure(s)`);
 process.exit(fail?1:0);

@@ -19,9 +19,20 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   urea: 'https://tradeheaven.net/assets/deterministic/urea-20270101.svg',
   caustic: 'https://tradeheaven.net/assets/deterministic/caustic-20270101.svg',
   cement: 'https://tradeheaven.net/assets/deterministic/cement-20270101.svg',
-  petroleum: 'https://tradeheaven.net/email-assets/hero.jpg',
+  petroleum: 'https://tradeheaven.net/assets/deterministic/petroleum-20270101.svg',
+  espo: 'https://tradeheaven.net/assets/deterministic/espo-20270101.svg',
+  sunflower_oil: 'https://tradeheaven.net/assets/deterministic/sunflower-oil-20270101.svg',
+  seafood: 'https://tradeheaven.net/assets/deterministic/seafood-20270101.svg',
+  cashew: 'https://tradeheaven.net/assets/deterministic/cashew-20270101.svg',
+  gold: 'https://tradeheaven.net/assets/deterministic/gold-20270101.svg',
+  leather: 'https://tradeheaven.net/assets/deterministic/leather-20270101.svg',
+  scrap: 'https://tradeheaven.net/assets/deterministic/scrap-20270101.svg',
+  tires: 'https://tradeheaven.net/assets/deterministic/tires-20270101.svg',
+  welder: 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
+  excavator: 'https://tradeheaven.net/assets/deterministic/excavator-20270101.svg',
+  lithium: 'https://tradeheaven.net/assets/deterministic/lithium-20270101.svg',
   en590: 'https://tradeheaven.net/email-assets/en590.jpg',
-  jet_a1: 'https://tradeheaven.net/assets/uploads/cat-aviation-turbine-fuel-jet-a-1-ts-1-3cd37d368d5c.webp',
+  jet_a1: 'https://tradeheaven.net/assets/deterministic/jet-a1-20270101.svg',
   rice_husk: 'https://tradeheaven.net/assets/uploads/trade-heaven-high-density-rice-husk-pellets-briquettes-1795979753172.webp',
   copper_powder: 'https://tradeheaven.net/assets/uploads/trade-heaven-spherical-ultrafine-copper-powder-su-7f858a70f8e0.webp',
   vanilla: 'https://tradeheaven.net/assets/uploads/trade-heaven-certified-extraction-grade-vanilla-b-a70abba866c1.webp',
@@ -45,10 +56,21 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['caustic', /caustic|naoh|sodium\s*hydroxide/],
   ['cement', /cement|clinker/],
   ['generator', /generator|genset/],
-  ['jet_a1', /jet\s*a-?1|aviation\s*(turbine\s*)?fuel|jp\s*54/],
+  ['sunflower_oil', /sunflower\s*(oil|seed oil)?|refined\s+sunflower/],
+  ['seafood', /seafood|shrimp|prawns?|lobster|crab|salmon|tuna|vannamei/],
+  ['cashew', /cashew/],
+  ['lithium', /lithium\s*(carbonate|hydroxide|chloride)?|\bli2co3\b/],
+  ['gold', /\bgold\b|bullion|dore\s*bar/],
+  ['leather', /leather|cowhide|calfskin/],
+  ['tires', /\b(tires?|tyres?)\b|tbr\s*\d/],
+  ['welder', /weld(er|ing machine|ing equipment)/],
+  ['excavator', /excavat(or|ion machine)/],
+  ['scrap', /\bscrap\b|millberry/],
+  ['espo', /\bespo\b/],
+  ['jet_a1', /jet\s*a\s*1|jet\s*(fuel\s*)?ts\s*1|aviation\s*(turbine\s*)?fuel|jp\s*54/],
   ['en590', /en\s*590|ulsd|\bdiesel\b/],
   ['bitumen', /bitumen|asphalt/],
-  ['petroleum', /petroleum|crude|espo|blco|mazut|fuel\s*oil/],
+  ['petroleum', /petroleum|crude|blco|mazut|fuel\s*oil/],
   ['coal', /\bcoal\b|anthracite|coking/],
   ['copper_powder', /copper\s*powder/],
   ['copper_cathode', /copper\s*cathode|electrolytic\s*copper(?!\s*powder)/],
@@ -94,10 +116,39 @@ export const FORBIDDEN_IMAGE_TOKENS: Record<string, string[]> = {
   urea: ['cnc','pvdf','soda-ash'],
   caustic: ['soda-ash','soda_ash'],
   cement: ['showroom','interior','pool','timber'],
-  petroleum: ['airplane','seat','massage','cabin'],
+  petroleum: ['airplane','seat','massage','cabin','hero.jpg','email-assets'],
   en590: ['coal','crab','shrimp','vanilla','rice'],
-  jet_a1: ['engine','navy','seat','en590','diesel'],
+  jet_a1: ['engine','navy','seat','en590','diesel','ts-1','turbine-blade','superalloy'],
   rice_husk: ['basmati','jasmine','cooked'],
   copper_powder: ['cathode','wire','scrap'],
   vanilla: ['coffee','cinnamon'],
+  espo: ['hero.jpg','container-terminal','sunflower','shrimp'],
+  sunflower_oil: ['vanilla','rice','basmati','diesel'],
+  seafood: ['diesel','en590','vanilla'],
+  gold: ['alibaba','watermark'],
 };
+
+/**
+ * Variant pool for a mapped category: the deterministic image is the head,
+ * followed by same-category pool variants supplied by the caller. Callers
+ * seed-pick within this list (and skip used URLs) so repeated cards in one
+ * category are unique instead of collapsing onto the single deterministic
+ * image, while never crossing into another category.
+ */
+export function deterministicVariantPool(subject: string, variants: readonly string[] = []): string[] {
+  const head = deterministicImageFor(subject);
+  if (!head) return [...variants];
+  return [head, ...variants.filter((u) => u && u !== head)];
+}
+export function seededPickUnique(pool: readonly string[], seed: string, used?: Set<string>): string {
+  const clean = Array.from(new Set(pool.filter(Boolean)));
+  if (!clean.length) return '';
+  let h = 2166136261 >>> 0;
+  const input = String(seed || '');
+  for (let i = 0; i < input.length; i++) { h ^= input.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  for (let i = 0; i < clean.length; i++) {
+    const cand = clean[(h + i) % clean.length];
+    if (!used || !used.has(cand)) { if (used) used.add(cand); return cand; }
+  }
+  return clean[h % clean.length];
+}

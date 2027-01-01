@@ -156,7 +156,7 @@ export const CategoryMegaMenu: React.FC<Props> = ({
         description: (c.subcategories || []).join(', '),
         subcategories: c.subcategories || [],
         iconName: c.icon,
-        image: (c as any).image || '/assets/uploads/category-machinery-industrial.jpg',
+        image: (c as any).image || 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
         badge: 'Verified',
         productCount: c.count || '25,000+ Items'
       }));
@@ -298,32 +298,32 @@ export const CategoryMegaMenu: React.FC<Props> = ({
           const lowerName = `${cat.id || ''} ${cat.name || ''}`.toLowerCase();
           const verifiedFallbackImage =
             cat.id === 'cat-1' || lowerName.includes('machinery') || lowerName.includes('industrial')
-              ? 'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg'
+              ? 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg'
               : cat.id === 'cat-2' || lowerName.includes('automotive') || lowerName.includes('vehicle')
-              ? 'https://tradeheaven.net/assets/uploads/category-automotive-ev.jpg'
+              ? 'https://tradeheaven.net/assets/deterministic/tires-20270101.svg'
               : cat.id === 'cat-3' || lowerName.includes('electronic') || lowerName.includes('semiconductor')
-              ? 'https://tradeheaven.net/assets/uploads/category-electronics-semiconductors.jpg'
+              ? 'https://tradeheaven.net/assets/uploads/auto-custom-flexible-rigid-pcb-manufactur-3f7a53a1ddd2.jpg'
               : cat.id === 'cat-4' || lowerName.includes('chemical') || lowerName.includes('polymer')
-              ? '/assets/uploads/category-chemicals-polymers.jpg'
+              ? 'https://tradeheaven.net/assets/deterministic/caustic-20270101.svg'
               : cat.id === 'cat-5' || lowerName.includes('textile') || lowerName.includes('garment') || lowerName.includes('apparel')
-              ? 'https://tradeheaven.net/assets/uploads/category-textiles-garments.jpg'
+              ? 'https://tradeheaven.net/assets/uploads/auto-100-cotton-fabric-textiles-twill-bru-856b4a2e8678.jpg'
               : cat.id === 'cat-6' || lowerName.includes('renewable') || lowerName.includes('solar') || lowerName.includes('energy')
-              ? 'https://tradeheaven.net/assets/uploads/category-renewable-solar.jpg'
+              ? 'https://tradeheaven.net/assets/deterministic/lithium-20270101.svg'
               : cat.id === 'cat-7' || lowerName.includes('agricult') || lowerName.includes('agro') || lowerName.includes('food')
-              ? 'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg'
+              ? 'https://tradeheaven.net/assets/deterministic/cashew-20270101.svg'
               : cat.id === 'cat-8' || lowerName.includes('medical') || lowerName.includes('health') || lowerName.includes('diagnostic')
-              ? 'https://tradeheaven.net/assets/uploads/category-medical-diagnostics.jpg'
+              ? 'https://tradeheaven.net/assets/uploads/auto-medical-healthcare-export-8f5556a445b5.jpg'
               : cat.id === 'cat-9' || lowerName.includes('building') || lowerName.includes('construction')
-              ? 'https://tradeheaven.net/assets/uploads/category-building-construction.jpg'
+              ? 'https://tradeheaven.net/assets/deterministic/cement-20270101.svg'
               : lowerName.includes('leather') || lowerName.includes('belt')
-              ? '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp'
-              : 'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg';
+              ? 'https://tradeheaven.net/assets/deterministic/leather-20270101.svg'
+              : 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg';
 
           const rawImg = String(cat.image || '').trim();
           const isKnownStaleMissing =
             !rawImg ||
             /\/assets\/uploads\/(?:trade-heaven-(?:industrial-machinery|automotive-motorcycle|electronics-semiconductors|chemicals-raw|textiles-garments|renewable-energy|agriculture-agro|medical-aesthetic|building-construction)|auto-(?:high-precision-5-axis|automotive-electric|electronics-semiconductors|chemicals-allied|renewable-energy|agriculture-agro|disposable-nitrile|building-construction|industrial-machinery|apparel-textiles|medical-aesthetic)|cat-automotive-motorcycle)/i.test(rawImg);
-          const catImage = isKnownStaleMissing ? verifiedFallbackImage : rawImg;
+          const catImage = isKnownStaleMissing || /\/category-[a-z-]+\.jpg/.test(rawImg) ? verifiedFallbackImage : rawImg;
           
           // Parse subcategories into array
           const rawSubcats = (cat as any).subcategories && Array.isArray((cat as any).subcategories) && (cat as any).subcategories.length > 0
