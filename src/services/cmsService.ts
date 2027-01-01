@@ -1042,11 +1042,23 @@ export async function fetchVideoTestimonials(
     method: 'GET',
     credentials: includeAll ? 'same-origin' : 'omit',
   });
+  const dedupe = (rows: VideoTestimonialRecord[]): VideoTestimonialRecord[] => {
+    const seen = new Set<string>();
+    return rows.filter(t => {
+      const raw = String(t.video_url || '').trim().toLowerCase();
+      const yt = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-z0-9_-]{6,})/);
+      const key = yt ? `yt:${yt[1]}` : raw ? `url:${raw.replace(/\/+$/, '')}` : `id:${t.id}`;
+      if (seen.has(key) || seen.has(`id:${t.id}`)) return false;
+      seen.add(key); seen.add(`id:${t.id}`);
+      return true;
+    });
+  };
   if (res.ok && Array.isArray(res.data?.testimonials) && res.data.testimonials.length > 0) {
-    writeLocalTestimonials(res.data.testimonials);
-    return { items: res.data.testimonials, source: 'server' };
+    const items = dedupe(res.data.testimonials);
+    writeLocalTestimonials(items);
+    return { items, source: 'server' };
   }
-  const local = readLocalTestimonials();
+  const local = dedupe(readLocalTestimonials());
   return {
     items: includeAll ? local : local.filter(t => Number(t.is_published) === 1),
     source: 'fallback',

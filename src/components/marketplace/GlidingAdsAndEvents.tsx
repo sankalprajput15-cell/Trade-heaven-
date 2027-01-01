@@ -38,7 +38,7 @@ interface CompanyAdSlide {
   companyId: string;
   companyName: string;
   country: string;
-  tier: 'VIP' | 'GA' | 'GOLD' | 'SAMPLE';
+  tier: 'VIP' | 'GA' | 'GOLD' | 'SAMPLE' | 'FREE';
   tag: string;
   headline: string;
   subline: string;
@@ -103,8 +103,8 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
     return topCompanies.map((comp, idx) => {
       const tpl = AD_TAGLINES[idx % AD_TAGLINES.length];
       const tierStr = String(comp.tier || 'SAMPLE').toUpperCase();
-      const tier: 'VIP' | 'GA' | 'GOLD' | 'SAMPLE' =
-        tierStr === 'SAMPLE' ? 'SAMPLE' : tierStr.includes('VIP') ? 'VIP' : tierStr.includes('PLAT') ? 'GA' : 'GOLD';
+      const tier: 'VIP' | 'GA' | 'GOLD' | 'SAMPLE' | 'FREE' =
+        tierStr === 'SAMPLE' ? 'SAMPLE' : tierStr.includes('VIP') ? 'VIP' : tierStr.includes('PLAT') ? 'GA' : tierStr.includes('GOLD') || tierStr.includes('PREMIUM') ? 'GOLD' : 'FREE';
       return {
         id: `company-ad-${comp.id || idx}`,
         companyId: comp.id,
@@ -115,7 +115,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
         headline: comp.companyName,
         subline: comp.description || tpl.subline,
         offerHighlight: tpl.offerHighlight,
-        assuranceLabel: getEntityVerificationBadge({ ...comp, tier: comp.tier, isVerifiedKYC: (comp as any).isVerifiedKYC }).isSample ? 'Sample — Preview only' : getEntityVerificationBadge({ tier: comp.tier, isVerifiedKYC: (comp as any).isVerifiedKYC }).isKycVerified ? 'KYB Verified · Documents Checked' : 'Featured Listing · Documents on Request',
+        assuranceLabel: getEntityVerificationBadge({ ...comp, tier: comp.tier, isVerifiedKYC: (comp as any).isVerifiedKYC }).isSample ? 'Documents on request' : getEntityVerificationBadge({ tier: comp.tier, isVerifiedKYC: (comp as any).isVerifiedKYC }).isKycVerified ? 'KYB Verified · Documents Checked' : 'Featured Listing · Documents on Request',
         bannerImage: (() => {
           const own = String((comp as any).bannerUrl || (comp as any).logoUrl || '');
           if (/^\/(assets|src)\//.test(own) || /^https:\/\/tradeheaven\.net\/assets\//.test(own)) return own;
@@ -242,7 +242,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
                 <div className="space-y-2 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">
-                      {slide.tier === 'SAMPLE' ? 'SAMPLE — PREVIEW ONLY' : `${slide.tier} AD`}
+                      {slide.tier === 'SAMPLE' ? 'SAMPLE — PREVIEW ONLY' : slide.tier === 'FREE' ? 'FREE MEMBER' : `${slide.tier} AD`}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
                       <CountryFlag country={slide.country} size="xs" />

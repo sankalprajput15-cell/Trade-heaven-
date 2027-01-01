@@ -40,10 +40,21 @@ export const VideoTestimonialsSection: React.FC<VideoTestimonialsSectionProps> =
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const published = useMemo(
-    () => testimonials.filter(t => Number(t.is_published) === 1 || (canUseLiveEdit && isLiveEditMode)),
-    [testimonials, canUseLiveEdit, isLiveEditMode]
-  );
+  const published = useMemo(() => {
+    // Dedupe duplicate testimonial rows (same id or same video URL, incl.
+    // youtube watch/youtu.be variants) so one video never appears twice in
+    // the homepage player + playlist.
+    const seen = new Set<string>();
+    return testimonials.filter(t => {
+      if (!(Number(t.is_published) === 1 || (canUseLiveEdit && isLiveEditMode))) return false;
+      const raw = String(t.video_url || '').trim().toLowerCase();
+      const yt = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-z0-9_-]{6,})/);
+      const key = yt ? `yt:${yt[1]}` : raw ? `url:${raw.replace(/\/+$/, '')}` : `id:${t.id}`;
+      if (seen.has(key) || seen.has(`id:${t.id}`)) return false;
+      seen.add(key); seen.add(`id:${t.id}`);
+      return true;
+    });
+  }, [testimonials, canUseLiveEdit, isLiveEditMode]);
 
   const sectors = useMemo(() => {
     const s = new Set<string>();
