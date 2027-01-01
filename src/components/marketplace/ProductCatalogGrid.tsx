@@ -390,7 +390,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       >
         {badge.isSample ? (
           <span className="col-span-2 sm:col-span-1 sm:flex-1 h-9 inline-flex items-center justify-center px-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs whitespace-nowrap">
-            Sample — Preview only
+            Market Demand
           </span>
         ) : (
         <button

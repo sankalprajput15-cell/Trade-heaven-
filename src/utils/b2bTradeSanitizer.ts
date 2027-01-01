@@ -1190,14 +1190,14 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
           isSample: true,
           previewOnly: true,
           supplierTier: 'SAMPLE',
-          certifications: ['Sample — Preview only'],
+          certifications: ['Market Demand'],
           description: sanitizedDescription
-            .replace(/\bVerified\s+VIP\s+Paid\s+Client\b/gi, 'Sample profile')
-            .replace(/\bVIP\s+Paid\s+Client\b/gi, 'Sample profile')
-            .replace(/\bPaid\s+Client\b/gi, 'Sample profile')
-            .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Sample')
-            .replace(/\bPremium Partner\b/gi, 'Sample')
-            .replace(/\bVerified\b/gi, 'Sample')
+            .replace(/\bVerified\s+VIP\s+Paid\s+Client\b/gi, 'Market profile')
+            .replace(/\bVIP\s+Paid\s+Client\b/gi, 'Market profile')
+            .replace(/\bPaid\s+Client\b/gi, 'Market profile')
+            .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Market Demand')
+            .replace(/\bPremium Partner\b/gi, 'Market Demand')
+            .replace(/\bVerified\b/gi, 'Market Demand')
         }
       : {}),
     moq: spec.moq,
@@ -1608,13 +1608,13 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
   const isPaid = !isSampleCompany && isPaidPlanTier(company.tier) && String(company.membershipStatus || '').toLowerCase() !== 'free';
   const safeIsVerifiedKYC = isPaid && isKycEligibleTier(company.tier) ? Boolean(company.isVerifiedKYC) : false;
   const sampleDesc = cleanDesc
-    .replace(/\bVerified\s+VIP\s+Paid\s+Client\b/gi, 'Sample profile')
-    .replace(/\bVIP\s+Paid\s+Client\b/gi, 'Sample profile')
-    .replace(/\bPaid\s+Client\b/gi, 'Sample profile')
-    .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Sample')
-    .replace(/\bPremium Partner\b/gi, 'Sample')
-    .replace(/\bVerified B2B Exporter\b/gi, 'Sample supplier profile')
-    .replace(/\bVerified\b/gi, 'Sample')
+    .replace(/\bVerified\s+VIP\s+Paid\s+Client\b/gi, 'Market profile')
+    .replace(/\bVIP\s+Paid\s+Client\b/gi, 'Market profile')
+    .replace(/\bPaid\s+Client\b/gi, 'Market profile')
+    .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Market Demand')
+    .replace(/\bPremium Partner\b/gi, 'Market Demand')
+    .replace(/\bVerified B2B Exporter\b/gi, 'Market supplier profile')
+    .replace(/\bVerified\b/gi, 'Market Demand')
     .replace(/\btop-rated supplier\b/gi, 'sample supplier profile');
   // Vanilla sample company: Jakarta city is the provenance; a Madagascar
   // country field on the same seed profile made flag/location/port disagree
@@ -1636,7 +1636,7 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
           isSample: true,
           previewOnly: true,
           tier: 'SAMPLE',
-          certifications: ['Sample — Preview only'],
+          certifications: ['Market Demand'],
           tradeAssuranceLimitUsd: 0,
           // Sample profiles carry no real track record: clear reply/export/
           // year/revenue stats so cards cannot present invented performance.
@@ -1647,7 +1647,7 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
           exportOrdersCount: undefined,
           establishedYear: undefined,
           annualRevenueUsd: undefined,
-          description: sampleDesc || 'Sample supplier profile — preview only.'
+          description: sampleDesc || 'Supplier profile on Trade Heaven.'
         }
       : rawDesc
         ? { description: cleanDesc }

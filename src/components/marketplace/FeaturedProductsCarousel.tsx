@@ -456,7 +456,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
 
           {badge.isSample ? (
             <span className="px-2 sm:px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0">
-              Sample — Preview only
+              Market Demand
             </span>
           ) : (
           <button

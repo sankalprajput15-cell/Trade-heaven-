@@ -532,7 +532,7 @@ if (!function_exists('th_handle_buyer_radar_action')) {
                 'appliedBoosts' => [],
                 'appliedExclusions' => [],
                 'citations' => array_slice($citations, 0, 10),
-                'summaryMarkdown' => $autoSave ? "Live non-Indian registry scan discovered $savedNew verified organizations for $q ($market)." : "Preview only — auto-save is off, so this search and its leads were not saved.",
+                'summaryMarkdown' => $autoSave ? "Live non-Indian registry scan discovered $savedNew verified organizations for $q ($market)." : "Auto-save is off, so this search and its leads were not saved.",
                 'createdAt' => $now
             ];
             if ($autoSave) { array_unshift($store['searches'], $session); th_br_save_store($pdo, $store, $ownerKey); }

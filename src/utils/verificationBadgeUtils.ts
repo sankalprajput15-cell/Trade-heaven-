@@ -96,7 +96,7 @@ export interface EntityVerificationBadge {
 
 export function getPlanTierLabel(tier?: string | null): string {
   const norm = String(tier || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
-  if (norm === 'SAMPLE') return 'Sample';
+  if (norm === 'SAMPLE') return 'Market Demand';
   if (!isPaidPlanTier(tier)) return 'Free Member';
   if (norm === 'PLATINUM' || norm === 'VIP' || norm === 'VIP_BUSINESS' || norm === 'ENTERPRISE') {
     return 'VIP Business';
@@ -121,9 +121,9 @@ export function getEntityVerificationBadge(input: {
       isPaid: false,
       isFree: false,
       isKycVerified: false,
-      tierLabel: 'Sample',
+      tierLabel: 'Market Demand',
       trustScore: null,
-      badgeText: 'Sample — Preview only'
+      badgeText: 'Market Demand'
     };
   }
   const isPaid =

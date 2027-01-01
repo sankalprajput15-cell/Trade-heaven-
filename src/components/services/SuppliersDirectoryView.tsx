@@ -641,7 +641,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
                         <div className="text-[11px] text-slate-400">Verification</div>
                         <div className="font-mono font-semibold text-emerald-700 tabular-nums truncate mt-0.5">
-                          {isSampleCompany ? 'Sample — Preview only' : formatTradeLimit(isVerifiedPaidMember)}
+                          {isSampleCompany ? 'Market Demand' : formatTradeLimit(isVerifiedPaidMember)}
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
@@ -703,7 +703,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                             })() : (
                               <span className="text-slate-500 truncate">
                                 {isSampleCompany
-                                  ? 'Sample — Preview only'
+                                  ? 'Market Demand'
                                   : company.responseRate
                                     ? `${company.responseRate} Response${company.avgResponseTime ? ` (${company.avgResponseTime})` : ''}`
                                     : 'Response on request'}
@@ -733,7 +733,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                   <div className="pt-3.5 mt-3.5 border-t border-slate-100 flex items-center gap-2">
                     {isSampleCompany ? (
                       <span className="flex-1 py-2 px-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
-                        Sample — Preview only
+                        Market Demand
                       </span>
                     ) : (
                       <>

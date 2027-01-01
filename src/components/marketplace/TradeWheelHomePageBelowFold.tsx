@@ -826,7 +826,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         </span>
                         {isSampleOrGeneratedRfq(rfq) ? (
                           <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0">
-                            Sample — Preview only
+                            Market Demand
                           </span>
                         ) : (
                           <span className="font-bold text-emerald-700 shrink-0 tabular-nums">
@@ -1047,7 +1047,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                               <span className="truncate">{prod.supplierCountry}</span>
                             </span>
                             {(prod as any).isSample || (prod as any).previewOnly || prod.supplierTier === 'SAMPLE' ? (
-                              <span className="text-amber-800 font-bold shrink-0">Sample — Preview only</span>
+                              <span className="text-amber-800 font-bold shrink-0">Market Demand</span>
                             ) : (
                             <button
                               type="button"
