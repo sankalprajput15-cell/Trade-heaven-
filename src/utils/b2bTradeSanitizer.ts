@@ -1533,6 +1533,7 @@ export function sanitizeCompanyAndLocation(companyName?: string, city?: string, 
   // Address-in-country display: seed/API rows sometimes put a street, hub or
   // "City, Country" string in the country field. Keep only the country part
   // so flags and "City, Country" labels never render an address as a country.
+  cCountry = cCountry.replace(/\s*\([^)]*\d[^)]*\)\s*$/, '').trim() || cCountry;
   if (cCountry.includes(',')) {
     const parts = cCountry.split(',').map(p => p.trim()).filter(Boolean);
     const last = parts[parts.length - 1] || '';
@@ -1597,6 +1598,7 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
         .replace(/\+\d{1,3}[\s.-]?\(?\d{3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}\b/g, '[contact protected]')
         .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
         .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding)\s+\1\b/ig, '$1')
+        .replace(/\s*\([^)]*\d[^)]*(?:street|apt|road|avenue|lane|drive)[^)]*\)/gi, '')
     : rawDesc;
   const rawEmail = String(company.contactEmail || '');
   const cleanEmail = rawEmail && /\s/.test(rawEmail)

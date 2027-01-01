@@ -472,13 +472,13 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
     searchParams.set('q', cleanTargetSearch);
     if (targetView === 'BUY_LEADS' || targetView === 'RFQ_HUB') {
       title = target.title || `"${cleanTargetSearch}" — Active Wholesale Buy Leads & Buyer RFQs | Trade Heaven`;
-      summary = target.subtitle || `Live verified international buyer tenders and bulk procurement inquiries for "${cleanTargetSearch}" on Trade Heaven.`;
+      summary = target.subtitle || `International buyer tenders and bulk procurement inquiries for "${cleanTargetSearch}" on Trade Heaven.`;
     } else if (targetView === 'SUPPLIERS_DIRECTORY') {
-      title = target.title || `"${cleanTargetSearch}" — Verified Global Suppliers & Exporters | Trade Heaven`;
-      summary = target.subtitle || `Connect with audited manufacturers and direct bulk exporters for "${cleanTargetSearch}" on Trade Heaven.`;
+      title = target.title || `"${cleanTargetSearch}" — Global Suppliers & Exporters | Trade Heaven`;
+      summary = target.subtitle || `Connect with manufacturers and direct bulk exporters for "${cleanTargetSearch}" on Trade Heaven.`;
     } else {
       title = target.title || `"${cleanTargetSearch}" Wholesale Sourcing & Suppliers | Trade Heaven`;
-      summary = target.subtitle || `Search results for "${cleanTargetSearch}" across verified manufacturers, bulk exporters & live buy leads.`;
+      summary = target.subtitle || `Search results for "${cleanTargetSearch}" across manufacturers, bulk exporters & buy leads.`;
     }
   }
   // 8. Action
@@ -486,7 +486,7 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
     searchParams.set('action', target.action);
     if (target.action === 'post-rfq') {
       title = 'Post Sourcing RFQ & Receive Factory Direct Quotes | Trade Heaven';
-      summary = 'Submit your bulk product specifications and receive competitive factory quotes from audited global suppliers.';
+      summary = 'Submit your bulk product specifications and receive factory quotes from global suppliers.';
     } else if (target.action === 'post-sell') {
       searchParams.set('view', 'POST_SELL_OFFER');
       title = 'Post Sell Offer & Export Wholesale Cargo | Trade Heaven';
