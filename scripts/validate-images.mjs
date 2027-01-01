@@ -44,7 +44,7 @@ const detIdx = pim.indexOf('deterministicOverrideImageFor(`${productTitle');
 const ovIdx = pim.indexOf('// 1. Check direct productId override');
 if (detIdx < 0 || ovIdx < 0 || detIdx > ovIdx) { console.error('PRECEDENCE FAIL productImageManagerService.resolveImageSrc'); fail++; }
 const safe = readFileSync('src/components/common/SafeImage.tsx','utf8');
-if (!safe.includes('DUMB LOOKUP') || safe.indexOf('deterministicOverrideImageFor') > safe.indexOf('const ovRecord')) { console.error('PRECEDENCE FAIL SafeImage candidates'); fail++; }
+if (!safe.includes('VARIANT LOOKUP') || !safe.includes('deterministicVariantFor') || safe.indexOf('deterministicOverrideImageFor') > safe.indexOf('const ovRecord')) { console.error('PRECEDENCE FAIL SafeImage candidates'); fail++; }
 const buyer = readFileSync('src/utils/buyerVisualsAndMetrics.ts','utf8');
 for (const fn of ['fixedBanner','fixedFallback','fixedUnique']) if (!buyer.includes(fn)) { console.error('PRECEDENCE FAIL buyer',fn); fail++; }
 for (const k of ['germanium|gecl4','copper\\s*cathode','urea|caustic','cement|clinker']) if (!buyer.includes(k)) { console.error('BUYER DETECTOR KEY MISSING',k); fail++; }
@@ -157,3 +157,13 @@ if (new Set(heroImgs).size !== heroImgs.length) { console.error('DUPLICATE hero 
 if (/baseImage: '[^']*(\/category-[a-z-]+\.jpg|espo-blend-crude-oil-tanker-car)/.test(heroOpt)) { console.error('HERO ESPO/GENERIC baseImage'); fail++; }
 console.log(`validate-images: ${entries.length} mappings, ${scanned} data files scanned, ${dataWarnings} data warning(s), ${fail} failure(s)`);
 process.exit(fail?1:0);
+
+// Anti-collapse: list paths must not return the single deterministic head.
+for (const [file,pat] of [['src/components/common/SafeImage.tsx',/return \[optimizeImageUrl\(fixed/],['src/services/productImageManagerService.ts',/if \(fixed\) return fixed;|return \[fixedProduct\];/],['src/components/marketplace/TradeWheelHomePageBelowFold.tsx',/image: fixed,/]]) {
+  if (pat.test(readFileSync(file,'utf8'))) { console.error('HEAD-COLLAPSE duplicate path in',file); fail++; }
+}
+if (!mapSrc.includes('DETERMINISTIC_CATEGORY_VARIANTS') || !mapSrc.includes('deterministicVariantFor')) { console.error('VARIANT POOL MISSING deterministicImageMap'); fail++; }
+const spi2 = readFileSync('src/utils/supplierProductImage.ts','utf8');
+if (!spi2.includes('supplierCat') || !spi2.includes('prodCat')) { console.error('SUPPLIER CATEGORY GATE MISSING (grain/king-crab mismatch)'); fail++; }
+const home2 = readFileSync('src/components/marketplace/TradeWheelHomePageBelowFold.tsx','utf8');
+if (!home2.includes('verifiedSuppliersWithMedia.map(x => x.media.productOfSupplyImage)')) { console.error('GLOBAL SECTION DEDUPE MISSING homepage'); fail++; }

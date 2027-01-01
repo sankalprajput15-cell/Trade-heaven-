@@ -24,7 +24,7 @@ import {
   normalizeVisualQueryKey,
   resolveLocalMirroredImageUrl
 } from '../../utils/imageUrlUtils';
-import { deterministicOverrideImageFor } from '../../utils/deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantFor, isDeterministicVariantUrl } from '../../utils/deterministicImageMap';
 import bundledHeroLogistics from '../../assets/images/b2b_global_logistics_hero_1795156803921.webp';
 import bundledFactoryMachinery from '../../assets/images/b2b_factory_machinery_hero_1795156798466.webp';
 import bundledBulkAgri from '../../assets/images/b2b_bulk_trade_hero_1795156798871.webp';
@@ -301,11 +301,18 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   );
 
   const candidates = useMemo(() => {
-    // DUMB LOOKUP: mapped deterministic category => exactly one candidate.
-    // No override/sourceUrl/masterUrl/visual-pool/hash fallback can resurface.
+    // VARIANT LOOKUP: mapped category => seeded same-category variant per
+    // product/supplier (unique cards, no head collapse). A src already in
+    // the category variant pool (allocated upstream against the homepage
+    // used-set) is kept; stale overrides outside the pool never resurface.
     if (!isLogoOrAvatar) {
-      const fixed = deterministicOverrideImageFor(`${productTitle || ''} ${category || ''} ${alt || ''}`);
-      if (fixed) return [optimizeImageUrl(fixed, { width: optimalWidth, isThumbnail }), fixed].filter((v, i, a) => a.indexOf(v) === i);
+      const subject = `${productTitle || ''} ${category || ''}`;
+      const fixed = deterministicOverrideImageFor(subject);
+      if (fixed) {
+        const allocated = src && isDeterministicVariantUrl(subject, src) ? src : null;
+        const variant = allocated || deterministicVariantFor(subject, `${productId || ''}:${productTitle || ''}:${supplierName || ''}`) || fixed;
+        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed].filter((v, i, a) => a.indexOf(v) === i);
+      }
     }
     const list: string[] = [];
     const lowerSupplier = (supplierName || '').toLowerCase();

@@ -6,7 +6,7 @@ import {
 } from '../services/productImageManagerService';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
 import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS, isCleanVerifiedBuyerBannerUrl } from './buyerVisualsAndMetrics';
-import { deterministicImageFor, deterministicVariantPool, seededPickUnique } from './deterministicImageMap';
+import { deterministicImageFor, deterministicVariantPool, deterministicVariantFor, deterministicCategoryFor, seededPickUnique } from './deterministicImageMap';
 
 const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   fuel: [
@@ -151,7 +151,7 @@ export function isGenuineUploadedSupplierImage(url?: string | null): boolean {
   );
 }
 
-function resolveProductPrimaryPhoto(prod: Product): string {
+function resolveProductPrimaryPhoto(prod: Product, usedImageUrls?: Set<string>): string {
   const resolved = productImageManagerService.resolveImageSrc({
     src: prod.images?.[0],
     productId: prod.id,
@@ -184,7 +184,7 @@ function resolveProductPrimaryPhoto(prod: Product): string {
   ) {
     return candidate;
   }
-  return pickVerifiedSectorImage(`${prod.title || ''} ${prod.category || ''}`, prod.id || prod.title || 'prod');
+  return deterministicVariantFor(`${prod.title || ''} ${prod.category || ''}`, `${prod.id || ''}:${prod.supplierId || ''}:${prod.title || ''}`, usedImageUrls) || pickVerifiedSectorImage(`${prod.title || ''} ${prod.category || ''}`, prod.id || prod.title || 'prod', usedImageUrls);
 }
 
 export function pickVerifiedSectorImage(
@@ -363,8 +363,13 @@ export function getSupplierSupplyProducts(
     )
   );
 
+  const supplierCat = deterministicCategoryFor(haystack);
   const scored: Array<{ prod: Product; score: number }> = [];
   for (const prod of pool) {
+    // Category gate: a grain supplier never matches king-crab/seafood
+    // products (and vice versa) on generic token overlap.
+    const prodCat = deterministicCategoryFor(`${prod.title || ''} ${prod.category || ''}`);
+    if (supplierCat && prodCat && supplierCat !== prodCat) continue;
     const prodHay = `${prod.title || ''} ${prod.category || ''} ${prod.description || ''}`.toLowerCase();
     let score = 0;
     for (const tk of tokens) {
@@ -384,8 +389,11 @@ export function getSupplierSupplyProducts(
 
   scored.sort((a, b) => b.score - a.score);
   if (scored.length > 0) {
-    const topBucket = scored.slice(0, Math.min(36, scored.length));
-    return { directProducts: [], matchedProducts: topBucket.map(s => s.prod).slice(0, 8) };
+    const topBucket = scored.slice(0, Math.min(36, scored.length)).map(s => s.prod);
+    let hh = 0; const seedStr = `${supplier.id || ''}:${supplier.companyName || ''}`;
+    for (let i = 0; i < seedStr.length; i++) hh = (hh * 31 + seedStr.charCodeAt(i)) >>> 0;
+    const rot = topBucket.length ? hh % topBucket.length : 0;
+    return { directProducts: [], matchedProducts: [...topBucket.slice(rot), ...topBucket.slice(0, rot)].slice(0, 8) };
   }
 
   // Deterministic strict-sector fallback (never return unrelated random products like crab for oil or jet for PCB)
@@ -445,7 +453,7 @@ export function resolveSupplierProductMedia(
   const galleryMap = new Map<string, { url: string; title: string; category: string; productId?: string }>();
 
   if (isReverseEnergy) {
-    const coalImg = deterministicImageFor('coal') || VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.coal[0];
+    const coalImg = deterministicVariantFor('coal', sid || sname, usedImageUrls) || VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.coal[0];
     galleryMap.set(coalImg, {
       url: coalImg,
       title: 'South African Export Thermal & Coking Coal',
@@ -454,7 +462,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(coalImg);
   } else if (isEthicalOils) {
-    const fuelImg = deterministicImageFor('en590 diesel') || VERIFIED_SECTOR_PRODUCT_IMAGES.fuel[0];
+    const fuelImg = deterministicVariantFor('en590 diesel', sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.fuel[0];
     galleryMap.set(fuelImg, {
       url: fuelImg,
       title: 'EN590 10ppm Diesel, Jet A-1 & Crude Petroleum Mandates',
@@ -478,7 +486,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(auditImg);
   } else if (isJoyBamboo) {
-    const bambooImg = deterministicImageFor('bamboo') || VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo[0];
+    const bambooImg = deterministicVariantFor('bamboo', sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo[0];
     galleryMap.set(bambooImg, {
       url: bambooImg,
       title: 'Florida Farm-Grown Timber Bamboo Poles & Culms',
@@ -490,7 +498,7 @@ export function resolveSupplierProductMedia(
 
   // First pass: prefer matched products whose resolved photo is NOT yet in usedImageUrls
   for (const prod of matchedProducts) {
-    const url = resolveProductPrimaryPhoto(prod);
+    const url = resolveProductPrimaryPhoto(prod, usedImageUrls);
     const urlBase = url ? url.split('?')[0] : '';
     if (url && !galleryMap.has(url) && (!usedImageUrls || (!usedImageUrls.has(url) && !usedImageUrls.has(urlBase)))) {
       galleryMap.set(url, {
