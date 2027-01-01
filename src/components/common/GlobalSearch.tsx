@@ -30,6 +30,7 @@ import { MOCK_PRODUCTS, MOCK_COMPANIES, MOCK_RFQS, CATEGORIES_TREE, CURRENCY_RAT
 import { getAllSuppliersWithUsers } from '../../services/apiService';
 import { ActiveView, Product, Currency } from '../../types';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
+import { exactSkuMatches, productSkuValues } from '../../utils/exactSkuSearch';
 
 export interface GlobalSearchProps {
   onNavigate: (view: ActiveView | string, props?: any) => void;
@@ -287,6 +288,9 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   const productResults: Product[] = useMemo(() => {
     if (!normalizedQuery) return [];
     const sourceProducts = products && products.length > 0 ? products : MOCK_PRODUCTS;
+
+    const exactOnly = exactSkuMatches(sourceProducts, normalizedQuery, p => productSkuValues(p));
+    if (exactOnly) return exactOnly.slice(0, 6);
 
     const scored: { product: Product; score: number }[] = [];
 
