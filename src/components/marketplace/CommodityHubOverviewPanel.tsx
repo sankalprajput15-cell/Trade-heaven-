@@ -150,7 +150,7 @@ export const CommodityHubOverviewPanel: React.FC<CommodityHubOverviewPanelProps>
           Live Buyer RFQs
         </a>
         <a href="/suppliers" className="font-semibold text-blue-700 hover:underline">
-          Verified Suppliers Directory
+          Suppliers Directory
         </a>
       </div>
     </section>

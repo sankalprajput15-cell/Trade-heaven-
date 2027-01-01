@@ -746,7 +746,7 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
                     {formatAmount(metrics.totalSupplierAvailablePaise)}
                   </div>
                   <div className="text-xs text-slate-500">
-                    {isAdmin ? `${supplierWallets.length} verified suppliers · Available for bank withdrawal` : 'Cleared funds ready for bank withdrawal'}
+                    {isAdmin ? `${supplierWallets.length} suppliers · Available for bank withdrawal` : 'Cleared funds ready for bank withdrawal'}
                   </div>
                 </div>
               )}

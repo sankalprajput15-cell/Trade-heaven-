@@ -117,7 +117,7 @@ const CERTIFICATE_PLANS: CertificatePlan[] = [
       'Gold document-check verification (not payment cover)',
       'Factory Production Line, ISO 9001 & Quality Control Audit Verification',
       'Pre-Shipment Inspection & Lab Testing Clearance Integration',
-      'Priority Placement in Global Verified Suppliers Directory',
+      'Priority Placement in Global Suppliers Directory',
       'Cryptographically Signed Digital Certificate & Buyer Comfort Letter'
     ]
   },

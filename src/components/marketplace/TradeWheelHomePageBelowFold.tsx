@@ -549,7 +549,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     return scored.slice(0, newlyRegisteredLimit);
   }, [allVisibleSuppliers, newlyRegisteredLimit]);
 
-  // 6 Industry Sector Showcases (strictly compact: 4 products + up to 5 verified suppliers per sector)
+  // 6 Industry Sector Showcases (strictly compact: 4 products + up to 5 suppliers per sector)
   const sectorShowcasesData = useMemo(() => {
     const usedProductIds = new Set<string>();
     return DEFAULT_SECTOR_SHOWCASES.map(sec => {
@@ -622,7 +622,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       },
       {
         q: 'How do bulk RFQ inquiries and quotation matching work?',
-        a: 'Post your target product specifications, container quantity, and preferred Incoterms (FOB/CIF) once to receive competing direct factory quotations within 24 hours.'
+        a: 'Post your target product specifications, container quantity, and preferred Incoterms (FOB/CIF) once to receive competing direct factory quotations when real suppliers respond.'
       },
       {
         q: 'What payment and trade protection options are supported?',
@@ -1245,7 +1245,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                       type="product"
                       isThumbnail={true}
                       enableAdminImageEdit={true}
-                      siteLocationLabel="Verified Suppliers Showcase"
+                      siteLocationLabel="Suppliers Showcase"
                       onAdminOpenTarget={() => onOpenStorefront(comp.id)}
                       loading="lazy"
                       decoding="async"

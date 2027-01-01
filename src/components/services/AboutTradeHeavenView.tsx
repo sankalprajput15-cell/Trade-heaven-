@@ -47,7 +47,7 @@ export const AboutTradeHeavenView: React.FC<Props> = ({ onNavigate, onOpenCreate
               onClick={() => onNavigate('SUPPLIERS_DIRECTORY')}
               className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition-all shadow-md cursor-pointer"
             >
-              <span>Explore Verified Suppliers</span>
+              <span>Explore Suppliers</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button

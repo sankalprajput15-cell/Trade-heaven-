@@ -240,7 +240,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             onClick={() => onNavigate('SUPPLIERS_DIRECTORY')}
             className="px-5 py-2.5 rounded-xl bg-[#0F294D] text-white font-bold text-xs cursor-pointer"
           >
-            Browse Verified Suppliers Directory
+            Browse Suppliers Directory
           </button>
           <button
             type="button"
@@ -397,18 +397,20 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                       {[resolvedCompany.city, resolvedCompany.country].filter(Boolean).join(', ')}
                     </span>
                   </span>
-                  {resolvedCompany.establishedYear && (
+                  {!isSampleCompany && resolvedCompany.establishedYear && (
                     <span className="inline-flex items-center gap-1">
                       <Factory className="w-3.5 h-3.5 text-amber-300" />
                       <span>Est. {resolvedCompany.establishedYear}</span>
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>
-                      {resolvedCompany.responseRate || '98%'} Response ({resolvedCompany.avgResponseTime || '< 2h'})
+                  {!isSampleCompany && resolvedCompany.responseRate && (
+                    <span className="inline-flex items-center gap-1 text-emerald-300 font-bold">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>
+                        {resolvedCompany.responseRate} Response{resolvedCompany.avgResponseTime ? ` (${resolvedCompany.avgResponseTime})` : ''}
+                      </span>
                     </span>
-                  </span>
+                  )}
                   {(() => {
                     const trustScore = getEntityVerificationBadge({
                       tier: resolvedCompany.tier,
@@ -482,7 +484,9 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
           <div className="p-4">
             <div className="text-[11px] font-bold text-slate-500 uppercase">Export Volume &amp; Team</div>
             <div className="text-sm font-extrabold text-slate-900 mt-0.5 truncate">
-              {resolvedCompany.annualRevenueUsd || '$10M - $50M'} · {resolvedCompany.totalEmployees || '50-200 Staff'}
+              {isSampleCompany
+                ? 'Sample — Preview only'
+                : `${resolvedCompany.annualRevenueUsd || 'On request'} · ${resolvedCompany.totalEmployees ? `${String(resolvedCompany.totalEmployees).replace(/\s*Staff\s*$/i, '')} Staff` : 'Team on request'}`}
             </div>
           </div>
           <div className="p-4">
@@ -828,7 +832,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               </div>
               <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-500">Typical Turnaround</span>
-                <span className="font-bold text-emerald-700">{resolvedCompany.avgResponseTime || '< 2 hours'}</span>
+                <span className="font-bold text-emerald-700">{isSampleCompany ? 'Sample — Preview only' : resolvedCompany.avgResponseTime || 'On request'}</span>
               </div>
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-slate-500">Inspection Protocol</span>

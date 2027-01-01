@@ -485,7 +485,7 @@ export const RfqDetailModal: React.FC<Props> = ({
                   <span>Procurement Specifications &amp; Requirements</span>
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
-                  {rfq.detailedRequirements || rfq.detailedDescription || 'Buyer is seeking verified manufacturers capable of producing high-volume cargo meeting international ISO and CE standards.'}
+                  {rfq.detailedRequirements || rfq.detailedDescription || 'Buyer is seeking manufacturers capable of producing high-volume cargo meeting international ISO and CE standards.'}
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">

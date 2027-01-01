@@ -171,7 +171,7 @@ export const VerificationStandardsPage: React.FC<VerificationStandardsPageProps>
               className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg bg-white hover:bg-slate-50 text-[#0F294D] border border-slate-300 text-sm font-bold transition-colors cursor-pointer"
             >
               <Building2 className="w-4 h-4 text-blue-700 shrink-0" />
-              <span>Browse Verified Suppliers</span>
+              <span>Browse Suppliers</span>
             </button>
           </div>
         </div>

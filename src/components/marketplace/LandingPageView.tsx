@@ -494,7 +494,7 @@ export const LandingPageView: React.FC<Props> = ({
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="text-left">
-                <div className="text-xs font-bold text-white">{isZh ? '100% 验厂实名认证供应商' : '100% Verified Suppliers'}</div>
+                <div className="text-xs font-bold text-white">{isZh ? '供应商来源标签清晰' : 'Suppliers with provenance labels'}</div>
                 <div className="text-[11px] text-slate-400">{isZh ? 'KYC与生产实地验厂审计' : 'KYC & Factory Audits'}</div>
               </div>
             </div>
@@ -889,7 +889,7 @@ export const LandingPageView: React.FC<Props> = ({
             <p className="text-slate-300 text-sm leading-relaxed">
               {isZh
                 ? '向全球 50,000+ 家经实地验厂的优质制造商精准广播您的采购标书，24小时内获取具有竞争力的 FOB/CIF 报价单、质检报告及免费样品。'
-                : 'Broadcast your purchasing tenders to over 50,000+ audited manufacturers. Receive competitive FOB/CIF quotation breakdowns, lab reports, and samples within 24 hours.'}
+                : 'Broadcast your purchasing tenders to over 50,000+ audited manufacturers. Receive competitive FOB/CIF quotation breakdowns, lab reports, and samples when real suppliers respond.'}
             </p>
 
             <div className="space-y-4 pt-2">

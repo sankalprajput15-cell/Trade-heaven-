@@ -2703,8 +2703,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     }
 
     let title = 'Trade Heaven | Global B2B Wholesale Marketplace';
-    let description = 'Connect with verified global suppliers, compare live RFQs, and secure wholesale deals with Trade Heaven\'s secure B2B platform.';
-    let keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, verified factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, verification-backed trade assurance, bulk purchase import export, verified global vendors';
+    let description = 'Connect with global suppliers, compare RFQs with clear provenance labels, and review wholesale deals on Trade Heaven\'s B2B platform.';
+    let keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, international wholesale platform, factory manufacturers, direct factory sourcing, cross border trade portal, buy wholesale direct from factory, international exporter directory, global B2B procurement platform, verification-backed trade assurance, bulk purchase import export, global vendors';
     let canonical = 'https://tradeheaven.net';
     let ogType = 'website';
     let ogImage = '';
@@ -2729,7 +2729,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         : `Buy ${targetProduct.title} wholesale at direct manufacturing rates.`;
       
       title = `${targetProduct.title} - Wholesale ${targetProduct.category} | Trade Heaven`;
-      description = `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqText}. FOB: ${priceText}. Verification-Backed Trade Assurance on Trade Heaven.`;
+      description = `${cleanDesc} Supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}); check the listing provenance and verification badge before ordering. MOQ: ${moqText}. FOB: ${priceText}.`;
       keywords = [
         targetProduct.title,
         `wholesale ${targetProduct.category}`,
@@ -2739,11 +2739,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         `custom OEM ${targetProduct.title}`,
         `buy ${targetProduct.title} in bulk`,
         `${targetProduct.title} supplier MOQ ${targetProduct.moq || 100}`,
-        `verified ${targetProduct.supplierName}`,
+        `${targetProduct.supplierName} supplier`,
         'international B2B sourcing',
         'export container pricing',
         'FOB wholesale rates',
-        'verified trade assurance supplier',
+        'trade assurance information',
         'Trade Heaven'
       ].filter(Boolean).join(', ');
       canonical = `https://tradeheaven.net/?product=${encodeURIComponent(targetProduct.id)}`;
@@ -2761,7 +2761,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       if (!supCompany && !supProfile) {
         return;
       }
-      const cName = supCompany?.companyName || supProfile?.companyName || 'Verified Global Supplier';
+      const cName = supCompany?.companyName || supProfile?.companyName || 'Global Supplier';
       const seoMeta = buildCompanySeoMetadata(
         {
           id: storefrontCompanyId,
@@ -2797,7 +2797,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
       const rfqPathMatch = typeof window !== 'undefined' ? window.location.pathname.match(/^\/rfq\/[^/]+\/?$/i) : null;
       const rfqSlug = String((selectedRfqForModal as any).slug || '').trim() || selectedRfqForModal.id;
       title = `${selectedRfqForModal.productName} — Active Buyer RFQ | Trade Heaven`;
-      description = `Verified B2B sourcing requirement (${selectedRfqForModal.buyerCountry}). Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}. Submit your factory quote directly on Trade Heaven.`;
+      description = `B2B sourcing requirement (${selectedRfqForModal.buyerCountry}); check the RFQ provenance label before quoting. Target Qty: ${selectedRfqForModal.targetQuantity} ${selectedRfqForModal.quantityUnit}.`;
       canonical = rfqPathMatch
         ? `https://tradeheaven.net${window.location.pathname.replace(/\/+$/, '')}`
         : `https://tradeheaven.net/rfq/${encodeURIComponent(rfqSlug)}`;
@@ -2807,7 +2807,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         (selectedRfqForModal as any).images?.[0];
       if (rfqRawImg) {
         ogImage = toCanonicalTradeHeavenAssetUrl(rfqRawImg) || ogImage;
-        ogImageAlt = `${selectedRfqForModal.productName} — Verified Buyer RFQ on Trade Heaven`;
+        ogImageAlt = `${selectedRfqForModal.productName} — Buyer RFQ on Trade Heaven`;
       }
     } else if (
       typeof window !== 'undefined' &&
@@ -2823,8 +2823,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         case 'LANDING_PAGE':
         case 'MARKETPLACE_HOME':
           title = 'Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub';
-          description = 'Trade Heaven is the global B2B wholesale marketplace connecting KYB-verified manufacturers and importers with SGS inspection and direct bank-to-bank settlement.';
-          keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, US wholesale suppliers, verified factory manufacturers, cross border trade portal, bank-to-bank trade settlement, SWIFT MT103 DLC';
+          description = 'Trade Heaven is the global B2B wholesale marketplace connecting manufacturers and importers, with verification badges shown only where documents have been reviewed.';
+          keywords = 'Trade Heaven, TradeHeaven, global B2B marketplace, US wholesale suppliers, factory manufacturers, cross border trade portal, bank-to-bank trade settlement, SWIFT MT103 DLC';
           canonical = 'https://tradeheaven.net/';
           break;
         case 'PRODUCT_DIRECTORY': {
@@ -2839,7 +2839,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           }
           if (isCombinedEn590HubPath(curPath)) {
             title = 'EN590 Diesel 10ppm, Jet Fuel A1 & ICUMSA 45 Sugar Suppliers | Trade Heaven';
-            description = 'Compare verified bulk suppliers, FOB/CIF specs, HS codes, and active RFQs for EN590 10ppm Diesel, Jet Fuel A1, and ICUMSA 45 Refined Sugar on Trade Heaven.';
+            description = 'Compare bulk suppliers, FOB/CIF specs, HS codes, and active RFQs for EN590 10ppm Diesel, Jet Fuel A1, and ICUMSA 45 Refined Sugar on Trade Heaven.';
             keywords = 'EN590 diesel 10ppm, Jet Fuel A1, ICUMSA 45 sugar, bulk commodities FOB CIF, Trade Heaven';
             canonical = `https://tradeheaven.net${COMBINED_EN590_HUB_PATH}`;
             break;
@@ -2849,7 +2849,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
             const slug = decodeURIComponent(dynHub[1]);
             const label = slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
             title = `${label} Wholesale Suppliers & Specs | Trade Heaven`;
-            description = `Source verified ${label} wholesale suppliers, export specifications, and active buyer RFQs on Trade Heaven.`;
+            description = `Source ${label} wholesale suppliers, export specifications, and buyer RFQs with provenance labels on Trade Heaven.`;
             keywords = `${label} wholesale, ${label} suppliers, bulk ${label}, Trade Heaven`;
             canonical = `https://tradeheaven.net/hub/${encodeURIComponent(slug)}`;
             break;
@@ -2863,7 +2863,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           if (activeDirCat) {
             const catSlug = activeDirCat.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
             title = `Wholesale ${activeDirCat} Suppliers | Trade Heaven`;
-            description = `Source bulk ${activeDirCat} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`;
+            description = `Source bulk ${activeDirCat} wholesale on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, provenance and verification badges.`;
             keywords = `${activeDirCat} wholesale, bulk ${activeDirCat} suppliers, ${activeDirCat} manufacturers, B2B ${activeDirCat} exporters, Trade Heaven, tradeheaven.net`;
             canonical = `https://tradeheaven.net/category/${encodeURIComponent(catSlug)}`;
           } else if (
@@ -2876,7 +2876,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
             canonical = ssrMeta.canonical;
           } else {
             title = 'Global Wholesale Products Directory | Trade Heaven';
-            description = 'Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
+            description = 'Browse wholesale products from international manufacturers; sample listings are labelled preview-only. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
             keywords = 'wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, container load wholesale pricing, Trade Heaven';
             canonical = 'https://tradeheaven.net/shop';
           }
@@ -2889,32 +2889,32 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           canonical = 'https://tradeheaven.net/rfqs';
           break;
         case 'SUPPLIERS_DIRECTORY':
-          title = 'Verified B2B Suppliers & Manufacturers Directory | Trade Heaven';
-          description = 'Find audited international suppliers and export factories screened under Trade Heaven KYB standards. Inspect capabilities, primary categories, and compliance records.';
-          keywords = 'verified global suppliers, international manufacturer directory, audited factory exporters, US wholesale suppliers, Trade Heaven';
+          title = 'B2B Suppliers & Manufacturers Directory | Trade Heaven';
+          description = 'Find international suppliers and export factories. Verification badges are shown only for reviewed paid members; sample profiles are labelled preview-only.';
+          keywords = 'global suppliers, international manufacturer directory, factory exporters, wholesale suppliers, Trade Heaven';
           canonical = 'https://tradeheaven.net/suppliers';
           break;
         case 'BUYERS_DIRECTORY':
-          title = 'Verified Global Buyers & Importers | Trade Heaven';
-          description = 'Connect with verified international buyers and importers actively seeking wholesale product sourcing.';
-          keywords = 'international importers directory, verified wholesale buyers, global procurement officers, corporate purchasing agents, Trade Heaven';
+          title = 'Global Buyers & Importers | Trade Heaven';
+          description = 'Connect with international buyers and importers; check provenance labels before outreach.';
+          keywords = 'international importers directory, wholesale buyers, global procurement, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=BUYERS_DIRECTORY';
           break;
         case 'BUY_LEADS':
           title = 'Active B2B Buy Leads & RFQs (<60 Days) | Trade Heaven';
           description = 'Access current commercial Request for Quotations (RFQs) and wholesale buy orders from global importers with transparent MOQ, destination port, and Incoterms.';
-          keywords = 'verified buy leads, urgent purchase orders, international buyer leads, active import requirements, Trade Heaven buy leads';
+          keywords = 'buy leads, purchase orders, international buyer leads, import requirements, Trade Heaven buy leads';
           canonical = 'https://tradeheaven.net/rfqs';
           break;
         case 'POST_BUY_REQUIREMENT':
           title = 'Post Buy Requirement & Source Products | Trade Heaven';
-          description = 'Submit your bulk product sourcing requirements. Reach verified manufacturers and receive fast factory-direct quotes.';
+          description = 'Submit your bulk product sourcing requirements. Reach manufacturers and receive factory-direct quotes when real suppliers respond.';
           keywords = 'post buy requirement, submit B2B sourcing request, create RFQ for manufacturers, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=POST_BUY_REQUIREMENT';
           break;
         case 'POST_SELL_OFFER':
           title = 'Post Sell Offer & Export Wholesale Cargo | Trade Heaven';
-          description = 'Broadcast your factory-direct inventory and ready-to-ship wholesale cargo offers to verified international buyers.';
+          description = 'Broadcast your factory-direct inventory and ready-to-ship wholesale cargo offers to international buyers.';
           keywords = 'post sell offer, list wholesale products, export products online, B2B product listing portal, Trade Heaven';
           canonical = 'https://tradeheaven.net/?view=POST_SELL_OFFER';
           break;
@@ -2933,8 +2933,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         case 'PREMIUM_MEMBERSHIP':
         case 'PREMIUM_SERVICES':
           title = 'Premium B2B Supplier Membership | Trade Heaven';
-          description = 'Upgrade your supplier profile to access priority RFQs, verified buyer data, and enhanced storefront visibility.';
-          keywords = 'B2B premium supplier membership, verified exporter badge, priority RFQ access, Trade Heaven Pro';
+          description = 'Upgrade your supplier profile to access priority RFQs, buyer data where available, and enhanced storefront visibility.';
+          keywords = 'B2B premium supplier membership, exporter badge after review, priority RFQ access, Trade Heaven Pro';
           canonical = 'https://tradeheaven.net/?view=PREMIUM_MEMBERSHIP';
           break;
         case 'INCOTERMS_CALCULATOR':
@@ -4668,7 +4668,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
                     onOpenAuthModal={() => setIsAuthModalOpen(true)}
                     onNavigate={handleNavigate}
                     title="Bulk Lead & Entity CRM Management"
-                    description="Upload, validate, edit, assign, and bulk-sync B2B buyer leads, verified suppliers, RFQs, and trade records."
+                    description="Upload, validate, edit, assign, and bulk-sync B2B buyer leads, suppliers, RFQs, and trade records."
                     targetViewName="BULK_ENTITY_CRM"
                   >
                     <AdminDashboard

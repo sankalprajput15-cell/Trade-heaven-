@@ -764,7 +764,7 @@ export const HeroSection: React.FC<Props> = ({
                     }}
                     className="font-bold text-[#0F294D] hover:text-[#EA580C] transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    Verified Suppliers →
+                    Suppliers →
                   </button>
                   <span className="text-slate-200" aria-hidden="true">|</span>
                   <button

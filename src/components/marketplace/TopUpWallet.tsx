@@ -225,7 +225,7 @@ When initiating this transfer, please add the following remark: ${OFFICIAL_SWIFT
 
   const buyerWallets = useMemo(() => [selectedWallet], [selectedWallet]);
 
-  // Verified Suppliers directory for Buyer-to-Supplier Funds Transfer (only company name & country shown, never balances)
+  // Suppliers directory for Buyer-to-Supplier Funds Transfer (only company name & country shown, never balances)
   const supplierRecipients = useMemo(
     () => (state?.wallets || []).filter(w => w.wallet_type === 'SUPPLIER'),
     [state]

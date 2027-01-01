@@ -1192,6 +1192,9 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
           supplierTier: 'SAMPLE',
           certifications: ['Sample — Preview only'],
           description: sanitizedDescription
+            .replace(/\bVerified\s+VIP\s+Paid\s+Client\b/gi, 'Sample profile')
+            .replace(/\bVIP\s+Paid\s+Client\b/gi, 'Sample profile')
+            .replace(/\bPaid\s+Client\b/gi, 'Sample profile')
             .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Sample')
             .replace(/\bPremium Partner\b/gi, 'Sample')
             .replace(/\bVerified\b/gi, 'Sample')
@@ -1516,7 +1519,7 @@ export function cleanDoubledCompanyName(name?: string | null): string {
       .replace(/\b(Pty\s+Ltd|Co\.?\s+Ltd)\s+Ltd\b/ig, '$1')
       .replace(/\b(Corp|Inc|LLC|Co|Ltd|GmbH|S\.A\.|Plc|Group|Holding|Limited|S\.A\.C\.|S\.A\.L\.)\s+\1\b/ig, '$1');
   }
-  return out.replace(/\s{2,}/g, ' ').trim() || 'Verified Global Supplier';
+  return out.replace(/\s{2,}/g, ' ').trim() || 'Global Supplier';
 }
 
 export function sanitizeCompanyAndLocation(companyName?: string, city?: string, country?: string): { companyName: string; city: string; country: string } {
@@ -1526,6 +1529,32 @@ export function sanitizeCompanyAndLocation(companyName?: string, city?: string, 
     .replace(/United States\s*-\s*Singapore/gi, 'United States')
     .replace(/\s{2,}/g, ' ')
     .trim() || 'Global';
+
+  // Address-in-country display: seed/API rows sometimes put a street, hub or
+  // "City, Country" string in the country field. Keep only the country part
+  // so flags and "City, Country" labels never render an address as a country.
+  if (cCountry.includes(',')) {
+    const parts = cCountry.split(',').map(p => p.trim()).filter(Boolean);
+    const last = parts[parts.length - 1] || '';
+    const cityRule = CITY_CANONICAL_COUNTRY_MAP[last.toLowerCase()];
+    if (cityRule) {
+      if (!cCity) cCity = last;
+      cCountry = cityRule.country;
+    } else if (parts.length > 1 && last.length <= 40 && !/\d/.test(last)) {
+      if (!cCity && parts.length > 1) cCity = parts[parts.length - 2];
+      cCountry = last;
+    }
+  }
+  const countryCityRule = CITY_CANONICAL_COUNTRY_MAP[cCountry.toLowerCase()];
+  if (countryCityRule) {
+    if (!cCity) cCity = cCountry;
+    cCountry = countryCityRule.country;
+  }
+  // City field carrying ", Country" suffix: keep the city only.
+  if (cCity.includes(',')) {
+    const cityParts = cCity.split(',').map(p => p.trim()).filter(Boolean);
+    if (cityParts.length > 1) cCity = cityParts[0];
+  }
 
   const cityLower = cCity.toLowerCase();
   for (const [cityKey, rule] of Object.entries(CITY_CANONICAL_COUNTRY_MAP)) {
@@ -1577,6 +1606,9 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
   const isPaid = !isSampleCompany && isPaidPlanTier(company.tier) && String(company.membershipStatus || '').toLowerCase() !== 'free';
   const safeIsVerifiedKYC = isPaid && isKycEligibleTier(company.tier) ? Boolean(company.isVerifiedKYC) : false;
   const sampleDesc = cleanDesc
+    .replace(/\bVerified\s+VIP\s+Paid\s+Client\b/gi, 'Sample profile')
+    .replace(/\bVIP\s+Paid\s+Client\b/gi, 'Sample profile')
+    .replace(/\bPaid\s+Client\b/gi, 'Sample profile')
     .replace(/\b(?:KYC|KYB)\s+Verified\b/gi, 'Sample')
     .replace(/\bPremium Partner\b/gi, 'Sample')
     .replace(/\bVerified B2B Exporter\b/gi, 'Sample supplier profile')
@@ -1604,6 +1636,15 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
           tier: 'SAMPLE',
           certifications: ['Sample — Preview only'],
           tradeAssuranceLimitUsd: 0,
+          // Sample profiles carry no real track record: clear reply/export/
+          // year/revenue stats so cards cannot present invented performance.
+          responseRate: undefined,
+          avgResponseTime: undefined,
+          completedOrdersCount: undefined,
+          completedImportsCount: undefined,
+          exportOrdersCount: undefined,
+          establishedYear: undefined,
+          annualRevenueUsd: undefined,
           description: sampleDesc || 'Sample supplier profile — preview only.'
         }
       : rawDesc

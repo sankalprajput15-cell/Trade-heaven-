@@ -247,7 +247,7 @@ export const PostRFQModal: React.FC<PostRFQModalProps> = ({
             </div>
             <div>
               <h2 className="text-lg font-bold">Broadcast Sourcing RFQ (Buy Lead)</h2>
-              <p className="text-xs text-slate-400">Direct persistence to Database via secure API • Verified B2B Suppliers</p>
+              <p className="text-xs text-slate-400">Direct persistence to Database via secure API • B2B Suppliers</p>
             </div>
           </div>
           <button

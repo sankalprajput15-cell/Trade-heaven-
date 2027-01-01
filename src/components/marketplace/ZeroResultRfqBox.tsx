@@ -80,7 +80,7 @@ export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
           <div className="space-y-1.5 text-sm">
             <div className="font-bold text-emerald-950">Free RFQ Published for &ldquo;{trimmed}&rdquo;</div>
             <p className="text-xs text-emerald-800">
-              Your sourcing request is now live for verified suppliers. Your email and contact details remain hidden on public pages.
+              Your sourcing request is now live for suppliers. Your email and contact details remain hidden on public pages.
             </p>
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <a
@@ -107,7 +107,7 @@ export const ZeroResultRfqBox: React.FC<ZeroResultRfqBoxProps> = ({
   return (
     <div className="mt-5 rounded-2xl border border-blue-200 bg-blue-50/60 p-5 text-left max-w-2xl mx-auto">
       <h3 className="text-sm sm:text-base font-bold text-slate-900">
-        {headingLabel || `Need Verified Suppliers for "${trimmed}"? Post a Free RFQ`}
+        {headingLabel || `Need Suppliers for "${trimmed}"? Post a Free RFQ`}
       </h3>
       <p className="text-xs text-slate-600 mt-1">
         Receive direct quotes from KYB-screened exporters. Buyer emails and phone numbers are never shown publicly.

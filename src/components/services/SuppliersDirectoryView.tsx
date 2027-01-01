@@ -546,9 +546,11 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                           {categoryLabel}
                         </span>
                         <span aria-hidden="true" className="text-slate-300">·</span>
-                        <span className="text-slate-400 font-mono text-[11px] shrink-0">
-                          Est. {company.establishedYear || 2016}
-                        </span>
+                        {!isSampleCompany && company.establishedYear ? (
+                          <span className="text-slate-400 font-mono text-[11px] shrink-0">
+                            Est. {company.establishedYear}
+                          </span>
+                        ) : null}
                       </div>
 
                       <div className="flex items-center gap-1.5 shrink-0 text-[10px]">
@@ -633,7 +635,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                             ? 'Bulk Tanker'
                             : company.factorySizeSqM && company.factorySizeSqM > 0
                               ? `${company.factorySizeSqM.toLocaleString()} m²`
-                              : (company.totalEmployees ? `${company.totalEmployees} Staff` : 'Export Desk')}
+                              : (company.totalEmployees ? `${String(company.totalEmployees).replace(/\s*Staff\s*$/i, '')} Staff` : 'Export Desk')}
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
@@ -700,7 +702,11 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                               );
                             })() : (
                               <span className="text-slate-500 truncate">
-                                {company.responseRate || '98%'} Response ({company.avgResponseTime || '< 2h'})
+                                {isSampleCompany
+                                  ? 'Sample — Preview only'
+                                  : company.responseRate
+                                    ? `${company.responseRate} Response${company.avgResponseTime ? ` (${company.avgResponseTime})` : ''}`
+                                    : 'Response on request'}
                               </span>
                             )}
                           </div>
