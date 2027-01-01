@@ -1111,7 +1111,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
       productTitle: newProductTitle.trim(),
       buyerCompany: currentUser?.companyName || 'Verified Procurement Member',
       buyerName: currentUser?.name || 'Procurement Director',
-      supplierCompany: newSupplierCompany.trim() || 'Open to All Verified Suppliers',
+      supplierCompany: newSupplierCompany.trim() || 'Open to All Suppliers',
       supplierName: newSupplierName.trim() || 'Export Sales Director',
       currentPriceUsd: newPriceUsd || 100,
       orderQuantity: newQuantity || 100,
@@ -2590,7 +2590,7 @@ export const TradeNegotiationChat: React.FC<Props> = ({
                     type="text"
                     value={newSupplierCompany}
                     onChange={e => setNewSupplierCompany(e.target.value)}
-                    placeholder="Open to all verified suppliers"
+                    placeholder="Open to all suppliers"
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none focus:border-blue-500 focus:bg-white"
                   />
                 </div>

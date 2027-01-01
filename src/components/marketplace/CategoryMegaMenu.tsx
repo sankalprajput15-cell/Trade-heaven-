@@ -406,7 +406,7 @@ export const CategoryMegaMenu: React.FC<Props> = ({
                             type="button"
                             onClick={(e) => handleSubcategoryClick(cat.name, sub, e)}
                             className="px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-blue-50 hover:text-[#0F294D] text-[11px] font-medium text-slate-700 border border-slate-200/80 hover:border-blue-300 transition-colors cursor-pointer inline-flex items-center gap-1 max-w-full"
-                            title={m ? `${m.total_verified_suppliers} Verified Suppliers | ${m.total_buying_leads_rfqs} Live RFQs | ${m.growth_trend}` : `Search ${sub} products`}
+                            title={m ? `${m.total_verified_suppliers} Suppliers | ${m.total_buying_leads_rfqs} Live RFQs | ${m.growth_trend}` : `Search ${sub} products`}
                           >
                             <span className="truncate">{sub}</span>
                             {m && (
@@ -444,7 +444,7 @@ export const CategoryMegaMenu: React.FC<Props> = ({
                     type="button"
                     onClick={(e) => handleSuppliersClick(cat.name, e)}
                     className="text-[11px] font-semibold text-slate-700 hover:text-emerald-700 bg-slate-50 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-emerald-200 transition-colors inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                    title={`View verified manufacturers for ${cat.name}`}
+                    title={`View manufacturers for ${cat.name}`}
                   >
                     <Building2 className="w-3 h-3 text-emerald-600 shrink-0" />
                     <span>Factories</span>

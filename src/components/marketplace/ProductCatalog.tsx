@@ -1639,7 +1639,7 @@ export const ProductCatalog: React.FC<Props> = ({
                 message={
                   sanitizeSearchKeyword(deferredSearchTerm).length >= 2
                     ? `Fetching verified global suppliers for "${sanitizeSearchKeyword(deferredSearchTerm)}"...`
-                    : 'Loading Trade Heaven verified suppliers...'
+                    : 'Loading Trade Heaven suppliers...'
                 }
                 subMessage="Matching manufacturers, export specifications, capacities, and wholesale FOB pricing across Trade Heaven..."
               />
@@ -1651,7 +1651,7 @@ export const ProductCatalog: React.FC<Props> = ({
                 <Search className="w-8 h-8" />
               </div>
               <div className="text-lg sm:text-xl font-black text-slate-900">
-                No exact verified suppliers found{searchTerm.trim() ? ` for "${searchTerm.trim()}"` : ''}
+                No exact suppliers found{searchTerm.trim() ? ` for "${searchTerm.trim()}"` : ''}
               </div>
               <p className="text-sm text-slate-500 max-w-md mx-auto">
                 {searchTerm.trim()
@@ -1833,13 +1833,15 @@ export const ProductCatalog: React.FC<Props> = ({
                               <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                               {city}
                             </span>
-                            {supplier?.establishedYear && (
+                            {!badge.isSample && supplier?.establishedYear && (
                               <span className="text-xs text-slate-500">Est. {supplier.establishedYear}</span>
                             )}
-                            <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-semibold">
-                              <Clock className="w-3 h-3 shrink-0" />
-                              {supplier?.responseRate || '96%'} ({supplier?.avgResponseTime || '< 3h'})
-                            </span>
+                            {!badge.isSample && supplier?.responseRate && (
+                              <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-semibold">
+                                <Clock className="w-3 h-3 shrink-0" />
+                                {supplier.responseRate}{supplier.avgResponseTime ? ` (${supplier.avgResponseTime})` : ''}
+                              </span>
+                            )}
                           </div>
 
                           <div className="font-bold text-xs sm:text-sm text-blue-950 leading-snug">
@@ -2010,7 +2012,7 @@ export const ProductCatalog: React.FC<Props> = ({
                 return (
                   <section className="mt-4 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
                     <h2 className="text-xs sm:text-sm font-bold text-slate-900 mb-3">
-                      Verified Suppliers in {activeCategory}
+                      Suppliers in {activeCategory}
                     </h2>
                     <div className="flex flex-wrap gap-2">
                       {catSuppliers.map((sup) => (

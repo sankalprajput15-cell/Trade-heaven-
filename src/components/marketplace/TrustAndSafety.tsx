@@ -87,7 +87,7 @@ export const TrustAndSafety: React.FC = () => {
           <div className="shrink-0 bg-emerald-900/70 border border-emerald-700/80 rounded-2xl p-5 text-left space-y-1.5">
             <div className="text-xs font-semibold text-emerald-300 uppercase tracking-wider">Assurance Underwriter</div>
             <div className="text-lg font-black text-white">No Fund Holding</div>
-            <div className="text-xs text-emerald-200">Covers Verified Suppliers &amp; Buyers</div>
+            <div className="text-xs text-emerald-200">Covers Suppliers &amp; Buyers</div>
           </div>
         </div>
 

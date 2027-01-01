@@ -85,7 +85,7 @@ const SITE_TOOLS: SiteToolResult[] = [
   },
   {
     id: 'tool-suppliers',
-    name: 'Verified Suppliers & Factory Directory',
+    name: 'Suppliers & Factory Directory',
     category: 'Supplier Directory',
     description: 'Browse 480k+ audited manufacturers with ISO 9001, CE, TÜV on-site inspection reports.',
     actionType: 'view',
@@ -625,7 +625,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
               <div className="text-sm font-bold text-slate-900">No exact matches found for "{searchQuery}"</div>
               <div className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
                 Generate verified international buyer RFQs from live market demand or post a custom RFQ to receive
-                competitive factory quotes within 24 hours.
+                competitive factory quotes when real suppliers respond.
               </div>
             </div>
             <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
@@ -1025,7 +1025,7 @@ export const HeroSearchPopover: React.FC<HeroSearchPopoverProps> = ({
                     <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center">
                       <Building2 className="w-3.5 h-3.5" />
                     </span>
-                    <span>Verified Suppliers &amp; Companies</span>
+                    <span>Suppliers &amp; Companies</span>
                   </span>
                   <button
                     type="button"

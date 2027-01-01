@@ -188,7 +188,7 @@ export const VideoTestimonialsSection: React.FC<VideoTestimonialsSectionProps> =
             <CmsText
               cmsKey={compact ? 'home.videos.sub' : 'videos.sub'}
               pageKey={compact ? 'home' : 'success-stories'}
-              defaultValue="Watch how verified suppliers, manufacturers, and procurement teams close container-level contracts through Trade Heaven."
+              defaultValue="Watch how suppliers, manufacturers, and procurement teams close container-level contracts through Trade Heaven."
               as="p"
               className="text-sm sm:text-base text-slate-600"
             />

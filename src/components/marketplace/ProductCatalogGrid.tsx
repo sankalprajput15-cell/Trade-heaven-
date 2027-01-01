@@ -194,7 +194,9 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
                 <span className="text-slate-300">·</span>
               </>
             )}
-            <span className="text-slate-600 font-semibold">{responseRate} Reply</span>
+            {!badge.isSample && supplier?.responseRate ? (
+              <span className="text-slate-600 font-semibold">{responseRate} Reply</span>
+            ) : null}
           </div>
         </div>
 
@@ -248,18 +250,20 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
               <Anchor className="w-3 h-3 text-slate-400 shrink-0" />
               <span className="truncate max-w-[200px]">Port: {portLabel}</span>
             </span>
-            {establishedYear && (
+            {!badge.isSample && establishedYear && (
               <span className="text-slate-500">Est. {establishedYear}</span>
             )}
-            {typeof completedOrders === 'number' && completedOrders > 0 && (
+            {!badge.isSample && typeof completedOrders === 'number' && completedOrders > 0 && (
               <span className="text-slate-600 font-medium">
                 {completedOrders}+ Export Orders
               </span>
             )}
-            <span className="inline-flex items-center gap-1 text-slate-500">
-              <Clock className="w-3 h-3 shrink-0" />
-              <span>{avgResponseTime}</span>
-            </span>
+            {!badge.isSample && supplier?.avgResponseTime && (
+              <span className="inline-flex items-center gap-1 text-slate-500">
+                <Clock className="w-3 h-3 shrink-0" />
+                <span>{avgResponseTime}</span>
+              </span>
+            )}
           </div>
         </div>
 

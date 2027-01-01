@@ -702,7 +702,7 @@ export const RfqCreationModal: React.FC<Props> = ({
               <div className="p-3 bg-emerald-50/90 border border-emerald-300/80 rounded-xl flex items-center justify-between text-xs text-emerald-950 shadow-2xs">
                 <div className="flex items-center gap-2 font-bold">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>RFQ requirement will be saved to BigRock database &amp; broadcast to verified suppliers.</span>
+                  <span>RFQ requirement will be saved to BigRock database &amp; broadcast to suppliers.</span>
                 </div>
                 <span className="text-[10px] font-mono font-bold text-emerald-900 bg-emerald-200/90 border border-emerald-400 px-2 py-0.5 rounded shrink-0">
                   Ready

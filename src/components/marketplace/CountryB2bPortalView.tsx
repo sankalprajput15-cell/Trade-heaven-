@@ -22,7 +22,7 @@ import { formatRequirementDate } from '../../utils/rfqDateUtils';
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { getCompanyPath } from '../../utils/companySeo';
 import { api, getAllSuppliersWithUsers } from '../../services/apiService';
-import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
+import { isEffectivelyVerifiedEntity, isSampleEntity } from '../../utils/verificationBadgeUtils';
 import { resolveRealisticB2bMoq, isPriceRangePlausibleForSpec } from '../../utils/b2bTradeSanitizer';
 import {
   CountryPortalCmsManager,
@@ -241,8 +241,8 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
     const mockIds = new Set(MOCK_COMPANIES.map(c => c.id));
     type SortableCountrySupplier = CountrySupplier & { _sortTs: number; _isDynamic: boolean };
     const realMatching: SortableCountrySupplier[] = (liveCompanies || [])
-      .filter(comp => comp && matchesCountryName(comp.country, profile))
-      .map((comp, idx) => {
+      .filter(comp => comp && !isSampleEntity(comp as any) && matchesCountryName(comp.country, profile))
+      .map((comp) => {
         const tierUpper = String(comp.tier || 'FREE').toUpperCase();
         const isFree = tierUpper === 'FREE';
         const rawCreated = (comp as any).createdAt
@@ -283,8 +283,8 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
             ? comp.description.slice(0, 110)
             : comp.businessType || 'Wholesale Industrial Trade',
           logo: comp.logoUrl,
-          responseRate: comp.responseRate || `${97 + (idx % 3)}%`,
-          yearsActive: comp.establishedYear ? Math.max(1, new Date().getFullYear() - comp.establishedYear) : 1,
+          responseRate: comp.responseRate || '',
+          yearsActive: comp.establishedYear ? Math.max(1, new Date().getFullYear() - comp.establishedYear) : 0,
           _sortTs: sortTs,
           _isDynamic: isDynamic
         };
@@ -977,9 +977,11 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
                                 <Award className="w-3.5 h-3.5 shrink-0" />
                                 <span>{normalizeCountrySupplierTier(sup.tier)}</span>
                               </div>
-                              <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
-                                {sup.responseRate || '98%'} Resp · {sup.yearsActive || 7} yrs
-                              </div>
+                              {(sup.responseRate || sup.yearsActive) ? (
+                                <div className="text-[11px] text-slate-500 tabular-nums mt-0.5">
+                                  {[sup.responseRate ? `${sup.responseRate} Resp` : '', sup.yearsActive ? `${sup.yearsActive} yrs` : ''].filter(Boolean).join(' · ')}
+                                </div>
+                              ) : null}
                             </div>
                           </div>
 
@@ -1049,7 +1051,7 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
                         <span>Latest &amp; Newly Registered Suppliers in {profile.name}</span>
                       </h2>
                       <p className="text-xs text-slate-500 mt-0.5">
-                        Newly registered companies, verified manufacturers, trading houses &amp; wholesale distributors in {profile.name}
+                        Newly registered companies, manufacturers, trading houses &amp; wholesale distributors in {profile.name}
                       </p>
                     </div>
                     <span className="text-xs font-semibold text-slate-500 tabular-nums">
@@ -1462,7 +1464,7 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
                     Post Buying Request for {profile.name}
                   </h3>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Receive competing FOB / CIF quotes from verified suppliers in {profile.name} within 24 hours.
+                    Receive competing FOB / CIF quotes from suppliers in {profile.name} when real suppliers respond.
                   </p>
                 </div>
 

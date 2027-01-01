@@ -368,7 +368,7 @@ function renderFeaturesPageContent(doc: jsPDF) {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
-  doc.text('For Verified Suppliers & Exporters', margin + 3.5, y + 4.8);
+  doc.text('For Suppliers & Exporters', margin + 3.5, y + 4.8);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7.6);

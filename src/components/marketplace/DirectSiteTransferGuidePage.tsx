@@ -49,7 +49,7 @@ const TRADITIONAL_VS_TRADEHEAVEN: TraditionalComparisonItem[] = [
       'Every individual supplier invoice traditionally requires a separate international wire taking 3 to 7 business days, with 2–3 correspondent banks deducting $35–$85 per transfer along the way.',
     traditionalImpact: 'Delayed production starts, missed vessel bookings, and unpredictable net supplier receipts.',
     tradeHeavenSolution:
-      'Clients top up their personal Trade Heaven wallet once—uploading their transfer screenshot on the portal for rapid verification and email confirmation—and can then allocate funds to verified suppliers on-site in seconds.',
+      'Clients top up their personal Trade Heaven wallet once—uploading their transfer screenshot on the portal for rapid verification and email confirmation—and can then allocate funds to suppliers on-site in seconds.',
     clientBenefit: 'Instant on-platform allocation & predictable net supplier payouts'
   },
   {
@@ -393,7 +393,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                   onClick={() => onNavigate('SUPPLIERS_DIRECTORY')}
                   className="w-full py-2 px-3 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-900 flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>Browse Verified Suppliers</span>
+                  <span>Browse Suppliers</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
