@@ -511,8 +511,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         }
       } catch {}
     }
-    setActiveTab(initialTab);
-  }, [initialTab]);
+    // Do not reset an already-selected tab on re-render/remount.
+  }, []);
 
   const [liveUserSessions, setLiveUserSessions] = useState<ActivePlatformUserSession[]>([]);
   const [recentAuthEvents, setRecentAuthEvents] = useState<PlatformAuthEventItem[]>([]);
@@ -608,11 +608,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     (n) => n.type === 'SYSTEM' && n.title.toLowerCase().includes('delivery queue')
   );
 
-  // Sync tab if initialTab prop changes or when tradeheaven_admin_switch_tab is dispatched
-  useEffect(() => {
-    const resolved = getInitialTab();
-    setActiveTab(resolved);
-  }, [initialTab]);
+  // Tab is initialized once from URL/initialTab; sidebar clicks persist ?tab=
+  // so remounts/re-renders do not bounce Bulk CSV/Diagnostics/Country to overview.
 
   useEffect(() => {
     const handleAdminSwitchTab = (e: Event) => {
@@ -936,6 +933,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     }
     setActiveTab(tabId);
     if (typeof window !== 'undefined') {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', tabId);
+        window.history.replaceState({}, '', url.toString());
+      } catch {}
       const mainEl = document.getElementById('admin-main-viewport');
       if (mainEl) {
         mainEl.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1869,6 +1871,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
         {activeTab === 'SEO_HEALTH' && (
           <SeoHealthDashboard
+            currentUser={effectiveAdminUser}
             onOpenRankingTracker={() => handleSelectSidebarTab('SEO_RANKING_TRACKER')}
             onOpenBlogArticle={(slug) => {
               onNavigate('SEO_BLOG', { slug });

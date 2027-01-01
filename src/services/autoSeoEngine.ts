@@ -1142,6 +1142,8 @@ class AutoSeoEngineService {
    */
   public autoOptimizeProduct(product: SeoProductInput, isUploadedOrCustom = true): AutoSeoRecord {
     const record = this.previewProductSeo(product, isUploadedOrCustom);
+    const probe = `${product.id || ''} ${product.title || ''}`.toLowerCase();
+    if (/(^|[^a-z])(test|sample|preview)([^a-z]|$)/.test(probe)) return record; // never mutate/boost TEST/sample items
     this.records[record.id] = record;
     this.saveToStorage();
     return record;
@@ -1226,6 +1228,8 @@ class AutoSeoEngineService {
       copyrightNotice: `© ${new Date().getFullYear()} Trade Heaven (https://tradeheaven.net)`
     };
 
+    const probe = `${entityId} ${cleanTitle}`.toLowerCase();
+    const isTestItem = /(^|[^a-z])(test|sample|preview)([^a-z]|$)/.test(probe);
     const recordId = params.productId ? `seo-image-prod-${params.productId}` : `seo-image-${entityId}`;
     const record: AutoSeoRecord = {
       id: recordId,
@@ -1268,6 +1272,7 @@ class AutoSeoEngineService {
       isUploadedOrCustom: true
     };
 
+    if (isTestItem) return record; // TEST/sample: preview only, no saved SEO mutation or boost
     this.records[recordId] = record;
 
     // Also auto-optimize the linked product entry so the product itself gets the maximum top search boost

@@ -124,12 +124,12 @@ function th_bk_verify_admin_jwt(array $cfg): ?array {
     if (isset($claims['exp']) && time() > (int)$claims['exp']) return null;
 
     $role = strtoupper(trim((string)($claims['role'] ?? '')));
-    $uid = strtolower(trim((string)($claims['sub'] ?? $claims['userId'] ?? $claims['id'] ?? '')));
+    $uid = strtolower(trim((string)($claims['uid'] ?? $claims['sub'] ?? $claims['userId'] ?? $claims['id'] ?? '')));
     $email = strtolower(trim((string)($claims['email'] ?? '')));
     $otpVerified = !empty($claims['otpVerified']);
 
     $allowedAdmins = ['user-admin-root', 'user-admin-sankalp'];
-    $cfgEmails = array_map(fn($e) => strtolower(trim((string)$e)), (array)($cfg['admin_emails'] ?? []));
+    $cfgEmails = array_values(array_unique(array_merge(['yr943334@gmail.com','sankalprajput15@gmail.com'], array_map(fn($e) => strtolower(trim((string)$e)), (array)($cfg['admin_emails'] ?? [])))));
     $isRootId = in_array($uid, $allowedAdmins, true);
     $isAllowlistedEmail = ($email !== '' && in_array($email, $cfgEmails, true) && strpos($email, 'change_me') === false);
 
