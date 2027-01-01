@@ -4531,6 +4531,21 @@ export const MOCK_COMPANIES: CompanyProfile[] = [
 ];
 
 const RAW_MOCK_BUYER_PROFILES: DetailedBuyerProfile[] = [
+  // Synthetic jam profiles: searchable, but explicitly SAMPLE previews — never
+  // verified, never counted ahead of seeded real jam capability profiles.
+  ...GLOBAL_JAM_BUYER_PROFILES.map((b: any) => ({
+    ...b,
+    tier: 'FREE',
+    isVerifiedKYC: false,
+    description: 'Sample preview profile — fruit jam, marmalade and preserves sourcing. Not verified and not a live RFQ.',
+    targetCategories: ['Fruit Jam & Preserves', 'Sample Preview'],
+    sourceQuery: 'jam marmalade preserves fruit spread sample preview',
+    searchKeywords: 'jam marmalade preserves fruit spread',
+    productDealing: 'Fruit jam and preserves (sample preview)',
+    isSamplePreview: true,
+    isCapabilityChecked: false,
+    isLiveRfq: false,
+  })),
   ...GLOBAL_LEATHER_BELT_BUYER_PROFILES,
   ...AVOCADO_LEADS_BUYER_PROFILES,
   ...GLOBAL_RICE_BUYERS,

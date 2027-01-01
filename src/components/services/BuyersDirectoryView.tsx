@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { DetailedBuyerProfile, Currency, AuthUser } from '../../types';
 import { CURRENCY_RATES, MOCK_BUYER_PROFILES } from '../../data/mockData';
+import { VERIFIED_CAPABILITY_BUYER_PROFILES, searchVerifiedCapabilityBuyers, CAPABILITY_BADGE } from '../../data/verifiedCapabilityBuyers';
 import { api } from '../../services/apiService';
 import { securityService } from '../../services/securityService';
 import { PremiumContactGate } from '../common/PremiumContactGate';
@@ -134,7 +135,8 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   const [buyers, setBuyers] = useState<DetailedBuyerProfile[]>(() => {
     const savedLive = api.getSavedLiveBuyersSync(currentUser);
     const byId = new Map<string, DetailedBuyerProfile>();
-    for (const b of MOCK_BUYER_PROFILES || []) if (b?.id) byId.set(b.id, b);
+    for (const b of VERIFIED_CAPABILITY_BUYER_PROFILES) if (b?.id) byId.set(b.id, b);
+    for (const b of MOCK_BUYER_PROFILES || []) if (b?.id && !byId.has(b.id)) byId.set(b.id, b);
     for (const b of savedLive) if (b?.id && !byId.has(b.id)) byId.set(b.id, b);
     return Array.from(byId.values()).map(b => securityService.gateBuyerProfile(b, currentUser));
   });
@@ -225,7 +227,9 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   };
 
   const cleanSearch = searchTerm.trim();
-  const isAwaitingClarification = needsSearchClarification(cleanSearch, activeClarification);
+  const seededMatchCount = cleanSearch.length >= 2 ? searchVerifiedCapabilityBuyers(cleanSearch).length : 0;
+  // Clarifier is an optional refinement, never a gate, when seeded matches already exist.
+  const clarifierWouldGate = needsSearchClarification(cleanSearch, activeClarification) && seededMatchCount === 0;
   const cleanCountryFilter = selectedCountry !== 'ALL' ? selectedCountry.trim() : '';
   const activeQueryKey = `${cleanSearch.toLowerCase().replace(/\s+/g, ' ')}::${cleanCountryFilter.toLowerCase()}`;
 
@@ -299,7 +303,13 @@ export const BuyersDirectoryView: React.FC<Props> = ({
         b.description,
         b.businessType,
         ...(b.targetCategories || []),
-        (b as any).sourceQuery
+        (b as any).sourceQuery,
+        (b as any).productDealing,
+        (b as any).capabilityNote,
+        (b as any).searchKeywords,
+        (b as any).website,
+        (b as any).sourceUrl,
+        (b as any).verificationBadge
       ]
         .filter(Boolean)
         .join(' ')
@@ -322,7 +332,11 @@ export const BuyersDirectoryView: React.FC<Props> = ({
       return 0;
     };
 
-    return matched.sort((a, b) => contactRank(b) - contactRank(a));
+    const hasCapabilityMatch = matched.some(b => (b as any).isCapabilityChecked);
+    const visible = hasCapabilityMatch ? matched.filter(b => !(b as any).isSamplePreview) : matched;
+    const rank = (b: DetailedBuyerProfile) =>
+      ((b as any).isCapabilityChecked ? 100 : 0) - ((b as any).isSamplePreview ? 100 : 0) + contactRank(b);
+    return visible.sort((a, b) => rank(b) - rank(a));
   }, [buyers, liveMatchedBuyers, cleanSearch, cleanCountryFilter, selectedTier, selectedCountry]);
 
   // Automatically fetch live open-source buyer demand (with instant 0ms local + server cache for repeats)
@@ -398,7 +412,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
 
   // Automatic search-bar live discovery (paused until user confirms exact product variety when query is broad)
   useEffect(() => {
-    if (cleanSearch.length >= 2 && needsSearchClarification(cleanSearch, activeClarification)) {
+    if (cleanSearch.length >= 2 && clarifierWouldGate) {
       setIsDiscoveringLive(false);
       return;
     }
@@ -437,11 +451,11 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     }, delayMs);
 
     return () => clearTimeout(timer);
-  }, [cleanSearch, activeClarification, cleanCountryFilter, selectedCountry, activeQueryKey, currentUser, mergeBuyersIntoState, triggerLiveOpenSourceBuyerDiscovery]);
+  }, [cleanSearch, activeClarification, clarifierWouldGate, cleanCountryFilter, selectedCountry, activeQueryKey, currentUser, mergeBuyersIntoState, triggerLiveOpenSourceBuyerDiscovery]);
 
   // Continuous background Alibaba live data fetching as user clicks Next -> Next (fetches currentPage and prefetches currentPage + 1)
   useEffect(() => {
-    if (cleanSearch.length >= 2 && needsSearchClarification(cleanSearch, activeClarification)) {
+    if (cleanSearch.length >= 2 && clarifierWouldGate) {
       return;
     }
     const effectiveQuery = cleanSearch.length >= 2 ? cleanSearch : cleanCountryFilter;
@@ -481,7 +495,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     return () => {
       cancelled = true;
     };
-  }, [currentPage, cleanSearch, activeClarification, cleanCountryFilter, activeQueryKey, currentUser, mergeBuyersIntoState]);
+  }, [currentPage, cleanSearch, activeClarification, clarifierWouldGate, cleanCountryFilter, activeQueryKey, currentUser, mergeBuyersIntoState]);
 
   const isWaitingForAutoDiscovery =
     (cleanSearch.length >= 2 || cleanCountryFilter.length >= 2) &&
@@ -559,9 +573,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             setActiveClarification(null);
             setDraftSearchTerm(cleaned);
             setSearchTerm(cleaned);
-            if (!needsSearchClarification(cleaned, null)) {
-              void triggerLiveOpenSourceBuyerDiscovery(cleaned, selectedCountry, false);
-            }
+            void triggerLiveOpenSourceBuyerDiscovery(cleaned, selectedCountry, false);
           }}
           className="relative w-full md:w-96 flex items-center gap-2"
         >
@@ -583,6 +595,22 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             {isDiscoveringLive ? 'Searching...' : 'Search'}
           </button>
         </form>
+
+        <button
+          type="button"
+          disabled={isDiscoveringLive || (draftSearchTerm.trim().length < 2 && searchTerm.trim().length < 2 && selectedCountry === 'ALL')}
+          onClick={() => {
+            const cleaned = (draftSearchTerm.trim() || searchTerm.trim());
+            setActiveClarification(null);
+            setDraftSearchTerm(cleaned);
+            setSearchTerm(cleaned);
+            void triggerLiveOpenSourceBuyerDiscovery(cleaned, selectedCountry, true);
+          }}
+          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 cursor-pointer transition-colors disabled:opacity-50 inline-flex items-center gap-1.5"
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          <span>{isDiscoveringLive ? 'Fetching...' : 'Fetch Live Global Buyers'}</span>
+        </button>
 
         <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
           {['ALL', 'VIP', 'GOLD', 'SILVER', 'VERIFIED'].map(tier => (
@@ -674,7 +702,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
       )}
 
       {/* Buyers Grid */}
-      {isAwaitingClarification ? null : isLoading || isWaitingForAutoDiscovery ? (
+      {(clarifierWouldGate && filtered.length === 0) ? null : isLoading || isWaitingForAutoDiscovery ? (
         <div className="bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
           <TradeHeavenDataLoader 
             message={
@@ -770,7 +798,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                             ? 'bg-blue-600 text-white'
                             : 'bg-slate-800 text-white'
                       }`}>
-                        {buyer.tier} BUYER RFQ
+                        {(buyer as any).isCapabilityChecked ? CAPABILITY_BADGE : (buyer as any).isSamplePreview ? 'Sample Preview \u00b7 Not Verified' : `${buyer.tier} BUYER RFQ`}
                       </span>
                       {isEffectivelyVerifiedEntity({ tier: buyer.tier, isVerifiedKYC: buyer.isVerifiedKYC }) && (
                         <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-500 text-white shadow-2xs flex items-center gap-1">
@@ -786,9 +814,18 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                       </span>
                     </div>
                   </div>
-                  <div className="text-xs font-mono text-slate-500">
-                    Active Tender Ref: <span className="font-bold text-slate-800">RFQ-{buyer.id.slice(0, 8).toUpperCase()}</span>
-                  </div>
+                  {(buyer as any).isCapabilityChecked ? (
+                    <div className="text-xs text-slate-500">
+                      Capability profile from public source · <span className="font-bold text-slate-800">Not a live RFQ</span>
+                      {(buyer as any).sourceUrl && (
+                        <> · <a href={(buyer as any).sourceUrl} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="text-blue-600 font-semibold hover:underline">View source</a></>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-xs font-mono text-slate-500">
+                      Active Tender Ref: <span className="font-bold text-slate-800">RFQ-{buyer.id.slice(0, 8).toUpperCase()}</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Body */}
