@@ -25,19 +25,19 @@ const GLOBAL_IMPORTER_HUBS: readonly GlobalHub[] = [
   { country: 'Netherlands', port: 'Port of Rotterdam, Netherlands', city: 'Rotterdam', prefix: 'NorthSea', suffix: 'Bulk Procurement B.V.', buyer: 'Hendrik Van Dijk' },
   { country: 'Singapore', port: 'Port of Singapore', city: 'Singapore', prefix: 'Straits Pacific', suffix: 'Trading Pte. Ltd.', buyer: 'Wei Lin Tan' },
   { country: 'Saudi Arabia', port: 'Jeddah Islamic Port, KSA', city: 'Jeddah', prefix: 'Red Sea', suffix: 'Industrial Imports Co.', buyer: 'Faisal Al-Harbi' },
-  { country: 'Turkey', port: 'Mersin / Ambarli Port, Turkey', city: 'Istanbul', prefix: 'Anatolia', suffix: 'Commercial Sourcing A.S.', buyer: 'Sample Procurement Desk' },
-  { country: 'Japan', port: 'Port of Yokohama, Japan', city: 'Yokohama', prefix: 'Kanto Trade', suffix: 'Imports K.K.', buyer: 'Sample Procurement Desk' },
-  { country: 'South Korea', port: 'Port of Busan, South Korea', city: 'Busan', prefix: 'Hanbit', suffix: 'Procurement Co. Ltd.', buyer: 'Sample Procurement Desk' },
-  { country: 'Canada', port: 'Port of Vancouver, Canada', city: 'Vancouver', prefix: 'Pacific Rim', suffix: 'Wholesale Group Inc.', buyer: 'Sample Procurement Desk' }
+  { country: 'Turkey', port: 'Mersin / Ambarli Port, Turkey', city: 'Istanbul', prefix: 'Anatolia', suffix: 'Commercial Sourcing A.S.', buyer: 'Procurement Desk' },
+  { country: 'Japan', port: 'Port of Yokohama, Japan', city: 'Yokohama', prefix: 'Kanto Trade', suffix: 'Imports K.K.', buyer: 'Procurement Desk' },
+  { country: 'South Korea', port: 'Port of Busan, South Korea', city: 'Busan', prefix: 'Hanbit', suffix: 'Procurement Co. Ltd.', buyer: 'Procurement Desk' },
+  { country: 'Canada', port: 'Port of Vancouver, Canada', city: 'Vancouver', prefix: 'Pacific Rim', suffix: 'Wholesale Group Inc.', buyer: 'Procurement Desk' }
 ];
 
 const GRADE_DESCRIPTORS = [
-  'Export Grade A — Sample Market Demand',
+  'Export Grade A — Market Demand',
   'Reference Benchmark — Commercial Bulk Estimate',
   'Container / Bulk Contract — Estimated Demand',
-  'Commercial Export Standard — Sample Inquiry',
+  'Commercial Export Standard — Market Inquiry',
   'Wholesale Procurement Benchmark — Spot / Monthly',
-  'Industrial Commercial Specification — Sample Estimate'
+  'Industrial Commercial Specification — Market Estimate'
 ];
 
 const VALID_INCOTERMS = new Set<Incoterm>(['EXW', 'FOB', 'CIF', 'CFR', 'DDP', 'DAP', 'FCA', 'CIP', 'TTO']);
@@ -155,7 +155,7 @@ export function buildClientTradeHeavenRfqs(
     const code = stableHash(`${cleanKw.toLowerCase()}|th|${countryName.toLowerCase()}|${cleanSpec.toLowerCase()}|p${page}|${i}`);
     const estValue = Math.round(qty * price * 100) / 100;
 
-    const reqSummary = `Sample / AI-generated market demand benchmark for ${qty.toLocaleString()} ${b2bSpec.unit} of ${cleanKw} (${gradeLabel}) to ${destPort} under ${incoterm} terms. This estimate is for reference only and is not a verified buyer submission.`;
+    const reqSummary = `Market demand benchmark for ${qty.toLocaleString()} ${b2bSpec.unit} of ${cleanKw} (${gradeLabel}) to ${destPort} under ${incoterm} terms. Confirm specifications and terms before quoting.`;
 
     rfqs.push({
       id: `rfq-th-${code}`,
@@ -174,15 +174,15 @@ export function buildClientTradeHeavenRfqs(
       paymentTerms: `${incoterm}, Irrevocable LC / TT`,
       detailedRequirements: reqSummary,
       detailedDescription: reqSummary,
-      buyerName: 'Sample Market Demand Desk',
-      buyerCompany: `${companyDisplay} (Sample)`,
+      buyerName: 'Market Demand Desk',
+      buyerCompany: `${companyDisplay} `,
       buyerCountry: countryName,
       buyerCity: cityName,
       buyerEmail: '',
       buyerPhone: '',
       buyerAddress: `${destPort}, ${countryName}`,
       postedDate: todayDate,
-      postedLabel: 'Sample Estimate',
+      postedLabel: 'Market Estimate',
       expiryDate,
       quotesCount: 0,
       viewsCount: 0,
@@ -191,7 +191,7 @@ export function buildClientTradeHeavenRfqs(
       isContactMasked: true,
       urgency: 'STANDARD',
       source: 'auto_generated',
-      sourcePlatform: 'Sample / AI Market Demand',
+      sourcePlatform: 'Market Demand',
       syncTag: 'sample_market_demand',
       searchKeyword: cleanKw,
       marketDemandVerified: false,
@@ -205,7 +205,7 @@ export function buildClientTradeHeavenRfqs(
   const first = rfqs[0];
   const insight: MarketDemandInsight = {
     keyword: cleanKw,
-    summary: `Sample AI-generated market demand reference for ${cleanKw} across major global ports (${topCountries.slice(0, 3).join(', ')}). Submit a real RFQ or check verified listings for live buyer inquiries.`,
+    summary: `Market demand reference for ${cleanKw} across major global ports (${topCountries.slice(0, 3).join(', ')}). Submit your quote for this market demand.`,
     topImportingCountries: topCountries,
     typicalPriceRange: `$${(first.targetPriceUsd || b2bSpec.benchmarkUnitPriceUsd).toLocaleString()} / ${first.quantityUnit}`,
     packagingStandards: 'Standard seaworthy / export-grade commercial packaging with SGS/ISO inspection',
@@ -263,8 +263,8 @@ export function buildClientTradeHeavenBuyers(
       tradeAssuranceEscrowSecuredUsd: 0,
       mainMarkets: [item.buyerCountry],
       bannerUrl: '',
-      description: `Sample / AI-generated market demand profile for ${item.productName} (${item.targetQuantity.toLocaleString()} ${item.quantityUnit}) • Not a verified buyer account.`,
-      contactPerson: 'Sample Market Demand Desk',
+      description: `Market demand profile for ${item.productName} (${item.targetQuantity.toLocaleString()} ${item.quantityUnit}) • Quote via Trade Heaven.`,
+      contactPerson: 'Market Demand Desk',
       contactDesignation: 'Reference Estimate Only',
       contactEmail: '',
       contactPhone: '',

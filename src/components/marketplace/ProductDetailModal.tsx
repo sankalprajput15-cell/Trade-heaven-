@@ -189,7 +189,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                   <div className="px-3 py-1 rounded-lg bg-slate-900/90 backdrop-blur-md border border-amber-400/40 text-white shadow-md flex items-center gap-1.5 min-w-0">
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                     <span className="text-[11px] font-black tracking-wide truncate text-amber-300">
-                      {product?.supplierName || (isSampleProduct ? 'Sample Supplier — Preview only' : 'Direct Manufacturer')}
+                      {product?.supplierName || (isSampleProduct ? 'Trade Heaven Supplier' : 'Direct Manufacturer')}
                     </span>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/40 text-emerald-300 text-[10px] font-black uppercase tracking-wider shrink-0">
@@ -244,9 +244,9 @@ export const ProductDetailModal: React.FC<Props> = ({
               {/* Verified Supplier Trust Card */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-slate-600">{isSampleProduct ? 'Sample Supplier — Preview only' : 'Supplier'}</div>
+                  <div className="text-xs font-bold text-slate-600">{isSampleProduct ? 'Trade Heaven Supplier' : 'Supplier'}</div>
                   <span className="text-[10px] px-2 py-0.5 rounded font-black bg-amber-100 text-amber-900 border border-amber-300">
-                    {isSampleProduct ? 'SAMPLE — PREVIEW ONLY' : `${product.supplierTier} TIER`}
+                    {isSampleProduct ? 'MARKET DEMAND' : `${product.supplierTier} TIER`}
                   </span>
                 </div>
 
@@ -412,7 +412,7 @@ export const ProductDetailModal: React.FC<Props> = ({
                 <div className="space-y-2">
                   {isSampleProduct ? (
                     <div className="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
-                      Sample — Preview only. No quote, inquiry, or WhatsApp action is available for this listing.
+                      Market Demand. No quote, inquiry, or WhatsApp action is available for this listing.
                     </div>
                   ) : (
                     <>

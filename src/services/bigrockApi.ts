@@ -324,7 +324,7 @@ export function mapInquiryToRfq(raw: any, index: number = 0): RfqRequirement {
     id: formattedId,
     ownerUid: raw.buyer_email || raw.email || 'user-buyer-001',
     buyerName: raw.buyerName || raw.buyer_name || raw.name || 'International Trade Buyer',
-    buyerCompany: raw.buyerCompany || raw.buyer_company || raw.company_name || raw.company || raw.name || (isAuto ? 'Sample Market Demand' : 'Trade Heaven Buyer'),
+    buyerCompany: raw.buyerCompany || raw.buyer_company || raw.company_name || raw.company || raw.name || (isAuto ? 'Market Demand' : 'Trade Heaven Buyer'),
     buyerEmail: raw.buyerEmail || raw.buyer_email || raw.email || '',
     buyerPhone: '', // never expose buyer phone in public RFQ mapping
     buyerAddress: raw.buyerAddress || raw.buyer_address || '',

@@ -980,7 +980,7 @@ export function generateRandomGo4WorldBuyers(count = 48, seedOffset = 0): Detail
       contactPhone: '',
       activeRfqsCount: 0,
       completedImportsCount: 0,
-      description: `Sample regional importer profile (${country.name}) — not a real or KYC-verified buyer. Illustrative interest in ${c1.productName} and ${c2.productName} via ${country.port}.`,
+      description: `Regional importer profile (${country.name}) — interest in ${c1.productName} and ${c2.productName} via ${country.port}.`,
       logoUrl: '',
       bannerUrl: ''
     });

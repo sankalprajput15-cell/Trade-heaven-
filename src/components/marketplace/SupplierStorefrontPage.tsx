@@ -432,7 +432,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               {isSampleCompany ? (
                 <span className="px-5 py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-black text-xs">
-                  Sample — Preview only
+                  Market Demand
                 </span>
               ) : (
                 <>
@@ -475,7 +475,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             <div className="text-[11px] font-bold text-slate-500 uppercase">Verification</div>
             <div className="text-sm font-extrabold text-emerald-700 font-mono mt-0.5">
               {isSampleCompany
-                ? 'Sample — Preview only'
+                ? 'Market Demand'
                 : getEntityVerificationBadge({ ...resolvedCompany, tier: resolvedCompany.tier, isVerifiedKYC: resolvedCompany.isVerifiedKYC, membershipStatus: (resolvedCompany as any).membershipStatus }).isKycVerified
                   ? 'KYB Verified · Documents Checked'
                   : 'Verification on request'}
@@ -485,7 +485,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             <div className="text-[11px] font-bold text-slate-500 uppercase">Export Volume &amp; Team</div>
             <div className="text-sm font-extrabold text-slate-900 mt-0.5 truncate">
               {isSampleCompany
-                ? 'Sample — Preview only'
+                ? 'Market Demand'
                 : `${resolvedCompany.annualRevenueUsd || 'On request'} · ${resolvedCompany.totalEmployees ? `${String(resolvedCompany.totalEmployees).replace(/\s*Staff\s*$/i, '')} Staff` : 'Team on request'}`}
             </div>
           </div>
@@ -591,7 +591,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
                   <Package className="w-5 h-5 text-[#0F294D]" />
-                  <span>{isSampleCompany ? 'Sample Wholesale Supply Catalog — Preview only' : 'Wholesale Supply Catalog'} ({supplierProducts.length})</span>
+                  <span>{isSampleCompany ? 'Wholesale Supply Catalog' : 'Wholesale Supply Catalog'} ({supplierProducts.length})</span>
                 </h2>
                 {!isSampleCompany && (
                 <button
@@ -666,7 +666,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
                         <div className="px-4 pb-4 pt-1 flex items-center gap-2">
                           {isSampleCompany ? (
                             <span className="flex-1 py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
-                              Sample — Preview only
+                              Market Demand
                             </span>
                           ) : (
                           <button
@@ -832,7 +832,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               </div>
               <div className="flex items-center justify-between py-1.5 border-b border-slate-100">
                 <span className="text-slate-500">Typical Turnaround</span>
-                <span className="font-bold text-emerald-700">{isSampleCompany ? 'Sample — Preview only' : resolvedCompany.avgResponseTime || 'On request'}</span>
+                <span className="font-bold text-emerald-700">{isSampleCompany ? 'Market Demand' : resolvedCompany.avgResponseTime || 'On request'}</span>
               </div>
               <div className="flex items-center justify-between py-1.5">
                 <span className="text-slate-500">Inspection Protocol</span>
@@ -841,7 +841,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
             </div>
             {isSampleCompany ? (
               <div className="w-full py-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-black text-xs text-center">
-                Sample — Preview only
+                Market Demand
               </div>
             ) : (
             <button

@@ -341,7 +341,7 @@ export const RfqDetailModal: React.FC<Props> = ({
               </p>
               {isSampleRfq && (
                 <p className="mt-2 inline-flex px-2 py-1 rounded-md bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold">
-                  Sample — Preview only · Not a real buyer
+                  Market Demand
                 </p>
               )}
             </div>
@@ -1093,7 +1093,7 @@ export const RfqDetailModal: React.FC<Props> = ({
         <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 text-xs text-slate-600">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>{isSampleRfq ? 'Sample RFQ — preview only, not a real buyer. No quote, chat or contact.' : 'Verify terms directly before any payment.'}</span>
+            <span>{isSampleRfq ? 'Market Demand RFQ — confirm specifications and terms before quoting.' : 'Verify terms directly before any payment.'}</span>
           </div>
 
           <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto justify-end">

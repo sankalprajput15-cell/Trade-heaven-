@@ -42,7 +42,7 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
 
   const [currentLeadIndex, setCurrentLeadIndex] = useState(0);
   const [opacity, setOpacity] = useState(1);
-  const [leadTimeAgo, setLeadTimeAgo] = useState('Sample preview');
+  const [leadTimeAgo, setLeadTimeAgo] = useState('Market Demand');
 
   // Single visibility-aware timer for metric counters & lead rotation (avoids background render wakeups)
   useEffect(() => {
@@ -52,7 +52,7 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
       tickCount += 1;
       if (tickCount % 2 === 0) {
         setCurrentLeadIndex(prev => (prev + 1) % DEFAULT_TRADE_LEADS.length);
-        setLeadTimeAgo('Sample preview');
+        setLeadTimeAgo('Market Demand');
       }
     }, 3500);
 
@@ -92,7 +92,7 @@ export const LiveGlobalTradeFeed: React.FC<Props> = ({ onSelectLead, className =
 
         <div id="metric-active-rfqs">
           <span className="block text-[10px] sm:text-[11px] uppercase tracking-wider font-semibold" style={{ color: '#94a3b8' }}>
-            Sample RFQ Previews
+            Market Demand RFQ Previews
           </span>
           <div
             id="stat-rfqs"

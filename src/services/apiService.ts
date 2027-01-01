@@ -3548,7 +3548,7 @@ export const api = {
       announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
       heroHeadline: "Connect with Global Buyers & Manufacturers",
       heroSubheadline: "Direct factory wholesale prices, verification status shown per supplier, Incoterms FOB/CIF container shipping, and Trade Protection Certificate payment protection.",
-      verifiedBuyersCount: "Real + Sample",
+      verifiedBuyersCount: "Market Demand",
       activeSuppliersCount: "Directory",
       supportedCountriesCount: 184,
       featuredKeywords: ["CNC Milling", "LiFePO4 48V", "Forged Wheels", "TOPCon Solar", "HDPE Granules", "ST25 Rice", "Organic Denim"]

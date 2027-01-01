@@ -425,7 +425,7 @@ export const ProductCatalog: React.FC<Props> = ({
     if (info.isSample) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300">
-          Sample — Preview only
+          Market Demand
         </span>
       );
     }
@@ -1887,7 +1887,7 @@ export const ProductCatalog: React.FC<Props> = ({
                           <div className="flex items-center gap-2">
                             {badge.isSample ? (
                               <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
-                                Sample — Preview only
+                                Market Demand
                               </span>
                             ) : (
                             <button

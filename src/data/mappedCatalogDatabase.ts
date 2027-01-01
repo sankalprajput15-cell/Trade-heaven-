@@ -846,7 +846,7 @@ export const MAPPED_CATALOG_DERIVED_PRODUCTS: Product[] = MAPPED_CATALOG_DATABAS
     supportedIncoterms: ['CIF', 'FOB', 'EXW', 'TTO'] as Incoterm[],
     specifications: [
       { name: 'Subcategory', value: item.subcategory },
-      { name: 'Active RFQ Sample', value: item.active_rfq_sample.rfq_id },
+      { name: 'Active RFQ', value: item.active_rfq_sample.rfq_id },
       { name: 'Target Destination', value: item.active_rfq_sample.buyer_region },
       { name: 'Procurement Specs', value: item.active_rfq_sample.specs_summary },
       { name: 'Live Inquiries on Trade Heaven', value: `${item.total_active_inquiries} Active Inquiries` }

@@ -124,7 +124,7 @@ export const CATEGORIES_TREE = [
       "Crocodile & Exotic Leather Belts",
       "Leather Wallets & Bags"
     ],
-    "count": "Sample listings · Preview only"
+    "count": "Market listings"
   },
   {
     "id": "cat-bamboo-wood-products",

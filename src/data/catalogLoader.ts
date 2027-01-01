@@ -113,7 +113,7 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
   const fallback = sanitizeCompanyForB2B(fallbackCompany || store.companies.find(c => c.id === companyId) || {});
   return {
     id: companyId,
-    companyName: fallback.companyName || 'Sample Supplier — Preview only',
+    companyName: fallback.companyName || 'Trade Heaven Supplier',
     legalRegistrationNumber: fallback.legalRegistrationNumber || 'REG-VERIFIED',
     country: fallback.country || 'Global',
     city: fallback.city || 'Trade Hub',
@@ -128,12 +128,12 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
     avgResponseTime: fallback.avgResponseTime || '< 2 Hours',
     onTimeDeliveryRate: fallback.onTimeDeliveryRate || 98.5,
     mainCategories: fallback.mainCategories || ['Industrial & Wholesale'],
-    certifications: fallback.certifications || ['Sample — Preview only'],
+    certifications: fallback.certifications || ['Market Demand'],
     contactPerson: fallback.contactPerson || 'Export Director',
     contactEmail: fallback.contactEmail || 'export@tradeheaven.net',
     contactPhone: fallback.contactPhone || '+1-800-TRADE-HV',
-    tagline: fallback.tagline || 'Sample supplier profile — preview only',
-    aboutOverview: fallback.aboutOverview || 'Sample supplier profile shown for preview only.',
+    tagline: fallback.tagline || 'Supplier profile on Trade Heaven',
+    aboutOverview: fallback.aboutOverview || 'Supplier profile on Trade Heaven.',
     logoUrl: fallback.logoUrl,
     bannerUrl: fallback.bannerUrl,
     factoryProfile: {

@@ -76,7 +76,7 @@ const AD_TAGLINES = [
     tag: 'Featured Trade Assurance Brand',
     headline: 'Custom Private Label & Multi-Port Logistics Fulfillment',
     subline: 'Serving enterprise buyers across 60+ countries with warehouse stock and sample dispatch.',
-    offerHighlight: 'Sample Kit Available on Request',
+    offerHighlight: 'Trial Kit Available on Request',
     accentClass: 'from-[#0B1F3A]/92 via-[#1E3A5F]/78 to-[#0F294D]/25'
   },
   {
@@ -242,7 +242,7 @@ export const SlidingCompanyAdsSection: React.FC<SlidingCompanyAdsProps> = ({
                 <div className="space-y-2 max-w-2xl">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black uppercase tracking-wider">
-                      {slide.tier === 'SAMPLE' ? 'SAMPLE — PREVIEW ONLY' : slide.tier === 'FREE' ? 'FREE MEMBER' : `${slide.tier} AD`}
+                      {slide.tier === 'SAMPLE' ? 'MARKET DEMAND' : slide.tier === 'FREE' ? 'FREE MEMBER' : `${slide.tier} AD`}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
                       <CountryFlag country={slide.country} size="xs" />
