@@ -162,7 +162,7 @@ export const ProductCatalog: React.FC<Props> = ({
   const [liveCatalogVersion, setLiveCatalogVersion] = useState<number>(0);
   const [isLiveDiscovering, setIsLiveDiscovering] = useState<boolean>(false);
   const [loadGraceExpired, setLoadGraceExpired] = useState<boolean>(false);
-  useEffect(() => { const t = window.setTimeout(() => setLoadGraceExpired(true), 6000); return () => window.clearTimeout(t); }, []);
+  useEffect(() => { const t = window.setTimeout(() => setLoadGraceExpired(true), 2500); return () => window.clearTimeout(t); }, []);
   const [activeClarification, setActiveClarification] = useState<ProductClarificationSelection | null>(null);
   const isAwaitingClarification = needsSearchClarification(searchTerm, activeClarification);
 
@@ -204,7 +204,7 @@ export const ProductCatalog: React.FC<Props> = ({
     }
     let cancelled = false;
     setLoadGraceExpired(false);
-    const graceTimer = window.setTimeout(() => { if (!cancelled) setLoadGraceExpired(true); }, 16000);
+    const graceTimer = window.setTimeout(() => { if (!cancelled) setLoadGraceExpired(true); }, 4000);
     setIsLiveDiscovering(true);
     void discoverAndSaveLiveCatalog(clean, 1, clarificationOptions)
       .catch(() => null)
@@ -613,7 +613,7 @@ export const ProductCatalog: React.FC<Props> = ({
   const availableCategories = React.useMemo(
     () =>
       Array.from(
-        new Set(products.map(p => normalizeIndustrySector(p.category)).filter(c => c && c !== 'ALL'))
+        new Set(products.filter(p => user?.role === 'ADMIN' || !isSampleLike(p)).map(p => normalizeIndustrySector(p.category)).filter(c => c && c !== 'ALL'))
       ).sort((a, b) => a.localeCompare(b)),
     [products]
   );
@@ -1213,7 +1213,7 @@ export const ProductCatalog: React.FC<Props> = ({
                   }}
                   className="accent-blue-600 rounded"
                 />
-                <span>{tier} Verified</span>
+                <span>{tier} Member</span>
               </label>
             );
           })}
@@ -1274,9 +1274,9 @@ export const ProductCatalog: React.FC<Props> = ({
         </div>
         <input
           type="range"
-          min="1"
+          min="0"
           max="50000"
-          step="50"
+          step="100"
           value={maxMoq}
           onChange={e => setMaxMoq(parseInt(e.target.value))}
           className="w-full accent-blue-600 cursor-pointer"
@@ -1291,7 +1291,7 @@ export const ProductCatalog: React.FC<Props> = ({
         </div>
         <div className="flex items-center gap-1.5 text-blue-800 font-medium">
           <Award className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-          <span>SGS / TÜV Audited Plants</span>
+          <span>Inspection on request</span>
         </div>
       </div>
 

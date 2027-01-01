@@ -1209,7 +1209,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     moq: spec.moq,
     unit: spec.unit,
     moqUnit: spec.unit,
-    minOrderQuantity: spec.minOrderQuantity,
+    minOrderQuantity: String(spec.minOrderQuantity || '').replace(/(\d)(Metric Tons|Kilograms|Pieces|Barrels|Units|Liters|KG|MT)\b/g, '$1 $2'),
     fobPriceUsd: effectiveFob,
     priceRangeUsd,
     priceTiers,

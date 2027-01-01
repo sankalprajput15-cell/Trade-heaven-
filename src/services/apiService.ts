@@ -53,6 +53,12 @@ import {
 import { fetchWithTimeout, DEFAULT_GET_TIMEOUT_MS } from '../utils/resilientFetch';
 import { filterFreshListings, isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
+function cleanCityValue(raw?: string | null): string {
+  const v = String(raw || '').replace(/\s{2,}/g, ' ').trim();
+  if (!v) return '';
+  if ((/\d/.test(v) && /(street|st\.|road|rd\.|avenue|ave\.|lane|drive|suite|apt|floor|building|plot|block|zip|postal)/i.test(v)) || v.length > 48) return '';
+  return v.split(',')[0].trim();
+}
 
 // Safe fetch wrapper: SSR-safe and enforces 5s timeout on GET requests
 const fetch = async (resource: RequestInfo | URL, options: RequestInit = {}): Promise<Response> => {
@@ -796,7 +802,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
       ...(matchedUser
         ? { provenance: 'user_submitted', isSample: false, previewOnly: false }
         : {}),
-      city: matchedUser?.city || s.city,
+      city: cleanCityValue(matchedUser?.city || s.city) || s.country || 'Trade Hub',
       description: matchedUser?.description || s.description,
       tier: matchedUser ? (effectivePaid ? effectiveTier : 'FREE') : ((s as any).isSample ? 'SAMPLE' : (effectivePaid ? effectiveTier : 'FREE')),
       isVerifiedKYC: effectiveVerified,
@@ -876,7 +882,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
       : mapOverrideToCompanyTier(overrideVal || (u.tier as string) || ((u as any).plan as string), 'FREE');
     const isFreeTier = resolvedTier === 'FREE';
     const userCategories = Array.isArray((u as any).categories) ? (u as any).categories : [];
-    const customCity = String((u as any).city || '').trim();
+    const customCity = cleanCityValue((u as any).city);
     const customAddress = String((u as any).address || '').trim();
     const customDesc = String((u as any).description || '').trim();
     const planCertLabel =

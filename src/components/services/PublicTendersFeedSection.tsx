@@ -84,7 +84,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
           totalAvailable: (Number(wbData?.totalAvailable) || 0) + (Number(euData?.totalAvailable) || 0),
           hasMore: Boolean(wbData?.hasMore || euData?.hasMore),
           degraded: Boolean(wbData?.degraded || euData?.degraded),
-          sourceStatus: { ...(euData?.sourceStatus || {}), ...(wbData?.sourceStatus || {}), ungm: 'unavailable' },
+          sourceStatus: { ...(wbData?.sourceStatus || {}), ...(euData?.sourceStatus || {}), world_bank: wbData ? (wbData.sourceStatus?.world_bank || 'healthy') : 'unavailable', eu_ted: euData ? (euData.sourceStatus?.eu_ted || (euItems.length ? 'healthy' : 'unavailable')) : 'unavailable', ungm: 'unavailable' },
           sourceErrors: { ...(wbData?.sourceErrors || {}), ...(euData?.sourceErrors || {}) },
           facets: wbData?.facets || euData?.facets,
           freshnessIso: wbData?.freshnessIso || euData?.freshnessIso,
