@@ -142,7 +142,12 @@ export function sanitizeProductSpecifications(
       !LEATHER_APPAREL_TEXTILE_RX.test(contextText)
     );
 
-  if (!isNonFood || !specs) return specs;
+  const cleanUnit = (v: any) => String(v ?? '').replace(/(\d)(Metric Tons|Metric Ton|Kilograms|Kilogram|Pieces|Piece|Barrels|Barrel|Units|Unit|Liters|Liter|KG|MT)\b/g, '$1 $2');
+  if (!specs) return specs;
+  if (!isNonFood) {
+    if (Array.isArray(specs)) return specs.map(s => s && typeof s === 'object' ? { ...s, value: cleanUnit(s.value) } : s);
+    return specs;
+  }
 
   const isBadSpecPair = (name: string, val: string) =>
     /\bsortex|residue[- ]*free|repacking\s*grade|(?:usda|eu)\s*organic\b/i.test(`${name} ${val}`) ||
@@ -356,6 +361,9 @@ export function isSyntheticOrMismatchedCatalogEntry(item: any): boolean {
   if (/top\s+chinese\s+wholesale|wholesale\s+websites/i.test(text)) {
     return true;
   }
+  const id = String(item.id || item.supplierId || item.ownerUid || '').toLowerCase();
+  if (item.isSyntheticFallback === true || /^(prod-th-|supp-th-|comp-live-|prod-live-|user-live-)/.test(id)) return true;
+  if (/export processing zone/i.test(String(item.address || ''))) return true;
   if (isNonB2bLocalServiceEntity(item)) {
     return true;
   }

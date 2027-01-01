@@ -9,10 +9,26 @@ export function isAdminSamplePreview(): boolean {
 export function isSampleLike(e: any): boolean {
   if (!e || typeof e !== 'object') return false;
   const prov = String(e.provenance || e.source || e.dataSource || '').toLowerCase();
-  return e.isSample === true || e.previewOnly === true
+  if (prov.includes('user_submitted') || prov.includes('registered')) {
+    return e.isSample === true || e.previewOnly === true || e.isSyntheticFallback === true;
+  }
+  const id = String(e.id || e.supplierId || e.ownerUid || '').toLowerCase();
+  const name = String(e.companyName || e.supplierName || e.title || '');
+  const desc = String(e.description || '');
+  return e.isSample === true || e.previewOnly === true || e.isSyntheticFallback === true
     || prov.includes('sample') || prov.includes('mock') || prov.includes('seed')
+    || prov.includes('synthetic') || prov.includes('generated') || prov.includes('fallback')
     || String(e.tier || e.supplierTier || '').toUpperCase() === 'SAMPLE'
-    || String(e.verificationStatus || '').toUpperCase().includes('SAMPLE');
+    || String(e.verificationStatus || '').toUpperCase().includes('SAMPLE')
+    || /^(prod-th-|supp-th-|comp-live-|prod-live-|user-live-|th-prod|th-sup|live-buyer-|live-importer-|rfq-th-|rfq-g4w-)/.test(id)
+    || /sample (reference|profile|listing)|not a (real|kyc-verified)/i.test(desc)
+    || /export processing zone/i.test(String(e.address || ''))
+    || /^(vanilla|solar|germanium|en590|basmati|rice|urea|copper|jet a1)\b.*\b(agri-commodities|global harvest|foodstuffs|industrial machinery|power & electronics|precision equipment)\b/i.test(name);
+}
+export function cleanUnitText(value: any): string {
+  return String(value ?? '')
+    .replace(/(\d)(Metric Tons|Metric Ton|Kilograms|Kilogram|Pieces|Piece|Barrels|Barrel|Units|Unit|Liters|Liter|KG|MT)\b/g, '$1 $2')
+    .replace(/\s{2,}/g, ' ');
 }
 export function isPublicReal(e: any): boolean { return isAdminSamplePreview() || !isSampleLike(e); }
 export function filterPublicReal<T>(list: T[] | undefined | null): T[] {
@@ -27,9 +43,9 @@ export function dedupeByKey<T>(list: T[], keyFn:(e:T)=>string): T[] {
 export function sanitizePublicClaims<T>(value:T):T {
   if (typeof value==='string') {
     return value
-      .replace(/125,000\+?\s+verified (international )?importers/gi,'global importers')
-      .replace(/500,000\+?\s+products/gi,'wholesale products')
-      .replace(/1,200,000\+?\s+verified products/gi,'wholesale products')
+      .replace(/\d{1,3}(?:,\d{3})+\+?\s+(?:verified\s+)?(?:international\s+)?importers/gi,'global importers')
+      .replace(/\d{1,3}(?:,\d{3})+\+?\s+(?:verified\s+)?(?:products|listings|suppliers|buyers|exporters)/gi,'Browse listings')
+      .replace(/\b\d{4,}\+\s+(?:products|listings|suppliers|buyers|importers|exporters)/gi,'Browse listings')
       .replace(/secure instant escrow protection/gi,'documented payment terms')
       .replace(/instant escrow/gi,'documented payment terms')
       .replace(/100% Trade (Protection|Assurance)( Covered)?/gi,'Trade Protection Certificate')

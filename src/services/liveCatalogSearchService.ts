@@ -239,9 +239,9 @@ function pickFallbackCatalogImage(hint: string, index: number, usedImages?: Set<
   return chosenFallback;
 }
 
-const SEARCH_BUNDLE_STORAGE_KEY = 'tradeheaven_saved_search_cache_v9';
-const SAVED_PRODUCTS_STORAGE_KEY = 'tradeheaven_live_saved_products_v8';
-const SAVED_SUPPLIERS_STORAGE_KEY = 'tradeheaven_live_saved_suppliers_v6';
+const SEARCH_BUNDLE_STORAGE_KEY = 'tradeheaven_saved_search_cache_v10';
+const SAVED_PRODUCTS_STORAGE_KEY = 'tradeheaven_live_saved_products_v9';
+const SAVED_SUPPLIERS_STORAGE_KEY = 'tradeheaven_live_saved_suppliers_v7';
 
 export interface LiveSearchClarificationOptions {
   variety?: string;
@@ -321,6 +321,9 @@ function hydrateFromLocalStorage(): void {
     localStorage.removeItem('tradeheaven_saved_search_cache_v6');
     localStorage.removeItem('tradeheaven_saved_search_cache_v7');
     localStorage.removeItem('tradeheaven_saved_search_cache_v8');
+    localStorage.removeItem('tradeheaven_saved_search_cache_v9');
+    localStorage.removeItem('tradeheaven_live_saved_products_v8');
+    localStorage.removeItem('tradeheaven_live_saved_suppliers_v6');
     localStorage.removeItem('tradeheaven_live_saved_products_v3');
     localStorage.removeItem('tradeheaven_live_saved_products_v4');
     localStorage.removeItem('tradeheaven_live_saved_products_v5');
@@ -338,13 +341,10 @@ function hydrateFromLocalStorage(): void {
       if (parsed && typeof parsed === 'object') {
         Object.entries(parsed).forEach(([k, bundle]) => {
           if (bundle && Array.isArray(bundle.products) && Array.isArray(bundle.suppliers)) {
-            memorySearchCache.set(k, bundle);
-            bundle.products.forEach(p => {
-              if (p?.id) memoryProductsMap.set(p.id, p);
-            });
-            bundle.suppliers.forEach(s => {
-              if (s?.id) memorySuppliersMap.set(s.id, s);
-            });
+            const clean = { ...bundle, products: filterPublicReal(bundle.products), suppliers: filterPublicReal(bundle.suppliers) };
+            memorySearchCache.set(k, clean);
+            clean.products.forEach(p => { if (p?.id) memoryProductsMap.set(p.id, p); });
+            clean.suppliers.forEach(s => { if (s?.id) memorySuppliersMap.set(s.id, s); });
           }
         });
       }
@@ -356,9 +356,7 @@ function hydrateFromLocalStorage(): void {
     if (rawProds) {
       const parsed = JSON.parse(rawProds) as Product[];
       if (Array.isArray(parsed)) {
-        parsed.forEach(p => {
-          if (p?.id) memoryProductsMap.set(p.id, p);
-        });
+        filterPublicReal(parsed).forEach(p => { if (p?.id) memoryProductsMap.set(p.id, p); });
       }
     }
   } catch {}
@@ -368,9 +366,7 @@ function hydrateFromLocalStorage(): void {
     if (rawSupps) {
       const parsed = JSON.parse(rawSupps) as CompanyProfile[];
       if (Array.isArray(parsed)) {
-        parsed.forEach(s => {
-          if (s?.id) memorySuppliersMap.set(s.id, s);
-        });
+        filterPublicReal(parsed).forEach(s => { if (s?.id) memorySuppliersMap.set(s.id, s); });
       }
     }
   } catch {}
@@ -382,18 +378,18 @@ function persistToLocalStorage(): void {
     const bundleObj: Record<string, SavedSearchBundle> = {};
     const entries = Array.from(memorySearchCache.entries()).slice(-80);
     entries.forEach(([k, v]) => {
-      bundleObj[k] = v;
+      bundleObj[k] = { ...v, products: filterPublicReal(v.products), suppliers: filterPublicReal(v.suppliers) };
     });
     localStorage.setItem(SEARCH_BUNDLE_STORAGE_KEY, JSON.stringify(bundleObj));
   } catch {}
 
   try {
-    const prods = Array.from(memoryProductsMap.values()).slice(-240);
+    const prods = filterPublicReal(Array.from(memoryProductsMap.values())).slice(-240);
     localStorage.setItem(SAVED_PRODUCTS_STORAGE_KEY, JSON.stringify(prods));
   } catch {}
 
   try {
-    const supps = Array.from(memorySuppliersMap.values()).slice(-240);
+    const supps = filterPublicReal(Array.from(memorySuppliersMap.values())).slice(-240);
     localStorage.setItem(SAVED_SUPPLIERS_STORAGE_KEY, JSON.stringify(supps));
   } catch {}
 }
@@ -880,7 +876,7 @@ export async function discoverAndSaveLiveCatalog(
 
   const cached = memorySearchCache.get(cacheKey);
   if (cached && cached.liveFetched && cached.products.length >= safePage * 10) {
-    return cached;
+    return { ...cached, products: filterPublicReal(cached.products), suppliers: filterPublicReal(cached.suppliers) };
   }
 
   const existingPromise = inFlightLiveFetch.get(flightKey);
@@ -909,7 +905,7 @@ export async function discoverAndSaveLiveCatalog(
 
       const res = await fetch(`/api/v1/search/live-discover?${params.toString()}`, {
         headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(15000)
+        signal: AbortSignal.timeout(6000)
       });
       if (res.ok) {
         const data = await res.json().catch(() => null);
@@ -931,11 +927,11 @@ export async function discoverAndSaveLiveCatalog(
             });
           };
 
-          for (const p of prevBundle?.products || []) pushUniqueProd(p);
-          for (const p of data.products as Product[]) pushUniqueProd(p);
+          for (const p of filterPublicReal(prevBundle?.products || [])) pushUniqueProd(p);
+          for (const p of filterPublicReal(data.products as Product[])) pushUniqueProd(p);
 
           const mergedSuppliersMap = new Map<string, CompanyProfile>();
-          for (const s of [...(prevBundle?.suppliers || []), ...(Array.isArray(data.suppliers) ? data.suppliers : [])]) {
+          for (const s of filterPublicReal([...(prevBundle?.suppliers || []), ...(Array.isArray(data.suppliers) ? data.suppliers : [])])) {
             if (s?.id && !mergedSuppliersMap.has(s.id)) {
               mergedSuppliersMap.set(s.id, s);
             }
@@ -959,7 +955,7 @@ export async function discoverAndSaveLiveCatalog(
 
     const prevBundle = memorySearchCache.get(cacheKey);
     if (prevBundle && prevBundle.liveFetched) {
-      return prevBundle;
+      return { ...prevBundle, products: filterPublicReal(prevBundle.products), suppliers: filterPublicReal(prevBundle.suppliers) };
     }
 
     const emptyVerifiedBundle: SavedSearchBundle = {

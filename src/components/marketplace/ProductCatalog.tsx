@@ -162,7 +162,7 @@ export const ProductCatalog: React.FC<Props> = ({
   const [liveCatalogVersion, setLiveCatalogVersion] = useState<number>(0);
   const [isLiveDiscovering, setIsLiveDiscovering] = useState<boolean>(false);
   const [loadGraceExpired, setLoadGraceExpired] = useState<boolean>(false);
-  useEffect(() => { const t = window.setTimeout(() => setLoadGraceExpired(true), 2500); return () => window.clearTimeout(t); }, []);
+  useEffect(() => { const t = window.setTimeout(() => setLoadGraceExpired(true), 1200); return () => window.clearTimeout(t); }, []);
   const [activeClarification, setActiveClarification] = useState<ProductClarificationSelection | null>(null);
   const isAwaitingClarification = needsSearchClarification(searchTerm, activeClarification);
 
@@ -204,7 +204,7 @@ export const ProductCatalog: React.FC<Props> = ({
     }
     let cancelled = false;
     setLoadGraceExpired(false);
-    const graceTimer = window.setTimeout(() => { if (!cancelled) setLoadGraceExpired(true); }, 4000);
+    const graceTimer = window.setTimeout(() => { if (!cancelled) setLoadGraceExpired(true); }, 2000);
     setIsLiveDiscovering(true);
     void discoverAndSaveLiveCatalog(clean, 1, clarificationOptions)
       .catch(() => null)
@@ -1641,7 +1641,7 @@ export const ProductCatalog: React.FC<Props> = ({
             />
           )}
 
-          {isAwaitingClarification ? null : (isLoading && cachedProducts.length === 0) ||
+          {isAwaitingClarification ? null : (isLoading && cachedProducts.length === 0 && !loadGraceExpired) ||
           (cachedProducts.length === 0 && products.length === 0 && !isUsingCache && !loadGraceExpired) ||
           ((filtered.length === 0 || paginatedProducts.length === 0) &&
             sanitizeSearchKeyword(deferredSearchTerm).length >= 2 &&

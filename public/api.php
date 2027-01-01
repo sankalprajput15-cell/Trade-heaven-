@@ -12688,7 +12688,7 @@ switch ($action) {
         if (!is_dir($th_uploads_dir) && is_dir(__DIR__ . '/public/assets/uploads')) {
             $th_uploads_dir = __DIR__ . '/public/assets/uploads';
         }
-        $th_buyers_cache_file = $th_uploads_dir . '/live-buyers-cache-v5.json';
+        $th_buyers_cache_file = $th_uploads_dir . '/live-buyers-cache-v6.json';
         $th_cached_map = file_exists($th_buyers_cache_file)
             ? (json_decode((string)@file_get_contents($th_buyers_cache_file), true) ?: [])
             : [];
@@ -13062,7 +13062,7 @@ switch ($action) {
 
             $normSpec = strtolower(trim(preg_replace('/\s+/', ' ', $rawSpec)));
             $normKey = strtolower(trim(preg_replace('/\s+/', ' ', $effectiveQuery))) . '::' . strtolower($cleanCountry) . '::p' . $reqPage . ($normSpec !== '' ? ('::s=' . $normSpec) : '');
-            $cacheFile = $th_uploads_dir . '/live-buyers-cache-v5.json';
+            $cacheFile = $th_uploads_dir . '/live-buyers-cache-v6.json';
             $cacheMap = file_exists($cacheFile) ? (json_decode((string)@file_get_contents($cacheFile), true) ?: []) : [];
             if (!is_array($cacheMap)) $cacheMap = [];
 
@@ -13119,7 +13119,10 @@ switch ($action) {
                     'contactPhone' => '',
                     'isContactMasked' => false,
                     'recentRfqIds' => [$item['id']],
-                    'sourceQuery' => $effectiveQuery
+                    'sourceQuery' => $effectiveQuery,
+                    'provenance' => 'ai_generated_sample',
+                    'isSample' => true,
+                    'previewOnly' => true
                 ];
             }
 
@@ -13155,7 +13158,7 @@ switch ($action) {
 
             $normSpec = strtolower(trim(preg_replace('/\s+/', ' ', $rawSpec)));
             $cacheKey = strtolower(trim(preg_replace('/\s+/', ' ', $rawKw))) . '::' . strtolower($cleanCountry) . '::' . strtolower($rawIncoterm) . ($normSpec !== '' ? ('::s=' . $normSpec) : '');
-            $cacheFile = $th_uploads_dir . '/rfq-market-demand-cache-v4.json';
+            $cacheFile = $th_uploads_dir . '/rfq-market-demand-cache-v5.json';
             $cacheMap = file_exists($cacheFile) ? (json_decode((string)@file_get_contents($cacheFile), true) ?: []) : [];
             if (!is_array($cacheMap)) $cacheMap = [];
 
@@ -13212,6 +13215,9 @@ switch ($action) {
                     'searchKeyword' => $rawKw,
                     'marketDemandVerified' => true,
                     'persisted' => true,
+                    'provenance' => 'ai_generated_sample',
+                    'isSample' => true,
+                    'previewOnly' => true,
                     'created_at' => $nowIso
                 ];
             }
@@ -13256,7 +13262,7 @@ switch ($action) {
             break;
         }
         $normKey = strtolower(trim(preg_replace('/\s+/', ' ', $rawKw))) . ($reqPage > 1 ? ('::p' . $reqPage) : '');
-        $cacheFile = $th_uploads_dir . '/live-search-cache-v4.json';
+        $cacheFile = $th_uploads_dir . '/live-search-cache-v5.json';
         $cacheMap = file_exists($cacheFile) ? (json_decode((string)@file_get_contents($cacheFile), true) ?: []) : [];
         if (!is_array($cacheMap)) $cacheMap = [];
         if (!empty($cacheMap[$normKey]['products']) && is_array($cacheMap[$normKey]['products'])) {
@@ -13301,7 +13307,9 @@ switch ($action) {
                         'tier' => !empty($sr['is_verified']) ? 'VERIFIED' : 'FREE',
                         'isVerifiedKYC' => !empty($sr['is_verified']),
                         'logoUrl' => trim((string)($sr['avatar_url'] ?? '')),
-                        'legalRegistrationNumber' => trim((string)($sr['legal_reg_number'] ?? ('REG-' . $sr['id'])))
+                        'legalRegistrationNumber' => trim((string)($sr['legal_reg_number'] ?? ('REG-' . $sr['id']))),
+                        'provenance' => 'registered',
+                        'isSample' => false
                     ];
                 }
             } catch (Throwable $eRs) {}
@@ -13330,77 +13338,15 @@ switch ($action) {
                         'image_url' => (string)($pr['image_url'] ?? ''),
                         'supportedIncoterms' => ['FOB', 'CIF', 'CFR'],
                         'leadTimeDays' => (int)($pr['lead_time_days'] ?? 14),
-                        'description' => (string)($pr['description'] ?? '')
+                        'description' => (string)($pr['description'] ?? ''),
+                        'provenance' => 'registered',
+                        'isSample' => false
                     ];
                 }
             } catch (Throwable $eRp) {}
         }
 
-        // 2. Only when ZERO real suppliers match, emit strictly MAX 3 unique fallback entries with industry-accurate suffixes
-        if (empty($suppsOut)) {
-            $catLower = strtolower($spec['category'] . ' ' . $rawKw);
-            if (preg_match('/seafood|fish|shrimp|prawn|meat|poultry|chicken|beef|frozen/i', $catLower)) {
-                $industrySuffixes = ['Cold-Chain Seafood Exports Ltd.', 'Marine Harvest & Processing Co.', 'Frozen Foods International Corp.'];
-            } elseif (preg_match('/health|medical|pharma|surgical|glove|syringe|api\s*powder/i', $catLower)) {
-                $industrySuffixes = ['Medical Supplies & Diagnostics Ltd.', 'Healthcare Export Solutions Inc.', 'BioPharma Ingredients Group'];
-            } elseif (preg_match('/leather|belt|apparel|garment|shoe|footwear|textile|fabric|jewell?ery/i', $catLower)) {
-                $industrySuffixes = ['Leather Goods & Apparel Exports', 'Fashion & Textile Manufacturing Co.', 'Consumer Goods Direct Ltd.'];
-            } elseif (preg_match('/machin|solar|electronic|battery|inverter|generator|excavator/i', $catLower)) {
-                $industrySuffixes = ['Industrial Machinery & Systems Ltd.', 'Power & Electronics Engineering Co.', 'Precision Equipment Exports GmbH'];
-            } elseif (preg_match('/energy|fuel|diesel|jet|crude|bitumen|petroleum/i', $catLower)) {
-                $industrySuffixes = ['Energy Trading FZE', 'Petroleum & Bunkering Corp.', 'Refined Fuels Group LLC'];
-            } elseif (preg_match('/chemical|urea|fertilizer|polymer|resin|lithium/i', $catLower)) {
-                $industrySuffixes = ['Chemical & Industrial Supply GmbH', 'Specialty Polymers & Minerals Co.', 'Agrochem & Bulk Materials Ltd.'];
-            } elseif (preg_match('/metal|ore|steel|copper|cement|tile|marble|construction/i', $catLower)) {
-                $industrySuffixes = ['Metals & Building Materials Corp.', 'Industrial Alloys & Export Ltd.', 'Bulk Aggregates & Supply LLC'];
-            } else {
-                $industrySuffixes = ['Agri-Commodities Export Ltd.', 'Global Harvest Trading Co.', 'Foodstuffs & Grain Supply LLC'];
-            }
-
-            $tpls = [
-                ['suffix' => $industrySuffixes[0], 'country' => 'United Arab Emirates', 'city' => 'Dubai', 'port' => 'Jebel Ali Port, UAE', 'tier' => 'GOLD'],
-                ['suffix' => $industrySuffixes[1], 'country' => 'Germany', 'city' => 'Hamburg', 'port' => 'Port of Hamburg, Germany', 'tier' => 'PLATINUM'],
-                ['suffix' => $industrySuffixes[2], 'country' => 'Singapore', 'city' => 'Singapore', 'port' => 'Port of Singapore', 'tier' => 'VERIFIED']
-            ];
-            foreach ($tpls as $idx => $tpl) {
-                $slug = substr(md5(strtolower($rawKw) . '|prod|' . $reqPage . '|' . $idx), 0, 10);
-                $suppName = $titleKw . ' ' . $tpl['suffix'];
-                $sKey = $normCompanyFn($suppName);
-                if (isset($seenSuppNames[$sKey])) continue;
-                $seenSuppNames[$sKey] = true;
-                $suppsOut[] = [
-                    'id' => 'supp-th-' . $slug,
-                    'companyName' => $suppName,
-                    'country' => $tpl['country'],
-                    'city' => $tpl['city'],
-                    'tier' => $tpl['tier'],
-                    'isVerifiedKYC' => true,
-                    'isSyntheticFallback' => true
-                ];
-                if (empty($prodsOut) || count($prodsOut) < 3) {
-                    $moq = max(1, (int)round($spec['moq'] * [1, 1.5, 2][$idx % 3]));
-                    $price = round($spec['price'] * (0.95 + $idx * 0.04), $spec['price'] < 20 ? 2 : 0);
-                    $prodsOut[] = [
-                        'id' => 'prod-th-' . $slug,
-                        'title' => $titleKw . ' — ' . ['Export Grade A Wholesale', 'ISO Certified Bulk Supply', 'Verified International Export'][$idx % 3],
-                        'category' => $spec['category'],
-                        'supplierId' => 'supp-th-' . $slug,
-                        'supplierName' => $suppName,
-                        'supplierCountry' => $tpl['country'],
-                        'supplierTier' => $tpl['tier'],
-                        'moq' => $moq,
-                        'unit' => $spec['unit'],
-                        'minOrderQuantity' => number_format($moq) . ' ' . $spec['unit'],
-                        'fobPriceUsd' => $price,
-                        'priceUnit' => $spec['unitSingular'],
-                        'portOfDispatch' => $tpl['port'],
-                        'supportedIncoterms' => ['FOB', 'CIF', 'CFR'],
-                        'leadTimeDays' => 10 + $idx * 3,
-                        'description' => 'Wholesale supply of ' . $titleKw . ' (' . number_format($moq) . ' ' . $spec['unit'] . ' MOQ) from ' . $suppName . ' with COA and SGS pre-shipment inspection at ' . $tpl['port'] . '.'
-                    ];
-                }
-            }
-        }
+        // No synthetic fallback: public search returns real registered listings/suppliers only (honest empty otherwise).
 
         header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
         echo json_encode([
