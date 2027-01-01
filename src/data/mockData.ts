@@ -188,7 +188,7 @@ export const CATEGORIES_TREE = [
       'Crocodile & Exotic Leather Belts',
       'Leather Wallets & Bags'
     ],
-    count: 'Sample listings · Preview only'
+    count: 'Browse listings'
   },
   {
     id: 'cat-bamboo-wood-products',
@@ -207,7 +207,7 @@ export const CATEGORIES_TREE = [
       'Wooden Ice Cream Sticks',
       'Bamboo Poles & Fencing'
     ],
-    count: '1,450+ Verified Suppliers | 890+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-hotel-supplies',
@@ -228,7 +228,7 @@ export const CATEGORIES_TREE = [
       'Catering & Buffet Equipments',
       'Hotel Back-Office & Stationery'
     ],
-    count: '3,845+ Verified Suppliers | 2,190+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-construction-excavation',
@@ -236,7 +236,7 @@ export const CATEGORIES_TREE = [
     icon: 'Tractor',
     image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Excavator', 'Bulldozer', 'Wheel Loader', 'Backhoe', 'Crawler Excavator', 'Mini Excavator', 'Skid Steer Loader', 'Dump Truck', 'Excavator Bucket', 'Hydraulic Excavator'],
-    count: '1,240+ Verified Suppliers | 560+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-welding-equipment',
@@ -244,7 +244,7 @@ export const CATEGORIES_TREE = [
     icon: 'Flame',
     image: 'https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Welder Machine', 'Laser Welder', 'Laser Cutting Machine', 'Plastic Welding Machine', 'Spot Welder', 'Butt Welding Machine', 'Ultrasonic Welder', 'MIG Welder', 'TIG Welder', 'Submerged Arc Welder'],
-    count: '980+ Verified Suppliers | 420+ RFQs'
+    count: 'Browse listings'
   },
 
   {
@@ -253,7 +253,7 @@ export const CATEGORIES_TREE = [
     icon: 'Laptop',
     image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Accounting Financial & Banking Software', 'Anti Virus Software', 'CAD CAM Software', 'CD Drives', 'CD-ROM Writer', 'CD-ROMs', 'Call Centre Software', 'Communication Software', 'Computer - Motherboards', 'Computer - RAM & ROM'],
-    count: '3,820+ Verified Suppliers | 2,430+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-electrical-components',
@@ -261,7 +261,7 @@ export const CATEGORIES_TREE = [
     icon: 'Zap',
     image: 'https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Adaptors', 'Batteries & Chargers', 'CVT', 'Cable Assemblies', 'Cable Glands & Reels', 'Capacitors', 'Coaxial Cables', 'Coffee & Tea Makers', 'DC AC Inverters & Converters', 'Diesel Generators'],
-    count: '7,740+ Verified Suppliers | 4,320+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-electronics-comm',
@@ -269,7 +269,7 @@ export const CATEGORIES_TREE = [
     icon: 'Radio',
     image: 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=800&auto=format&fit=crop&q=80',
     subcategories: ['ATM - Automated Teller Machines', 'Amplifiers', 'Audio & Video Broadcasting Equipments', 'Audio Amplifier & Mixer', 'Audio Cassette Parts', 'Banking Equipments', 'Bluetooth & Related Items', 'CD Players', 'CDs & Cassettes', 'CDs & DVDs Cases'],
-    count: '3,950+ Verified Suppliers | 2,120+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-machinery',
@@ -277,7 +277,7 @@ export const CATEGORIES_TREE = [
     icon: 'Cpu',
     image: 'https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?w=800&auto=format&fit=crop&q=80',
     subcategories: ['CNC Machining Centers', 'Hydraulic Presses', 'Plastic Injection Molding', 'Laser Cutting Machines', 'Conveyor Systems', 'Robotic Welding Arms'],
-    count: '24,800+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-agri-machinery',
@@ -285,7 +285,7 @@ export const CATEGORIES_TREE = [
     icon: 'Wrench',
     image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Agriculture Bags', 'Agriculture Choppers Shredders & Cutters', 'Agriculture Farm Tractors', 'Agriculture Grinders Multures', 'Agriculture Harvesters', 'Agriculture Nets', 'Agriculture Pumps', 'Agriculture Sheller', 'Agriculture Sprayers', 'Agriculture Thresher'],
-    count: '3,840+ Verified Suppliers | 2,470+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-farm-products',
@@ -293,7 +293,7 @@ export const CATEGORIES_TREE = [
     icon: 'Wheat',
     image: 'https://images.unsplash.com/photo-1459411621453-7b03977f4bfc?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Frozen Broccoli', 'IQF Vegetables', 'Frozen Strawberries', 'Frozen Cauliflower', 'Frozen Garlic', 'Sunflower Oil', 'Refined Sunflower Oil', '1121 Basmati Rice', 'Alfalfa Hay', 'Apples', 'Arabica Coffee', 'Avocados', 'Bananas', 'Barley', 'Basmati Rice', 'Black Pepper', 'Cashew Nuts'],
-    count: '5,850+ Verified Suppliers | 4,120+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-farm-inputs',
@@ -301,7 +301,7 @@ export const CATEGORIES_TREE = [
     icon: 'Sprout',
     image: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Agricultural Seeds', 'Ammonium Nitrate', 'Ammonium Sulfate', 'Bio Fertilizers', 'Compost', 'Insecticides', 'Organic Fertilizers', 'NPK Fertilizers', 'Pesticides', 'Potash'],
-    count: '2,980+ Verified Suppliers | 1,840+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-processed-food',
@@ -309,7 +309,7 @@ export const CATEGORIES_TREE = [
     icon: 'UtensilsCrossed',
     image: 'https://images.unsplash.com/photo-1523049673857-eb18f1d7b578?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Sunflower Oil', 'Olive Oil', 'Edible Cooking Oil', 'Almond Milk', 'Apple Cider Vinegar', 'Apple Juice', 'Apple Powder', 'Arabic Gum', 'Arabica Coffee', 'Bakery Ingredients', 'Canned Vegetables', 'Chocolate Products'],
-    count: '4,450+ Verified Suppliers | 3,180+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-livestock',
@@ -317,7 +317,7 @@ export const CATEGORIES_TREE = [
     icon: 'Beef',
     image: 'https://images.unsplash.com/photo-1518977676601-b53f82aba655?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Beef Meat', 'Chicken Eggs', 'Day-Old Chicks', 'Frozen Chicken', 'Frozen Pork', 'Halal Beef', 'Honey', 'Live Cattle', 'Live Sheep', 'Milk Powder'],
-    count: '3,420+ Verified Suppliers | 2,160+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-fish',
@@ -325,7 +325,7 @@ export const CATEGORIES_TREE = [
     icon: 'Fish',
     image: 'https://images.unsplash.com/photo-1615141982883-c7ad0e69fd62?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Anchovies', 'Canned Fish', 'Canned Tuna', 'Caviar', 'Cod Fish', 'Crab', 'Frozen Fish', 'Frozen Shrimp', 'Mackerel', 'Salmon'],
-    count: '2,810+ Verified Suppliers | 1,790+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-beverages-tobacco',
@@ -333,7 +333,7 @@ export const CATEGORIES_TREE = [
     icon: 'Wine',
     image: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Absinthe', 'Alcoholic Beverages', 'Ale', 'Anisette', 'Beer', 'Brandy', 'Cachaça', 'Calvados', 'Champagne', 'Cider'],
-    count: '1,950+ Verified Suppliers | 1,120+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-bar-accessories',
@@ -341,7 +341,7 @@ export const CATEGORIES_TREE = [
     icon: 'GlassWater',
     image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Alcohol Meter', 'Bar Accessories', 'Bar Sets', 'Beer Chillers', 'Beer Dispensers', 'Beer Glasses', 'Beer Kegs', 'Beer Towers', 'Beverage Dispensers'],
-    count: '1,420+ Verified Suppliers | 890+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-horticulture',
@@ -349,7 +349,7 @@ export const CATEGORIES_TREE = [
     icon: 'Flower2',
     image: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Artificial Grass', 'Artificial Plants', 'Bonsai Plants', 'Cut Flowers', 'Fresh Roses', 'Greenhouses', 'Hydroponics Systems', 'Plant Nursery Pots', 'Seedling Trays', 'Succulents'],
-    count: '2,130+ Verified Suppliers | 1,350+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-automotive',
@@ -357,7 +357,7 @@ export const CATEGORIES_TREE = [
     icon: 'Car',
     image: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Forged Alloy Wheels', 'Turbochargers & Engine Assemblies', 'Big Brake Kits & Calipers', 'EV Powertrain & BMS', 'Carbon Fiber Aero Kits', 'Automotive Wire Harnesses'],
-    count: '38,400+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-electronics',
@@ -365,7 +365,7 @@ export const CATEGORIES_TREE = [
     icon: 'Radio',
     image: 'https://images.unsplash.com/photo-1578844251758-2f71da64c96f?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Multilayer PCBs', 'Semiconductors & ICs', 'Lithium LiFePO4 Batteries', 'Sensors & Transducers', 'Power Inverters', 'SMT Surface Mount Assemblies'],
-    count: '42,100+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-chemicals',
@@ -373,7 +373,7 @@ export const CATEGORIES_TREE = [
     icon: 'FlaskConical',
     image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Virgin HDPE / Polypropylene', 'Industrial Solvents', 'Titanium Dioxide Pigments', 'Water Treatment Chemicals', 'Specialty Adhesives', 'Agrochemicals'],
-    count: '18,300+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-textiles',
@@ -381,7 +381,7 @@ export const CATEGORIES_TREE = [
     icon: 'Scissors',
     image: 'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Organic Cotton Fabrics', 'Raw Selvedge Denim', 'Technical Workwear', 'Polyester Filament Yarn', 'Non-Woven Geotextiles', 'Home Textile Linens'],
-    count: '31,500+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-medical',
@@ -389,7 +389,7 @@ export const CATEGORIES_TREE = [
     icon: 'Stethoscope',
     image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Surgical Instruments', 'Hospital Beds & Equipment', 'Nitrile Examination Gloves', 'Diagnostic Test Kits', 'Orthopedic Titanium Implants', 'Dental Units'],
-    count: '12,400+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-renewable',
@@ -397,7 +397,7 @@ export const CATEGORIES_TREE = [
     icon: 'Sun',
     image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Monocrystalline Solar Panels', 'Hybrid Solar Inverters', 'Commercial ESS Battery Packs', 'Wind Turbine Generators', 'EV Fast Charging Stations', 'Solar Water Heaters'],
-    count: '9,700+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-packaging',
@@ -405,7 +405,7 @@ export const CATEGORIES_TREE = [
     icon: 'Box',
     image: 'https://images.unsplash.com/photo-1535813547-99c456a41d4a?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Corrugated Shipping Cartons', 'Biodegradable Mailers', 'Glass Cosmetic Bottles', 'Aluminum Can Packaging', 'Custom Printed Stand-Up Pouches', 'Stretch Film Rolls'],
-    count: '14,200+ Products'
+    count: 'Browse listings'
   },
   {
     id: 'cat-builders-hardware',
@@ -413,7 +413,7 @@ export const CATEGORIES_TREE = [
     icon: 'Building2',
     image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Aggregates', 'Angles Frames', 'Bathroom Accessories', 'Bathtubs', 'Blocks Tiles & Slabs', 'Bricks', 'Building Construction Machineries and Equipments', 'Building Fittings', 'Buildings Sheds & Garages', 'Cement'],
-    count: '7,000+ Verified Suppliers | 3,760+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-carpets-floorings',
@@ -421,7 +421,7 @@ export const CATEGORIES_TREE = [
     icon: 'Layers',
     image: 'https://images.unsplash.com/photo-1535813547-99c456a41d4a?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Acrylic Carpet', 'Area Rugs', 'Art Rugs', 'Artificial Grass Mats', 'Bath Mats', 'Bath Rugs', 'Car Mats', 'Carpet Tack Strip', 'Carpet Tiles', 'Carpets'],
-    count: '4,040+ Verified Suppliers | 2,095+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-elevators-escalators',
@@ -429,7 +429,7 @@ export const CATEGORIES_TREE = [
     icon: 'ArrowUpDown',
     image: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Elevator Parts'],
-    count: '185+ Verified Suppliers | 95+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-furniture-interior',
@@ -437,7 +437,7 @@ export const CATEGORIES_TREE = [
     icon: 'Armchair',
     image: 'https://images.unsplash.com/photo-1535813547-99c456a41d4a?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Accent Chairs', 'Acrylic Podiums', 'Adjustable Height Tables', 'Adjustable Racks', 'Advertising Equipments & Materials', 'Aluminum Furnitures', 'Antique Furniture', 'Antique Furnitures', 'Armrest Chairs', 'Auditorium Chairs'],
-    count: '2,810+ Verified Suppliers | 1,465+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-glass-ceramics',
@@ -445,7 +445,7 @@ export const CATEGORIES_TREE = [
     icon: 'Layers',
     image: 'https://images.unsplash.com/photo-1567789884554-0b844b597180?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Bent Glass', 'Ceramic Cartridge', 'Ceramic Coasters', 'Ceramic Colors', 'Ceramic Fiber', 'Ceramic Filters', 'Ceramic Handicrafts', 'Ceramic Kitchenware', 'Ceramic Knobs', 'Ceramic Lamps'],
-    count: '2,435+ Verified Suppliers | 1,245+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-hvac',
@@ -453,7 +453,7 @@ export const CATEGORIES_TREE = [
     icon: 'Wind',
     image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Air Conditioner Parts'],
-    count: '215+ Verified Suppliers | 105+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-household-merchandise',
@@ -461,7 +461,7 @@ export const CATEGORIES_TREE = [
     icon: 'Home',
     image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Air Freshners', 'Baby Bags', 'Baby Baskets', 'Baby Bassinet', 'Baby Bath Tub', 'Baby Bathrobes', 'Baby Bibs', 'Baby Booties', 'Baby Bottle Accessories', 'Baby Bottle Brush'],
-    count: '3,350+ Verified Suppliers | 1,675+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-jute-machinery',
@@ -469,7 +469,7 @@ export const CATEGORIES_TREE = [
     icon: 'Package',
     image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Coir Fibers', 'Coir Mat', 'Jute Boards', 'Jute Machinery', 'Jute Machinery Spare Parts', 'Jute Products', 'Jute Yarn & Fabric', 'Other Coir Products', 'Raw Jute'],
-    count: '4,635+ Verified Suppliers | 2,435+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-raw-wood',
@@ -477,7 +477,7 @@ export const CATEGORIES_TREE = [
     icon: 'Trees',
     image: 'https://images.unsplash.com/photo-1516214104703-d870798883c5?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Anti Termite Wood Products', 'Ash Wood', 'Bamboo', 'Bamboo Products', 'Beach Wood', 'Cedar Wood', 'Chopsticks', 'Cork Wood', 'Ebony Wood', 'Eucalyptus Wood'],
-    count: '5,740+ Verified Suppliers | 3,045+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-chemicals-allied',
@@ -485,7 +485,7 @@ export const CATEGORIES_TREE = [
     icon: 'FlaskConical',
     image: 'https://images.unsplash.com/photo-1508514177221-188b1cf16e9d?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Acetic Acid', 'Acetic Acid (Vinegar)', 'Acetone', 'Acids', 'Adhesive Sealants & Lubricants', 'Agricultural Chemicals', 'Aldehyde', 'Alum', 'Aluminum Oxide', 'Aluminum Sulfate'],
-    count: '7,210+ Verified Suppliers | 3,850+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-display-packaging',
@@ -493,7 +493,7 @@ export const CATEGORIES_TREE = [
     icon: 'Printer',
     image: 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Acrylic Boxes', 'Air Bubble Bags', 'Aluminium Containers', 'Aluminium Drum & Barrel', 'Aluminium Foil Tape', 'Aluminum Foil', 'BOPP Tape', 'Baffle Bags', 'Bakery Bags', 'Blister Foil'],
-    count: '4,550+ Verified Suppliers | 2,390+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-industrial-goods',
@@ -501,7 +501,7 @@ export const CATEGORIES_TREE = [
     icon: 'Wrench',
     image: 'https://images.unsplash.com/photo-1565043589221-1a6fd9ae45c7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Abrasives', 'Anchors', 'Battery Scraps', 'Bearing', 'Bolts', 'Cement Bags', 'Clamps', 'Clips', 'Dies & Mouldings', 'Fasteners'],
-    count: '5,730+ Verified Suppliers | 3,090+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-industrial-machinery',
@@ -509,7 +509,7 @@ export const CATEGORIES_TREE = [
     icon: 'Cog',
     image: 'https://images.unsplash.com/photo-1535813547-99c456a41d4a?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Automobile Machinery', 'Bag Machinery', 'Beverages Machinery', 'Breweries & Distillery Machinery', 'CNC Machines & Spare Parts', 'Ceramic Machine', 'Charcoal/Briquette Making Machinery', 'Cigarette Making Machine/Tobacco Processing Machine', 'Coir Machinery', 'Dairy & Poultry Equipment'],
-    count: '2,570+ Verified Suppliers | 1,280+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-marine-equipment',
@@ -517,7 +517,7 @@ export const CATEGORIES_TREE = [
     icon: 'Anchor',
     image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Boats & Vessels', 'Marine Chemicals', 'Marine Engines', 'Marine Equipments & Spare Parts', 'Marine Oil', 'Marine Propellers', 'Marine Safety Products', 'Marine Valves', 'Nautical Items', 'Shipping Machinery Equipment & Spare Parts'],
-    count: '2,350+ Verified Suppliers | 1,175+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-metal-products',
@@ -525,7 +525,7 @@ export const CATEGORIES_TREE = [
     icon: 'Shield',
     image: '/assets/uploads/trade-heaven-australian-high-cv-thermal-export-co-b89b4f47f6f8.webp',
     subcategories: ['Aluminium Alloy', 'Aluminium Ash', 'Aluminium Balls', 'Aluminium Billets', 'Aluminium Boring Scrap', 'Aluminium Bronze Scrap', 'Aluminium Cable Scrap', 'Aluminium Can Scrap', 'Aluminium Casting Scrap', 'Aluminium Coil Scrap'],
-    count: '9,120+ Verified Suppliers | 4,960+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-metallic-elements',
@@ -533,7 +533,7 @@ export const CATEGORIES_TREE = [
     icon: 'Shield',
     image: 'https://images.unsplash.com/photo-1565043589221-1a6fd9ae45c7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Mercury'],
-    count: '65+ Verified Suppliers | 30+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-mining-metallurgy',
@@ -541,7 +541,7 @@ export const CATEGORIES_TREE = [
     icon: 'Pickaxe',
     image: 'https://images.unsplash.com/photo-1535813547-99c456a41d4a?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Antimony Ore', 'Asbestos', 'Barite Ore', 'Bauxite & Aluminium Ore', 'Bentonite', 'Chrome Ore', 'Clay', 'Coltan Tantalite Ore', 'Copper Ore', 'Dolomite'],
-    count: '8,880+ Verified Suppliers | 4,820+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-non-metallic',
@@ -549,7 +549,7 @@ export const CATEGORIES_TREE = [
     icon: 'Layers',
     image: 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Silicon', 'Silicon Plates', 'Silicon Sealants', 'Silicon Sheets', 'Silicon Tubes', 'Silicon Wafer', 'Sulphur'],
-    count: '4,770+ Verified Suppliers | 2,540+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-paper-products',
@@ -557,7 +557,7 @@ export const CATEGORIES_TREE = [
     icon: 'FileText',
     image: 'https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg',
     subcategories: ['ATM Paper Rolls', 'Absorbent Paper', 'Adhesive Paper', 'Air Filter Paper', 'Anti Rust Paper', 'Art Paper', 'Backing Paper', 'Billing Paper Rolls', 'Bituminised Waterproof Paper', 'Bleached Paper'],
-    count: '4,110+ Verified Suppliers | 2,160+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-petroleum-oil',
@@ -565,7 +565,7 @@ export const CATEGORIES_TREE = [
     icon: 'Fuel',
     image: 'https://images.unsplash.com/photo-1578844251758-2f71da64c96f?w=800&auto=format&fit=crop&q=80',
     subcategories: ['A1 Jet Fuel', 'Asphalt', 'Automotive Diesel', 'Automotive Diesel EN590', 'Aviation Fuel Oil', 'Base Oil', 'Biodiesel', 'Biodiesel EN590', 'Bitumen', 'Bitumen Asphalt'],
-    count: '14,340+ Verified Suppliers | 8,000+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-plastic-products',
@@ -573,7 +573,7 @@ export const CATEGORIES_TREE = [
     icon: 'Box',
     image: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Bio-Degradable Plastic Product', 'Injection Moulded Products', 'Plastic Items', 'Plastic Moulds', 'Plastic Raw Materials', 'Plastic Scrap', 'Plastic Sheets Laminates', 'Recycled Plastic'],
-    count: '6,030+ Verified Suppliers | 3,300+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-power-plants',
@@ -581,7 +581,7 @@ export const CATEGORIES_TREE = [
     icon: 'Zap',
     image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Power Plant Spares'],
-    count: '160+ Verified Suppliers | 80+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-refrigeration-storage',
@@ -589,7 +589,7 @@ export const CATEGORIES_TREE = [
     icon: 'Snowflake',
     image: 'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Compressors', 'Refrigerator Tubes'],
-    count: '900+ Verified Suppliers | 475+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-rubber-items',
@@ -597,7 +597,7 @@ export const CATEGORIES_TREE = [
     icon: 'CircleDot',
     image: 'https://images.unsplash.com/photo-1504917599217-d4dc5ebe6122?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Raw Rubber', 'Rubber Items', 'Rubber Machinery', 'Rubber Scrap', 'Synthetic Rubber'],
-    count: '3,180+ Verified Suppliers | 1,705+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-tools-instruments',
@@ -605,7 +605,7 @@ export const CATEGORIES_TREE = [
     icon: 'Hammer',
     image: 'https://images.unsplash.com/photo-1565043589221-1a6fd9ae45c7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Axe', 'Dutch Hoe', 'Farmer Tools', 'Fork Jembe', 'Garden Hose', 'Garden Tools', 'Hand Trowel', 'Hoe', 'Knapsack Sprayer', 'Lawn Mower'],
-    count: '2,460+ Verified Suppliers | 1,280+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-transportation-components',
@@ -613,7 +613,7 @@ export const CATEGORIES_TREE = [
     icon: 'Plane',
     image: 'https://images.unsplash.com/photo-1565043589221-1a6fd9ae45c7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Aeroplane Models', 'Aerospace - Commercial & Military', 'Aircraft', 'Aircraft & Aerospace', 'Aircraft Engines & Spares', 'Ambulances Special Purpose Vehicles', 'Auto Rickshaw & Spare Parts', 'Automobile Body Parts', 'Automobile Bolts Nuts Springs & Bearings', 'Automobile Brakes & Spare Parts'],
-    count: '2,745+ Verified Suppliers | 1,465+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-fuel-energy-resources',
@@ -621,7 +621,7 @@ export const CATEGORIES_TREE = [
     icon: 'Fuel',
     image: 'https://images.unsplash.com/photo-1600189020840-e9918c25269d?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Activated Carbon from Charcoal', 'Activated Charcoal', 'Agricultural Diesel', 'Anthracite Coal', 'Automotive Diesel Fuel', 'B100 Biodiesel', 'BBQ Charcoal', 'BS IV Diesel', 'BS VI Diesel', 'Bamboo Charcoal'],
-    count: '8,045+ Verified Suppliers | 4,683+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-hotel-restaurant',
@@ -642,7 +642,7 @@ export const CATEGORIES_TREE = [
       'Hotel Amenities & Toiletries',
       'Commercial Linens & Towels'
     ],
-    count: '3,845+ Verified Suppliers | 2,190+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-information-databases',
@@ -650,7 +650,7 @@ export const CATEGORIES_TREE = [
     icon: 'FileText',
     image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Venture Capital Directories'],
-    count: '42+ Verified Suppliers | 28+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-medical-healthcare',
@@ -658,7 +658,7 @@ export const CATEGORIES_TREE = [
     icon: 'Stethoscope',
     image: 'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800&auto=format&fit=crop&q=80',
     subcategories: ['1 Ply Face Mask', '2 Ply Face Mask', '3 Ply Face Mask', '4 Ply Face Mask', '5 Ply Face Mask', 'Acupuncture Products', 'Anti Virus Face Mask', 'Arm Pads', 'Aromatherapy Products', 'Autoclaves'],
-    count: '3,248+ Verified Suppliers | 1,845+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-office-stationery',
@@ -666,7 +666,7 @@ export const CATEGORIES_TREE = [
     icon: 'Printer',
     image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Paper Shredder Paper Trimmers', 'Stationery'],
-    count: '420+ Verified Suppliers | 227+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-pollution-control',
@@ -674,7 +674,7 @@ export const CATEGORIES_TREE = [
     icon: 'Wind',
     image: 'https://images.unsplash.com/photo-1509391366360-2e959784a276?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Air Filters', 'Air Fresheners'],
-    count: '435+ Verified Suppliers | 240+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-safety-security-equipment',
@@ -682,7 +682,7 @@ export const CATEGORIES_TREE = [
     icon: 'Shield',
     image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Army & Police Equipment', 'CCTV & Accessories', 'Fire Extinguishers & Products', 'Safes & Lockers', 'Surveillance Equipments'],
-    count: '2,650+ Verified Suppliers | 1,540+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-arts-antiques',
@@ -690,7 +690,7 @@ export const CATEGORIES_TREE = [
     icon: 'Coins',
     image: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Old Coin'],
-    count: '85+ Verified Suppliers | 48+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-books-music-entertainment',
@@ -698,7 +698,7 @@ export const CATEGORIES_TREE = [
     icon: 'Music',
     image: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Accordion', 'Acoustic Guitar', 'Books, Textbooks & Magazines', 'Clarinet', 'Dholak', 'Drum', 'Educational Material & Equipments', 'Electric Guitar', 'Flute', 'Harmonica'],
-    count: '2,367+ Verified Suppliers | 1,316+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-cosmetics-toiletries',
@@ -706,7 +706,7 @@ export const CATEGORIES_TREE = [
     icon: 'Heart',
     image: 'https://images.unsplash.com/photo-1565043589221-1a6fd9ae45c7?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Aftershave Lotions', 'Agarwood Oil (Oud Oil)', 'Alcohol Based Hand Sanitizer', 'Alcohol Disinfectant Wipes', 'Anti Aging Creams', 'Antibacterial Hand Wash', 'Antibacterial Wipes', 'Antiseptic Wipes', 'Argan Oil', 'Artificial Nails'],
-    count: '5,300+ Verified Suppliers | 3,170+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-fitness-sports',
@@ -714,7 +714,7 @@ export const CATEGORIES_TREE = [
     icon: 'Dumbbell',
     image: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Acupressure And Massage Balls', 'Acupressure Rollers', 'Archery Bows', 'Archery Accessories', 'Archery Arrows', 'Badminton Accessories', 'Badminton Net', 'Badminton Rackets', 'Badminton Shuttlecock', 'Baseball Accessories'],
-    count: '2,660+ Verified Suppliers | 1,540+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-gems-jewellery',
@@ -722,7 +722,7 @@ export const CATEGORIES_TREE = [
     icon: 'Gem',
     image: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Agate Stones', 'Amber Gemstones', 'Amethyst Stones', 'Anklets', 'Aquamarine Gemstones', 'Aquamarine Stones', 'Artificial Anklets', 'Artificial Bangles', 'Artificial Bracelets', 'Artificial Brooches'],
-    count: '3,270+ Verified Suppliers | 1,890+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-handicrafts-decorative',
@@ -730,7 +730,7 @@ export const CATEGORIES_TREE = [
     icon: 'Gift',
     image: 'https://images.unsplash.com/photo-1513836279014-a89f7a76ae86?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Aluminum Handicrafts', 'Artificial Flower', 'Bamboo Handicrafts', 'Bone Handicrafts', 'Brass Handicrafts', 'Candle Holder', 'Candles', 'Cane Handicrafts', 'Christmas Tree & Decoratives', 'Clay Handicrafts'],
-    count: '4,150+ Verified Suppliers | 2,437+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-leather-products',
@@ -738,7 +738,7 @@ export const CATEGORIES_TREE = [
     icon: 'Briefcase',
     image: 'https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Animal Leather', 'Bonded Leather', 'Buffalo Leather', 'Chamois Leather', 'Cow Leather', 'Crocodile Leather', 'Emu Leather', 'Finished Leather', 'Foam Leather', 'Goat Leather'],
-    count: '4,615+ Verified Suppliers | 2,756+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-pets-supplies',
@@ -746,7 +746,7 @@ export const CATEGORIES_TREE = [
     icon: 'Dog',
     image: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Animal Food', 'Aquariums & Equipments', 'Dog Clothing & Strapping', 'Horse Equipments, Saddles & Tacks', 'Pet Cages', 'Pet Clothings', 'Pet Feeders', 'Pet Homes', 'Pet Straps', 'Pet Toys'],
-    count: '3,990+ Verified Suppliers | 2,440+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-photographic-optical',
@@ -754,7 +754,7 @@ export const CATEGORIES_TREE = [
     icon: 'Camera',
     image: 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=800&auto=format&fit=crop&q=80',
     subcategories: ['Optical Brightening Agent', 'Optical Lenses', 'Optical Machinery & Equipment', 'Photo Film Roll', 'Photographic Equipment', 'Spectacle Frames', 'Spectacles, Sunglasses & Accessories'],
-    count: '3,095+ Verified Suppliers | 1,835+ RFQs'
+    count: 'Browse listings'
   },
   {
     id: 'cat-textiles-apparel-footwear',
@@ -762,7 +762,7 @@ export const CATEGORIES_TREE = [
     icon: 'Shirt',
     image: '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp',
     subcategories: ['Leather Belt', 'Genuine Leather Belt', 'Abaya', 'Acrylic Fiber', 'Acrylic Yarn', 'Activewear', 'Air Bags', 'Apparel, Clothing & Garments', 'Aprons', 'Artificial Jewelry', 'Asbestos Fiber', 'Baby Accessories'],
-    count: '5,680+ Verified Suppliers | 3,425+ RFQs'
+    count: 'Browse listings'
   }
 ];
 

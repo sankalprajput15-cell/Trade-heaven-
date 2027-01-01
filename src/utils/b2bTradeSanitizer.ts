@@ -1161,10 +1161,16 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     tanzania: 'Dar es Salaam Port'
   };
   const alignedSupplierCountry = vanillaOrigin || locCleaned.country;
-  const alignedTitle =
-    cleanTitle && !vanillaOrigin && product.supplierCountry && locCleaned.country && locCleaned.country !== 'Global'
+  const alignedTitle = (() => {
+    let t = cleanTitle && !vanillaOrigin && product.supplierCountry && locCleaned.country && locCleaned.country !== 'Global'
       ? cleanTitle.replace(/-\s*[A-Za-z][A-Za-z ]*?\s+Origin\b/g, `- ${locCleaned.country} Origin`)
       : cleanTitle;
+    // "Madagascar Bourbon ... - Indonesia Origin" contradicts itself (and its slug).
+    if (t && vanillaOrigin && vanillaOrigin.toLowerCase() !== 'madagascar') {
+      t = t.replace(/\bMadagascar\s+Bourbon\b/gi, 'Bourbon').replace(/\bMadagascar\s+(?=Vanilla)/gi, '');
+    }
+    return t;
+  })();
   const alignedPortOfDispatch = isVanillaProduct
     ? vanillaPortByOrigin[String(alignedSupplierCountry || '').toLowerCase()] || `${alignedSupplierCountry} Export Port`
     : product.portOfDispatch;
@@ -1629,6 +1635,10 @@ export function sanitizeCompanyForB2B<T extends Record<string, any>>(company: T)
     city: isVanillaJakartaSample ? 'Jakarta' : company.city ? fixed.city : company.city,
     country: isVanillaJakartaSample ? 'Indonesia' : fixed.country,
     isVerifiedKYC: safeIsVerifiedKYC,
+    // Registration year is not an established year: never show Est. <current/future>
+    establishedYear: Number(company.establishedYear) > 1900 && Number(company.establishedYear) < new Date().getFullYear() ? Number(company.establishedYear) : undefined,
+    // Public cards show city/country only, never a full street address.
+    address: /\d/.test(String(company.address || '')) && /(street|st\.|road|rd\.|avenue|ave\.|lane|drive|suite|apt|floor|building|plot|block)/i.test(String(company.address || '')) ? [fixed.city, fixed.country].filter(Boolean).join(', ') : company.address,
     ...(safeIsVerifiedKYC ? {} : { trustScore: undefined }),
     ...(isSampleCompany
       ? {

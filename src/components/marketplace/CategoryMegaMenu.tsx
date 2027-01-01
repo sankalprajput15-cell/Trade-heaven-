@@ -179,7 +179,7 @@ export const CategoryMegaMenu: React.FC<Props> = ({
         image: o?.image || (c as any).image || 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
         badge: o?.badge || '',
         // Never surface the tree's unverified supplier/RFQ counts.
-        productCount: o?.productCount || 'Browse listings',
+        productCount: 'Browse listings',
         featured: Boolean(o),
       };
     });

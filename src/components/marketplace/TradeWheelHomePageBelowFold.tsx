@@ -550,11 +550,16 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const ordered: CompanyProfile[] = [...pinned, ...rankedRest];
     const seenIds = new Set<string>();
     const seenNames = new Set<string>();
+    const seenStems = new Set<string>();
     const dedupedOrdered = ordered.filter(c => {
       const n = normalizeCompanyNameKey(c.companyName);
-      if (!n || seenIds.has(c.id) || seenNames.has(n)) return false;
+      // Generic duplicate pattern: same lead word + same city (e.g. two
+      // "Solar ... Hamburg" companies) shows once in Featured.
+      const stem = `${n.split(' ')[0] || ''}::${String(c.city || '').toLowerCase().trim()}`;
+      if (!n || seenIds.has(c.id) || seenNames.has(n) || (stem.split('::')[1] && seenStems.has(stem))) return false;
       seenIds.add(c.id);
       seenNames.add(n);
+      seenStems.add(stem);
       return true;
     });
     const sliced = dedupedOrdered.slice(0, verifiedSuppliersLimit);

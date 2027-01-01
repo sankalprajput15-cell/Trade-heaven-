@@ -736,7 +736,13 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
     return null;
   }
 
-  const originOptions = ['Any', 'India', 'Vietnam', 'China', 'UAE', 'Turkey', 'Germany', 'United States'];
+  const originOptions = /vanilla/i.test(trimmedQuery)
+    ? ['Any', 'Indonesia', 'Madagascar', 'Uganda', 'Papua New Guinea', 'India', 'Comoros']
+    : /solar|photovoltaic|inverter/i.test(trimmedQuery)
+      ? ['Any', 'China', 'India', 'Vietnam', 'Germany', 'United States']
+      : /germanium/i.test(trimmedQuery)
+        ? ['Any', 'China', 'Germany', 'Belgium', 'United States', 'Canada']
+        : ['Any', 'India', 'Vietnam', 'China', 'UAE', 'Turkey', 'Germany', 'United States'];
   const incotermOptions = ['ALL', 'FOB', 'CIF', 'CFR', 'EXW', 'DDP'];
 
   const modeCopy =

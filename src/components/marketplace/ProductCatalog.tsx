@@ -161,6 +161,8 @@ export const ProductCatalog: React.FC<Props> = ({
   const [imageOrderVersion, setImageOrderVersion] = useState<number>(0);
   const [liveCatalogVersion, setLiveCatalogVersion] = useState<number>(0);
   const [isLiveDiscovering, setIsLiveDiscovering] = useState<boolean>(false);
+  const [loadGraceExpired, setLoadGraceExpired] = useState<boolean>(false);
+  useEffect(() => { const t = window.setTimeout(() => setLoadGraceExpired(true), 6000); return () => window.clearTimeout(t); }, []);
   const [activeClarification, setActiveClarification] = useState<ProductClarificationSelection | null>(null);
   const isAwaitingClarification = needsSearchClarification(searchTerm, activeClarification);
 
@@ -201,6 +203,8 @@ export const ProductCatalog: React.FC<Props> = ({
       return;
     }
     let cancelled = false;
+    setLoadGraceExpired(false);
+    const graceTimer = window.setTimeout(() => { if (!cancelled) setLoadGraceExpired(true); }, 16000);
     setIsLiveDiscovering(true);
     void discoverAndSaveLiveCatalog(clean, 1, clarificationOptions)
       .catch(() => null)
@@ -212,6 +216,7 @@ export const ProductCatalog: React.FC<Props> = ({
       });
     return () => {
       cancelled = true;
+      window.clearTimeout(graceTimer);
     };
   }, [deferredSearchTerm, activeClarification, clarificationOptions]);
 
@@ -1637,10 +1642,10 @@ export const ProductCatalog: React.FC<Props> = ({
           )}
 
           {isAwaitingClarification ? null : (isLoading && cachedProducts.length === 0) ||
-          (cachedProducts.length === 0 && products.length === 0 && !isUsingCache) ||
+          (cachedProducts.length === 0 && products.length === 0 && !isUsingCache && !loadGraceExpired) ||
           ((filtered.length === 0 || paginatedProducts.length === 0) &&
             sanitizeSearchKeyword(deferredSearchTerm).length >= 2 &&
-            (isLiveDiscovering || isLiveCatalogSearchPending(deferredSearchTerm, clarificationOptions))) ? (
+            (!loadGraceExpired && (isLiveDiscovering || isLiveCatalogSearchPending(deferredSearchTerm, clarificationOptions)))) ? (
             <div id="product-catalog-loading-skeletons" className="w-full">
               <TradeHeavenDataLoader
                 message={

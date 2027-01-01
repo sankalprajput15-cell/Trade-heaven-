@@ -124,7 +124,7 @@ export const CATEGORIES_TREE = [
       "Crocodile & Exotic Leather Belts",
       "Leather Wallets & Bags"
     ],
-    "count": "Market listings"
+    "count": "Browse listings"
   },
   {
     "id": "cat-bamboo-wood-products",
@@ -143,7 +143,7 @@ export const CATEGORIES_TREE = [
       "Wooden Ice Cream Sticks",
       "Bamboo Poles & Fencing"
     ],
-    "count": "1,450+ Verified Suppliers | 890+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-hotel-supplies",
@@ -164,7 +164,7 @@ export const CATEGORIES_TREE = [
       "Catering & Buffet Equipments",
       "Hotel Back-Office & Stationery"
     ],
-    "count": "3,845+ Verified Suppliers | 2,190+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-construction-excavation",
@@ -183,7 +183,7 @@ export const CATEGORIES_TREE = [
       "Excavator Bucket",
       "Hydraulic Excavator"
     ],
-    "count": "1,240+ Verified Suppliers | 560+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-welding-equipment",
@@ -202,7 +202,7 @@ export const CATEGORIES_TREE = [
       "TIG Welder",
       "Submerged Arc Welder"
     ],
-    "count": "980+ Verified Suppliers | 420+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-computer-software",
@@ -221,7 +221,7 @@ export const CATEGORIES_TREE = [
       "Computer - Motherboards",
       "Computer - RAM & ROM"
     ],
-    "count": "3,820+ Verified Suppliers | 2,430+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-electrical-components",
@@ -240,7 +240,7 @@ export const CATEGORIES_TREE = [
       "DC AC Inverters & Converters",
       "Diesel Generators"
     ],
-    "count": "7,740+ Verified Suppliers | 4,320+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-electronics-comm",
@@ -259,7 +259,7 @@ export const CATEGORIES_TREE = [
       "CDs & Cassettes",
       "CDs & DVDs Cases"
     ],
-    "count": "3,950+ Verified Suppliers | 2,120+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-machinery",
@@ -274,7 +274,7 @@ export const CATEGORIES_TREE = [
       "Conveyor Systems",
       "Robotic Welding Arms"
     ],
-    "count": "24,800+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-agri-machinery",
@@ -293,7 +293,7 @@ export const CATEGORIES_TREE = [
       "Agriculture Sprayers",
       "Agriculture Thresher"
     ],
-    "count": "3,840+ Verified Suppliers | 2,470+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-farm-products",
@@ -319,7 +319,7 @@ export const CATEGORIES_TREE = [
       "Black Pepper",
       "Cashew Nuts"
     ],
-    "count": "5,850+ Verified Suppliers | 4,120+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-farm-inputs",
@@ -338,7 +338,7 @@ export const CATEGORIES_TREE = [
       "Pesticides",
       "Potash"
     ],
-    "count": "2,980+ Verified Suppliers | 1,840+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-processed-food",
@@ -359,7 +359,7 @@ export const CATEGORIES_TREE = [
       "Canned Vegetables",
       "Chocolate Products"
     ],
-    "count": "4,450+ Verified Suppliers | 3,180+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-livestock",
@@ -378,7 +378,7 @@ export const CATEGORIES_TREE = [
       "Live Sheep",
       "Milk Powder"
     ],
-    "count": "3,420+ Verified Suppliers | 2,160+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-fish",
@@ -397,7 +397,7 @@ export const CATEGORIES_TREE = [
       "Mackerel",
       "Salmon"
     ],
-    "count": "2,810+ Verified Suppliers | 1,790+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-beverages-tobacco",
@@ -416,7 +416,7 @@ export const CATEGORIES_TREE = [
       "Champagne",
       "Cider"
     ],
-    "count": "1,950+ Verified Suppliers | 1,120+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-bar-accessories",
@@ -434,7 +434,7 @@ export const CATEGORIES_TREE = [
       "Beer Towers",
       "Beverage Dispensers"
     ],
-    "count": "1,420+ Verified Suppliers | 890+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-horticulture",
@@ -453,7 +453,7 @@ export const CATEGORIES_TREE = [
       "Seedling Trays",
       "Succulents"
     ],
-    "count": "2,130+ Verified Suppliers | 1,350+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-automotive",
@@ -468,7 +468,7 @@ export const CATEGORIES_TREE = [
       "Carbon Fiber Aero Kits",
       "Automotive Wire Harnesses"
     ],
-    "count": "38,400+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-electronics",
@@ -483,7 +483,7 @@ export const CATEGORIES_TREE = [
       "Power Inverters",
       "SMT Surface Mount Assemblies"
     ],
-    "count": "42,100+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-chemicals",
@@ -498,7 +498,7 @@ export const CATEGORIES_TREE = [
       "Specialty Adhesives",
       "Agrochemicals"
     ],
-    "count": "18,300+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-textiles",
@@ -513,7 +513,7 @@ export const CATEGORIES_TREE = [
       "Non-Woven Geotextiles",
       "Home Textile Linens"
     ],
-    "count": "31,500+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-medical",
@@ -528,7 +528,7 @@ export const CATEGORIES_TREE = [
       "Orthopedic Titanium Implants",
       "Dental Units"
     ],
-    "count": "12,400+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-renewable",
@@ -543,7 +543,7 @@ export const CATEGORIES_TREE = [
       "EV Fast Charging Stations",
       "Solar Water Heaters"
     ],
-    "count": "9,700+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-packaging",
@@ -558,7 +558,7 @@ export const CATEGORIES_TREE = [
       "Custom Printed Stand-Up Pouches",
       "Stretch Film Rolls"
     ],
-    "count": "14,200+ Products"
+    "count": "Browse listings"
   },
   {
     "id": "cat-builders-hardware",
@@ -577,7 +577,7 @@ export const CATEGORIES_TREE = [
       "Buildings Sheds & Garages",
       "Cement"
     ],
-    "count": "7,000+ Verified Suppliers | 3,760+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-carpets-floorings",
@@ -596,7 +596,7 @@ export const CATEGORIES_TREE = [
       "Carpet Tiles",
       "Carpets"
     ],
-    "count": "4,040+ Verified Suppliers | 2,095+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-elevators-escalators",
@@ -606,7 +606,7 @@ export const CATEGORIES_TREE = [
     "subcategories": [
       "Elevator Parts"
     ],
-    "count": "185+ Verified Suppliers | 95+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-furniture-interior",
@@ -625,7 +625,7 @@ export const CATEGORIES_TREE = [
       "Armrest Chairs",
       "Auditorium Chairs"
     ],
-    "count": "2,810+ Verified Suppliers | 1,465+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-glass-ceramics",
@@ -644,7 +644,7 @@ export const CATEGORIES_TREE = [
       "Ceramic Knobs",
       "Ceramic Lamps"
     ],
-    "count": "2,435+ Verified Suppliers | 1,245+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-hvac",
@@ -654,7 +654,7 @@ export const CATEGORIES_TREE = [
     "subcategories": [
       "Air Conditioner Parts"
     ],
-    "count": "215+ Verified Suppliers | 105+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-household-merchandise",
@@ -673,7 +673,7 @@ export const CATEGORIES_TREE = [
       "Baby Bottle Accessories",
       "Baby Bottle Brush"
     ],
-    "count": "3,350+ Verified Suppliers | 1,675+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-jute-machinery",
@@ -691,7 +691,7 @@ export const CATEGORIES_TREE = [
       "Other Coir Products",
       "Raw Jute"
     ],
-    "count": "4,635+ Verified Suppliers | 2,435+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-raw-wood",
@@ -710,7 +710,7 @@ export const CATEGORIES_TREE = [
       "Ebony Wood",
       "Eucalyptus Wood"
     ],
-    "count": "5,740+ Verified Suppliers | 3,045+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-chemicals-allied",
@@ -729,7 +729,7 @@ export const CATEGORIES_TREE = [
       "Aluminum Oxide",
       "Aluminum Sulfate"
     ],
-    "count": "7,210+ Verified Suppliers | 3,850+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-display-packaging",
@@ -748,7 +748,7 @@ export const CATEGORIES_TREE = [
       "Bakery Bags",
       "Blister Foil"
     ],
-    "count": "4,550+ Verified Suppliers | 2,390+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-industrial-goods",
@@ -767,7 +767,7 @@ export const CATEGORIES_TREE = [
       "Dies & Mouldings",
       "Fasteners"
     ],
-    "count": "5,730+ Verified Suppliers | 3,090+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-industrial-machinery",
@@ -786,7 +786,7 @@ export const CATEGORIES_TREE = [
       "Coir Machinery",
       "Dairy & Poultry Equipment"
     ],
-    "count": "2,570+ Verified Suppliers | 1,280+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-marine-equipment",
@@ -805,7 +805,7 @@ export const CATEGORIES_TREE = [
       "Nautical Items",
       "Shipping Machinery Equipment & Spare Parts"
     ],
-    "count": "2,350+ Verified Suppliers | 1,175+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-metal-products",
@@ -824,7 +824,7 @@ export const CATEGORIES_TREE = [
       "Aluminium Casting Scrap",
       "Aluminium Coil Scrap"
     ],
-    "count": "9,120+ Verified Suppliers | 4,960+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-metallic-elements",
@@ -834,7 +834,7 @@ export const CATEGORIES_TREE = [
     "subcategories": [
       "Mercury"
     ],
-    "count": "65+ Verified Suppliers | 30+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-mining-metallurgy",
@@ -853,7 +853,7 @@ export const CATEGORIES_TREE = [
       "Copper Ore",
       "Dolomite"
     ],
-    "count": "8,880+ Verified Suppliers | 4,820+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-non-metallic",
@@ -869,7 +869,7 @@ export const CATEGORIES_TREE = [
       "Silicon Wafer",
       "Sulphur"
     ],
-    "count": "4,770+ Verified Suppliers | 2,540+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-paper-products",
@@ -888,7 +888,7 @@ export const CATEGORIES_TREE = [
       "Bituminised Waterproof Paper",
       "Bleached Paper"
     ],
-    "count": "4,110+ Verified Suppliers | 2,160+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-petroleum-oil",
@@ -907,7 +907,7 @@ export const CATEGORIES_TREE = [
       "Bitumen",
       "Bitumen Asphalt"
     ],
-    "count": "14,340+ Verified Suppliers | 8,000+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-plastic-products",
@@ -924,7 +924,7 @@ export const CATEGORIES_TREE = [
       "Plastic Sheets Laminates",
       "Recycled Plastic"
     ],
-    "count": "6,030+ Verified Suppliers | 3,300+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-power-plants",
@@ -934,7 +934,7 @@ export const CATEGORIES_TREE = [
     "subcategories": [
       "Power Plant Spares"
     ],
-    "count": "160+ Verified Suppliers | 80+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-refrigeration-storage",
@@ -945,7 +945,7 @@ export const CATEGORIES_TREE = [
       "Compressors",
       "Refrigerator Tubes"
     ],
-    "count": "900+ Verified Suppliers | 475+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-rubber-items",
@@ -959,7 +959,7 @@ export const CATEGORIES_TREE = [
       "Rubber Scrap",
       "Synthetic Rubber"
     ],
-    "count": "3,180+ Verified Suppliers | 1,705+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-tools-instruments",
@@ -978,7 +978,7 @@ export const CATEGORIES_TREE = [
       "Knapsack Sprayer",
       "Lawn Mower"
     ],
-    "count": "2,460+ Verified Suppliers | 1,280+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-transportation-components",
@@ -997,7 +997,7 @@ export const CATEGORIES_TREE = [
       "Automobile Bolts Nuts Springs & Bearings",
       "Automobile Brakes & Spare Parts"
     ],
-    "count": "2,745+ Verified Suppliers | 1,465+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-fuel-energy-resources",
@@ -1016,7 +1016,7 @@ export const CATEGORIES_TREE = [
       "BS VI Diesel",
       "Bamboo Charcoal"
     ],
-    "count": "8,045+ Verified Suppliers | 4,683+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-hotel-restaurant",
@@ -1037,7 +1037,7 @@ export const CATEGORIES_TREE = [
       "Hotel Amenities & Toiletries",
       "Commercial Linens & Towels"
     ],
-    "count": "3,845+ Verified Suppliers | 2,190+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-information-databases",
@@ -1047,7 +1047,7 @@ export const CATEGORIES_TREE = [
     "subcategories": [
       "Venture Capital Directories"
     ],
-    "count": "42+ Verified Suppliers | 28+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-medical-healthcare",
@@ -1066,7 +1066,7 @@ export const CATEGORIES_TREE = [
       "Aromatherapy Products",
       "Autoclaves"
     ],
-    "count": "3,248+ Verified Suppliers | 1,845+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-office-stationery",
@@ -1077,7 +1077,7 @@ export const CATEGORIES_TREE = [
       "Paper Shredder Paper Trimmers",
       "Stationery"
     ],
-    "count": "420+ Verified Suppliers | 227+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-pollution-control",
@@ -1088,7 +1088,7 @@ export const CATEGORIES_TREE = [
       "Air Filters",
       "Air Fresheners"
     ],
-    "count": "435+ Verified Suppliers | 240+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-safety-security-equipment",
@@ -1102,7 +1102,7 @@ export const CATEGORIES_TREE = [
       "Safes & Lockers",
       "Surveillance Equipments"
     ],
-    "count": "2,650+ Verified Suppliers | 1,540+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-arts-antiques",
@@ -1112,7 +1112,7 @@ export const CATEGORIES_TREE = [
     "subcategories": [
       "Old Coin"
     ],
-    "count": "85+ Verified Suppliers | 48+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-books-music-entertainment",
@@ -1131,7 +1131,7 @@ export const CATEGORIES_TREE = [
       "Flute",
       "Harmonica"
     ],
-    "count": "2,367+ Verified Suppliers | 1,316+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-cosmetics-toiletries",
@@ -1150,7 +1150,7 @@ export const CATEGORIES_TREE = [
       "Argan Oil",
       "Artificial Nails"
     ],
-    "count": "5,300+ Verified Suppliers | 3,170+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-fitness-sports",
@@ -1169,7 +1169,7 @@ export const CATEGORIES_TREE = [
       "Badminton Shuttlecock",
       "Baseball Accessories"
     ],
-    "count": "2,660+ Verified Suppliers | 1,540+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-gems-jewellery",
@@ -1188,7 +1188,7 @@ export const CATEGORIES_TREE = [
       "Artificial Bracelets",
       "Artificial Brooches"
     ],
-    "count": "3,270+ Verified Suppliers | 1,890+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-handicrafts-decorative",
@@ -1207,7 +1207,7 @@ export const CATEGORIES_TREE = [
       "Christmas Tree & Decoratives",
       "Clay Handicrafts"
     ],
-    "count": "4,150+ Verified Suppliers | 2,437+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-leather-products",
@@ -1226,7 +1226,7 @@ export const CATEGORIES_TREE = [
       "Foam Leather",
       "Goat Leather"
     ],
-    "count": "4,615+ Verified Suppliers | 2,756+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-pets-supplies",
@@ -1245,7 +1245,7 @@ export const CATEGORIES_TREE = [
       "Pet Straps",
       "Pet Toys"
     ],
-    "count": "3,990+ Verified Suppliers | 2,440+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-photographic-optical",
@@ -1261,7 +1261,7 @@ export const CATEGORIES_TREE = [
       "Spectacle Frames",
       "Spectacles, Sunglasses & Accessories"
     ],
-    "count": "3,095+ Verified Suppliers | 1,835+ RFQs"
+    "count": "Browse listings"
   },
   {
     "id": "cat-textiles-apparel-footwear",
@@ -1282,6 +1282,6 @@ export const CATEGORIES_TREE = [
       "Asbestos Fiber",
       "Baby Accessories"
     ],
-    "count": "5,680+ Verified Suppliers | 3,425+ RFQs"
+    "count": "Browse listings"
   }
 ];

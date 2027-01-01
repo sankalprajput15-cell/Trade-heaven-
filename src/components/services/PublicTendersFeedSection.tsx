@@ -52,17 +52,47 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
     setDegraded(false);
     setErrorDetail('');
     try {
-      const qs = new URLSearchParams({
-        page: String(targetPage),
-        limit: String(limit),
-        source: sourceFilter,
-        futureOnly: futureOnly ? 'true' : 'false'
-      });
-      if (searchQuery.trim()) qs.set('q', searchQuery.trim());
-      if (selectedCountry && selectedCountry !== 'ALL') qs.set('country', selectedCountry);
-      const res = await fetch(`/api/v1/tenders/search?${qs.toString()}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const buildQs = (source: string, lim: number) => {
+        const qs = new URLSearchParams({ page: String(targetPage), limit: String(lim), source, futureOnly: futureOnly ? 'true' : 'false' });
+        if (searchQuery.trim()) qs.set('q', searchQuery.trim());
+        if (selectedCountry && selectedCountry !== 'ALL') qs.set('country', selectedCountry);
+        return qs;
+      };
+      const fetchOne = async (source: string, lim: number) => {
+        const r = await fetch(`/api/v1/tenders/search?${buildQs(source, lim).toString()}`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.json();
+      };
+      let data: any;
+      if (sourceFilter === 'all') {
+        // Interleave sources so page 1 is not World-Bank-only when EU TED is healthy.
+        const half = Math.ceil(limit / 2);
+        const [wb, eu] = await Promise.allSettled([fetchOne('world_bank', half), fetchOne('eu_ted', limit - half)]);
+        const wbData = wb.status === 'fulfilled' ? wb.value : null;
+        const euData = eu.status === 'fulfilled' ? eu.value : null;
+        if (!wbData && !euData) throw new Error('tender APIs unreachable');
+        const wbItems = Array.isArray(wbData?.items) ? wbData.items : [];
+        const euItems = Array.isArray(euData?.items) ? euData.items : [];
+        const mixed: any[] = [];
+        for (let i = 0; i < Math.max(wbItems.length, euItems.length); i++) {
+          if (wbItems[i]) mixed.push(wbItems[i]);
+          if (euItems[i]) mixed.push(euItems[i]);
+        }
+        data = {
+          ...(wbData || euData),
+          items: mixed.slice(0, limit),
+          totalAvailable: (Number(wbData?.totalAvailable) || 0) + (Number(euData?.totalAvailable) || 0),
+          hasMore: Boolean(wbData?.hasMore || euData?.hasMore),
+          degraded: Boolean(wbData?.degraded || euData?.degraded),
+          sourceStatus: { ...(euData?.sourceStatus || {}), ...(wbData?.sourceStatus || {}), ungm: 'unavailable' },
+          sourceErrors: { ...(wbData?.sourceErrors || {}), ...(euData?.sourceErrors || {}) },
+          facets: wbData?.facets || euData?.facets,
+          freshnessIso: wbData?.freshnessIso || euData?.freshnessIso,
+          expiredFilteredCount: (Number(wbData?.expiredFilteredCount) || 0) + (Number(euData?.expiredFilteredCount) || 0)
+        };
+      } else {
+        data = await fetchOne(sourceFilter, limit);
+      }
       if (!data || !Array.isArray(data.items) || !data.sourceStatus) {
         setItems([]);
         setTotalAvailable(0);
@@ -184,7 +214,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
             className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-500"
             title="UNGM /Public/Notice/Search returns HTTP 404 HTML — no open JSON API available."
           >
-            UNGM: unavailable (no public JSON API)
+            UNGM: not connected — no public JSON API, no UNGM notices shown
           </span>
         </div>
       </div>
