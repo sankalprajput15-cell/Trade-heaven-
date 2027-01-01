@@ -16,8 +16,8 @@
   "homepage": {
     "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     "heroHeadline": "Close Trade Deals With",
-    "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
-    "heroSubheadline": "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for audited global suppliers and buyers.",
+    "heroHeadlineGradient": "Global Buyers & Bulk RFQs",
+    "heroSubheadline": "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for global suppliers and buyers.",
     "heroTrustEyebrow": "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
     "heroBgImage": "https://tradeheaven.net/assets/uploads/vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034_96d25d6f.jpg",
     "searchPlaceholder": "Search products, suppliers, RFQs, CAS numbers, or HS codes...",
@@ -219,7 +219,7 @@
   },
   "buyLeadsPage": {
     "title": "Live Global Buy Leads & Purchasing RFQs",
-    "subtitle": "Real-time buying tenders broadcasted by verified international procurement managers seeking immediate container shipments.",
+    "subtitle": "Real-time buying tenders from international procurement managers seeking immediate container shipments.",
     "bannerImageUrl": "https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=800&auto=format&fit=crop&q=80",
     "badgeText": "Real-Time Sourcing Tenders",
     "urgentNoticeText": "🔥 24 Urgent Buy Leads Added in the Last 3 Hours from North America & EU Buyers",

@@ -1,3 +1,4 @@
+import { isAdminSamplePreview, filterPublicReal } from '../utils/publicVisibility';
 import { CompanyProfile, Incoterm, Product, SupplierTier } from '../types';
 import { resolveRealisticB2bMoq } from '../utils/b2bTradeSanitizer';
 import {
@@ -583,6 +584,7 @@ export function buildInstantSearchBundleForKeyword(
   rawKeyword: string,
   liveCandidates?: Array<{ title?: string; imageUrl?: string; description?: string; priceUsd?: number }>
 ): SavedSearchBundle {
+  if (!isAdminSamplePreview()) return { keyword: String(rawKeyword||''), normalizedKeyword: normalizeSearchCacheKey(rawKeyword), products: [], suppliers: [], liveFetched: false, savedAt: Date.now() };
   const cleanKw = String(rawKeyword || '').trim();
   const normKey = normalizeSearchCacheKey(cleanKw);
   const displayKw = toTitleCase(cleanKw || 'Wholesale Commodity');
@@ -793,12 +795,12 @@ function scheduleLiveDiscovery(rawQuery: string, opts?: LiveSearchClarificationO
 
 export function getSavedLiveProducts(): Product[] {
   hydrateFromLocalStorage();
-  return Array.from(memoryProductsMap.values());
+  return filterPublicReal(Array.from(memoryProductsMap.values()));
 }
 
 export function getSavedLiveSuppliers(): CompanyProfile[] {
   hydrateFromLocalStorage();
-  return Array.from(memorySuppliersMap.values());
+  return filterPublicReal(Array.from(memorySuppliersMap.values()));
 }
 
 export function saveSearchBundleToCache(bundle: SavedSearchBundle, persistImmediately = false): void {

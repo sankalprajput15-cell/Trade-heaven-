@@ -142,7 +142,7 @@ const CategoryIcon: React.FC<{ name?: string; className?: string }> = ({ name, c
 
 export const GlobalSearch: React.FC<GlobalSearchProps> = ({ 
   onNavigate,
-  products = MOCK_PRODUCTS,
+  products = [],
   selectedCurrency = 'USD',
   onSelectProduct,
   onNavigateToCategory,
@@ -264,7 +264,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
     });
 
     // Also check product catalog categories not yet in tree
-    const productCatalog = products && products.length > 0 ? products : MOCK_PRODUCTS;
+    const productCatalog = products || [];
     productCatalog.forEach(p => {
       if (p.category) {
         const cLower = p.category.toLowerCase();
@@ -287,7 +287,7 @@ export const GlobalSearch: React.FC<GlobalSearchProps> = ({
   // 2. Real-time Product Matches
   const productResults: Product[] = useMemo(() => {
     if (!normalizedQuery) return [];
-    const sourceProducts = products && products.length > 0 ? products : MOCK_PRODUCTS;
+    const sourceProducts = products || [];
 
     const exactOnly = exactSkuMatches(sourceProducts, normalizedQuery, p => productSkuValues(p));
     if (exactOnly) return exactOnly.slice(0, 6);

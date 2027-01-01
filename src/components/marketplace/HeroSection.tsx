@@ -251,13 +251,14 @@ export const HeroSection: React.FC<Props> = ({
 
     const mergedTree = (CATEGORIES_TREE || [])
       .filter(c => !hiddenSet.has(c.id))
+      .map(c => ({ ...c, count: 'Browse listings' }))
       .map(c => {
         const cmsCat = cmsCatsMap.get(c.id);
         return cmsCat
           ? {
               ...c,
               name: cmsCat.name || c.name,
-              count: cmsCat.productCount || c.count,
+              count: 'Browse listings',
               image: cmsCat.image || (c as any).image
             }
           : c;

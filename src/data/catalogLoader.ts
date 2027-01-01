@@ -10,6 +10,7 @@ import type {
 import type { B2BTradeMetric } from './b2bTradeMetrics';
 import { sanitizeProductForB2B, sanitizeRfqForB2B, sanitizeCompanyForB2B } from '../utils/b2bTradeSanitizer';
 import { isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
+import { isAdminSamplePreview, filterPublicReal } from '../utils/publicVisibility';
 
 import {
   HOMEPAGE_SEED_PRODUCTS,
@@ -47,15 +48,16 @@ const markSampleProduct = (p: Product): Product =>
 const markSampleCompany = (c: CompanyProfile): CompanyProfile =>
   sanitizeCompanyForB2B({ ...c, provenance: 'ai_generated_sample', isSample: true, previewOnly: true } as CompanyProfile);
 
+const ADMIN_PREVIEW = isAdminSamplePreview();
 const store: FullCatalogStore = {
   loaded: false,
-  products: HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(markSampleProduct),
-  rfqs: HOMEPAGE_SEED_RFQS.filter(r => !isSyntheticOrMismatchedCatalogEntry(r)).map(r => sanitizeRfqForB2B(r)),
-  companies: HOMEPAGE_SEED_COMPANIES.filter(c => !isSyntheticOrMismatchedCatalogEntry(c)).map(markSampleCompany),
-  buyers: HOMEPAGE_SEED_BUYERS.filter(b => !isSyntheticOrMismatchedCatalogEntry(b)),
-  quotes: HOMEPAGE_SEED_QUOTES,
-  bankAccounts: HOMEPAGE_SEED_BANK_ACCOUNTS,
-  tradeMetrics: HOMEPAGE_SEED_TRADE_METRICS,
+  products: ADMIN_PREVIEW ? HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(markSampleProduct) : [],
+  rfqs: ADMIN_PREVIEW ? HOMEPAGE_SEED_RFQS.filter(r => !isSyntheticOrMismatchedCatalogEntry(r)).map(r => sanitizeRfqForB2B(r)) : [],
+  companies: ADMIN_PREVIEW ? HOMEPAGE_SEED_COMPANIES.filter(c => !isSyntheticOrMismatchedCatalogEntry(c)).map(markSampleCompany) : [],
+  buyers: ADMIN_PREVIEW ? HOMEPAGE_SEED_BUYERS.filter(b => !isSyntheticOrMismatchedCatalogEntry(b)) : [],
+  quotes: ADMIN_PREVIEW ? HOMEPAGE_SEED_QUOTES : [],
+  bankAccounts: ADMIN_PREVIEW ? HOMEPAGE_SEED_BANK_ACCOUNTS : [],
+  tradeMetrics: ADMIN_PREVIEW ? HOMEPAGE_SEED_TRADE_METRICS : [],
   detailedVendorProfiles: {},
   getDetailedVendorProfileFn: null,
   normalizedDb: {
@@ -73,19 +75,19 @@ export function isFullCatalogLoaded(): boolean {
 }
 
 export function getCatalogProducts(): Product[] {
-  return store.products;
+  return filterPublicReal(store.products);
 }
 
 export function getCatalogRfqs(): RfqRequirement[] {
-  return store.rfqs;
+  return filterPublicReal(store.rfqs);
 }
 
 export function getCatalogCompanies(): CompanyProfile[] {
-  return store.companies;
+  return filterPublicReal(store.companies);
 }
 
 export function getCatalogBuyers(): DetailedBuyerProfile[] {
-  return store.buyers;
+  return filterPublicReal(store.buyers);
 }
 
 export function getCatalogQuotes(): SupplierQuote[] {
@@ -113,27 +115,27 @@ export function getCatalogDetailedVendorProfile(companyId: string, fallbackCompa
   const fallback = sanitizeCompanyForB2B(fallbackCompany || store.companies.find(c => c.id === companyId) || {});
   return {
     id: companyId,
-    companyName: fallback.companyName || 'Trade Heaven Supplier',
-    legalRegistrationNumber: fallback.legalRegistrationNumber || 'REG-VERIFIED',
+    companyName: fallback.companyName || 'Supplier',
+    legalRegistrationNumber: fallback.legalRegistrationNumber || '',
     country: fallback.country || 'Global',
     city: fallback.city || 'Trade Hub',
     address: fallback.address || 'International Export Zone',
-    establishedYear: fallback.establishedYear || 2016,
-    employeeCount: fallback.employeeCount || '100-500 Employees',
-    annualExportVolume: fallback.annualExportVolume || '$10M - $50M USD',
-    tier: fallback.tier || 'SAMPLE',
-    verificationStatus: fallback.verificationStatus || 'SAMPLE_PREVIEW_ONLY',
+    establishedYear: fallback.establishedYear || 0,
+    employeeCount: fallback.employeeCount || '',
+    annualExportVolume: fallback.annualExportVolume || '',
+    tier: fallback.tier || 'FREE',
+    verificationStatus: fallback.verificationStatus || 'UNVERIFIED',
     trustScore: fallback.trustScore || 0,
-    responseRate: fallback.responseRate || 98,
-    avgResponseTime: fallback.avgResponseTime || '< 2 Hours',
-    onTimeDeliveryRate: fallback.onTimeDeliveryRate || 98.5,
+    responseRate: fallback.responseRate || 0,
+    avgResponseTime: fallback.avgResponseTime || '',
+    onTimeDeliveryRate: fallback.onTimeDeliveryRate || 0,
     mainCategories: fallback.mainCategories || ['Industrial & Wholesale'],
-    certifications: fallback.certifications || ['Market Demand'],
-    contactPerson: fallback.contactPerson || 'Export Director',
-    contactEmail: fallback.contactEmail || 'export@tradeheaven.net',
-    contactPhone: fallback.contactPhone || '+1-800-TRADE-HV',
-    tagline: fallback.tagline || 'Supplier profile on Trade Heaven',
-    aboutOverview: fallback.aboutOverview || 'Supplier profile on Trade Heaven.',
+    certifications: fallback.certifications || [],
+    contactPerson: fallback.contactPerson || '',
+    contactEmail: fallback.contactEmail || '',
+    contactPhone: fallback.contactPhone || '',
+    tagline: fallback.tagline || '',
+    aboutOverview: fallback.aboutOverview || '',
     logoUrl: fallback.logoUrl,
     bannerUrl: fallback.bannerUrl,
     factoryProfile: {
@@ -188,6 +190,7 @@ export function subscribeFullCatalogLoaded(cb: () => void): () => void {
 }
 
 export async function loadFullCatalogData(): Promise<FullCatalogStore> {
+  if (!isAdminSamplePreview()) { store.loaded = true; return store; }
   if (store.loaded) return store;
   if (loadPromise) return loadPromise;
 
