@@ -1206,6 +1206,7 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
             .replace(/\bVerified\b/gi, 'Market Demand')
         }
       : {}),
+    ...(product.supplyAbilityPerMonth ? { supplyAbilityPerMonth: String(product.supplyAbilityPerMonth).replace(/(\d)(Metric Tons|Metric Ton|Kilograms|Kilogram|Pieces|Piece|Barrels|Barrel|Units|Unit|Liters|Liter|KG|MT)\b/g, '$1 $2') } : {}),
     moq: spec.moq,
     unit: spec.unit,
     moqUnit: spec.unit,

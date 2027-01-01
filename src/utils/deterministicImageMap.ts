@@ -43,6 +43,7 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   berries: 'https://tradeheaven.net/email-assets/berries.jpg',
   generator: 'https://tradeheaven.net/email-assets/generator.jpg',
   copper_cathode: 'https://tradeheaven.net/assets/deterministic/copper-cathode-20270101.svg',
+  solar: 'https://tradeheaven.net/assets/uploads/trade-heaven-renewable-energy-solar-ae2c89eb0785.webp',
 } as const;
 export type DeterministicCategory = keyof typeof DETERMINISTIC_CATEGORY_IMAGES;
 import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS as POOLS } from './verifiedBuyerImagePools';
@@ -130,6 +131,7 @@ const RULES: Array<[DeterministicCategory, RegExp]> = [
   ['rice_husk', /rice\s*husk|husk\s*(pellet|briquette)/],
   ['vanilla', /vanilla/],
   ['rice', /\brice\b|basmati|paddy|\bgrains?\b|wheat|corn|maize|soybean/],
+  ['solar', /\bsolar\b|photovoltaic|pv\s*module/],
   ['bamboo', /\bbamboo\b/],
   ['berries', /berr|strawberry|blueberry|raspberry/],
 ];
@@ -163,7 +165,8 @@ export function isDeterministicSubject(subject: string): boolean {
 export const FORBIDDEN_IMAGE_TOKENS: Record<string, string[]> = {
   jam: ['jesus','christ','church','collagen','machine','dragon','jelly-candy','your-logo','warehouse','city'],
   germanium_lens: ['dioxide','geo2','microscop','inverter','massage','ceramic','jade','gold','plastic','film','microcontroller','cnc','copper','cathode','silicon','polysilicon','port','container'],
-  germanium: ['jade','gold','plastic','film','microcontroller','cnc','copper','cathode','silicon','polysilicon','port','container'],
+  germanium: ['jade','gold','plastic','film','microcontroller','cnc','copper','cathode','silicon','polysilicon','port','container','microscop','dioxide','geo2','inverter'],
+  solar: ['port','container','battery-pack','wind','hydro','germanium'],
   sugar: ['tray','bagasse','trailer','library','osmosis','rice','basmati'],
   coffee: ['vanilla','rice','basmati'],
   urea: ['cnc','pvdf','soda-ash'],

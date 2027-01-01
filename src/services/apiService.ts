@@ -52,6 +52,7 @@ import {
 } from '../utils/realContactValidator';
 import { fetchWithTimeout, DEFAULT_GET_TIMEOUT_MS } from '../utils/resilientFetch';
 import { filterFreshListings, isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
+import { filterPublicReal } from '../utils/publicVisibility';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 function cleanCityValue(raw?: string | null): string {
   const v = String(raw || '').replace(/\s{2,}/g, ' ').trim();
@@ -979,7 +980,7 @@ export function getAllSuppliersWithUsers(): CompanyProfile[] {
       combined.push(sanitizeCompanyForB2B(baseComp));
     }
   }
-  return combined.map(s => sanitizeCompanyForB2B(s));
+  return filterPublicReal(combined).map(s => sanitizeCompanyForB2B(s));
 }
 
 export interface CommodityIndex {
@@ -2006,9 +2007,7 @@ export const api = {
   // ==========================================
   async getProducts(params?: { category?: string; country?: string; keyword?: string; tier?: string; forceFresh?: boolean; skipFullCatalog?: boolean }): Promise<Product[]> {
     // CRITICAL: Ensure server image overrides are hydrated from backend (especially for Incognito visitors)
-    try {
-      await productImageManagerService.ensureHydrated();
-    } catch {}
+    try { void productImageManagerService.ensureHydrated(); } catch {}
 
     if (!params?.skipFullCatalog) {
       await loadFullCatalogData();
@@ -2112,13 +2111,13 @@ export const api = {
           l?.isSample ||
           l?.previewOnly ||
           /sample|ai_generated/.test(String(l?.provenance || l?.source || '').toLowerCase()) ||
-          (!ownerEmail && !ownerId && /^(prod-|th-prod|comp-|th-sup)/i.test(rawId))
+          (!ownerEmail && !ownerId && !/registered|user_submitted/i.test(String(l?.provenance || l?.source || '')))
         ),
         previewOnly: Boolean(
           l?.previewOnly ||
           l?.isSample ||
           /sample|ai_generated/.test(String(l?.provenance || l?.source || '').toLowerCase()) ||
-          (!ownerEmail && !ownerId && /^(prod-|th-prod|comp-|th-sup)/i.test(rawId))
+          (!ownerEmail && !ownerId && !/registered|user_submitted/i.test(String(l?.provenance || l?.source || '')))
         ),
         supplierTier: ((): any => {
           const rawTier = String(l?.supplierTier ?? l?.supplier_tier ?? '').trim();
@@ -2126,7 +2125,7 @@ export const api = {
             l?.isSample ||
             l?.previewOnly ||
             /sample|ai_generated/.test(String(l?.provenance || l?.source || '').toLowerCase()) ||
-            (!ownerEmail && !ownerId && /^(prod-|th-prod|comp-|th-sup)/i.test(rawId))
+            (!ownerEmail && !ownerId && !/registered|user_submitted/i.test(String(l?.provenance || l?.source || '')))
           );
           if (sampleListing) return 'SAMPLE';
           return isPaidPlanTier(rawTier) ? rawTier.toUpperCase() : 'FREE';
@@ -2196,7 +2195,7 @@ export const api = {
       if (params?.tier) searchParams.append('tier', params.tier);
 
       const res = await fetch(`/api/v1/products?${searchParams.toString()}&_t=${Date.now()}`, {
-        cache: 'no-store'
+        cache: 'no-store', signal: AbortSignal.timeout(4000)
       });
       if (res.ok) {
         const contentType = res.headers.get('content-type') || '';
@@ -3181,7 +3180,7 @@ export const api = {
         }
       }
     } catch {}
-    return Array.from(byId.values()).map(buyer =>
+    return filterPublicReal(Array.from(byId.values())).map(buyer =>
       securityService.gateBuyerProfile(
         {
           ...buyer,
@@ -3396,7 +3395,7 @@ export const api = {
     const gated: DetailedBuyerProfile[] = [];
     const sanitizedRaw: DetailedBuyerProfile[] = [];
 
-    for (const item of rawBuyers) {
+    for (const item of filterPublicReal(rawBuyers)) {
       if (!item?.id) continue;
       const cleanProfile: DetailedBuyerProfile = {
         ...item,

@@ -1094,7 +1094,7 @@ export const bigrockApi = {
     const run = (async (): Promise<DbListing[]> => {
       try {
         const response = await fetch(`${BIGROCK_API_URL}?action=get_listings&_t=${Date.now()}`, {
-          cache: 'no-store'
+          cache: 'no-store', signal: AbortSignal.timeout(4000)
         });
         if (response.ok) {
           const json = await safeParseJson(response);
