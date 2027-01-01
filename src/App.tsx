@@ -2876,7 +2876,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
             canonical = ssrMeta.canonical;
           } else {
             title = 'Global Wholesale Products Directory | Trade Heaven';
-            description = 'Browse wholesale products from international manufacturers; sample listings are labelled preview-only. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
+            description = 'Browse wholesale products from international manufacturers; Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories.';
             keywords = 'wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, container load wholesale pricing, Trade Heaven';
             canonical = 'https://tradeheaven.net/shop';
           }
@@ -2890,7 +2890,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           break;
         case 'SUPPLIERS_DIRECTORY':
           title = 'B2B Suppliers & Manufacturers Directory | Trade Heaven';
-          description = 'Find international suppliers and export factories. Verification badges are shown only for reviewed paid members; sample profiles are labelled preview-only.';
+          description = 'Find international suppliers and export factories. Verification badges are shown only for reviewed paid members; ';
           keywords = 'global suppliers, international manufacturer directory, factory exporters, wholesale suppliers, Trade Heaven';
           canonical = 'https://tradeheaven.net/suppliers';
           break;

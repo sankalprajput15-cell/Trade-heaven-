@@ -1,3 +1,4 @@
+import { isSampleLike } from '../../utils/publicVisibility';
 import React, { useState, useEffect, useDeferredValue, useRef } from 'react';
 import { Product, CompanyProfile, Currency, SupplierTier, Incoterm, RfqRequirement, MarketDemandInsight } from '../../types';
 import { CURRENCY_RATES } from '../../data/mockData';
@@ -425,7 +426,7 @@ export const ProductCatalog: React.FC<Props> = ({
     if (info.isSample) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300">
-          Market Demand
+          Sample — Preview only
         </span>
       );
     }
@@ -697,6 +698,7 @@ export const ProductCatalog: React.FC<Props> = ({
     for (const rawProduct of filterFreshListings(sourceList)) {
       if (!rawProduct || !rawProduct.id || seenIds.has(rawProduct.id)) continue;
       if (isSyntheticOrMismatchedCatalogEntry(rawProduct)) continue;
+      if (user?.role !== 'ADMIN' && isSampleLike(rawProduct)) continue;
       const p = sanitizeProductForB2B(rawProduct);
       const sig = `${String(p.supplierName || '').toLowerCase().trim()}::${String(p.title || '').toLowerCase().trim()}`;
       if (sig !== '::' && seenCompanyTitle.has(sig)) continue;
@@ -1263,12 +1265,12 @@ export const ProductCatalog: React.FC<Props> = ({
       <div>
         <div className="flex justify-between items-center text-xs mb-1">
           <span className="font-bold text-slate-800">Max MOQ</span>
-          <span className="text-emerald-700 font-mono font-bold">≤ {maxMoq.toLocaleString()}</span>
+          <span className="text-emerald-700 font-mono font-bold">{maxMoq >= 50000 ? 'Any MOQ' : `≤ ${maxMoq.toLocaleString()}`}</span>
         </div>
         <input
           type="range"
           min="1"
-          max="5000"
+          max="50000"
           step="50"
           value={maxMoq}
           onChange={e => setMaxMoq(parseInt(e.target.value))}
@@ -1887,7 +1889,7 @@ export const ProductCatalog: React.FC<Props> = ({
                           <div className="flex items-center gap-2">
                             {badge.isSample ? (
                               <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
-                                Market Demand
+                                Sample — Preview only
                               </span>
                             ) : (
                             <button

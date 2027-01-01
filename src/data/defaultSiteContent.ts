@@ -603,8 +603,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   homepage: {
     announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     heroHeadline: "Close Trade Deals With",
-    heroHeadlineGradient: "Verified Global Buyers & Bulk RFQs",
-    heroSubheadline: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for audited global suppliers and buyers.",
+    heroHeadlineGradient: "Global Buyers & Bulk RFQs",
+    heroSubheadline: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for global suppliers and buyers.",
     heroTrustEyebrow: "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
     heroBgImage: "https://tradeheaven.net/assets/deterministic/petroleum-20270101.svg",
     heroSlides: DEFAULT_HERO_BANNER_SLIDES,
@@ -815,7 +815,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   },
   buyLeadsPage: {
     title: "Live Global Buy Leads & Purchasing RFQs",
-    subtitle: "Real-time buying tenders broadcasted by verified international procurement managers seeking immediate container shipments.",
+    subtitle: "Real-time buying tenders from international procurement managers seeking immediate container shipments.",
     bannerImageUrl: "/assets/uploads/b2b_global_logistics_hero_1795156803921.jpg",
     badgeText: "Real-Time Sourcing Tenders",
     urgentNoticeText: "🔥 24 Urgent Buy Leads Added in the Last 3 Hours from North America & EU Buyers",

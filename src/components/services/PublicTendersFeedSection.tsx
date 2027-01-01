@@ -73,7 +73,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         setErrorDetail('API endpoint did not return a valid tender feed payload (live gateway route mismatch or outdated server deploy).');
         return;
       }
-      setItems(data.items);
+      setItems(Array.from(new Map(data.items.map((it:any)=>[String(it.id||it.noticeId||it.sourceUrl),it])).values()));
       setTotalAvailable(Number(data.totalAvailable) || 0);
       setHasMore(Boolean(data.hasMore));
       setDegraded(Boolean(data.degraded));
@@ -99,6 +99,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
   }, [fetchTenders, page]);
 
   const totalPages = Math.max(1, Math.ceil(totalAvailable / limit));
+  const safePage = Math.min(page, totalPages);
   const topCountries = Object.entries(countryFacets)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6);
@@ -118,7 +119,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
             Global Active Public Tenders ({totalAvailable > 0 ? totalAvailable.toLocaleString() : '0'})
           </h3>
           <p className="text-xs text-slate-300">
-            Live public procurement notices from official APIs (isolated from Sample / AI Market Demand).
+            Live public procurement notices from official APIs.
             {freshnessIso ? ` • Synced ${new Date(freshnessIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}
           </p>
         </div>
@@ -292,7 +293,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         {totalAvailable > limit && (
           <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
             <span className="text-slate-600 font-medium">
-              Page <strong>{page}</strong> of <strong>{totalPages.toLocaleString()}</strong> ({totalAvailable.toLocaleString()} matching public tender notices)
+              Page <strong>{safePage}</strong> of <strong>{totalPages.toLocaleString()}</strong> ({totalAvailable.toLocaleString()} matching public tender notices)
             </span>
             <div className="flex items-center gap-2">
               <button

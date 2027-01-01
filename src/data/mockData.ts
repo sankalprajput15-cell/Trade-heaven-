@@ -1,3 +1,4 @@
+import { isAdminSamplePreview } from '../utils/publicVisibility';
 import { METRICS_DERIVED_RFQS } from './b2bTradeMetrics';
 import { MAPPED_CATALOG_DERIVED_RFQS, MAPPED_CATALOG_DERIVED_PRODUCTS, MAPPED_CATALOG_DATABASE } from './mappedCatalogDatabase';
 import { sanitizeRealContactPhone, sanitizeRealContactEmail, resolveVerifiedDirectContact } from '../utils/realContactValidator';
@@ -765,7 +766,7 @@ export const CATEGORIES_TREE = [
   }
 ];
 
-export const MOCK_COMPANIES: CompanyProfile[] = [
+const RAW_MOCK_COMPANIES: CompanyProfile[] = [
   ...GLOBAL_LEATHER_BELT_COMPANIES,
   {
     id: 'comp-atlantic-power-equip',
@@ -6174,7 +6175,7 @@ const VERIFIED_COMPANY_CONTACT_DIRECTORY = (() => {
     }
   };
 
-  for (const c of MOCK_COMPANIES) {
+  for (const c of RAW_MOCK_COMPANIES) {
     registerRecord([c.id, c.companyName], {
       id: c.id,
       email: c.contactEmail,
@@ -6197,7 +6198,7 @@ const VERIFIED_COMPANY_CONTACT_DIRECTORY = (() => {
   return byKey;
 })();
 
-export const MOCK_BUYER_PROFILES: DetailedBuyerProfile[] = RAW_MOCK_BUYER_PROFILES.map((buyer) => {
+const MAPPED_MOCK_BUYER_PROFILES: DetailedBuyerProfile[] = RAW_MOCK_BUYER_PROFILES.map((buyer) => {
   const lookup =
     VERIFIED_COMPANY_CONTACT_DIRECTORY.get(normalizeCompanyKeyForContactLookup(buyer.id)) ||
     VERIFIED_COMPANY_CONTACT_DIRECTORY.get(normalizeCompanyKeyForContactLookup(buyer.companyName));
@@ -10340,7 +10341,7 @@ const RAW_MOCK_PRODUCTS_LIST: Product[] = [
   }
 ,...MAPPED_CATALOG_DERIVED_PRODUCTS, ...BASE_MOCK_PRODUCTS];
 
-export const MOCK_PRODUCTS: Product[] = (() => {
+const RAW_MOCK_PRODUCTS: Product[] = (() => {
   const sanitizedList = applyVerifiedOverridesToProductCatalog(RAW_MOCK_PRODUCTS_LIST).map(p => sanitizeProductForB2B(p));
   const usedPrimaryProductImages = new Set<string>();
   return sanitizedList.map(p => {
@@ -13611,10 +13612,10 @@ function interleaveRfqsByIndustry(rfqList: RfqRequirement[]): RfqRequirement[] {
   return interleaved;
 }
 
-export const MOCK_RFQS: RfqRequirement[] = interleaveRfqsByIndustry(RAW_UNORDERED_RFQS).map(r => sanitizeRfqForB2B(r));
+const RAW_MOCK_RFQS: RfqRequirement[] = interleaveRfqsByIndustry(RAW_UNORDERED_RFQS).map(r => sanitizeRfqForB2B(r));
 export { MAPPED_CATALOG_DATABASE };
 
-export const MOCK_QUOTES: SupplierQuote[] = [
+const RAW_MOCK_QUOTES: SupplierQuote[] = [
   {
     id: 'quote-8801',
     rfqId: 'rfq-2026-901',
@@ -13671,7 +13672,7 @@ export const MOCK_QUOTES: SupplierQuote[] = [
   }
 ];
 
-export const MOCK_NEGOTIATION_THREADS: NegotiationThread[] = [
+const RAW_MOCK_NEGOTIATION_THREADS: NegotiationThread[] = [
   {
     id: 'thread-jf-101',
     rfqId: 'rfq-th-jf-1',
@@ -13868,7 +13869,7 @@ export const MOCK_NEGOTIATION_THREADS: NegotiationThread[] = [
   }
 ];
 
-export const MOCK_KYC_RECORDS: KycVerificationRecord[] = [
+const RAW_MOCK_KYC_RECORDS: KycVerificationRecord[] = [
   {
     id: 'kyc-701',
     companyId: 'comp-hans-cnc',
@@ -13921,7 +13922,7 @@ export const MOCK_KYC_RECORDS: KycVerificationRecord[] = [
   }
 ];
 
-export const MOCK_BANK_ACCOUNTS: BankAccountDetails[] = [
+const RAW_MOCK_BANK_ACCOUNTS: BankAccountDetails[] = [
   {
     id: 'bank-currencycloud-swift',
     label: 'TRADEHEAVEN ECOM SOLUTION LLP - SWIFT International Wire',
@@ -14022,7 +14023,7 @@ export const MOCK_PLAN_CONFIGS: SubscriptionPlanConfig[] = [
   }
 ];
 
-export const MOCK_PAID_CLIENTS: PaidClientRecord[] = [
+const RAW_MOCK_PAID_CLIENTS: PaidClientRecord[] = [
   ...LEATHER_BELT_PAID_CLIENTS,
   {
     id: 'client-atlantic-power-equip',
@@ -14143,7 +14144,7 @@ export const MOCK_PAID_CLIENTS: PaidClientRecord[] = [
   }
 ];
 
-export const MOCK_NEGOTIATIONS: NegotiationThread[] = [
+const RAW_MOCK_NEGOTIATIONS: NegotiationThread[] = [
   {
     id: 'thread-9901',
     rfqId: 'rfq-2026-901',
@@ -14187,7 +14188,7 @@ export const MOCK_NEGOTIATIONS: NegotiationThread[] = [
   }
 ];
 
-export const MOCK_ESCROWS: EscrowTransaction[] = [
+const RAW_MOCK_ESCROWS: EscrowTransaction[] = [
   {
     id: 'ESC-TH-2026-4421',
     rfqId: 'rfq-2026-901',
@@ -14238,3 +14239,17 @@ export { GLOBAL_LEATHER_BELT_COMPANIES, GLOBAL_LEATHER_BELT_BUYER_PROFILES, GLOB
 
 
 
+
+// Sample/mock data is admin-only; public surfaces receive empty lists.
+const __ADMIN_PREVIEW__ = isAdminSamplePreview();
+export const MOCK_COMPANIES: CompanyProfile[] = __ADMIN_PREVIEW__ ? RAW_MOCK_COMPANIES : [];
+export const MOCK_BUYER_PROFILES: DetailedBuyerProfile[] = __ADMIN_PREVIEW__ ? MAPPED_MOCK_BUYER_PROFILES : [];
+export const MOCK_PRODUCTS: Product[] = __ADMIN_PREVIEW__ ? RAW_MOCK_PRODUCTS : [];
+export const MOCK_RFQS: RfqRequirement[] = __ADMIN_PREVIEW__ ? RAW_MOCK_RFQS : [];
+export const MOCK_QUOTES: SupplierQuote[] = __ADMIN_PREVIEW__ ? RAW_MOCK_QUOTES : [];
+export const MOCK_NEGOTIATION_THREADS: NegotiationThread[] = __ADMIN_PREVIEW__ ? RAW_MOCK_NEGOTIATION_THREADS : [];
+export const MOCK_KYC_RECORDS: KycVerificationRecord[] = __ADMIN_PREVIEW__ ? RAW_MOCK_KYC_RECORDS : [];
+export const MOCK_BANK_ACCOUNTS: BankAccountDetails[] = __ADMIN_PREVIEW__ ? RAW_MOCK_BANK_ACCOUNTS : [];
+export const MOCK_PAID_CLIENTS: PaidClientRecord[] = __ADMIN_PREVIEW__ ? RAW_MOCK_PAID_CLIENTS : [];
+export const MOCK_NEGOTIATIONS: NegotiationThread[] = __ADMIN_PREVIEW__ ? RAW_MOCK_NEGOTIATIONS : [];
+export const MOCK_ESCROWS: EscrowTransaction[] = __ADMIN_PREVIEW__ ? RAW_MOCK_ESCROWS : [];

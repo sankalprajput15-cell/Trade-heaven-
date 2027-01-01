@@ -153,7 +153,8 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
     const runBackgroundSupplierDiscovery = async () => {
       for (const p of [currentPage, currentPage + 1]) {
         if (cancelled) break;
-        const effectiveKw = clean.length >= 2 ? clean : defaultSeeds[(p - 1) % defaultSeeds.length];
+        if (clean.length < 2) continue;
+        const effectiveKw = clean;
         const effectivePage = clean.length >= 2 ? p : Math.max(1, Math.floor((p - 1) / defaultSeeds.length) + 1);
         const key = `${effectiveKw.toLowerCase()}::p${effectivePage}`;
         if (prefetchedPagesRef.current.has(key)) continue;
@@ -250,6 +251,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
     const combinedSuppliers: CompanyProfile[] = [];
     for (const c of [...companies, ...getAllSuppliersWithUsers(), ...(instantBundle?.suppliers || [])]) {
       if (!c || !c.id || seenIds.has(c.id) || isSyntheticOrMismatchedCatalogEntry(c)) continue;
+      if (currentUser?.role !== 'ADMIN' && isSampleEntity(c)) continue;
       const compSig = `${normalizeCompanyNameKey(c.companyName || '')}::${String(c.country || '').trim().toLowerCase()}`;
       if (compSig !== '::' && seenEntitySigs.has(compSig)) continue;
       seenIds.add(c.id);
@@ -641,7 +643,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
                         <div className="text-[11px] text-slate-400">Verification</div>
                         <div className="font-mono font-semibold text-emerald-700 tabular-nums truncate mt-0.5">
-                          {isSampleCompany ? 'Market Demand' : formatTradeLimit(isVerifiedPaidMember)}
+                          {isSampleCompany ? 'Sample — Preview only' : formatTradeLimit(isVerifiedPaidMember)}
                         </div>
                       </div>
                       <div className="min-w-0 border-l border-slate-100 pl-2.5">
@@ -703,7 +705,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                             })() : (
                               <span className="text-slate-500 truncate">
                                 {isSampleCompany
-                                  ? 'Market Demand'
+                                  ? 'Sample — Preview only'
                                   : company.responseRate
                                     ? `${company.responseRate} Response${company.avgResponseTime ? ` (${company.avgResponseTime})` : ''}`
                                     : 'Response on request'}
@@ -733,7 +735,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                   <div className="pt-3.5 mt-3.5 border-t border-slate-100 flex items-center gap-2">
                     {isSampleCompany ? (
                       <span className="flex-1 py-2 px-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs text-center">
-                        Market Demand
+                        Sample — Preview only
                       </span>
                     ) : (
                       <>

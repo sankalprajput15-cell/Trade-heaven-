@@ -1,3 +1,4 @@
+import { sanitizePublicClaims } from '../utils/publicVisibility';
 /**
  * Trade4Deals / Trade Heaven - Pure REST API Client
  *
@@ -171,7 +172,7 @@ export const apiClient = {
           if (json && (json.success === true || json.status === 'success') && (json.data || json.siteContent)) {
             return {
               success: true,
-              data: json.data || json.siteContent,
+              data: sanitizePublicClaims(json.data || json.siteContent),
               message: json.message
             };
           }
@@ -191,7 +192,7 @@ export const apiClient = {
       if (!json || isPhpGatewayDefaultBanner(json)) return { success: false, message: 'Invalid response' };
       return {
         success: json.status === 'success' || json.success === true,
-        data: json.data || json.siteContent,
+        data: sanitizePublicClaims(json.data || json.siteContent),
         message: json.message
       };
     } catch (e: any) {

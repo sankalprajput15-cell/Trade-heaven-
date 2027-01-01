@@ -1,3 +1,4 @@
+import { isAdminSamplePreview } from '../utils/publicVisibility';
 import { BuyerTier, DetailedBuyerProfile, Incoterm, MarketDemandInsight, RfqRequirement } from '../types';
 import { resolveRealisticB2bMoq } from '../utils/b2bTradeSanitizer';
 
@@ -117,6 +118,7 @@ export function buildClientTradeHeavenRfqs(
   count = 6,
   options?: ClientPatchOptions
 ): { rfqs: RfqRequirement[]; insight: MarketDemandInsight } {
+  if (!isAdminSamplePreview()) return { rfqs: [], insight: { keyword, summary: 'No matching real buyer demand found.' } as any };
   const cleanKw = String(keyword || '').trim().replace(/\s+/g, ' ') || 'Bulk Export Commodities';
   const cleanCountry = normalizeCountryFilter(options?.country);
   const cleanSpec = String(options?.specNote || '').trim();
@@ -222,6 +224,7 @@ export function buildClientTradeHeavenBuyers(
   count = 6,
   options?: ClientPatchOptions
 ): DetailedBuyerProfile[] {
+  if (!isAdminSamplePreview()) return [] as any;
   const cleanKw = String(keyword || '').trim().replace(/\s+/g, ' ') || 'Bulk Export Commodities';
   const { rfqs } = buildClientTradeHeavenRfqs(cleanKw, count, options);
 
