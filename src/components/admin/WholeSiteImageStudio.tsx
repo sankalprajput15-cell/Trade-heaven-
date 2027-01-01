@@ -81,6 +81,7 @@ import {
   BackgroundAutoFixSnapshot
 } from '../../services/backgroundAutoFixService';
 import { getSavedLiveProducts } from '../../services/liveCatalogSearchService';
+import { exactSkuMatches } from '../../utils/exactSkuSearch';
 
 export type SiteImageTargetType = 'PRODUCT' | 'CATEGORY' | 'RFQ' | 'HERO_SLIDE' | 'SITE_ASSET';
 
@@ -1218,6 +1219,10 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
       }
     }
 
+    // SKU-like query: exact ID matches only, no fuzzy heading search.
+    const exactOnly = exactSkuMatches(scopeMatched, q, it => [it.id]);
+    if (exactOnly) return exactOnly;
+
     let matched = scopeMatched;
     if (q) {
       const headingCandidates = [q, ...extractProductHeadingSearchQueries(q).slice(0, 4)];
@@ -1482,12 +1487,13 @@ export const WholeSiteImageStudio: React.FC<WholeSiteImageStudioProps> = ({ onVi
 
   const bulkTargetOptions = useMemo(() => {
     const q = deferredBulkTargetFilter.trim();
-    const list = q
+    const exactOnly = exactSkuMatches(allItems, q, it => [it.id]);
+    const list = exactOnly ?? (q
       ? allItems.filter(it => {
           const idx = searchIndexById.get(it.id);
           return idx ? matchesPrecomputedHeadingSearch(q, idx) : false;
         })
-      : allItems;
+      : allItems);
     return list.slice(0, 400);
   }, [allItems, searchIndexById, deferredBulkTargetFilter]);
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { Product } from '../../types';
+import { exactSkuMatches, isSkuLikeQuery, matchesExactSku, productSkuValues } from '../../utils/exactSkuSearch';
 import { MOCK_PRODUCTS } from '../../data/mockData';
 import { api, getDeletedProductIdsSet } from '../../services/apiService';
 import {
@@ -522,7 +523,12 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
   // Filtered products
   const filteredProducts = useMemo(() => {
     const q = deferredSearchQuery.trim();
+    // SKU-like query: exact identifier matches only (category/status
+    // filters still apply below via the exact set membership check).
+    const exactOnly = exactSkuMatches(allProducts, q, p => productSkuValues(p));
+    const exactIds = exactOnly ? new Set(exactOnly.map(p => p.id)) : null;
     return allProducts.filter(p => {
+      if (exactIds && !exactIds.has(p.id)) return false;
       if (selectedCategory !== 'ALL' && p.category !== selectedCategory) return false;
 
       const isCustom = Boolean(
@@ -3326,6 +3332,7 @@ export const DedicatedProductImageSystem: React.FC<DedicatedProductImageSystemPr
               .filter(r => seoFilterType === 'ALL' || r.entityType === seoFilterType)
               .filter(r => {
                 if (!seoSearchTerm.trim()) return true;
+                if (isSkuLikeQuery(seoSearchTerm)) return matchesExactSku([r.entityId], seoSearchTerm);
                 const q = seoSearchTerm.toLowerCase();
                 return (
                   r.title.toLowerCase().includes(q) ||

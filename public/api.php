@@ -3016,13 +3016,15 @@ function th_presence_file() { return __DIR__ . '/.th_active_sessions.json'; }
 function th_presence_load() {
     $f = th_presence_file(); $now = time(); $out = [];
     if (is_file($f)) { $d = json_decode((string)@file_get_contents($f), true); if (is_array($d)) $out = $d; }
-    foreach ($out as $k => $s) { if (!is_array($s) || ($now - (int)($s['lastActiveAt'] ?? 0)) > 1800) unset($out[$k]); }
+    foreach ($out as $k => $s) { if (!is_array($s)) { unset($out[$k]); continue; } if (($now - (int)($s['lastActiveAt'] ?? 0)) > 1800) { if (function_exists('th_auth_event_record_once')) th_auth_event_record_once('LOGOUT', $s); unset($out[$k]); } }
     return $out;
 }
 function th_presence_save($sessions) { @file_put_contents(th_presence_file(), json_encode($sessions), LOCK_EX); }
 function th_auth_events_file() { return __DIR__ . '/.th_auth_events.json'; }
 function th_auth_events_load() { $f=th_auth_events_file(); if(is_file($f)){ $d=json_decode((string)@file_get_contents($f),true); if(is_array($d)) return $d; } return []; }
-function th_auth_event_record($type,$s) { $events=th_auth_events_load(); array_unshift($events,['id'=>'evt-'.time().'-'.substr(md5(($s['email']??'').microtime(true)),0,8),'eventType'=>$type,'email'=>(string)($s['email']??''),'name'=>(string)($s['name']??''),'role'=>(string)($s['role']??''),'companyName'=>(string)($s['companyName']??''),'country'=>(string)($s['country']??''),'currentView'=>(string)($s['currentView']??''),'ipAddress'=>(string)($_SERVER['REMOTE_ADDR']??''),'timestamp'=>gmdate('c')]); @file_put_contents(th_auth_events_file(),json_encode(array_slice($events,0,100)),LOCK_EX); }
+function th_auth_event_record($type,$s,$at=null) { $events=th_auth_events_load(); array_unshift($events,['id'=>'evt-'.time().'-'.substr(md5(($s['email']??'').microtime(true)),0,8),'eventType'=>$type,'email'=>(string)($s['email']??''),'name'=>(string)($s['name']??''),'role'=>(string)($s['role']??''),'companyName'=>(string)($s['companyName']??''),'country'=>(string)($s['country']??''),'currentView'=>(string)($s['currentView']??''),'ipAddress'=>(string)($_SERVER['REMOTE_ADDR']??''),'loggedInAt'=>(int)($s['loggedInAt']??0),'timestamp'=>gmdate('c',$at?:time())]); @file_put_contents(th_auth_events_file(),json_encode(array_slice($events,0,100)),LOCK_EX); }
+function th_auth_event_record_once($type,$s,$at=null) { $em=strtolower((string)($s['email']??'')); $li=(int)($s['loggedInAt']??0); if($em==='') return; foreach(th_auth_events_load() as $e){ if(($e['eventType']??'')===$type && strtolower((string)($e['email']??''))===$em && (int)($e['loggedInAt']??0)===$li && $li>0) return; } th_auth_event_record($type,$s,$at); }
+function th_presence_touch_auth_user($u,$view='HOMEPAGE') { $em=strtolower((string)($u['email']??'')); if($em==='') return; $sessions=th_presence_load(); $now=time(); $prev=$sessions[$em]??[]; $isAdmin=!empty($u['isRootAdmin']) && strtoupper((string)($u['role']??''))==='ADMIN'; $sessions[$em]=array_merge($prev,['userId'=>(string)($u['id']??($prev['userId']??'')),'email'=>$em,'name'=>(string)($u['name']??($prev['name']??'')),'role'=>$isAdmin?'ADMIN':strtoupper((string)($u['role']??($prev['role']??'BUYER'))),'tier'=>$isAdmin?'VIP':(string)($u['tier']??($prev['tier']??'FREE')),'companyName'=>(string)($u['companyName']??($prev['companyName']??'')),'country'=>(string)($u['country']??($prev['country']??'')),'currentView'=>$view,'lastAction'=>'Signed in','loggedInAt'=>$now,'lastActiveAt'=>$now,'lastActionAt'=>$now]); th_presence_save($sessions); th_auth_event_record_once('LOGIN',$sessions[$em],$now); }
 function th_speed_scan() {
     $dirs = [__DIR__ . '/uploads', __DIR__ . '/images', __DIR__ . '/product-images'];
     $files = 0; $bytes = 0; $over = 0; $overBytes = 0;
@@ -3070,13 +3072,21 @@ switch ($action) {
         $claims = verifySignedAuthToken(th_api_extract_bearer_token());
         if (is_array($claims) && !empty($claims['email'])) {
             $em = strtolower((string)$claims['email']);
+            $now = time();
             if (!isset($sessions[$em])) {
-                $now = time();
                 $sessions[$em] = ['userId'=>(string)($claims['uid'] ?? ''),'email'=>$em,'name'=>(string)($claims['name'] ?? 'Master Admin'),
                   'role'=>'ADMIN','tier'=>'VIP','companyName'=>'Trade Heaven','country'=>'','currentView'=>'CLIENT_ADMIN','lastAction'=>'Viewing Admin Console',
                   'loggedInAt'=>$now,'lastActiveAt'=>$now,'lastActionAt'=>$now];
-                th_presence_save($sessions); th_auth_event_record('LOGIN',$sessions[$em]);
+            } else {
+                // Session may predate auth-event recording: refresh activity
+                // (preserving loggedInAt) and backfill its LOGIN event once,
+                // so Recent Events is not stuck at 0 for a live session.
+                $sessions[$em]['lastActiveAt'] = $now; $sessions[$em]['lastActionAt'] = $now;
+                $sessions[$em]['currentView'] = 'CLIENT_ADMIN'; $sessions[$em]['lastAction'] = 'Viewing Admin Console';
+                if (empty($sessions[$em]['loggedInAt'])) $sessions[$em]['loggedInAt'] = $now;
             }
+            th_presence_save($sessions);
+            foreach ($sessions as $sess) { if (is_array($sess) && !empty($sess['email'])) th_auth_event_record_once('LOGIN', $sess, (int)($sess['loggedInAt'] ?? $now)); }
         }
         $now = time(); $list = []; $online = 0;
         foreach ($sessions as $s) {
@@ -3496,7 +3506,7 @@ switch ($action) {
               'tier'=>(string)($claims['tier'] ?? 'FREE'),'companyName'=>(string)($claims['companyName'] ?? ''),
               'country'=>(string)($claims['country'] ?? ''),'currentView'=>(string)($input['currentView'] ?? 'HOMEPAGE'),
               'lastAction'=>(string)($input['lastAction'] ?? 'Active'),'loggedInAt'=>(int)($prev['loggedInAt'] ?? $now),'lastActiveAt'=>$now]);
-            th_presence_save($sessions); if($isNewSession) th_auth_event_record('LOGIN',$sessions[$em]);
+            th_presence_save($sessions); th_auth_event_record_once('LOGIN',$sessions[$em],(int)$sessions[$em]['loggedInAt']);
         }
         echo json_encode(["status" => "success", "success" => true, "timestamp" => date("Y-m-d H:i:s")]);
         exit;
@@ -3504,7 +3514,7 @@ switch ($action) {
 
     case 'logout': {
         $claims = verifySignedAuthToken(th_api_extract_bearer_token());
-        if (is_array($claims) && !empty($claims['email'])) { $sessions=th_presence_load(); $em=strtolower((string)$claims['email']); if(isset($sessions[$em])){ th_auth_event_record('LOGOUT',$sessions[$em]); unset($sessions[$em]); th_presence_save($sessions); } }
+        if (is_array($claims) && !empty($claims['email'])) { $sessions=th_presence_load(); $em=strtolower((string)$claims['email']); if(isset($sessions[$em])){ th_auth_event_record_once('LOGOUT',$sessions[$em]); unset($sessions[$em]); th_presence_save($sessions); } }
         echo json_encode(["status" => "success", "success" => true, "message" => "Logged out successfully"]);
         exit;
     }
@@ -5930,6 +5940,7 @@ switch ($action) {
 
         $token = generateSignedAuthToken($matchedUser);
         $userPayload = buildPhpAuthUserPayload($matchedUser, $token);
+        th_presence_touch_auth_user($matchedUser, !empty($matchedUser['isRootAdmin']) ? 'CLIENT_ADMIN' : 'HOMEPAGE');
         echo json_encode([
             "status" => "success",
             "success" => true,
@@ -6134,6 +6145,7 @@ switch ($action) {
 
             $token = generateSignedAuthToken($matchedUser);
             $userPayload = buildPhpAuthUserPayload($matchedUser, $token);
+            th_presence_touch_auth_user($matchedUser, !empty($matchedUser['isRootAdmin']) ? 'CLIENT_ADMIN' : 'HOMEPAGE');
             echo json_encode([
                 "status" => "success",
                 "success" => true,

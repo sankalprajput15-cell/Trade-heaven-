@@ -29,6 +29,7 @@ import {
   Sun
 } from 'lucide-react';
 import { Product } from '../../types';
+import { exactSkuMatches, productSkuValues } from '../../utils/exactSkuSearch';
 import { MOCK_PRODUCTS } from '../../data/mockData';
 import { api } from '../../services/apiService';
 import {
@@ -201,14 +202,10 @@ export const MultiImageBatchUploader: React.FC<MultiImageBatchUploaderProps> = (
 
   const filteredProductsForMapping = useMemo(() => {
     const q = productSearchFilter.trim().toLowerCase();
-    if (q) {
-      const exactSkuMatches = catalogProducts.filter(p => {
-        const skuValues = [p.id, (p as any).sku, (p as any).retailerItemId, (p as any).productSku]
-          .filter(Boolean).map(v => String(v).trim().toLowerCase());
-        return skuValues.includes(q);
-      });
-      if (exactSkuMatches.length > 0) return exactSkuMatches;
-    }
+    // SKU-like query: exact identifier matches only (empty if none) —
+    // never fuzzy title/category look-alikes.
+    const exactOnly = exactSkuMatches(catalogProducts, productSearchFilter, p => productSkuValues(p));
+    if (exactOnly) return exactOnly;
     return catalogProducts.filter(p => {
       if (selectedCategoryFilter !== 'ALL' && p.category !== selectedCategoryFilter) return false;
       const hasStaged = stagedItemsByProductId.has(p.id) || stagedItemsByProductId.has('__ALL_PRODUCTS__');
