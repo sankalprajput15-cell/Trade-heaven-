@@ -85,14 +85,12 @@ import {
 } from 'lucide-react';
 
 // --- Homepage company-section integrity (Featured vs Latest) ---
-// Featured Global Suppliers is the audited/verified strip: only paid,
-// KYC-verified, non-sample companies may appear there. Free, unverified
-// (incl. paid Basic/SILVER, which is never KYC-eligible per
-// verificationBadgeUtils), sample/preview/placeholder catalog entries and
-// suspended/pending profiles are excluded — including CMS-pinned ones.
-// The section is never backfilled with ineligible companies; if none
-// qualify it renders nothing (existing length guard) instead of
-// mislabelling free/sample companies as featured/audited.
+// Featured Global Suppliers ranking (relaxed 2027-01-01, PR #28 gate was
+// emptying the strip): 1) paid + KYC-verified, 2) paid Basic/SILVER,
+// 3) verified (raw isVerifiedKYC) / other paid. Sample/preview/
+// placeholder, suspended/pending and free-unverified stay excluded,
+// including CMS-pinned ones. Badges still render per-company truthfully
+// (Basic never shows KYC Verified), and Latest still excludes Featured.
 const normalizeCompanyNameKey = (name?: string): string =>
   String(name || '')
     .toLowerCase()
@@ -115,7 +113,17 @@ const isFeaturedEligibleCompany = (c: CompanyProfile): boolean => {
   if (c.status === 'SUSPENDED' || c.status === 'PENDING_REVIEW') return false;
   if (isSyntheticOrMismatchedCatalogEntry(c)) return false;
   const badge = companyVerificationBadge(c);
-  return !badge.isSample && badge.isPaid && badge.isKycVerified;
+  if (badge.isSample) return false;
+  return badge.isPaid || Boolean(c.isVerifiedKYC);
+};
+
+// Featured priority: paid-KYC > paid Basic/SILVER > verified/other paid.
+const featuredPriorityRank = (c: CompanyProfile): number => {
+  const badge = companyVerificationBadge(c);
+  if (badge.isPaid && badge.isKycVerified) return 3;
+  const tier = String(c.tier || '').toUpperCase().replace(/[\s-]+/g, '_');
+  if (badge.isPaid && (tier === 'BASIC' || tier === 'SILVER' || tier.startsWith('BASIC_') || tier.startsWith('SILVER_'))) return 2;
+  return 1;
 };
 
 const featuredTierRank = (c: CompanyProfile): number => {
@@ -275,7 +283,11 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const hidden = new Set(displayCfg.hiddenProductIds || []);
     const base = productImageManagerService.applyOverridesToProductList(products || []);
     const seenSig = new Set<string>();
-    return filterFreshListings(base)
+    // Fresh first, but never empty Latest Products just because catalog
+    // rows aged past the freshness window: fall back to the full pool
+    // (hidden/dedupe/sanitize below still apply, no data deleted).
+    const fresh = filterFreshListings(base);
+    return (fresh.length > 0 ? fresh : base)
       .filter(p => p && p.id && !hidden.has(p.id))
       .map(p => sanitizeProductForB2B(p))
       .filter(p => {
@@ -543,6 +555,8 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const rankedRest = eligible
       .filter(c => !pinnedSet.has(c.id))
       .sort((a, b) => {
+        const prioDiff = featuredPriorityRank(b) - featuredPriorityRank(a);
+        if (prioDiff !== 0) return prioDiff;
         const tierDiff = featuredTierRank(b) - featuredTierRank(a);
         if (tierDiff !== 0) return tierDiff;
         return (Number(b.trustScore) || 0) - (Number(a.trustScore) || 0);
