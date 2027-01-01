@@ -201,6 +201,14 @@ export const MultiImageBatchUploader: React.FC<MultiImageBatchUploaderProps> = (
 
   const filteredProductsForMapping = useMemo(() => {
     const q = productSearchFilter.trim().toLowerCase();
+    if (q) {
+      const exactSkuMatches = catalogProducts.filter(p => {
+        const skuValues = [p.id, (p as any).sku, (p as any).retailerItemId, (p as any).productSku]
+          .filter(Boolean).map(v => String(v).trim().toLowerCase());
+        return skuValues.includes(q);
+      });
+      if (exactSkuMatches.length > 0) return exactSkuMatches;
+    }
     return catalogProducts.filter(p => {
       if (selectedCategoryFilter !== 'ALL' && p.category !== selectedCategoryFilter) return false;
       const hasStaged = stagedItemsByProductId.has(p.id) || stagedItemsByProductId.has('__ALL_PRODUCTS__');
@@ -2100,7 +2108,7 @@ export const MultiImageBatchUploader: React.FC<MultiImageBatchUploaderProps> = (
                 type="text"
                 value={productSearchFilter}
                 onChange={e => setProductSearchFilter(e.target.value)}
-                placeholder="Search Product ID or Title..."
+                placeholder="Search exact SKU / Product ID or Title..."
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-600"
               />
             </div>
