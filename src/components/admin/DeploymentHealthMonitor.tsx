@@ -65,9 +65,9 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
 
         // Append to probe history (capped at 10)
         const avgLatency = Math.round(
-          ((res.data.services.ftps.latencyMs || 0) +
-           (res.data.services.sftp.latencyMs || 0) +
-           (res.data.services.http.latencyMs || 0)) / 3
+          ((res.data.services?.ftps?.latencyMs || 0) +
+           (res.data.services?.sftp?.latencyMs || 0) +
+           (res.data.services?.http?.latencyMs || 0)) / 3
         );
 
         setProbeHistory(prev => [
@@ -334,13 +334,13 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
               <div className="text-center px-3">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">FTPS Latency</span>
                 <span className="text-base font-black text-slate-900 font-mono">
-                  {data.services.ftps.latencyMs} ms
+                  {data.services?.ftps?.latencyMs ?? 'Not probed'} ms
                 </span>
               </div>
               <div className="text-center px-3 border-l border-slate-200">
                 <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">SSH/SFTP Latency</span>
                 <span className="text-base font-black text-slate-900 font-mono">
-                  {data.services.sftp.latencyMs} ms
+                  {data.services?.sftp?.latencyMs ?? 'Not probed'} ms
                 </span>
               </div>
             </div>
@@ -363,7 +363,7 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
                   <span className="text-[10px] text-slate-400 font-mono">Port 21 (Explicit TLS)</span>
                 </div>
               </div>
-              {getStatusBadge(data.services.ftps.status)}
+              {getStatusBadge(data.services?.ftps?.status)}
             </div>
 
             <div className="space-y-2 text-xs">
@@ -374,18 +374,18 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center justify-between text-slate-600">
                   <span>AUTH TLS Status:</span>
-                  <span className={`font-bold ${data.services.ftps.tlsSupported ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {data.services.ftps.tlsSupported ? '234 AUTH TLS OK' : 'No TLS Handshake'}
+                  <span className={`font-bold ${data.services?.ftps?.tlsSupported ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {data.services?.ftps?.tlsSupported ? '234 AUTH TLS OK' : 'No TLS Handshake'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between text-slate-600">
                   <span>Probe Latency:</span>
-                  <span className="font-bold text-slate-800">{data.services.ftps.latencyMs} ms</span>
+                  <span className="font-bold text-slate-800">{data.services?.ftps?.latencyMs ?? 'Not probed'} ms</span>
                 </div>
               </div>
 
-              <div className="p-2.5 bg-slate-900 text-emerald-400 rounded-xl font-mono text-[10px] truncate" title={data.services.ftps.banner}>
-                {data.services.ftps.banner || 'No banner returned'}
+              <div className="p-2.5 bg-slate-900 text-emerald-400 rounded-xl font-mono text-[10px] truncate" title={data.services?.ftps?.banner}>
+                {data.services?.ftps?.banner || 'No banner returned'}
               </div>
             </div>
           </div>
@@ -402,7 +402,7 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
                   <span className="text-[10px] text-slate-400 font-mono">Port 22 (SSH/SFTP)</span>
                 </div>
               </div>
-              {getStatusBadge(data.services.sftp.status)}
+              {getStatusBadge(data.services?.sftp?.status)}
             </div>
 
             <div className="space-y-2 text-xs">
@@ -417,12 +417,12 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center justify-between text-slate-600">
                   <span>Probe Latency:</span>
-                  <span className="font-bold text-slate-800">{data.services.sftp.latencyMs} ms</span>
+                  <span className="font-bold text-slate-800">{data.services?.sftp?.latencyMs ?? 'Not probed'} ms</span>
                 </div>
               </div>
 
-              <div className="p-2.5 bg-slate-900 text-indigo-400 rounded-xl font-mono text-[10px] truncate" title={data.services.sftp.banner}>
-                {data.services.sftp.banner || 'No SSH banner returned'}
+              <div className="p-2.5 bg-slate-900 text-indigo-400 rounded-xl font-mono text-[10px] truncate" title={data.services?.sftp?.banner}>
+                {data.services?.sftp?.banner || 'No SSH banner returned'}
               </div>
             </div>
           </div>
@@ -439,7 +439,7 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
                   <span className="text-[10px] text-slate-400 font-mono">Port 80 / Public Web</span>
                 </div>
               </div>
-              {getStatusBadge(data.services.http.status)}
+              {getStatusBadge(data.services?.http?.status)}
             </div>
 
             <div className="space-y-2 text-xs">
@@ -454,7 +454,7 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
                 </div>
                 <div className="flex items-center justify-between text-slate-600">
                   <span>HTTP Response Time:</span>
-                  <span className="font-bold text-slate-800">{data.services.http.latencyMs} ms</span>
+                  <span className="font-bold text-slate-800">{data.services?.http?.latencyMs} ms</span>
                 </div>
               </div>
 
@@ -486,15 +486,15 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-700">Production Build</span>
-                {data.buildState.distExists ? (
+                {data.buildState?.distExists ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 ) : (
                   <AlertTriangle className="w-4 h-4 text-amber-500" />
                 )}
               </div>
               <p className="text-[11px] text-slate-500">
-                {data.buildState.distExists 
-                  ? `${data.buildState.fileCount} build files compiled in dist/`
+                {data.buildState?.distExists 
+                  ? `${data.buildState?.fileCount} build files compiled in dist/`
                   : 'Run npm run build to populate dist/'}
               </p>
             </div>
@@ -503,14 +503,14 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-700">SPA Entry (index.html)</span>
-                {data.buildState.hasIndexHtml ? (
+                {data.buildState?.hasIndexHtml ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 ) : (
                   <AlertTriangle className="w-4 h-4 text-amber-500" />
                 )}
               </div>
               <p className="text-[11px] text-slate-500">
-                {data.buildState.hasIndexHtml ? 'Validated in dist/index.html' : 'Pending compilation'}
+                {data.buildState?.hasIndexHtml ? 'Validated in dist/index.html' : 'Pending compilation'}
               </p>
             </div>
 
@@ -518,7 +518,7 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-700">BigRock API (api.php)</span>
-                {data.buildState.hasApiPhp ? (
+                {data.buildState?.hasApiPhp ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 ) : (
                   <CheckCircle2 className="w-4 h-4 text-blue-500" />
@@ -533,7 +533,7 @@ export const DeploymentHealthMonitor: React.FC<Props> = ({
             <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-1">
               <div className="flex items-center justify-between">
                 <span className="font-bold text-slate-700">Apache Rewrite (.htaccess)</span>
-                {data.buildState.hasHtaccess ? (
+                {data.buildState?.hasHtaccess ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 ) : (
                   <CheckCircle2 className="w-4 h-4 text-blue-500" />

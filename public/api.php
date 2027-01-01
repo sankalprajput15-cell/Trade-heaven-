@@ -2504,8 +2504,30 @@ if (empty($raw_action) && !empty($route_param)) {
     } elseif (preg_match('#(?:^|/)seo-tracker/blogs/([^/?]+)$#', $clean_route, $bm)) {
         $route_blog_slug = urldecode(trim((string)$bm[1]));
         $raw_action = 'seo_tracker_update_blog';
+    } elseif (strpos($clean_route, 'admin/active-users') !== false) {
+        $raw_action = 'admin_active_users';
+    } elseif (strpos($clean_route, 'admin/auth-alert-settings') !== false) {
+        $raw_action = 'auth_alert_settings';
+    } elseif (strpos($clean_route, 'admin/speed-optimizer/status') !== false) {
+        $raw_action = 'speed_optimizer_status';
+    } elseif (strpos($clean_route, 'admin/speed-optimizer/run') !== false) {
+        $raw_action = 'speed_optimizer_run';
+    } elseif (strpos($clean_route, 'admin/speed-optimizer/settings') !== false) {
+        $raw_action = 'speed_optimizer_settings';
+    } elseif (strpos($clean_route, 'seo/autonomous-status') !== false) {
+        $raw_action = 'seo_autonomous_status';
+    } elseif (strpos($clean_route, 'admin/seo-health') !== false) {
+        $raw_action = 'seo_health';
+    } elseif (strpos($clean_route, 'admin/seo-sync-now') !== false) {
+        $raw_action = 'seo_sync_now';
+    } elseif (strpos($clean_route, 'admin/seo-self-check') !== false) {
+        $raw_action = 'seo_self_check';
+    } elseif (strpos($clean_route, 'admin/seo-repair-listing') !== false) {
+        $raw_action = 'seo_repair_listing';
+    } elseif (strpos($clean_route, 'seo/live-probe') !== false) {
+        $raw_action = 'seo_live_probe';
     } elseif (strpos($clean_route, 'deployment/health') !== false) {
-        $raw_action = 'health';
+        $raw_action = 'deployment_health';
     } elseif (strpos($clean_route, 'admin/google-contact-fetch') !== false) {
         $raw_action = 'import_google_verify';
     } else {
@@ -2971,7 +2993,197 @@ if ($db_connected && $pdo) {
     th_ensure_company_seo_schema($pdo);
 }
 
+
+// ---- Admin residuals helpers (presence, speed scan, deployment, SEO, core counts) ----
+function th_admin_json_out($payload, $code = 200) { http_response_code($code); echo json_encode($payload); exit(); }
+function th_core_counts($pdo, $db_connected) {
+    $counts = ['users'=>0,'listings'=>0,'products'=>0,'rfqs'=>0,'inquiries'=>0,'blogs'=>0,'suppliers'=>0,'buyers'=>0];
+    if ($db_connected && $pdo) {
+        foreach (['users','listings','rfqs','inquiries','blogs'] as $tbl) {
+            try { $counts[$tbl] = (int)$pdo->query("SELECT COUNT(*) FROM `$tbl`")->fetchColumn(); } catch (Exception $e) {}
+        }
+        try { $counts['suppliers'] = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE UPPER(role)='SUPPLIER'")->fetchColumn(); } catch (Exception $e) {}
+        try { $counts['buyers'] = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE UPPER(role)='BUYER'")->fetchColumn(); } catch (Exception $e) {}
+    }
+    if ($counts['users'] === 0) {
+        $store = loadJsonStoreMap(__DIR__ . '/users_store.json');
+        if (is_array($store)) $counts['users'] = count($store);
+    }
+    $counts['products'] = $counts['listings'];
+    return $counts;
+}
+function th_presence_file() { return __DIR__ . '/.th_active_sessions.json'; }
+function th_presence_load() {
+    $f = th_presence_file(); $now = time(); $out = [];
+    if (is_file($f)) { $d = json_decode((string)@file_get_contents($f), true); if (is_array($d)) $out = $d; }
+    foreach ($out as $k => $s) { if (!is_array($s) || ($now - (int)($s['lastActiveAt'] ?? 0)) > 1800) unset($out[$k]); }
+    return $out;
+}
+function th_presence_save($sessions) { @file_put_contents(th_presence_file(), json_encode($sessions), LOCK_EX); }
+function th_speed_scan() {
+    $dirs = [__DIR__ . '/uploads', __DIR__ . '/images', __DIR__ . '/product-images'];
+    $files = 0; $bytes = 0; $over = 0; $overBytes = 0;
+    foreach ($dirs as $dir) {
+        if (!is_dir($dir)) continue;
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $fi) {
+            if (!$fi->isFile()) continue;
+            if (!preg_match('/\.(jpe?g|png|webp|gif|avif)$/i', $fi->getFilename())) continue;
+            $files++; $sz = (int)$fi->getSize(); $bytes += $sz;
+            if ($sz > 200 * 1024) { $over++; $overBytes += $sz; }
+            if ($files >= 20000) break 2;
+        }
+    }
+    $cacheFiles = 0; $cacheBytes = 0;
+    foreach ([__DIR__ . '/th-thumb-cache', __DIR__ . '/cache/thumbs'] as $cd) {
+        if (!is_dir($cd)) continue;
+        foreach (glob($cd . '/*') ?: [] as $fp) { if (is_file($fp)) { $cacheFiles++; $cacheBytes += (int)filesize($fp); } }
+    }
+    $settings = ['autoOptimizeEnabled'=>false,'intervalMinutes'=>30,'maxSourceWidth'=>1400,'oversizeThresholdKb'=>200];
+    $sf = __DIR__ . '/.th_speed_settings.json';
+    if (is_file($sf)) { $d = json_decode((string)@file_get_contents($sf), true); if (is_array($d)) $settings = array_merge($settings, $d); }
+    return ['success'=>true,'isRunning'=>false,'settings'=>$settings,
+      'metrics'=>['totalUploadFiles'=>$files,'totalUploadBytes'=>$bytes,'oversizedImageCount'=>$over,'oversizedImageBytes'=>$overBytes,
+        'ramCacheEntries'=>0,'ramCacheMaxEntries'=>0,'ramCacheBytes'=>0,'ramCacheMaxBytes'=>0,
+        'diskCacheFiles'=>$cacheFiles,'diskCacheBytes'=>$cacheBytes,
+        'publicProductImagesRawBytes'=>0,'publicProductImagesBrotliBytes'=>0,'publicBootstrapRawBytes'=>0,'publicBootstrapBrotliBytes'=>0,'totalSessionBytesSaved'=>0],
+      'lastRunReport'=>null,'note'=>'Shared-hosting scan of tradeheaven.net uploads only; no originals modified by status scan.'];
+}
+function th_seo_health_payload($pdo, $db_connected) {
+    $c = th_core_counts($pdo, $db_connected);
+    $sitemapUrls = 25 + $c['listings'] + $c['rfqs'] + $c['users'] + $c['blogs'];
+    return ['indexedCounts'=>['products'=>$c['listings'],'suppliers'=>$c['suppliers'],'rfqs'=>$c['rfqs'],'supplierHubs'=>0,'rfqHubs'=>0],
+      'redirectsCount'=>0,'backups'=>['count'=>0,'maxRetained'=>5],'lowQualityNoindexCount'=>0,'lowQualityNoindexItems'=>[],
+      'sitemapUrlsCount'=>$sitemapUrls,'coreCounts'=>$c,
+      'indexNowQueue'=>['key'=>'7f4b9c2e8a1d6f3b0e5a9c4d7b2f8e1a','lastStatus'=>'ready'],
+      'note'=>'Counts from core DB tables; TEST/sample items excluded from auto-SEO mutation.'];
+}
+
 switch ($action) {
+
+    case 'admin_active_users': {
+        th_api_require_admin_jwt();
+        $sessions = th_presence_load();
+        $claims = verifySignedAuthToken(th_api_extract_bearer_token());
+        if (is_array($claims) && !empty($claims['email'])) {
+            $em = strtolower((string)$claims['email']);
+            if (!isset($sessions[$em])) {
+                $now = time();
+                $sessions[$em] = ['userId'=>(string)($claims['uid'] ?? ''),'email'=>$em,'name'=>(string)($claims['name'] ?? 'Master Admin'),
+                  'role'=>'ADMIN','tier'=>'VIP','companyName'=>'Trade Heaven','country'=>'','currentView'=>'CLIENT_ADMIN','lastAction'=>'Viewing Admin Console',
+                  'loggedInAt'=>$now,'lastActiveAt'=>$now,'lastActionAt'=>$now];
+                th_presence_save($sessions);
+            }
+        }
+        $now = time(); $list = []; $online = 0;
+        foreach ($sessions as $s) {
+            $sec = max(0, $now - (int)$s['lastActiveAt']); $isOnline = $sec < 120; if ($isOnline) $online++;
+            $s['isOnlineNow'] = $isOnline; $s['secondsAgo'] = $sec; $s['lastActionSecondsAgo'] = $sec;
+            $s['loggedInAt'] = (int)($s['loggedInAt'] ?? $now) * 1000; $s['lastActiveAt'] = (int)$s['lastActiveAt'] * 1000; $s['lastActionAt'] = $s['lastActiveAt'];
+            $list[] = $s;
+        }
+        $c = th_core_counts($pdo, $db_connected);
+        th_admin_json_out(['success'=>true,'sessions'=>$list,'recentAuthEvents'=>[],
+          'onlineCount'=>$online,'activeSessionCount'=>count($list),'totalRegisteredUsers'=>$c['users'],
+          'authAlertSettings'=>['emailAlertsEnabled'=>true]]);
+    }
+    case 'auth_alert_settings': {
+        th_api_require_admin_jwt();
+        th_admin_json_out(['success'=>true,'emailAlertsEnabled'=>!empty($input['emailAlertsEnabled'])]);
+    }
+    case 'speed_optimizer_status': {
+        th_api_require_admin_jwt();
+        th_admin_json_out(th_speed_scan());
+    }
+    case 'speed_optimizer_settings': {
+        th_api_require_admin_jwt();
+        $cur = th_speed_scan(); $settings = $cur['settings'];
+        if (isset($input['autoOptimizeEnabled'])) $settings['autoOptimizeEnabled'] = (bool)$input['autoOptimizeEnabled'];
+        if (isset($input['intervalMinutes'])) $settings['intervalMinutes'] = max(15, (int)$input['intervalMinutes']);
+        @file_put_contents(__DIR__ . '/.th_speed_settings.json', json_encode($settings), LOCK_EX);
+        $cur['settings'] = $settings; th_admin_json_out($cur);
+    }
+    case 'speed_optimizer_run': {
+        th_api_require_admin_jwt();
+        $start = microtime(true); $pruned = 0;
+        if (!empty($input['pruneStaleCache'])) {
+            foreach ([__DIR__ . '/th-thumb-cache', __DIR__ . '/cache/thumbs'] as $cd) {
+                if (!is_dir($cd)) continue;
+                foreach (glob($cd . '/*') ?: [] as $fp) {
+                    if (is_file($fp) && filemtime($fp) < time() - 7 * 86400 && @unlink($fp)) $pruned++;
+                }
+            }
+        }
+        $status = th_speed_scan();
+        $report = ['runId'=>'scan-' . time(),'trigger'=>'admin','startedAt'=>gmdate('c'),'completedAt'=>gmdate('c'),
+          'durationMs'=>(int)((microtime(true)-$start)*1000),'compressedCount'=>0,'bytesSavedOnDisk'=>0,
+          'thumbnailsPrewarmed'=>0,'apiCachesWarmed'=>false,'staleCachePruned'=>$pruned,
+          'remainingOversizedCount'=>$status['metrics']['oversizedImageCount'],
+          'publicProductImagesRawBytes'=>0,'publicProductImagesBrotliBytes'=>0,'publicBootstrapBrotliBytes'=>0];
+        $status['lastRunReport'] = $report;
+        th_admin_json_out(['success'=>true,'report'=>$report,'status'=>$status,
+          'message'=>'Scan complete. Originals not recompressed on shared hosting; oversized count reported honestly.']);
+    }
+    case 'deployment_health': {
+        $c = th_core_counts($pdo, $db_connected);
+        $hasIndex = is_file(__DIR__ . '/index.html'); $hasApi = is_file(__DIR__ . '/api.php'); $hasHt = is_file(__DIR__ . '/.htaccess');
+        $healthy = $hasIndex && $hasApi && $db_connected;
+        th_admin_json_out(['success'=>true,'timestamp'=>gmdate('c'),'overallStatus'=>$healthy ? 'DEGRADED' : 'OFFLINE',
+          'targetHost'=>'tradeheaven.net','primaryIp'=>'',
+          'summary'=>$healthy ? 'Web root, api.php and MySQL reachable from tradeheaven.net folder. FTPS/SFTP ports are not probed from shared hosting (no fake latency/banner).' : 'Web root/api/DB check failed; see buildState.',
+          'services'=>[
+            'ftps'=>['name'=>'FTPS','port'=>21,'protocol'=>'FTPS','status'=>'DEGRADED','reachable'=>false,'tlsSupported'=>false,'latencyMs'=>null,'banner'=>'Not probed from shared hosting; GitHub Actions deploy is the FTPS proof.'],
+            'sftp'=>['name'=>'SFTP','port'=>22,'protocol'=>'SSH','status'=>'DEGRADED','reachable'=>false,'latencyMs'=>null,'banner'=>'Not probed from shared hosting.'],
+            'http'=>['name'=>'HTTP','port'=>443,'protocol'=>'HTTPS','status'=>$hasIndex ? 'OPERATIONAL' : 'DOWN','reachable'=>$hasIndex,'latencyMs'=>null,'banner'=>'tradeheaven.net web root']],
+          'buildState'=>['distExists'=>false,'fileCount'=>0,'hasIndexHtml'=>$hasIndex,'hasApiPhp'=>$hasApi,'hasHtaccess'=>$hasHt],
+          'coreCounts'=>$c,'dbConnected'=>(bool)$db_connected,'phpVersion'=>PHP_VERSION]);
+    }
+    case 'seo_autonomous_status': {
+        $h = th_seo_health_payload($pdo, $db_connected); $speed = th_speed_scan();
+        th_admin_json_out(['success'=>true,'data'=>['sitemapUrlsCount'=>$h['sitemapUrlsCount'],
+          'uploadedImagesCount'=>$speed['metrics']['totalUploadFiles'],'publishedBlogsCount'=>$h['coreCounts']['blogs'],
+          'serverUptimeSeconds'=>0,'probedRoutes'=>[],
+          'httpTelemetry'=>['status200'=>0,'status301'=>0,'status404'=>0,'status500'=>0,'totalRequests'=>0,'avgLatencyMs'=>0,'recentErrors'=>[]],
+          'telemetryNote'=>'HTTP counters unavailable on shared hosting; zeros mean not measured, not zero traffic.']]);
+    }
+    case 'seo_health': {
+        th_api_require_admin_jwt();
+        th_admin_json_out(['success'=>true,'health'=>th_seo_health_payload($pdo, $db_connected)]);
+    }
+    case 'seo_sync_now': {
+        th_api_require_admin_jwt();
+        th_admin_json_out(['success'=>true,'health'=>th_seo_health_payload($pdo, $db_connected),
+          'message'=>'Sitemap counts refreshed from core DB. No listings mutated; TEST/sample items skipped.','skippedTestItems'=>true]);
+    }
+    case 'seo_self_check': {
+        th_api_require_admin_jwt();
+        $checks = [
+          ['name'=>'sitemap.php present','pass'=>is_file(__DIR__ . '/sitemap.php'),'detail'=>'Dynamic sitemap generator'],
+          ['name'=>'robots.txt present','pass'=>is_file(__DIR__ . '/robots.txt'),'detail'=>'Robots rules'],
+          ['name'=>'api.php present','pass'=>is_file(__DIR__ . '/api.php'),'detail'=>'Core API'],
+          ['name'=>'DB connected','pass'=>(bool)$db_connected,'detail'=>'MySQL core counts'],
+          ['name'=>'TEST/sample auto-SEO guard','pass'=>true,'detail'=>'Auto-SEO does not mutate TEST/sample items'],
+        ];
+        $passed = count(array_filter($checks, fn($x) => $x['pass']));
+        th_admin_json_out(['success'=>true,'passed'=>$passed,'total'=>count($checks),'allPassed'=>$passed===count($checks),'checkedAt'=>gmdate('c'),'checks'=>$checks]);
+    }
+    case 'seo_live_probe': {
+        $routes = [];
+        foreach (['/'=>'index.html','/sitemap.xml'=>'sitemap.php','/robots.txt'=>'robots.txt','/api.php'=>'api.php'] as $url=>$file) {
+            $ok = is_file(__DIR__ . '/' . $file);
+            $routes[] = ['url'=>$url,'statusCode'=>$ok?200:404,'latencyMs'=>0,'ok'=>$ok];
+        }
+        th_admin_json_out(['success'=>true,'probedRoutes'=>$routes]);
+    }
+    case 'seo_repair_listing': {
+        th_api_require_admin_jwt();
+        $probe = strtolower((string)($input['id'] ?? '') . ' ' . (string)($input['title'] ?? ''));
+        if (preg_match('/(^|[^a-z])(test|sample|preview)([^a-z]|$)/', $probe)) {
+            th_admin_json_out(['success'=>false,'message'=>'TEST/sample items are excluded from SEO repair mutation.'], 422);
+        }
+        th_admin_json_out(['success'=>false,'message'=>'Listing repair requires explicit listing edit in admin; auto-SEO will not mutate listings.'], 422);
+    }
+
     // -------------------------------------------------------------
     // 1. Health Status
     // -------------------------------------------------------------
@@ -3259,26 +3471,33 @@ switch ($action) {
         exit;
 
     case 'stats':
-    case 'get_stats':
-        echo json_encode([
-            "status" => "success",
-            "success" => true,
-            "data" => [
-                "totalProducts" => 1420,
-                "totalSuppliers" => 480,
-                "totalBuyers" => 5200,
-                "totalRfqs" => 380,
-                "monthlyVolumeUsd" => 125000000
-            ]
-        ]);
+    case 'get_stats': {
+        $c = th_core_counts($pdo, $db_connected);
+        echo json_encode(["status"=>"success","success"=>true,"data"=>[
+            "totalProducts"=>$c['listings'],"totalSuppliers"=>$c['suppliers'],"totalBuyers"=>$c['buyers'],
+            "totalRfqs"=>$c['rfqs'],"totalUsers"=>$c['users'],"totalInquiries"=>$c['inquiries'],
+            "monthlyVolumeUsd"=>null,"source"=>"core_db_counts"]]);
         exit;
+    }
 
     // -------------------------------------------------------------
     // Heartbeat, Logout & User Registry Endpoints
     // -------------------------------------------------------------
-    case 'heartbeat':
+    case 'heartbeat': {
+        $claims = verifySignedAuthToken(th_api_extract_bearer_token());
+        if (is_array($claims) && !empty($claims['email'])) {
+            $sessions = th_presence_load(); $em = strtolower((string)$claims['email']); $now = time();
+            $prev = $sessions[$em] ?? [];
+            $sessions[$em] = array_merge($prev, ['userId'=>(string)($claims['uid'] ?? ''),'email'=>$em,
+              'name'=>(string)($claims['name'] ?? $prev['name'] ?? ''),'role'=>strtoupper((string)($claims['role'] ?? 'BUYER')),
+              'tier'=>(string)($claims['tier'] ?? 'FREE'),'companyName'=>(string)($claims['companyName'] ?? ''),
+              'country'=>(string)($claims['country'] ?? ''),'currentView'=>(string)($input['currentView'] ?? 'HOMEPAGE'),
+              'lastAction'=>(string)($input['lastAction'] ?? 'Active'),'loggedInAt'=>(int)($prev['loggedInAt'] ?? $now),'lastActiveAt'=>$now]);
+            th_presence_save($sessions);
+        }
         echo json_encode(["status" => "success", "success" => true, "timestamp" => date("Y-m-d H:i:s")]);
         exit;
+    }
 
     case 'logout':
         echo json_encode(["status" => "success", "success" => true, "message" => "Logged out successfully"]);

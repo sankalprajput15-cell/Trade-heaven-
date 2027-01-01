@@ -49,6 +49,7 @@ interface ServerSeoStatusData {
 }
 
 interface SeoHealthDashboardProps {
+  currentUser?: { token?: string } | null;
   onOpenRankingTracker?: () => void;
   onOpenBlogArticle?: (slug: string) => void;
 }
@@ -64,6 +65,7 @@ function formatUptime(seconds: number): string {
 }
 
 export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
+  currentUser,
   onOpenRankingTracker,
   onOpenBlogArticle,
 }) => {
@@ -95,7 +97,13 @@ export const SeoHealthDashboard: React.FC<SeoHealthDashboardProps> = ({
   const [isSavingNoindexFix, setIsSavingNoindexFix] = useState(false);
 
   const getAdminBearerToken = (): string => {
+    if (currentUser?.token) return currentUser.token.trim();
     try {
+      const strictRaw = localStorage.getItem('th_verified_otp_session_v5_strict_admin');
+      if (strictRaw) {
+        const parsed = JSON.parse(strictRaw);
+        if (parsed?.token) return String(parsed.token).trim();
+      }
       return (
         localStorage.getItem('th_auth_token') ||
         localStorage.getItem('tradeheaven_jwt') ||
