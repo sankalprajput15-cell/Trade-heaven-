@@ -591,7 +591,7 @@ export const SupplierStorefrontPage: React.FC<SupplierStorefrontPageProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-black text-slate-900 flex items-center gap-2">
                   <Package className="w-5 h-5 text-[#0F294D]" />
-                  <span>{isSampleCompany ? 'Sample Wholesale Supply Catalog — Preview only' : 'Wholesale Supply Catalog'} ({supplierProducts.length})</span>
+                  <span>{isSampleCompany ? 'Wholesale Supply Catalog' : 'Wholesale Supply Catalog'} ({supplierProducts.length})</span>
                 </h2>
                 {!isSampleCompany && (
                 <button

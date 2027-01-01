@@ -1389,7 +1389,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                     }
                     return (
                       <span className="inline-flex items-center gap-1 font-semibold text-slate-500">
-                        <span>{badge.isSample ? 'Preview only' : 'Documents on request'}</span>
+                        <span>{badge.isSample ? 'Market Demand' : 'Documents on request'}</span>
                       </span>
                     );
                   })()}
