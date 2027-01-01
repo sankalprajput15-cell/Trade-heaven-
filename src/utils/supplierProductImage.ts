@@ -6,7 +6,7 @@ import {
 } from '../services/productImageManagerService';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
 import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS, isCleanVerifiedBuyerBannerUrl } from './buyerVisualsAndMetrics';
-import { deterministicImageFor } from './deterministicImageMap';
+import { deterministicImageFor, deterministicVariantPool, seededPickUnique } from './deterministicImageMap';
 
 const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   fuel: [
@@ -40,10 +40,7 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
     'https://tradeheaven.net/assets/uploads/auto-high-quality-frozen-vannamei-shrimp--c9baf33d336a.jpg',
     'https://tradeheaven.net/assets/uploads/auto-high-quality-frozen-vannamei-shrimp--eb64f3a87a7a.jpg'
   ],
-  oil: [
-    '/assets/uploads/trade-heaven-refined-sunflower-oil-rfso-biodiesel--1795633069437.webp',
-    'https://tradeheaven.net/assets/uploads/category-agriculture-agro.jpg'
-  ],
+  oil: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /sunflower/i.test(u)),
   jam_spreads: [
     ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.jam_spreads,
     'https://tradeheaven.net/assets/uploads/cat-jam-iso-9001-sgs-inspected-batch-56e0c633c350.jpg'
@@ -54,7 +51,6 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   ],
   machinery: [
     ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.machinery_industrial,
-    'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
     'https://tradeheaven.net/assets/uploads/trade-heaven-cat-heavy-earth-moving-excavator-machinery-d1430e397be8.jpg',
     'https://tradeheaven.net/assets/uploads/trade-heaven-commercial-rice-milling-machine-paddy-plan-205fcf87c665.jpg'
   ],
@@ -102,8 +98,15 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   petroleum: [...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.petroleum_crude],
   copper_cathode: [...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.copper_metal.filter((u) => /cathode/i.test(u)), 'https://tradeheaven.net/assets/uploads/trade-heaven-electrolytic-copper-cathodes-grade-a-65785f901945.webp'],
   germanium: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.general_trade.filter((u) => /germanium|geo2/i.test(u)),
+  cashew: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.agro_food.filter((u) => /cashew/i.test(u)),
+  gold: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.copper_metal.filter((u) => /gold|bullion/i.test(u)),
+  scrap: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.copper_metal.filter((u) => /scrap|millberry/i.test(u)),
+  tires: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.automotive_ev.filter((u) => /tires?|tyres?/i.test(u) && !/scrap/i.test(u)),
+  welder: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.machinery_industrial.filter((u) => /weld/i.test(u)),
+  excavator: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.machinery_industrial.filter((u) => /excavat/i.test(u)),
+  lithium: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.solar_renewable.filter((u) => /lithium|battery/i.test(u)),
+  espo: VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.petroleum_crude.filter((u) => /espo/i.test(u)),
   audit: [
-    'https://tradeheaven.net/assets/uploads/category-machinery-industrial.jpg',
     ...VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.electronics_tech.slice(0, 2)
   ]
 };
@@ -191,7 +194,6 @@ export function pickVerifiedSectorImage(
 ): string {
   const s = String(subjectText || '').toLowerCase();
   const fixed = deterministicImageFor(s);
-  if (fixed) return fixed; // deterministic: same subject, same image, always
   let pool: string[] = [];
   let isStrictSector = true;
   if (/audit\s*bureau|trade\s*audit|sgs\s*\/\s*tuv|inspection\s*bureau|testing\s*lab|certification\s*body|pre-shipment\s*inspection/.test(s)) {
@@ -232,6 +234,22 @@ export function pickVerifiedSectorImage(
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.seafood;
   } else if (/sunflower|cooking\s*oil|edible\s*oil|biodiesel|palm\s*oil|olive\s*oil/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.oil;
+  } else if (/\bespo\b/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.espo;
+  } else if (/cashew/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.cashew;
+  } else if (/lithium/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.lithium;
+  } else if (/\bgold\b|bullion/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.gold;
+  } else if (/\bscrap\b|millberry/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.scrap;
+  } else if (/\b(tires?|tyres?)\b/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.tires;
+  } else if (/weld(er|ing)/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.welder;
+  } else if (/excavat/.test(s)) {
+    pool = VERIFIED_SECTOR_PRODUCT_IMAGES.excavator;
   } else if (/jade|nephrite|cabochon/.test(s)) {
     pool = VERIFIED_SECTOR_PRODUCT_IMAGES.jade;
   } else if (/copper|alumin|steel|metal|iron|wire|scrap|cathode|ingot|zinc|nickel|brass|alloy|rebar|coil|gold|bullion|dore|germanium/.test(s)) {
@@ -261,8 +279,14 @@ export function pickVerifiedSectorImage(
     isStrictSector = false;
   }
 
-  void seed; void usedImageUrls; void isStrictSector;
-  return pool[0]; // fixed first verified image per sector — no hash/rotation
+  void isStrictSector;
+  // Unique deterministic per product seed WITHIN the correct pool only:
+  // mapped categories use [deterministic head, ...same-category variants];
+  // never pool[0] for every card, never a cross-category fallback when a
+  // deterministic image exists.
+  const variants = fixed ? deterministicVariantPool(s, pool) : pool;
+  const chosen = seededPickUnique(variants, seed || s, usedImageUrls);
+  return chosen || fixed || seededPickUnique(ALL_VERIFIED_FALLBACK_IMAGES, seed || s, usedImageUrls);
 }
 
 export type SupplierLike = Omit<Partial<CompanyProfile & DetailedVendorProfile>, 'tier'> & {

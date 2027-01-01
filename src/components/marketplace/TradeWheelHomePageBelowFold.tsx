@@ -54,14 +54,9 @@ import menaCityBg from '../../assets/images/country_hero_mena_trade_179525479415
 import mumbaiCityBg from '../../assets/images/mumbai_city_skyline_1796468787789.webp';
 import tokyoCityBg from '../../assets/images/tokyo_city_skyline_1796468788365.webp';
 
-const SECTOR_CITY_BG_MAP: Record<string, string> = {
-  'sector-agriculture': '/assets/uploads/category-agriculture-agro.jpg',
-  'sector-machinery': '/assets/uploads/category-machinery-industrial.jpg',
-  'sector-apparel': '/assets/uploads/category-textiles-garments.jpg',
-  'sector-beauty': '/assets/uploads/category-medical-diagnostics.jpg',
-  'sector-packaging': '/assets/uploads/category-chemicals-polymers.jpg',
-  'sector-home-garden': '/assets/uploads/auto-custom-flexible-rigid-pcb-manufactur-1c8d5d08f584.jpg'
-};
+// Sector hub banners: distinct city backgrounds only — never the generic
+// category-* image that also appears on category cards.
+const SECTOR_CITY_BG_MAP: Record<string, string> = {};
 const SECTOR_CITY_BG_FALLBACKS = [
   mumbaiCityBg,
   asiaCityBg,
@@ -551,7 +546,15 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
 
   // 6 Industry Sector Showcases (strictly compact: 4 products + up to 5 suppliers per sector)
   const sectorShowcasesData = useMemo(() => {
-    const usedProductIds = new Set<string>();
+    // Homepage dedupe: Latest/featured products, Latest RFQs and the
+    // verified-supplier strip already show these items/images — sector
+    // hubs must not repeat them.
+    const usedProductIds = new Set<string>(featuredProductsList.map(p => p.id));
+    const usedImageKeys = new Set<string>(
+      [...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image)]
+        .map(u => String(u || '').split('?')[0].toLowerCase().trim()).filter(Boolean)
+    );
+    const usedSupplierIds = new Set<string>(verifiedSuppliersWithMedia.map(x => x.company.id));
     return DEFAULT_SECTOR_SHOWCASES.map(sec => {
       const cfg = displayCfg.sectorShowcasesConfig?.[sec.id] || {};
       const productCap = clampGridInt(cfg.productCount, 2, 6, 4);
@@ -573,9 +576,8 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       const pinnedProdIds = new Set(pinnedProds.map(p => p.id));
 
       const freshProds = matchingProds.filter(p => !pinnedProdIds.has(p.id) && !usedProductIds.has(p.id));
-      const fallbackProds = matchingProds.filter(p => !pinnedProdIds.has(p.id));
       const seenSectorTitle = new Set<string>();
-      const chosenProds = [...pinnedProds, ...freshProds, ...fallbackProds]
+      const chosenProds = [...pinnedProds, ...freshProds]
         .filter((p, idx, arr) => {
           if (arr.findIndex(x => x.id === p.id) !== idx) return false;
           const nt = String(p.title || '')
@@ -584,7 +586,10 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
             .trim()
             .slice(0, 48);
           if (nt && seenSectorTitle.has(nt)) return false;
+          const imgKey = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim();
+          if (imgKey && usedImageKeys.has(imgKey)) return false;
           if (nt) seenSectorTitle.add(nt);
+          if (imgKey) usedImageKeys.add(imgKey);
           return true;
         })
         .slice(0, productCap);
@@ -601,8 +606,9 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         .map(id => bySupId.get(id))
         .filter((c): c is CompanyProfile => Boolean(c && !hiddenSups.has(c.id) && belongsToPrimarySector(c, sec.id)));
       const pinnedSupIds = new Set(pinnedSups.map(c => c.id));
-      const chosenSups = [...pinnedSups, ...matchingSups.filter(c => !pinnedSupIds.has(c.id))]
+      const chosenSups = [...pinnedSups, ...matchingSups.filter(c => !pinnedSupIds.has(c.id) && !usedSupplierIds.has(c.id))]
         .slice(0, supplierCap);
+      chosenSups.forEach(c => usedSupplierIds.add(c.id));
 
       return {
         ...sec,
@@ -610,7 +616,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
         suppliers: chosenSups
       };
     }).filter(sec => sec.products.length >= 2);
-  }, [sanitizedProductsPool, allVisibleSuppliers, displayCfg.sectorShowcasesConfig]);
+  }, [sanitizedProductsPool, allVisibleSuppliers, displayCfg.sectorShowcasesConfig, featuredProductsList, sanitizedRfqs, verifiedSuppliersWithMedia]);
 
   const faqItems = useMemo(() => {
     const cmsFaqs = siteContent?.premiumPlansPage?.faqs;

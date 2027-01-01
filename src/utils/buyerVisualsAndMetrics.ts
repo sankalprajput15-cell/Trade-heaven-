@@ -1,6 +1,6 @@
 import { DetailedBuyerProfile } from '../types';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
-import { deterministicOverrideImageFor } from './deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantPool, seededPickUnique } from './deterministicImageMap';
 
 /**
  * 100% VISUALLY-AUDITED LOCAL PRODUCT & SECTOR PHOTOS
@@ -200,10 +200,35 @@ export function resolveVerifiedBuyerBanner(
   usedBannersAcrossPages?: Set<string>
 ): string {
   // Deterministic mapped category beats existing bannerUrl/server override
-  const fixedBanner = deterministicOverrideImageFor(
-    `${(buyer.targetCategories || []).join(' ')} ${buyer.description || ''} ${buyer.companyName || ''}`
-  );
-  if (fixedBanner) return fixedBanner;
+  const fixedSubject = `${(buyer.targetCategories || []).join(' ')} ${buyer.description || ''} ${buyer.companyName || ''}`;
+  const fixedBanner = deterministicOverrideImageFor(fixedSubject);
+  if (fixedBanner) {
+    // Mapped-category uniqueness: seed-pick within [deterministic head,
+    // ...same-sector variants], skipping used banners, so repeated buyers
+    // in one category do not all show the identical deterministic image.
+    const sectorPool = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS[detectBuyerVisualSector(buyer)] || [];
+    const kw = fixedSubject.toLowerCase();
+    const sameCategory = sectorPool.filter((u) => {
+      const f = u.toLowerCase();
+      if (/sunflower/.test(kw)) return /sunflower/.test(f);
+      if (/\bespo\b/.test(kw)) return /espo/.test(f);
+      if (/cashew/.test(kw)) return /cashew/.test(f);
+      if (/seafood|shrimp|prawn|lobster|crab/.test(kw)) return /shrimp|prawn|lobster|crab|seafood|salmon|tuna/.test(f);
+      if (/lithium/.test(kw)) return /lithium|battery/.test(f);
+      if (/\bgold\b|bullion/.test(kw)) return /gold|bullion/.test(f);
+      if (/leather|cowhide/.test(kw)) return /leather|cowhide|belt/.test(f);
+      if (/\bscrap\b|millberry/.test(kw)) return /scrap|millberry/.test(f);
+      if (/\b(tires?|tyres?)\b/.test(kw)) return /tires?|tyres?/.test(f) && !/scrap/.test(f);
+      if (/weld/.test(kw)) return /weld/.test(f);
+      if (/excavat/.test(kw)) return /excavat/.test(f);
+      return true;
+    });
+    return seededPickUnique(
+      deterministicVariantPool(fixedSubject, sameCategory),
+      `${buyer.id || ''}:${buyer.companyName || ''}`,
+      usedBannersAcrossPages
+    ) || fixedBanner;
+  }
   const existing = String(buyer.bannerUrl || '').split('?')[0].trim();
   if (
     isCleanVerifiedBuyerBannerUrl(existing) &&
@@ -226,36 +251,10 @@ export function resolveVerifiedBuyerBanner(
         return candidate;
       }
     }
-    // 2. Next expand to closely related sector pools before falling back globally
-    const relatedSectors = RELATED_BUYER_SECTORS[sector] || [];
-    for (const relSec of relatedSectors) {
-      // Never spill food/agro cards into machinery/general industrial trade images
-      if ((sector === 'agro_food' || sector === 'jam_spreads') && relSec === 'general_trade') {
-        continue;
-      }
-      const relPool = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS[relSec];
-      for (let i = 0; i < relPool.length; i++) {
-        const candidate = relPool[(seed + i) % relPool.length];
-        if (!isBannerUsed(usedBannersAcrossPages, candidate)) {
-          markBannerUsed(usedBannersAcrossPages, candidate);
-          return candidate;
-        }
-      }
-    }
-    // For food/agro, stay strictly within agro_food / jam_spreads rather than borrowing CNC machines
-    if (sector === 'agro_food' || sector === 'jam_spreads') {
-      const agroChosen = primaryPool[seed % primaryPool.length];
-      markBannerUsed(usedBannersAcrossPages, agroChosen);
-      return agroChosen;
-    }
-    // 3. Pick any unused verified on-disk photo across all 650+ unique images
-    for (let i = 0; i < ALL_CURATED_VERIFIED_IMAGES_LIST.length; i++) {
-      const candidate = ALL_CURATED_VERIFIED_IMAGES_LIST[(seed + i) % ALL_CURATED_VERIFIED_IMAGES_LIST.length];
-      if (!isBannerUsed(usedBannersAcrossPages, candidate)) {
-        markBannerUsed(usedBannersAcrossPages, candidate);
-        return candidate;
-      }
-    }
+    // Sector pool exhausted: reuse within the SAME sector only — never
+    // spill into a related/cross category (wrong-product heads).
+    const sectorChosen = primaryPool[seed % primaryPool.length];
+    if (sectorChosen) { markBannerUsed(usedBannersAcrossPages, sectorChosen); return sectorChosen; }
   }
 
   const chosen = primaryPool[seed % primaryPool.length] || ALL_CURATED_VERIFIED_IMAGES_LIST[seed % ALL_CURATED_VERIFIED_IMAGES_LIST.length];
@@ -274,7 +273,7 @@ export function resolveVerifiedBuyerFallbackBanner(
   const fixedFallback = deterministicOverrideImageFor(
     `${(buyer.targetCategories || []).join(' ')} ${buyer.description || ''} ${buyer.companyName || ''}`
   );
-  if (fixedFallback) return fixedFallback;
+  if (fixedFallback && fixedFallback !== primaryBanner) return fixedFallback;
   const sector = detectBuyerVisualSector(buyer);
   const primaryPool: readonly string[] = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS[sector];
   const primaryClean = String(primaryBanner || '').split('?')[0].trim();
@@ -334,8 +333,10 @@ export function resolveUniquePageAwareProductImage(
   const fixedUnique = deterministicOverrideImageFor(
     `${ctx.title || ''} ${ctx.category || ''} ${ctx.description || ''}`
   );
-  if (fixedUnique) return fixedUnique;
-  const candidates = [
+  // Mapped category: variant-pool uniqueness via resolveVerifiedBuyerBanner
+  // below (deterministic head + same-category variants, used-set aware);
+  // untrusted/mismatched existingUrl candidates are skipped for mapped items.
+  const candidates = fixedUnique ? [] : [
     ...(ctx.existingUrl ? [ctx.existingUrl] : []),
     ...(Array.isArray(ctx.candidateUrls) ? ctx.candidateUrls : [])
   ]

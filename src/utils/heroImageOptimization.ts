@@ -141,88 +141,88 @@ interface ViewHeroConfig {
 
 const VIEW_HERO_CATALOG: Record<string, ViewHeroConfig> = {
   HOMEPAGE: {
-    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
-    alt: 'Global B2B Logistics and Maritime Container Port Hub',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/petroleum-20270101.svg',
+    alt: 'Crude oil tanker at a petroleum storage terminal',
     themeColor: '#0f172a'
   },
   LANDING_PAGE: {
-    baseImage: '/assets/uploads/category-agriculture-agro.jpg',
-    alt: 'International Corporate Trade and Cross-Border B2B Negotiation',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/cashew-20270101.svg',
+    alt: 'Wholesale cashew nuts export packaging',
     themeColor: '#0f172a'
   },
   PRODUCT_DIRECTORY: {
-    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
-    alt: 'Modern Automated Industrial Warehouse and Global Distribution Center',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
+    alt: 'Industrial welding machine in a factory workshop',
     themeColor: '#1e293b'
   },
   RFQ_HUB: {
-    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
-    alt: 'Global Procurement Contracts and Live Sourcing Tenders',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/espo-20270101.svg',
+    alt: 'ESPO crude oil tank farm and export tanker',
     themeColor: '#091e3a'
   },
   SUPPLIERS_DIRECTORY: {
-    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
-    alt: 'Verified Advanced Manufacturing Facility and OEM Production Line',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/excavator-20270101.svg',
+    alt: 'Hydraulic crawler excavator at a worksite',
     themeColor: '#111827'
   },
   BUYERS_DIRECTORY: {
-    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
-    alt: 'Verified International Importers and Procurement Directors',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/seafood-20270101.svg',
+    alt: 'Frozen shrimp seafood wholesale lot',
     themeColor: '#0f172a'
   },
   BUY_LEADS: {
-    baseImage: '/assets/uploads/category-building-construction.jpg',
-    alt: 'High Volume Commercial Buy Leads and Export Demand Analytics',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/cement-20270101.svg',
+    alt: 'Bulk cement bags in a warehouse',
     themeColor: '#1e1b4b'
   },
   TRUST_SAFETY: {
-    baseImage: '/assets/uploads/category-chemicals-polymers.jpg',
-    alt: 'Verification-Backed Trade Assurance and Verified Supplier Due Diligence',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/gold-20270101.svg',
+    alt: 'Gold bullion bars in a secure tray',
     themeColor: '#064e3b'
   },
   INSIGHTS: {
-    baseImage: '/assets/uploads/category-electronics-semiconductors.jpg',
-    alt: 'Global Commodity Trade Intelligence and Export Market Analysis',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/coffee-20270101.svg',
+    alt: 'Green coffee beans wholesale lot',
     themeColor: '#0f172a'
   },
   PREMIUM_MEMBERSHIP: {
-    baseImage: '/assets/uploads/category-renewable-solar.jpg',
-    alt: 'Premium Gold Exporter Membership Tier and Sourcing Acceleration',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/lithium-20270101.svg',
+    alt: 'Lithium carbonate powder bulk bag',
     themeColor: '#1e293b'
   },
   INCOTERMS_CALCULATOR: {
-    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
-    alt: 'Incoterms 2020 Freight Shipping and Customs Risk Assessment',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/jet-a1-20270101.svg',
+    alt: 'Aircraft refuelling with Jet A1 aviation fuel',
     themeColor: '#0f172a'
   },
   ABOUT_US: {
-    baseImage: '/assets/uploads/category-agriculture-agro.jpg',
-    alt: 'Global Trade Heaven Operations Team and International Trade Network',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/sunflower-oil-20270101.svg',
+    alt: 'Refined sunflower oil bottles wholesale',
     themeColor: '#0f172a'
   },
   PRODUCT_LISTING_POLICY: {
-    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
-    alt: 'International Trade Regulations and Export Compliance Framework',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/scrap-20270101.svg',
+    alt: 'Copper wire scrap wholesale lot',
     themeColor: '#0f172a'
   },
   PRIVACY_POLICY: {
-    baseImage: '/assets/uploads/category-machinery-industrial.jpg',
-    alt: 'Enterprise Data Protection and Privacy Compliance',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/leather-20270101.svg',
+    alt: 'Genuine leather belt product photo',
     themeColor: '#0f172a'
   },
   TERMS_OF_USE: {
-    baseImage: '/assets/uploads/category-chemicals-polymers.jpg',
-    alt: 'Trade Heaven Enterprise User Agreement and Legal Terms',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/caustic-20270101.svg',
+    alt: 'Caustic soda flakes wholesale lot',
     themeColor: '#0f172a'
   },
   VENDOR_PROFILE: {
-    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
-    alt: 'Verified Manufacturer Corporate Headquarters and Storefront',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/tires-20270101.svg',
+    alt: 'Radial truck tires wholesale stack',
     themeColor: '#0f172a'
   },
   DEFAULT: {
-    baseImage: '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp',
-    alt: 'Trade Heaven Global B2B Wholesale Marketplace',
+    baseImage: 'https://tradeheaven.net/assets/deterministic/sugar-20270101.svg',
+    alt: 'Refined white sugar wholesale lot',
     themeColor: '#0f172a'
   }
 };
@@ -248,9 +248,11 @@ export const getDynamicHeroImageForView = (
     rawBaseUrl = siteContent.homepage.heroBgImage.trim();
     if (
       rawBaseUrl === 'vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034.jpg' ||
-      rawBaseUrl.includes('vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034')
+      rawBaseUrl.includes('vecteezy_cargo-tanker-ship-marine-vessel-docking-and-oversea-berth_8017034') ||
+      rawBaseUrl.includes('espo-blend-crude-oil-tanker-car') ||
+      /\/category-[a-z-]+\.jpg/.test(rawBaseUrl)
     ) {
-      rawBaseUrl = '/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp';
+      rawBaseUrl = 'https://tradeheaven.net/assets/deterministic/petroleum-20270101.svg';
     }
   }
 
