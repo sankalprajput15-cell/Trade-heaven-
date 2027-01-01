@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "validate:images": "node scripts/validate-images.mjs"
+    "validate:images": "node scripts/validate-images.mjs",
+    "test:buyer-search": "node scripts/test-buyer-search.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.3.0",

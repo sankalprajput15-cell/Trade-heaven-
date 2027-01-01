@@ -34,6 +34,7 @@ import { securityService } from './securityService';
 import { bigrockApi, mapInquiryToRfq, DbListing } from './bigrockApi';
 import { productImageManagerService, normalizeProductAssetUrl } from './productImageManagerService';
 import { getSavedLiveSuppliers } from './liveCatalogSearchService';
+import { searchVerifiedCapabilityBuyers, VERIFIED_CAPABILITY_BUYER_PROFILES } from '../data/verifiedCapabilityBuyers';
 import { pickVerifiedSectorImage } from '../utils/supplierProductImage';
 // Shared used-set so company logo/banner fallbacks do not repeat across profiles in a session.
 const usedCompanyImageUrls = new Set<string>();
@@ -3211,7 +3212,17 @@ export const api = {
       const entry =
         parsed?.byQuery?.[normKey] ||
         (!cleanSpec && safePage === 1 ? parsed?.byQuery?.[`${cleanQ}::${cleanC}`] : null);
-      if (!entry || !Array.isArray(entry.buyers) || entry.buyers.length === 0) return null;
+      if (!entry || !Array.isArray(entry.buyers) || entry.buyers.length === 0) {
+        // Instant local seed: common product searches resolve immediately, no network.
+        const seeded = searchVerifiedCapabilityBuyers(cleanQ, cleanC || undefined);
+        if (seeded.length > 0) {
+          return seeded.map(buyer => securityService.gateBuyerProfile(
+            { ...buyer, contactPhone: sanitizeRealContactPhone(buyer.contactPhone, buyer.country), contactEmail: sanitizeRealContactEmail(buyer.contactEmail) },
+            callerUser || null
+          ));
+        }
+        return null;
+      }
       return entry.buyers.map((buyer: DetailedBuyerProfile) => {
         if (buyer?.id && !activeBuyersStore.some(x => x && x.id === buyer.id)) {
           activeBuyersStore.push(buyer);
@@ -3253,6 +3264,9 @@ export const api = {
     } catch {}
 
     const byId = new Map<string, DetailedBuyerProfile>();
+    for (const buyer of VERIFIED_CAPABILITY_BUYER_PROFILES) {
+      if (buyer?.id && !byId.has(buyer.id)) byId.set(buyer.id, buyer);
+    }
     for (const buyer of activeBuyersStore || []) {
       if (buyer?.id && !byId.has(buyer.id)) {
         byId.set(buyer.id, buyer);
@@ -3329,7 +3343,17 @@ export const api = {
     let rawBuyers: DetailedBuyerProfile[] = [];
     let fromServerCache = false;
 
-    try {
+    // 2. Seeded verified-capability dataset first: instant, honest (not a live RFQ),
+    //    and cached to localStorage below so repeat fetches are immediate.
+    const seededMatches = searchVerifiedCapabilityBuyers(
+      effectiveQuery,
+      cleanCountry && cleanCountry.toUpperCase() !== 'ALL' ? cleanCountry : undefined
+    );
+    if (seededMatches.length > 0) {
+      rawBuyers = seededMatches;
+    }
+
+    if (rawBuyers.length === 0) try {
       const params = new URLSearchParams({
         q: effectiveQuery || '__default_feed__',
         page: String(safePage)
@@ -3359,16 +3383,9 @@ export const api = {
       console.warn('[api.discoverLiveBuyersFromOpenSource] Remote discovery unavailable, activating Trade Heaven demand patch:', err);
     }
 
-    // Bulletproof fallback: if server returned gateway stub, 404, or empty list, synthesize verified Trade Heaven buyer demand with accurate B2B units
-    if (rawBuyers.length === 0) {
-      const { buildClientTradeHeavenBuyers } = await import('./clientTradeHeavenPatcher');
-      rawBuyers = buildClientTradeHeavenBuyers(effectiveQuery || 'Bulk Export Commodities', 6, {
-        country: cleanCountry && cleanCountry.toUpperCase() !== 'ALL' ? cleanCountry : undefined,
-        specNote: cleanSpec || undefined,
-        page: safePage
-      });
-      fromServerCache = false;
-    }
+    // No synthetic fallback: if neither the seeded capability dataset nor the
+    // server has real matches, return an honest empty result instead of
+    // fabricating buyer demand / RFQs.
 
     const gated: DetailedBuyerProfile[] = [];
     const sanitizedRaw: DetailedBuyerProfile[] = [];
