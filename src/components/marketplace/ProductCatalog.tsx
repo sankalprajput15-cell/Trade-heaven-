@@ -959,7 +959,7 @@ export const ProductCatalog: React.FC<Props> = ({
 
   const initialProductsCount = Math.max(1, productsDirectoryLayout.itemCount || 50);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [itemsPerPage, setItemsPerPage] = useState<number>(initialProductsCount);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(10);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState<boolean>(false);
   const prevConfiguredCountRef = React.useRef<number>(initialProductsCount);
 
@@ -1048,8 +1048,8 @@ export const ProductCatalog: React.FC<Props> = ({
     return Array.from(new Set(base.filter(n => n >= 1))).sort((a, b) => a - b);
   }, []);
 
-  // Endless paginated subset (10 distinct suppliers per page — never repeat prior items)
-  const effectivePageSize = 10;
+  // Per-page selector drives the slice (25 must show 25, not stay at 10).
+  const effectivePageSize = Math.max(1, itemsPerPage || 10);
   const totalPages = Math.max(1, Math.ceil(filtered.length / effectivePageSize));
   const lastLoggedDemandRef = useRef<string>('');
   useEffect(() => {
@@ -1994,7 +1994,7 @@ export const ProductCatalog: React.FC<Props> = ({
                         setShowFreePageLimitGate(false);
                         setCurrentPage(page);
                       }}
-                      onItemsPerPageChange={setItemsPerPage}
+                      onItemsPerPageChange={n => { setItemsPerPage(n); setCurrentPage(1); }}
                       itemsPerPageOptions={productItemsPerPageOptions}
                       itemLabel="products"
                       scrollTargetId="product-catalog-section"

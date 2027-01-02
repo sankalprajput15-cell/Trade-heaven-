@@ -116,7 +116,19 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
       setHasMore(searchQuery.trim() ? false : Boolean(data.hasMore));
       setDegraded(Boolean(data.degraded));
       setFreshnessIso(String(data.freshnessIso || ''));
-      setCountryFacets(data.facets?.countryTotals || {});
+      // Facets must describe the shown/filtered set: when searching, count
+      // countries from relevant notices only (gateway facets are unfiltered
+      // and contradicted a 0-open result with Azerbaijan/Jordan counts).
+      if (searchQuery.trim()) {
+        const facets: Record<string, number> = {};
+        relevant.forEach((it: any) => {
+          const c = String(it.country || '').trim();
+          if (c) facets[c] = (facets[c] || 0) + 1;
+        });
+        setCountryFacets(facets);
+      } else {
+        setCountryFacets(data.facets?.countryTotals || {});
+      }
       setSourceStatus(data.sourceStatus);
       setSourceErrors(data.sourceErrors && typeof data.sourceErrors === 'object' ? data.sourceErrors : {});
       setExpiredFilteredCount(Number(data.expiredFilteredCount) || 0);

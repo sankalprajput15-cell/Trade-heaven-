@@ -135,6 +135,14 @@ export const PremiumServicesView: React.FC<Props> = ({
 
   const [activeOffer, setActiveOffer] = useState<PlatformOfferAnnouncement | null>(null);
   const [promoCodeApplied, setPromoCodeApplied] = useState<boolean>(false);
+  // Comparison-table headers must match plan cards: discounted price first
+  // when the promo is applied, list price struck through in the label.
+  const tablePriceLabel = (baseUsd: number) => {
+    const pct = promoCodeApplied && activeOffer?.discountPercent && baseUsd > 1100 ? activeOffer.discountPercent : 0;
+    if (!pct) return `$${baseUsd.toLocaleString()}/yr`;
+    const discounted = Math.round(baseUsd * (1 - pct / 100));
+    return `$${discounted.toLocaleString()}/yr (was $${baseUsd.toLocaleString()}${activeOffer?.promoCode ? `, ${activeOffer.promoCode}` : ''})`;
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -743,8 +751,8 @@ export const PremiumServicesView: React.FC<Props> = ({
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="p-4 sm:p-6 text-sm font-black text-slate-900 w-1/4">Feature Capability</th>
                   <th className="p-4 sm:p-6 text-sm font-black text-emerald-700 w-1/4 text-center border-l border-emerald-100 bg-emerald-50/50">Basic Business ($1,100/yr)</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/4 text-center border-l border-blue-100 bg-blue-50/50">Premium Partner ($2,100/yr)</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-amber-700 w-1/4 text-center border-l border-amber-100 bg-amber-50/50">VIP Business ($6,100/yr)</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/4 text-center border-l border-blue-100 bg-blue-50/50">Premium Partner ({tablePriceLabel(2100)})</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-amber-700 w-1/4 text-center border-l border-amber-100 bg-amber-50/50">VIP Business ({tablePriceLabel(6100)})</th>
                 </tr>
               </thead>
               <tbody className="text-sm">
@@ -867,7 +875,7 @@ export const PremiumServicesView: React.FC<Props> = ({
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="p-4 sm:p-6 text-sm font-black text-slate-900 w-1/3">Feature Capability</th>
                   <th className="p-4 sm:p-6 text-sm font-black text-slate-500 w-1/3 text-center border-l border-slate-200">Standard Access (Free)</th>
-                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/3 text-center border-l border-blue-100 bg-blue-50/50">Advance Buyer Plan ($6,100/yr)</th>
+                  <th className="p-4 sm:p-6 text-sm font-black text-blue-700 w-1/3 text-center border-l border-blue-100 bg-blue-50/50">Advance Buyer Plan ({tablePriceLabel(6100)})</th>
                 </tr>
               </thead>
               <tbody className="text-sm">

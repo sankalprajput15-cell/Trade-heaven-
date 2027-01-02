@@ -448,7 +448,11 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
   }
   // 6. Category
   else if (target.type === 'CATEGORY' && target.category) {
-    searchParams.set('view', target.view || 'PRODUCT_DIRECTORY');
+    // Clean path so q/category restore directly (legacy ?view= links are
+    // also preserved by seo-router, but new share links skip the hop).
+    if ((target.view || 'PRODUCT_DIRECTORY') === 'PRODUCT_DIRECTORY') url.pathname = '/shop';
+    else if (target.view === 'BUY_LEADS' || target.view === 'RFQ_HUB') url.pathname = '/rfq';
+    else searchParams.set('view', target.view || 'PRODUCT_DIRECTORY');
     searchParams.set('category', target.category);
     if (cleanTargetSearch) {
       searchParams.set('q', cleanTargetSearch);
@@ -462,7 +466,9 @@ export function buildCustomLink(target: CustomLinkTarget): GeneratedCustomLink {
   // 7. Search
   else if (target.type === 'SEARCH' && cleanTargetSearch) {
     const targetView = target.view || 'PRODUCT_DIRECTORY';
-    searchParams.set('view', targetView);
+    if (targetView === 'PRODUCT_DIRECTORY') url.pathname = '/shop';
+    else if (targetView === 'BUY_LEADS' || targetView === 'RFQ_HUB') url.pathname = '/rfq';
+    else searchParams.set('view', targetView);
     if (target.category && target.category !== 'ALL') {
       searchParams.set('category', target.category);
     }
