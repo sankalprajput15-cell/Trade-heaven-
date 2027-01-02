@@ -171,8 +171,8 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         type,
         props: {
           eyebrow: 'Global B2B Trade Desk',
-          headline: 'Direct Factory Sourcing With KYB Verification',
-          subheadline: 'Connect directly with audited international manufacturers, compare container-load FOB pricing, and settle directly bank-to-bank with Verification-Backed Trade Assurance.',
+          headline: 'Direct Factory Sourcing & B2B Listings',
+          subheadline: 'Connect directly with international suppliers, compare FOB pricing inquiries, and settle directly bank-to-bank under your own written agreement.',
           backgroundImageUrl: '',
           overlayOpacity: 75,
           minHeightPx: 360,
@@ -205,9 +205,9 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         props: {
           body: 'Write clear, persuasive information for buyers and suppliers here. Use separate lines for paragraphs.',
           bullets: [
-            'ISO & SGS audited international suppliers',
-            'Direct factory FOB & CIF delivery terms',
-            'Dedicated trade desk verification on every order'
+            'Direct international supplier listings',
+            'Direct factory FOB & CIF delivery inquiries',
+            'Direct buyer-to-supplier negotiation messaging'
           ],
           cardSurface: false
         },
@@ -250,9 +250,9 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         props: {
           columns: 3,
           items: [
-            { title: 'Verified Exporters', description: 'Every factory completes compliance screening, registration checks, and capacity review.', tag: 'Trust' },
-            { title: 'Verification-Backed Trade Assurance', description: 'Bank-to-bank settlements (SWIFT MT103, DLC, SBLC, or CAD) aligned to pre-shipment SGS / Intertek inspection and Bill of Lading milestones.', tag: 'Security' },
-            { title: 'Global Logistics', description: 'Door-to-port and CIF/FOB container scheduling across international trading corridors.', tag: 'Freight' }
+            { title: 'Supplier Directory', description: 'Browse listed companies, product specifications, and origin country details.', tag: 'Directory' },
+            { title: 'Direct Bank-to-Bank Settlement', description: 'Commercial payments settle directly between buyer and supplier via agreed banking rails (SWIFT MT103, DLC, SBLC, or CAD).', tag: 'Settlement' },
+            { title: 'Global Logistics', description: 'Discuss door-to-port and CIF/FOB container scheduling directly with suppliers.', tag: 'Freight' }
           ]
         },
         style: baseStyle
@@ -265,9 +265,9 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
           columns: 4,
           items: [
             { value: '4', label: 'Focus Regions', sublabel: 'USA, Canada, UK & Europe' },
-            { value: 'KYB', label: 'Documents Checked', sublabel: 'Inspection coordination; bank-to-bank settlement' },
-            { value: '24 hrs', label: 'Supplier Response', sublabel: 'Direct manufacturer quotes' },
-            { value: 'SGS / TÜV', label: 'Audit Standards', sublabel: 'Pre-shipment quality checks' }
+            { value: 'Direct', label: 'Supplier Contact', sublabel: 'Bank-to-bank settlement; no fund holding' },
+            { value: '24 hrs', label: 'Inquiry Desk', sublabel: 'Direct supplier quotes' },
+            { value: 'Optional', label: 'Inspection Info', sublabel: 'Arranged independently by buyers' }
           ]
         },
         style: baseStyle
@@ -305,7 +305,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
               price: '$1,499',
               cadence: 'per year',
               highlighted: false,
-              features: ['Verified Factory Badge', '50 Product Listings', 'Direct Buyer RFQ Access', 'Standard Trade Assurance Support'],
+              features: ['Supplier Profile Listing', '50 Product Listings', 'Direct Buyer RFQ Access', 'Direct Inquiry Support'],
               ctaLabel: 'Select Plan',
               ctaAction: 'SITE_VIEW',
               ctaTarget: 'PREMIUM_MEMBERSHIP'
@@ -327,7 +327,7 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
               price: '$6,500',
               cadence: 'per year',
               highlighted: false,
-              features: ['Buyer RFQ Access', 'Custom Page & Ad Spotlight', 'SGS Pre-Shipment Coordination', 'Full Treasury Support'],
+              features: ['Buyer RFQ Access', 'Custom Page & Ad Spotlight', 'Dedicated Account Manager', 'Direct Inquiry Support'],
               ctaLabel: 'Talk to Advisors',
               ctaAction: 'OPEN_CONTACT_MODAL',
               ctaTarget: 'CONTACT_US'
@@ -343,8 +343,8 @@ export function createDefaultWidget(type: CustomPageWidgetType): CustomPageWidge
         props: {
           heading: 'Frequently Asked Questions',
           items: [
-            { q: 'How does Trade Heaven verify suppliers before listing?', a: 'Every exporter undergoes business registration review, ownership validation, and optional SGS/TÜV capacity verification.' },
-            { q: 'What bank-to-bank settlement methods do international buyers use?', a: 'Buyers and suppliers settle directly via Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), and Documentary Collection (D/P / CAD) backed by Verification-Backed Trade Assurance.' }
+            { q: 'How does Trade Heaven list suppliers?', a: 'Suppliers submit business profile details and product catalogs for listing review. Buyers should conduct independent due diligence before entering into commercial contracts.' },
+            { q: 'What settlement methods do international buyers use?', a: 'Buyers and suppliers arrange settlement directly via Bank-to-Bank SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / SBLC), or Documentary Collection (D/P / CAD). Trade Heaven does not hold funds.' }
           ]
         },
         style: baseStyle

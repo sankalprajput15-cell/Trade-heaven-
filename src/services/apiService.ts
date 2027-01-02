@@ -3021,7 +3021,7 @@ export const api = {
             email: activeUsersStore[key]?.email || '',
             role: String(sc.role || 'SUPPLIER').toUpperCase() === 'BUYER' ? 'BUYER' : 'SUPPLIER',
             companyName: sc.companyName,
-            country: sc.country || 'Global',
+            country: String(sc.country || 'Global').replace(/\s*\([^)]*\d+[^)]*\)\s*/g, '').trim() || 'Global',
             status: sc.status || 'ACTIVE',
             isVerified: !isFree && Boolean(sc.isVerified ?? true),
             isPremium: !isFree,

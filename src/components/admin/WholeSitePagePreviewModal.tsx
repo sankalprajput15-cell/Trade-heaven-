@@ -510,11 +510,11 @@ export const WholeSitePagePreviewModal: React.FC<WholeSitePagePreviewModalProps>
                       <div className="text-sm font-bold text-[#0F294D]">
                         {draft.homepage?.onboardingBannerTitle || 'Ready to Board with Us? Connect with'}{' '}
                         <span className="text-[#EA580C]">
-                          {draft.homepage?.onboardingBannerHighlight || 'Audited Factories & Verified Buyers'}
+                          {draft.homepage?.onboardingBannerHighlight || 'Global Suppliers & Buyers'}
                         </span>
                       </div>
                       <p className="text-xs text-slate-600">
-                        {draft.homepage?.onboardingBannerDesc || 'Register as an international importer or audited factory to access global buyer RFQs and Trade Assurance.'}
+                        {draft.homepage?.onboardingBannerDesc || 'Register as an importer or supplier to browse listings, post RFQs, and connect directly.'}
                       </p>
                     </div>
                   </section>

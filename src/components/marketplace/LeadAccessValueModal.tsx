@@ -168,9 +168,9 @@ export const LeadAccessValueModal: React.FC<Props> = ({
                 <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
-                <div className="font-black text-slate-900 text-sm">D&amp;B Audited Importers</div>
+                <div className="font-black text-slate-900 text-sm">Direct Buyer Inquiries</div>
                 <p className="text-[11px] text-slate-600 leading-relaxed font-medium">
-                  Every tender features pre-audited enterprise credentials, annual import volume, and Verification-Backed Trade Assurance.
+                  Browse submitted sourcing requests with transparent provenance labels. Always perform independent due diligence before entering into commercial contracts.
                 </p>
               </div>
 

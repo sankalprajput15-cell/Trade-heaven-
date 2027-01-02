@@ -73,7 +73,7 @@ export const DEFAULT_SUPPLIER_SEGMENT_BRANDING: Record<
   GLOBAL_B2B: {
     segmentId: 'GLOBAL_B2B',
     segmentName: 'Global B2B & Multi-Sector Exporters',
-    tagline: 'Verified International Trade & Verification-Backed Trade Assurance Network',
+    tagline: 'Verified International Trade & Verification & Direct Bank-to-Bank Settlement Network',
     accentColor: '#2563eb',
     showHeaderImage: true,
     headerImageUrl:
@@ -96,7 +96,7 @@ export const DEFAULT_SUPPLIER_SEGMENT_BRANDING: Record<
     showFooterImage: true,
     footerImageUrl:
       'https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?w=1200&auto=format&fit=crop&q=80',
-    footerAltText: 'SGS & Saybolt Verified Port Inspection & Tanker Logistics Footer'
+    footerAltText: 'Independent Verified Port Inspection & Tanker Logistics Footer'
   },
   INDUSTRIAL_MACHINERY: {
     segmentId: 'INDUSTRIAL_MACHINERY',
@@ -450,7 +450,7 @@ const SAMPLE_CLIENT_PRESETS: Array<{
       planName: 'VIP Business Plan',
       planId: 'vip-business-plan',
       offerDetails:
-        'Flat 10% Diwali Maha Utsav Discount ($5,490 USD/yr vs. $6,100/yr) + 60 Verified Buyers/mo & Bank-to-Bank Trade Assurance',
+        'Flat 10% Diwali Maha Utsav Discount ($5,490 USD/yr vs. $6,100/yr) + 60 Verified Buyers/mo & Bank-to-Bank Verification & Bank-to-Bank Settlement',
       offerPrice: '$5,490',
       standardPrice: '$6,100',
       discountPercent: '10% OFF',

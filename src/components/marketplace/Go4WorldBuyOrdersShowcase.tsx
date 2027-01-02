@@ -111,7 +111,7 @@ export const Go4WorldBuyOrdersShowcase: React.FC<Go4WorldBuyOrdersShowcaseProps>
   }, [buyOrdersPool, selectedCountryCode, selectedRegion, orderSearch]);
 
   const handleRandomizeOrders = () => {
-    setRandomSeed(prev => prev + Math.floor(Math.random() * 50) + 7);
+    setRandomSeed(prev => prev + 7);
   };
 
   return (
@@ -119,20 +119,20 @@ export const Go4WorldBuyOrdersShowcase: React.FC<Go4WorldBuyOrdersShowcaseProps>
       id="go4world-global-buyers-flags-showcase"
       className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-sm space-y-6"
     >
-      {/* 1. HEADER & RANDOMIZE ACTION BAR */}
+      {/* 1. HEADER & ROTATE ACTION BAR */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200">
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-extrabold border border-emerald-200">
             <Globe2 className="w-3.5 h-3.5 text-emerald-600" />
             <span>
-              All {WORLD_COUNTRIES_LIST.length} World Countries Flags • Live Worldwide Buy Orders Directory
+              All {WORLD_COUNTRIES_LIST.length} World Countries Flags • Global Buy Orders Directory
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Global Buyers &amp; Live Buy Orders by Country Flag
+            Global Buyers &amp; Buy Orders by Country Flag
           </h2>
           <p className="text-xs sm:text-sm text-slate-600 max-w-3xl">
-            Browse verified international buyers and live purchase orders across all {WORLD_COUNTRIES_LIST.length} countries with official flags, required quantities, destination ports, and L/C or T/T payment terms.
+            Browse submitted buyer inquiries and sample market benchmarks across {WORLD_COUNTRIES_LIST.length} countries with flags, target quantities, destination ports, and trade terms. Only cards with an official source link or platform KYC represent verified buyers.
           </p>
         </div>
 

@@ -247,7 +247,7 @@ export const PitchBuyerModal: React.FC<Props> = ({
                     (Note: Free leads are unvetted community inquiries—deals &amp; buyer legitimacy are not guaranteed).
                   </span>
                   <p className="text-[11px] text-amber-900/90 font-normal">
-                    Always conduct due diligence and request Documentary Letters of Credit (DLC / SBLC) or Verification-Backed Trade Assurance before dispatching containerized cargo.
+                    Always conduct independent due diligence and use agreed bank-to-bank instruments (such as DLC / SBLC) before dispatching containerized cargo.
                   </p>
                 </div>
               </div>

@@ -19,23 +19,23 @@ export { TRADE_ASSURANCE_FAQS, TRADE_ASSURANCE_FAQ_JSONLD };
 
 const PRICING_FACTORS: Array<{ factor: string; details: string }> = [
   {
-    factor: 'Type of Assurance',
+    factor: 'Type of Support',
     details:
-      'Supplier/KYB Verification Certificate, Standard verification, or bulk commodity inspection coordination',
+      'Listing review, KYC/compliance checks before introduction, or independent inspection guidance',
   },
   {
-    factor: 'Order Value & Verification Scope',
-    details: 'Total shipment value and requested coverage cap',
+    factor: 'Order Value & Scope',
+    details: 'Total shipment value and requested facilitation scope',
   },
   {
     factor: 'Verification & Compliance',
     details:
-      'Company/KYB audit, export license & POP document checks, and sanctions/vessel screening',
+      'Basic company profile checks, export document review, and buyer-requested reference checks',
   },
   {
     factor: 'Inspection & Logistics',
     details:
-      'Pre-shipment or dip-test inspection coordination (SGS, Intertek, Bureau Veritas)',
+      'Optional independent pre-shipment inspection arranged directly between buyer and supplier',
   },
   {
     factor: 'Settlement & Incoterms',
@@ -62,9 +62,9 @@ const COVERAGE_RULES: Array<{
     icon: Layers,
   },
   {
-    title: 'Coverage & Claim Process',
+    title: 'Scope & Terms in Writing',
     description:
-      'Coverage caps, claim triggers (such as non-shipment or verified SGS/Intertek quality/quantity deviation), Incoterms responsibilities, payout backing, and dispute timelines are specified in writing on each issued certificate.',
+      'Scope of facilitation, Incoterms responsibilities, and any third-party inspection arrangements are agreed directly in writing between buyer and supplier. Trade Heaven does not hold funds or guarantee deals.',
     icon: Scale,
   },
 ];
@@ -87,16 +87,14 @@ export const TradeAssuranceProgramPage: React.FC<TradeAssuranceProgramPageProps>
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-black text-[#0F294D] tracking-tight leading-tight">
-            Trade Heaven Trade Assurance Certificate — Program, Verification &amp; Custom Pricing
+            Trade Facilitation, Verification Info &amp; Direct Settlement Support
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl">
-            Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial
-            fund holder—providing modular, transaction-specific Trade Assurance Certificates for
-            international B2B buyers and suppliers. All cargo payments settle directly between buyer
-            and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, DLC, SBLC, or
-            CAD) after agreed inspection and document verification, with all program terms publicly
-            accessible here without login.
+            Trade Heaven is a Global B2B Wholesale Marketplace—not a bank, escrow, or custodial
+            fund holder. We provide specification-first matching, KYC/compliance checks before
+            introduction, and source-backed listings. All cargo payments settle directly
+            bank-to-bank between buyer and supplier (SWIFT MT103 / T/T, DLC, SBLC, or CAD).
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -134,12 +132,12 @@ export const TradeAssuranceProgramPage: React.FC<TradeAssuranceProgramPageProps>
               id="pricing-framework-heading"
               className="text-xl sm:text-2xl font-extrabold text-[#0F294D] tracking-tight"
             >
-              How Trade Assurance Pricing Works
+              How Trade Facilitation Support Pricing Works
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Because cross-border B2B deals vary widely in risk, volume, and documentation, Trade
-              Assurance fees are custom-quoted on a modular basis rather than charged as a single
-              flat rate. Review the five factors used to prepare your transaction-specific quote:
+              Because cross-border B2B deals vary widely in volume and documentation, optional
+              trade facilitation support is custom-quoted rather than charged as a flat fee.
+              Review the five factors used to prepare your written quote:
             </p>
           </div>
 
@@ -247,8 +245,8 @@ export const TradeAssuranceProgramPage: React.FC<TradeAssuranceProgramPageProps>
                 Contact Trade Heaven for Assistance &amp; Pricing
               </h2>
               <p className="text-sm text-slate-200 leading-relaxed">
-                Share your product, order value, and Incoterms with our senior trade managers to
-                receive a tailored, written, line-by-line Trade Assurance quote.
+                Share your product, order value, and Incoterms with our trade support desk to
+                receive a tailored, written facilitation quote.
               </p>
             </div>
 
@@ -307,7 +305,7 @@ export const TradeAssuranceProgramPage: React.FC<TradeAssuranceProgramPageProps>
                       className="text-blue-700 hover:text-blue-900 underline underline-offset-2 inline-flex items-center gap-1 cursor-pointer"
                     >
                       <SearchCheck className="w-4 h-4 shrink-0" />
-                      <span>Open Trade Assurance Certificate Lookup</span>
+                      <span>Open Certificate Lookup</span>
                     </button>
                     <a
                       href="https://wa.me/918532934479"

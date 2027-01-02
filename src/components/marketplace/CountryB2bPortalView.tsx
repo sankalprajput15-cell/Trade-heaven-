@@ -1443,9 +1443,9 @@ export const CountryB2bPortalView: React.FC<CountryB2bPortalViewProps> = ({
                     </dd>
                   </div>
                   <div className="flex items-start justify-between gap-3">
-                    <dt className="text-slate-500 shrink-0">Trade Assurance Coverage</dt>
-                    <dd className="font-bold text-slate-900 text-right tabular-nums">
-                      {profile.escrowCoverageRate} Eligible
+                    <dt className="text-slate-500 shrink-0">Settlement</dt>
+                    <dd className="font-bold text-slate-900 text-right">
+                      Direct Bank-to-Bank
                     </dd>
                   </div>
                 </dl>

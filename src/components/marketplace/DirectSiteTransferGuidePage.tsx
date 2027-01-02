@@ -234,7 +234,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     <span className="text-emerald-400 font-medium">Buyer &amp; Supplier Choice</span>
                   </div>
                   <p className="text-slate-400">
-                    Coordinate direct bank-to-bank transfers (SWIFT MT103, DLC / SBLC, or CAD) with Verification-Backed Trade Assurance until shipping and SGS/Intertek/BV inspection documents are verified.
+                    Coordinate direct bank-to-bank transfers (SWIFT MT103, DLC / SBLC, or CAD) directly between buyer and supplier under agreed written shipping and inspection terms.
                   </p>
                 </div>
 
@@ -264,7 +264,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
               How Trade Heaven Solves Traditional B2B Payment Bottlenecks
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
-              In traditional international trade, buyers worry about paying upfront before seeing cargo, while suppliers worry about manufacturing goods without guaranteed payment. Here is how Trade Heaven’s mediated transfer system helps both sides trade with confidence.
+              In traditional international trade, buyers and suppliers negotiate payment milestones directly with their banks. Here is an informational overview of common direct bank-to-bank settlement steps.
             </p>
           </div>
 
@@ -646,7 +646,7 @@ export const DirectSiteTransferGuidePage: React.FC<Props> = ({
                     <div>
                       <div className="text-xs font-bold text-emerald-950">
                         {simMode === 'ESCROW_HOLD'
-                          ? 'VERIFICATION-BACKED TRADE ASSURANCE SUMMARY'
+                          ? 'BANK-TO-BANK SETTLEMENT SUMMARY'
                           : 'DIRECT ON-SITE SETTLEMENT SUMMARY'}
                       </div>
                       <div className="text-[11px] text-emerald-800 flex items-center gap-1 mt-0.5">

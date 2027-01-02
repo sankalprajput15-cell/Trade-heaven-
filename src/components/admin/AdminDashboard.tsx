@@ -95,6 +95,8 @@ const SiteBackupsAdminModule = React.lazy(() => import('./SiteBackupsAdminModule
 const UniversalCmsAdminModule = React.lazy(() => import('./UniversalCmsAdminModule').then(m => ({ default: m.UniversalCmsAdminModule })));
 const AutoBuyerDiscoveryModule = React.lazy(() => import('./AutoBuyerDiscoveryModule').then(m => ({ default: m.AutoBuyerDiscoveryModule })));
 const LeadDiscoveryCenter = React.lazy(() => import('./LeadDiscoveryCenter').then(m => ({ default: m.LeadDiscoveryCenter })));
+const AdminWhatsappQueueModule = React.lazy(() => import('./AdminWhatsappQueueModule').then(m => ({ default: m.AdminWhatsappQueueModule })));
+const AdminRolesPermissionsModule = React.lazy(() => import('./AdminRolesPermissionsModule').then(m => ({ default: m.AdminRolesPermissionsModule })));
 import { 
   Layout, 
   Database, 
@@ -136,7 +138,8 @@ import {
   BookOpen,
   Tag,
   Layers,
-  Radar
+  Radar,
+  Key
 } from 'lucide-react';
 
 export type AdminDashboardTabId = 
@@ -180,7 +183,9 @@ export type AdminDashboardTabId =
   | 'DIRECT_INQUIRIES'
   | 'UNIVERSAL_CMS'
   | 'AUTO_BUYERS_ENGINE'
-  | 'LEAD_DISCOVERY_CENTER';
+  | 'LEAD_DISCOVERY_CENTER'
+  | 'WHATSAPP_QUEUE'
+  | 'ROLES_PERMISSIONS';
 
 interface AdminDashboardProps {
   initialTab?: AdminDashboardTabId;
@@ -228,7 +233,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           'REGISTERED_SUPPLIERS', 'COUNTRIES', 'CRM', 'PRICING',
           'ACTIVITY_LOGS', 'USER_DELETION_LOG', 'BULK_CSV_IMPORT',
           'BATCH_IMAGE_IMPORT', 'MULTI_FILE_UPLOAD', 'SEO_HEALTH', 'SEO_RANKING_TRACKER', 'BLOG_LAUNCH_RECORDS', 'DEPLOYMENT_HEALTH', 'SITE_BACKUPS', 'BUYER_RADAR',
-          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE', 'LEAD_DISCOVERY_CENTER'
+          'SOCIAL_AUTO_FETCH', 'SMART_IMPORTER', 'DIRECT_INQUIRIES', 'UNIVERSAL_CMS', 'AUTO_BUYERS_ENGINE', 'LEAD_DISCOVERY_CENTER',
+          'WHATSAPP_QUEUE', 'ROLES_PERMISSIONS'
         ];
 
         // Direct match
@@ -922,7 +928,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'CRM', label: '📊 Lead CRM Hub', icon: Users },
     { id: 'PRICING', label: '💎 Pricing & API Engine', icon: CreditCard },
     { id: 'USER_DELETION_LOG', label: '🗑️ User Deletion Log', icon: Trash2 },
-    { id: 'ACTIVITY_LOGS', label: '🛡️ System Activity Logs', icon: Activity }
+    { id: 'ACTIVITY_LOGS', label: '🛡️ System Activity Logs', icon: Activity },
+    { id: 'WHATSAPP_QUEUE', label: '💬 WhatsApp Outbox & Telemetry', icon: MessagesSquare },
+    { id: 'ROLES_PERMISSIONS', label: '🔑 Roles & Access Permissions', icon: Key }
   ];
 
   const handleSelectSidebarTab = (tabId: AdminDashboardTabId | 'MAIL_DELIVERY_HISTORY') => {
@@ -1641,6 +1649,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onOpenPaymentCheckout={onOpenPaymentCheckout}
               currentUserEmail={effectiveAdminUser.email}
             />
+          </div>
+        )}
+
+        {activeTab === 'WHATSAPP_QUEUE' && (
+          <div className="space-y-4">
+            <AdminWhatsappQueueModule />
+          </div>
+        )}
+
+        {activeTab === 'ROLES_PERMISSIONS' && (
+          <div className="space-y-4">
+            <AdminRolesPermissionsModule />
           </div>
         )}
 

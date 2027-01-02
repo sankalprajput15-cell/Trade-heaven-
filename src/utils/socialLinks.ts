@@ -296,7 +296,7 @@ export function buildDistributionCaptions(params: {
     `Primary Category: ${cat}`,
     `Explore full export capabilities and send a direct RFQ on Trade Heaven:`,
     storefrontUrl,
-    `Public KYB & verification record: ${verifyUrl}`,
+    `Public verification record: ${verifyUrl}`,
     linksBlock.trim(),
     `#B2B #GlobalTrade #Wholesale #${cat.replace(/[^a-zA-Z0-9]+/g, '') || 'Exports'} #TradeHeaven`,
   ]
@@ -311,7 +311,7 @@ export function buildDistributionCaptions(params: {
     `#TradeHeaven #B2BSourcing #GlobalSuppliers`,
   ].join('\n\n');
 
-  const xPost = `${params.companyName} (${country}) — ${cat} supplier on @TradeHeavenB2B. Profile: ${storefrontUrl} | Verify: ${verifyUrl} #B2B #GlobalTrade`;
+  const xPost = `${params.companyName} (${country}) — ${cat} supplier on @TradeHeaveb2b. Profile: ${storefrontUrl} | Verify: ${verifyUrl} #B2B #GlobalTrade`;
 
   const whatsappText = `${params.companyName} — Verified Supplier Profile on Trade Heaven:\n${storefrontUrl}\nVerification record: ${verifyUrl}`;
 
@@ -319,7 +319,7 @@ export function buildDistributionCaptions(params: {
     `Storefront: ${storefrontUrl} | Verify: ${verifyUrl}`,
     `[0–3s HOOK] Looking for verified ${cat} suppliers in ${country}?`,
     `[3–10s SPOTLIGHT] Meet ${params.companyName} on Trade Heaven — explore their export profile, catalog, and direct RFQ options.`,
-    `[10–16s TRUST] Check their live KYB & trade verification record at ${verifyUrl}.`,
+    `[10–16s TRUST] Check their verification record at ${verifyUrl}.`,
     `[16–20s CTA] Tap the link in bio or visit ${storefrontUrl}.`,
     `Channels: YouTube Shorts @tradeheaven-ce1eo | Instagram Reels @tradeheavenb2b`,
   ].join('\n');

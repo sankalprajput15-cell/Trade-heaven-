@@ -75,7 +75,7 @@ const SECTION_CATALOG: Record<
   },
   announcementBanner: {
     title: 'Storefront Announcement Banner',
-    subtitle: 'Top promotional and Trade Assurance compliance announcement strip',
+    subtitle: 'Top promotional and Verification & Bank-to-Bank Settlement compliance announcement strip',
     badge: 'Promo Strip',
     visibilityKey: 'announcementBanner'
   },
@@ -134,7 +134,7 @@ const SECTION_CATALOG: Record<
   },
   verifiedSuppliers: {
     title: 'Audited Global Manufacturers & Suppliers',
-    subtitle: 'ISO 9001 / SGS audited factory profiles with product-of-supply thumbnails',
+    subtitle: 'ISO 9001 / reviewed factory profiles with product-of-supply thumbnails',
     badge: 'Suppliers',
     layoutKey: 'verifiedSuppliers',
     visibilityKey: 'verifiedSuppliers'

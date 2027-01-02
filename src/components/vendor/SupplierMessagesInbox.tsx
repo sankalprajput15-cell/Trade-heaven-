@@ -1087,7 +1087,7 @@ export const SupplierMessagesInbox: React.FC<SupplierMessagesInboxProps> = ({ cu
                           <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-emerald-200/80 pt-2 text-[10.5px] text-emerald-900">
                             <span className="inline-flex items-center gap-1 font-bold text-emerald-800">
                               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                              KYB Verified Docs on File:
+                              Submitted Documents on File:
                             </span>
                             {activeConv.identity.verificationDocuments.map((doc, idx) => (
                               <span key={idx} className="rounded bg-emerald-100/80 px-1.5 py-0.5 font-medium text-emerald-900">

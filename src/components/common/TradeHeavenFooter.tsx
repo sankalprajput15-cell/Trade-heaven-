@@ -119,7 +119,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-3 text-center md:text-left">
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 font-bold text-xs">
               <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-              <span>KYB verification for eligible paid members · Inspection Available</span>
+              <span>Specification-first matching · KYC/compliance checks before introduction</span>
             </div>
             <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 text-blue-700 border border-blue-500/20 font-bold text-xs">
               <Headphones className="w-3.5 h-3.5 text-blue-600" />
@@ -158,7 +158,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               <TradeHeavenLogo size="md" variant="light" showWordmark={true} />
             </div>
             <p className="text-slate-600 text-xs leading-relaxed max-w-sm">
-              {hf?.footerMission || "Trade Heaven (tradeheaven.net) is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants across 180+ countries."}
+              {hf?.footerMission || "Trade Heaven (tradeheaven.net) is a Global B2B Wholesale Marketplace connecting wholesale buyers with exporters and manufacturers using specification-first matching and source-backed listings."}
             </p>
             <div className="space-y-2 text-[11px] text-slate-600">
               <div className="flex items-center gap-2">
@@ -171,7 +171,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               </div>
               <div className="flex items-center gap-2">
                 <Award className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                <span>Verified Supplier Audits with SGS, Bureau Veritas &amp; TÜV</span>
+                <span>KYC &amp; compliance checks before introduction</span>
               </div>
             </div>
             {/* Official Social Badges */}
@@ -287,7 +287,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               </li>
               <li>
                 <button onClick={() => onNavigate('B2B_TRUST_CERTIFICATE')} className="hover:text-blue-600 transition-colors text-left cursor-pointer font-bold text-blue-700">
-                  Trust Certificate
+                  Supplier Verification Info
                 </button>
               </li>
               <li>
@@ -300,7 +300,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
                   }}
                   className="hover:text-blue-600 transition-colors text-left cursor-pointer font-semibold text-blue-700 inline-block"
                 >
-                  Trade Assurance Program &amp; Pricing
+                  Trade Facilitation &amp; Support
                 </a>
               </li>
               <li>
@@ -313,7 +313,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
                   }}
                   className="hover:text-blue-600 transition-colors text-left cursor-pointer font-medium text-slate-700 inline-block"
                 >
-                  Verification Standards &amp; KYB
+                  Verification Standards
                 </a>
               </li>
               <li>
@@ -344,7 +344,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               </li>
               <li>
                 <button onClick={() => onNavigate('TRADE_ASSURANCE_CERTIFICATE')} className="hover:text-blue-600 transition-colors text-left cursor-pointer font-semibold text-emerald-700">
-                  Trade Assurance Certificate &amp; Lookup
+                  Certificate Lookup
                 </button>
               </li>
               <li>
@@ -423,7 +423,7 @@ export const TradeHeavenFooter: React.FC<Props> = ({
                   {supportEmail}
                 </div>
                 <p className="text-[10px] text-slate-500 leading-tight">
-                  Dispatches immediately to senior trade managers &amp; trade protection team.
+                  Dispatches to our Trade Heaven trade support desk (help@tradeheaven.net).
                 </p>
                 <button
                   id="footer-open-contact-form-btn"
@@ -489,8 +489,8 @@ export const TradeHeavenFooter: React.FC<Props> = ({
               { label: 'Industrial CNC & Machinery', href: '/us-wholesale/industrial-machinery-parts' },
               { label: 'Home Textiles & Apparel', href: '/us-wholesale/home-textiles-apparel' },
               { label: 'Trade Corridors & Incoterms', href: '/corridors' },
-              { label: 'KYB Verification Standards', href: '/verification-standards' },
-              { label: 'Trade Assurance Program', href: '/trade-assurance' },
+              { label: 'Verification Standards', href: '/verification-standards' },
+              { label: 'Trade Facilitation & Support', href: '/trade-assurance' },
               { label: 'Premium Services & Plans', href: '/premium-services' },
               { label: 'Client Video Stories', href: '/success-stories' },
               { label: 'Trade Intelligence Blog', href: '/blog' }

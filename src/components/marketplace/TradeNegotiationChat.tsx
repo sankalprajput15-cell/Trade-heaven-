@@ -137,7 +137,7 @@ const INITIAL_NEGOTIATION_ROOMS: NegotiationThread[] = [
         senderRole: 'SUPPLIER',
         senderName: 'Elena Zhao',
         senderCompany: 'ApexPower Energy Tech Co., Ltd.',
-        content: 'Wonderful! The signed Proforma Invoice PI-TH-8891-2026 has been issued and attached. Verification-Backed Trade Assurance & bank-to-bank SWIFT MT103 / DLC settlement coordinates are ready.',
+        content: 'Wonderful! The Proforma Invoice PI-TH-8891-2026 has been attached for review. Please confirm your preferred bank-to-bank SWIFT MT103 / DLC settlement details.',
         timestamp: '12:35 PM',
         attachment: {
           type: 'PROFORMA_INVOICE',
@@ -988,15 +988,15 @@ export const TradeNegotiationChat: React.FC<Props> = ({
 
       const lower = text.toLowerCase();
       if (lower.includes('discount') || lower.includes('price') || lower.includes('cheaper')) {
-        replyContent = 'We appreciate your volume request. For confirmed orders above MOQ, we can offer optimized tiered pricing with Verification-Backed Trade Assurance included.';
+        replyContent = 'We appreciate your volume request. For confirmed orders above MOQ, we can share tiered pricing based on quantity and delivery terms.';
       } else if (lower.includes('cif') || lower.includes('fob') || lower.includes('shipping') || lower.includes('port')) {
-        replyContent = 'Confirmed. We coordinate with Maersk, MSC, and COSCO for ocean container freight with full marine insurance coverage to your destination port.';
+        replyContent = 'Confirmed. We can discuss freight options and marine insurance arrangements to your destination port.';
       } else if (lower.includes('lead time') || lower.includes('production') || lower.includes('days') || lower.includes('delivery')) {
-        replyContent = 'Estimated production cycle is 20–25 business days upon confirmation of the 30% SWIFT MT103 / Documentary Letter of Credit.';
+        replyContent = 'Estimated production cycle is 20–25 business days upon confirmation of the agreed bank-to-bank payment terms.';
       } else if (lower.includes('certificate') || lower.includes('test') || lower.includes('inspection') || lower.includes('sgs')) {
-        replyContent = 'ISO 9001, CE, and Mill Test Certificates (MTC) are provided alongside third-party pre-shipment inspection by SGS / Intertek / TÜV.';
+        replyContent = 'We can share available product specification sheets and discuss any independent pre-shipment inspection you wish to arrange.';
       } else if (lower.includes('lock') || lower.includes('agree') || lower.includes('proforma') || lower.includes('escrow')) {
-        replyContent = 'Confirmed! Please review the updated Proforma Invoice and proceed with bank-to-bank SWIFT MT103 / DLC settlement under Trade Assurance verification.';
+        replyContent = 'Confirmed! Please review the updated Proforma Invoice and confirm your preferred direct bank-to-bank settlement terms.';
       }
 
       const supMsg: NegotiationMessage = {

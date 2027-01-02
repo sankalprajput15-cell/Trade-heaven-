@@ -146,7 +146,7 @@ export const SuppliersByRegionBar: React.FC<SuppliersByRegionBarProps> = ({
         <div className="flex flex-wrap items-center justify-center lg:justify-end gap-4 shrink-0">
           <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Google Premier Partner</span>
+            <span>Global B2B Trade Directory</span>
           </div>
 
           <a

@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SocialLinksManager } from '../vendor/SocialLinksManager';
 import { SupplierBadgeShareKit } from '../vendor/SupplierBadgeShareKit';
 import { emptySocialLinks, SocialLinksData } from '../../utils/socialLinks';
+import { getLiteCountriesList } from '../../utils/countryFlagLite';
 import { 
   X, 
   LogIn, 
@@ -99,7 +100,8 @@ export const AuthModal: React.FC<Props> = ({
   const [regPassword, setRegPassword] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [regCompany, setRegCompany] = useState('');
-  const [regCountry, setRegCountry] = useState('United States');
+  const [regCountry, setRegCountry] = useState('');
+  const [regRegion, setRegRegion] = useState('');
   const [regAccountType, setRegAccountType] = useState<'BUYER' | 'SUPPLIER'>('BUYER');
   const [regOtpCode, setRegOtpCode] = useState('');
   const [regOtpSent, setRegOtpSent] = useState(false);
@@ -448,6 +450,10 @@ export const AuthModal: React.FC<Props> = ({
       setError('Please complete all required fields.');
       return;
     }
+    if (!regCountry.trim()) {
+      setError('Please select your Country / HQ from the ISO 3166 list.');
+      return;
+    }
 
     const cleanOtp = regOtpCode.trim();
     if (!cleanOtp || cleanOtp.length !== 6) {
@@ -464,6 +470,7 @@ export const AuthModal: React.FC<Props> = ({
         name: regName.trim(),
         company_name: regCompany.trim(),
         country: regCountry.trim(),
+        city: regRegion.trim() || undefined,
         role: regAccountType === 'SUPPLIER' ? 'supplier' : 'buyer',
         accountType: regAccountType,
         ...(regWebsite.trim() ? { website: regWebsite.trim() } : {}),
@@ -1397,18 +1404,36 @@ export const AuthModal: React.FC<Props> = ({
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 mb-1">Country / HQ</label>
+                    <label className="block font-bold text-slate-700 mb-1">Country / HQ (ISO 3166) *</label>
                     <div className="relative">
-                      <Globe className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400" />
-                      <input
-                        type="text"
-                        placeholder="e.g. Germany"
+                      <Globe className="absolute left-2.5 top-2.5 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+                      <select
+                        required
+                        aria-label="Country / HQ"
                         value={regCountry}
                         onChange={e => setRegCountry(e.target.value)}
                         className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-2.5 py-2 text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white text-[11px]"
-                      />
+                      >
+                        <option value="">Select country...</option>
+                        {getLiteCountriesList().map(c => (
+                          <option key={c.code} value={c.name}>
+                            {c.flagEmoji} {c.name} ({c.code})
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">State / Region / City</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Texas, Bavaria, Maharashtra, Nairobi"
+                    value={regRegion}
+                    onChange={e => setRegRegion(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900 font-medium focus:outline-none focus:border-blue-500 focus:bg-white text-[11px]"
+                  />
                 </div>
 
                 <div>

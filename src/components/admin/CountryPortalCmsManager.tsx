@@ -202,7 +202,7 @@ export const CountryPortalCmsManager: React.FC<CountryPortalCmsManagerProps> = (
       flag: '🌐',
       heroBannerImage: '',
       primaryPort: '',
-      complianceStandardsText: 'ISO 9001:2015, SGS Inspected, Export License Verified',
+      complianceStandardsText: 'ISO 9001:2015, Inspection Ready, Export License Verified',
       tradeCurrency: 'USD / Local',
       transitSummary: '14–24 Days Ocean · 3–5 Days Air',
       statsCompanies: 1850,
@@ -219,7 +219,7 @@ export const CountryPortalCmsManager: React.FC<CountryPortalCmsManagerProps> = (
       seoSections: [
         { title: 'Cross-Border B2B Trade Hub', body: '' },
         { title: 'Verified Suppliers & Direct Buyers', body: '' },
-        { title: 'Gateway Logistics & Trade Assurance Protection', body: '' },
+        { title: 'Gateway Logistics & Verification & Bank-to-Bank Settlement Protection', body: '' },
         { title: 'Start Sourcing on Trade Heaven', body: '' }
       ]
     });

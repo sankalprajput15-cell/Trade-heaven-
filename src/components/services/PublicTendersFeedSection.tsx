@@ -103,7 +103,7 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         setErrorDetail('API endpoint did not return a valid tender feed payload (live gateway route mismatch or outdated server deploy).');
         return;
       }
-      setItems(Array.from(new Map(data.items.map((it:any)=>[String(it.id||it.noticeId||it.sourceUrl),it])).values()));
+      setItems(Array.from(new Map<string, any>(data.items.map((it: any) => [String(it.id || it.noticeId || it.sourceUrl), it])).values()) as any[]);
       setTotalAvailable(Number(data.totalAvailable) || 0);
       setHasMore(Boolean(data.hasMore));
       setDegraded(Boolean(data.degraded));

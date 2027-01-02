@@ -8007,7 +8007,7 @@ export class AutomatedSmtpService {
       buyersTextList +
       `\n----------------------------------------------------------------------------------------------------\n\n` +
       `UNDERWRITTEN TRADE ASSURANCE & LOSS-ONLY PROTECTION:\n` +
-      `All 82 inquiries are eligible for Trade Heaven's Verification-Backed Trade Assurance program and direct bank-to-bank settlement procedures (SWIFT MT103, Documentary Letter of Credit DLC / SBLC, or D/P / CAD). Your intermediary status and commissions are fully safeguarded under international NCNDA / IMFPA protocols.\n\n` +
+      `All 82 inquiries are eligible for Trade Heaven Membership & Platform Support and direct bank-to-bank settlement procedures (SWIFT MT103, Documentary Letter of Credit DLC / SBLC, or D/P / CAD). Your intermediary status and commissions are fully safeguarded under international NCNDA / IMFPA protocols.\n\n` +
       `ACTION REQUIRED — HOW TO RESPOND TO YOUR 82 EN 590 BUYERS:\n` +
       `Please log in to your Ethical Oils Supplier Console on Trade Heaven using your authorized email (catherine.w@ethicaloils.com):\n` +
       `Console Direct Link: https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=catherine.w@ethicaloils.com\n\n` +

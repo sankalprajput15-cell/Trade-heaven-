@@ -626,7 +626,7 @@ export const LandingPageView: React.FC<Props> = ({
                 <ShieldAlert className="w-7 h-7" />
               </div>
               <h3 className="text-xl font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
-                {isZh ? '100% 验证背书贸易保障' : 'Verification-Backed Trade Assurance'}
+                {isZh ? '银行间直接结算说明' : 'Direct Bank-to-Bank Settlement'}
               </h3>
               <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
                 {isZh
@@ -638,7 +638,7 @@ export const LandingPageView: React.FC<Props> = ({
               onClick={() => onNavigate('TRADE_TOOLS')}
               className="pt-6 border-t border-slate-100 mt-6 flex items-center justify-between text-xs font-bold text-indigo-600 w-full text-left cursor-pointer"
             >
-              <span>{isZh ? '了解贸易保障协议' : 'Explore Trade Assurance'}</span>
+              <span>{isZh ? '了解结算说明' : 'View Settlement Overview'}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>

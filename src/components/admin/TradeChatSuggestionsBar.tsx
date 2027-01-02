@@ -39,7 +39,7 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
     label: 'Ads Lead Follow-Up',
     keywords: ['ad', 'banner', 'reply', 'availability', 'check'],
     build: (c) =>
-      `Dear ${c.supplierName}, following up on our inquiry sent after seeing ${c.supplierCompany}'s banner campaign on Trade Heaven. As a KYB-verified buyer, we are ready to review your allocation and move forward promptly. Please share your latest Soft Corporate Offer (SCO) and confirmation.`
+      `Dear ${c.supplierName}, following up on our inquiry sent after seeing ${c.supplierCompany}'s banner campaign on Trade Heaven. As a verified buyer, we are ready to review your allocation and move forward promptly. Please share your latest Soft Corporate Offer (SCO) and confirmation.`
   },
   {
     id: 'buyer-credibility',
@@ -47,7 +47,7 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
     label: 'Confirm Verified Status',
     keywords: ['verify', 'verified', 'kyb', 'kyc', 'cis', 'registration', 'vat', 'company'],
     build: (c) =>
-      `Thank you for your response, ${c.supplierName}. ${c.buyerCompany} is a KYB-verified buyer on Trade Heaven with our Certificate of Incorporation and VAT registration on file (attached with our ICPO). Please share your corporate registration details so our compliance team can complete mutual onboarding.`
+      `Thank you for your response, ${c.supplierName}. ${c.buyerCompany} is a verified buyer on Trade Heaven with our Certificate of Incorporation and VAT registration on file (attached with our ICPO). Please share your corporate registration details so our compliance team can complete mutual onboarding.`
   },
 
   // SCO / Pricing / Incoterms
@@ -73,7 +73,7 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
     label: 'Trial + 12M R&E Terms',
     keywords: ['trial', 'spot', 'monthly', 'volume', 'quantity', 'contract', 'r&e', 'duration'],
     build: (c) =>
-      `We are looking to begin with a mutually agreed trial shipment followed by a 12-month contract with Rolls & Extensions (R&E) upon successful first delivery and SGS verification. Please confirm your minimum trial quantity and monthly supply capacity.`
+      `We are looking to begin with a mutually agreed trial shipment followed by a 12-month contract with Rolls & Extensions (R&E) upon successful first delivery and independent verification. Please confirm your minimum trial quantity and monthly supply capacity.`
   },
   {
     id: 'price-validity',
@@ -84,14 +84,14 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
       `Thank you for sharing your indicative pricing. Please confirm whether the quoted USD/MT figure is net to buyer or includes intermediary commissions (IMFPA/NCNDA), and confirm the exact price validity date so ${c.buyerName} can sign off internally.`
   },
 
-  // POP & KYB / Compliance
+  // POP & Verification / Compliance
   {
     id: 'request-pop',
     category: 'docs',
     label: 'Request POP & Spec Sheet',
     keywords: ['pop', 'proof', 'product', 'spec', 'specification', 'analysis', 'origin', 'refinery', 'allocation'],
     build: (c) =>
-      `Before executing the SPA and opening bank instruments, please share verifiable Proof of Product (POP) details as per standard procedure: recent SGS/Intertek quality report (spec sheet), Certificate of Origin, refinery/allocation commitment letter, and export license.`
+      `Before executing the SPA and opening bank instruments, please share verifiable Proof of Product (POP) details as per standard procedure: recent independent quality report (spec sheet), Certificate of Origin, refinery/allocation commitment letter, and export license.`
   },
   {
     id: 'ncnda-imfpa',
@@ -114,10 +114,10 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
   {
     id: 'sgs-inspection',
     category: 'inspection',
-    label: 'SGS / Intertek / BV Check',
+    label: 'Independent Inspection Check',
     keywords: ['sgs', 'intertek', 'bv', 'bureau', 'inspection', 'dip', 'test', 'q&q', 'quality', 'quantity'],
     build: (c) =>
-      `Our transaction procedure requires independent Q&Q inspection by SGS, Intertek, or Bureau Veritas prior to settlement (with dip-test / discharge-port verification as specified in the SPA). Please confirm your preferred inspection agency and cost-sharing arrangement.`
+      `Our transaction procedure requires independent Q&Q inspection by an independent inspection firm prior to settlement (with dip-test / discharge-port verification as specified in the SPA). Please confirm your preferred inspection agency and cost-sharing arrangement.`
   },
   {
     id: 'vessel-laycan',
@@ -130,20 +130,20 @@ const TRADE_TEMPLATES: TradeTemplate[] = [
   {
     id: 'trade-assurance-cert',
     category: 'inspection',
-    label: 'Trade Assurance Check',
+    label: 'Verification & Bank-to-Bank Settlement Check',
     keywords: ['assurance', 'guarantee', 'protection', 'safe', 'trust', 'risk', 'sanction', 'compliance'],
     build: (c) =>
-      `To protect both parties under international trade standards, we can coordinate a transaction-specific Trade Heaven Trade Assurance & KYB verification certificate covering document checks, sanctions/vessel screening, and SGS/Intertek inspection milestones. All cargo settlement remains direct bank-to-bank.`
+      `To protect both parties under international trade standards, we can coordinate a transaction-specific Trade Heaven Verification & Bank-to-Bank Settlement & KYC/compliance verification certificate covering document checks, sanctions/vessel screening, and independent inspection milestones. All cargo settlement remains direct bank-to-bank.`
   },
 
-  // Payment & Bank Settlement (strictly NO escrow language)
+  // Payment & Bank Settlement (direct bank-to-bank language)
   {
     id: 'mt103-terms',
     category: 'payment',
     label: 'SWIFT MT103 / T/T Terms',
     keywords: ['mt103', 'tt', 't/t', 'wire', 'swift', 'bank', 'payment', 'days', 'settlement'],
     build: (c) =>
-      `Regarding settlement, our standard bank-to-bank term is SWIFT MT103 / T/T within 5 banking days after vessel arrival at ${c.destinationPort || 'discharge port'}, independent SGS/Intertek inspection, and presentation of compliant export documents. Please confirm your receiving bank procedure.`
+      `Regarding settlement, our standard bank-to-bank term is SWIFT MT103 / T/T within 5 banking days after vessel arrival at ${c.destinationPort || 'discharge port'}, independent independent inspection, and presentation of compliant export documents. Please confirm your receiving bank procedure.`
   },
   {
     id: 'dlc-sblc-terms',
@@ -193,7 +193,7 @@ const CATEGORY_META: Array<{ id: SuggestionCategory; label: string; icon: React.
   { id: 'smart', label: 'Suggested', icon: <MessageSquareText className="h-3 w-3" /> },
   { id: 'intro', label: 'Intro & Ads', icon: <Compass className="h-3 w-3" /> },
   { id: 'pricing', label: 'SCO & Price', icon: <Tag className="h-3 w-3" /> },
-  { id: 'docs', label: 'POP & KYB', icon: <FileCheck2 className="h-3 w-3" /> },
+  { id: 'docs', label: 'POP & Verification', icon: <FileCheck2 className="h-3 w-3" /> },
   { id: 'inspection', label: 'Inspection', icon: <Ship className="h-3 w-3" /> },
   { id: 'payment', label: 'Payment', icon: <Landmark className="h-3 w-3" /> },
   { id: 'closing', label: 'SPA & Close', icon: <MessageSquareText className="h-3 w-3" /> }

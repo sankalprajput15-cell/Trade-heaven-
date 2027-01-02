@@ -18,7 +18,9 @@ interface FestiveOfferPopupModalProps {
 }
 
 const HIDE_TODAY_KEY = 'th_festive_popup_hide_date_v4';
+const HIDE_UNTIL_KEY = 'th_festive_popup_hide_until_v5';
 const DISMISSED_IDS_KEY = 'th_festive_popup_dismissed_ids_v1';
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const POSTER_CACHE_VER = 'bigplans2027';
 
 function getTodayIso(): string {
@@ -35,8 +37,19 @@ function getDismissedOfferIds(): Set<string> {
   }
 }
 
+function isPopupDismissedForSevenDays(): boolean {
+  try {
+    const rawUntil = Number(localStorage.getItem(HIDE_UNTIL_KEY) || 0);
+    if (Number.isFinite(rawUntil) && rawUntil > Date.now()) return true;
+    return localStorage.getItem(HIDE_TODAY_KEY) === getTodayIso();
+  } catch {
+    return false;
+  }
+}
+
 function persistOfferDismissal(offerId?: string | null) {
   try {
+    localStorage.setItem(HIDE_UNTIL_KEY, String(Date.now() + SEVEN_DAYS_MS));
     localStorage.setItem(HIDE_TODAY_KEY, getTodayIso());
     if (offerId) {
       const ids = getDismissedOfferIds();
@@ -154,9 +167,9 @@ export const FestiveOfferPopupModal: React.FC<FestiveOfferPopupModalProps> = ({
 
     let hiddenOrDismissed = false;
     try {
-      const hiddenToday = localStorage.getItem(HIDE_TODAY_KEY) === getTodayIso();
+      const hidden7Days = isPopupDismissedForSevenDays();
       const dismissedIds = getDismissedOfferIds();
-      hiddenOrDismissed = hiddenToday || (activeAutoOffer?.id ? dismissedIds.has(String(activeAutoOffer.id)) : false);
+      hiddenOrDismissed = hidden7Days || (activeAutoOffer?.id ? dismissedIds.has(String(activeAutoOffer.id)) : false);
     } catch {}
     if (hiddenOrDismissed) return;
 

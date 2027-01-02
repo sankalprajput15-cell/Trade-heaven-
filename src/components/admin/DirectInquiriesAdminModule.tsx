@@ -582,7 +582,7 @@ export const DirectInquiriesAdminModule: React.FC<DirectInquiriesAdminModuleProp
                 type="text"
                 value={assetDesc}
                 onChange={(e) => setAssetDesc(e.target.value)}
-                placeholder="Includes grades, MOQ, FOB/CIF packaging & SGS spec"
+                placeholder="Includes grades, MOQ, FOB/CIF packaging & inspection spec"
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900"
               />
             </div>

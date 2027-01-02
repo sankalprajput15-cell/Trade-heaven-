@@ -214,7 +214,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     clickCount: 2,
     lastClickedAt: new Date().toISOString(),
     clickedTargetLabel: 'Unlock 10-Generator Canada Golden Lead (100% Advance Payment) with Diwali VIP Offer →',
-    attachedPdfTitles: ['Trade Assurance Terms', 'Marketplace Onboarding Guide', 'SGS & Saybolt Q&Q Inspection Protocol']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms', 'Marketplace Onboarding Guide', 'Independent Q&Q Inspection Protocol']
   },
   {
     id: 'da-1001',
@@ -232,8 +232,8 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     lastOpenedAt: '2026-10-25T08:15:10.000Z',
     clickCount: 3,
     lastClickedAt: '2026-10-25T08:16:42.000Z',
-    clickedTargetLabel: 'Log In to Supplier Portal & View Inquiries + Trade Assurance Terms PDF',
-    attachedPdfTitles: ['Trade Assurance Terms', 'Marketplace Onboarding Guide', 'SGS & Saybolt Q&Q Inspection Protocol']
+    clickedTargetLabel: 'Log In to Supplier Portal & View Inquiries + Verification & Bank-to-Bank Settlement Terms PDF',
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms', 'Marketplace Onboarding Guide', 'Independent Q&Q Inspection Protocol']
   },
   {
     id: 'da-1002',
@@ -269,7 +269,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     openCount: 2,
     lastOpenedAt: '2026-10-25T04:10:00.000Z',
     clickCount: 0,
-    attachedPdfTitles: ['Trade Assurance Terms', 'Marketplace Onboarding Guide']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms', 'Marketplace Onboarding Guide']
   },
   {
     id: 'da-1004',
@@ -288,7 +288,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     clickCount: 2,
     lastClickedAt: '2026-10-25T01:24:05.000Z',
     clickedTargetLabel: 'Access Dashboard & Submit Quote →',
-    attachedPdfTitles: ['Trade Assurance Terms']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms']
   },
   {
     id: 'da-1005',
@@ -305,7 +305,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     openCount: 1,
     lastOpenedAt: '2026-10-24T18:45:00.000Z',
     clickCount: 0,
-    attachedPdfTitles: ['Trade Assurance Terms']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms']
   },
   {
     id: 'da-1006',
@@ -342,7 +342,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     clickCount: 3,
     lastClickedAt: '2026-10-25T07:52:18.000Z',
     clickedTargetLabel: 'Review Supplier Quotes in Buyer Console →',
-    attachedPdfTitles: ['Trade Assurance Terms', 'International Incoterms 2026 & LC Banking Guide']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms', 'International Incoterms 2026 & LC Banking Guide']
   },
   {
     id: 'da-1008',
@@ -359,7 +359,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     openCount: 2,
     lastOpenedAt: '2026-10-25T06:05:00.000Z',
     clickCount: 0,
-    attachedPdfTitles: ['Trade Assurance Terms']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms']
   },
   {
     id: 'da-1009',
@@ -396,12 +396,12 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     clickCount: 0,
     bounceCode: '550 5.1.1',
     bounceReason: 'Destination MX rejected recipient address (550 5.1.1 Mailbox unavailable or decommissioned)',
-    attachedPdfTitles: ['Trade Assurance Terms']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms']
   },
   {
     id: 'da-1011',
     templateId: 'tpl-buyer-escrow-assurance',
-    templateName: 'Trade Assurance & SBLC / Bank Settlement Guide (For Buyers)',
+    templateName: 'Verification & Bank-to-Bank Settlement & SBLC / Bank Settlement Guide (For Buyers)',
     targetAudience: 'BUYER',
     recipientEmail: 'csilva@spimport.com.br',
     recipientName: 'Camila Silva',
@@ -414,13 +414,13 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     lastOpenedAt: '2026-10-25T07:10:00.000Z',
     clickCount: 2,
     lastClickedAt: '2026-10-25T07:12:40.000Z',
-    clickedTargetLabel: 'View Trade Assurance Terms & Activate Protection + SGS Inspection Protocol PDF',
-    attachedPdfTitles: ['Trade Assurance Terms', 'SGS & Saybolt Q&Q Inspection Protocol']
+    clickedTargetLabel: 'View Verification & Bank-to-Bank Settlement Terms & Activate Protection + independent inspection Inspection Protocol PDF',
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms', 'Independent Q&Q Inspection Protocol']
   },
   {
     id: 'da-1012',
     templateId: 'tpl-buyer-escrow-assurance',
-    templateName: 'Trade Assurance & SBLC / Bank Settlement Guide (For Buyers)',
+    templateName: 'Verification & Bank-to-Bank Settlement & SBLC / Bank Settlement Guide (For Buyers)',
     targetAudience: 'BUYER',
     recipientEmail: 'jan@ecopower.nl',
     recipientName: 'Jan van Dijk',
@@ -431,7 +431,7 @@ const DEFAULT_DELIVERY_ANALYTICS_RECORDS: SentTemplateDeliveryRecord[] = [
     status: 'DELIVERED',
     openCount: 0,
     clickCount: 0,
-    attachedPdfTitles: ['Trade Assurance Terms', 'International Incoterms 2026 & LC Banking Guide']
+    attachedPdfTitles: ['Verification & Bank-to-Bank Settlement Terms', 'International Incoterms 2026 & LC Banking Guide']
   }
 ];
 
@@ -447,11 +447,11 @@ const SCHEDULE_TIMEZONES = [
 const DEFAULT_SAVED_PDF_DOCUMENTS: SavedPdfDocument[] = [
   {
     id: 'pdf-trade-assurance-terms',
-    title: 'Trade Assurance Terms',
+    title: 'Verification & Bank-to-Bank Settlement Terms',
     fileName: 'Trade_Heaven_Verification_&_Trade_Assurance_Terms_2026.pdf',
     fileSizeLabel: '420 KB',
-    category: 'Trade Assurance & Legal',
-    description: 'Verification-Backed Trade Assurance, bank-to-bank SBLC/MT103/DLC settlement terms, SGS inspection triggers, and dispute mediation framework.'
+    category: 'Verification & Bank-to-Bank Settlement & Legal',
+    description: 'Verification & Direct Bank-to-Bank Settlement, bank-to-bank SBLC/MT103/DLC settlement terms, independent inspection triggers, and dispute mediation framework.'
   },
   {
     id: 'pdf-marketplace-onboarding-guide',
@@ -463,8 +463,8 @@ const DEFAULT_SAVED_PDF_DOCUMENTS: SavedPdfDocument[] = [
   },
   {
     id: 'pdf-sgs-inspection-protocol',
-    title: 'SGS & Saybolt Q&Q Inspection Protocol',
-    fileName: 'SGS_Saybolt_Port_Inspection_Protocol_2026.pdf',
+    title: 'Independent Q&Q Inspection Protocol',
+    fileName: 'Independent_Port_Inspection_Protocol_2026.pdf',
     fileSizeLabel: '315 KB',
     category: 'Quality Control',
     description: 'Standardized port loading quality & quantity inspection procedures for EN 590, Jet Fuel A-1, and bulk commodities.'
@@ -510,7 +510,7 @@ const DEFAULT_REUSABLE_TEMPLATES: ReusableEmailTemplate[] = [
     badgeLabel: 'TRADE HEAVEN • VIP MEMBERSHIP RENEWAL & EXCLUSIVE DEALS',
     headline: 'Renew Your Membership & Unlock Exciting New Trade Deals',
     subheadline: 'Special Subscription Renewal Offer Prepared for {{companyName}}',
-    body: 'Dear {{decisionMakerName}},\n\nThank you for your continued partnership with Trade Heaven Global B2B. Your corporate membership for {{companyName}} is now eligible for renewal under our Current Subscription Offer—unlocking priority access to new exciting international trade deals, 100% Advance Payment Golden Leads, and Verification-Backed Trade Assurance.\n\nREGISTERED CLIENT & RENEWAL ACCOUNT SUMMARY:\n• Company Name: {{companyName}}\n• Address: {{address}}\n• Email: {{email}}\n• Decision Maker Name: {{decisionMakerName}}\n• Preferred Payment Method: {{paymentMethod}}\n\nClick "Renew Now" below to lock in your current subscription offer rate and complete your renewal via {{paymentMethod}}.',
+    body: 'Dear {{decisionMakerName}},\n\nThank you for your continued partnership with Trade Heaven Global B2B. Your corporate membership for {{companyName}} is now eligible for renewal under our Current Subscription Offer—unlocking priority access to new exciting international trade deals, 100% Advance Payment Golden Leads, and Verification & Direct Bank-to-Bank Settlement.\n\nREGISTERED CLIENT & RENEWAL ACCOUNT SUMMARY:\n• Company Name: {{companyName}}\n• Address: {{address}}\n• Email: {{email}}\n• Decision Maker Name: {{decisionMakerName}}\n• Preferred Payment Method: {{paymentMethod}}\n\nClick "Renew Now" below to lock in your current subscription offer rate and complete your renewal via {{paymentMethod}}.',
     ctaText: 'Renew Now',
     ctaUrl: 'https://www.tradeheaven.net/?action=renew-membership&company={{companyName}}&email={{email}}&decisionMaker={{decisionMakerName}}&address={{address}}&paymentMethod={{paymentMethod}}',
     includeCredentialsBox: false,
@@ -574,7 +574,7 @@ const DEFAULT_REUSABLE_TEMPLATES: ReusableEmailTemplate[] = [
     badgeLabel: 'TRADE HEAVEN • BUYER SOURCING & TRADE ASSURANCE DESK',
     headline: 'Verified Supplier Quotations Ready for {{companyName}}',
     subheadline: 'Matched Export Manufacturers for {{targetProduct}} ({{requiredQuantity}})',
-    body: 'Dear {{contactPerson}},\n\nThank you for sourcing with Trade Heaven. Our procurement team led by {{assignedIem}} has vetted and matched top-tier verified suppliers for your requirement of {{targetProduct}} (Target Volume: {{requiredQuantity}} | Budget: {{budget}}).\n\nLog in to your Buyer Console to compare audited factory quotes, request SGS inspection reports, and structure Inspection-Triggered Bank Settlement (SGS / Intertek / BV) contracts.',
+    body: 'Dear {{contactPerson}},\n\nThank you for sourcing with Trade Heaven. Our procurement team led by {{assignedIem}} has vetted and matched top-tier verified suppliers for your requirement of {{targetProduct}} (Target Volume: {{requiredQuantity}} | Budget: {{budget}}).\n\nLog in to your Buyer Console to compare audited factory quotes, request independent inspection reports, and structure Inspection-Triggered Bank Settlement (independent inspection) contracts.',
     ctaText: 'Review Supplier Quotes in Buyer Console →',
     ctaUrl: 'https://www.tradeheaven.net',
     includeCredentialsBox: true,
@@ -584,14 +584,14 @@ const DEFAULT_REUSABLE_TEMPLATES: ReusableEmailTemplate[] = [
   },
   {
     id: 'tpl-buyer-escrow-assurance',
-    name: 'Trade Assurance & SBLC / Bank Settlement Guide (For Buyers)',
+    name: 'Verification & Bank-to-Bank Settlement & SBLC / Bank Settlement Guide (For Buyers)',
     targetAudience: 'BUYER',
     subject: 'Trade Protection Advisory for {{companyName}}: Securing Your {{targetProduct}} Shipment',
     badgeLabel: 'TRADE HEAVEN • TRADE FINANCE & ASSURANCE DIVISION',
     headline: '100% Payment & Quality Protection for {{companyName}}',
-    subheadline: 'Verification-Backed Trade Assurance & Pre-Shipment SGS Inspection Protocol',
-    body: 'Dear {{contactPerson}},\n\nTo ensure complete security on your upcoming procurement of {{targetProduct}} ({{requiredQuantity}} to {{country}}), your assigned manager {{assignedIem}} has enabled Verification-Backed Trade Assurance on your account.\n\nTrade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) upon independent SGS/Saybolt quality & quantity verification at the loading port.',
-    ctaText: 'View Trade Assurance Terms & Activate Protection →',
+    subheadline: 'Verification & Direct Bank-to-Bank Settlement & Pre-Shipment independent inspection Inspection Protocol',
+    body: 'Dear {{contactPerson}},\n\nTo ensure complete security on your upcoming procurement of {{targetProduct}} ({{requiredQuantity}} to {{country}}), your assigned manager {{assignedIem}} has enabled Verification & Direct Bank-to-Bank Settlement on your account.\n\nTrade Heaven is a B2B trade facilitation and verification platform—not a bank or fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) upon independent independent quality & quantity verification at the loading port.',
+    ctaText: 'View Verification & Bank-to-Bank Settlement Terms & Activate Protection →',
     ctaUrl: 'https://www.tradeheaven.net',
     includeCredentialsBox: false,
     includeLoginGuide: false,
@@ -618,7 +618,7 @@ const SAMPLE_DATA: Record<EntityCategory, BulkEntityRecord[]> = {
   ],
   SUPPLIER_PROFILE: [
     { id: 's-mark-johnson', companyName: 'Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.)', contactPerson: 'Mark Johnson (President)', email: 'mjohnson@atlanticpowerequip.com', phone: 'C: +1-609-374-5131 | O: +1-609-965-8200 | WhatsApp: +16093745131', country: 'United States (P.O. Box 1176, Marmora, NJ 08223)', category: 'CAT Earth Moving Machines & Industrial Generators (Basic Plan Member)', starRating: 5, productShowcaseLimit: 50, assignedIem: 'IEM Sarah Jenkins (Global Accounts)', leadStatus: 'ONBOARDED', scheduledFollowUp: { date: '2026-10-26', time: '09:00', timezone: 'EST (America/New_York)', channel: 'Automated Template Email', note: 'Golden Lead: 10 Generators to Canada (100% Advance Payment • VIP Exclusive + Diwali Offer)' } },
-    { id: 's-0', companyName: 'Middle Fox LLC', contactPerson: 'Mr. Randy', email: 'randy@midforkcap.com', phone: '+1 (406) 309 5590', country: 'United States', category: 'Petroleum & Fuel (EN 590, Jet Fuel A-1)', starRating: 5, productShowcaseLimit: 50, assignedIem: 'IEM Elena Rostova', leadStatus: 'ONBOARDED', scheduledFollowUp: { date: '2026-10-26', time: '10:00', timezone: 'EST (America/New_York)', channel: 'Trade Assurance & Contract Review', note: 'Review active EN 590 buyer tenders' } },
+    { id: 's-0', companyName: 'Middle Fox LLC', contactPerson: 'Mr. Randy', email: 'randy@midforkcap.com', phone: '+1 (406) 309 5590', country: 'United States', category: 'Petroleum & Fuel (EN 590, Jet Fuel A-1)', starRating: 5, productShowcaseLimit: 50, assignedIem: 'IEM Elena Rostova', leadStatus: 'ONBOARDED', scheduledFollowUp: { date: '2026-10-26', time: '10:00', timezone: 'EST (America/New_York)', channel: 'Verification & Bank-to-Bank Settlement & Contract Review', note: 'Review active EN 590 buyer tenders' } },
     { id: 's-1', companyName: 'Zhejiang Precision Machinery Co.', contactPerson: 'Chen Wei', email: 'export@zjprecision.cn', phone: '+86-571-8899-2211', country: 'China', category: 'Industrial Machinery', starRating: 5, productShowcaseLimit: 50, assignedIem: 'IEM Michael Chang', leadStatus: 'QUALIFIED' },
     { id: 's-2', companyName: 'Vanguard Steel & Alloy Works', contactPerson: 'Rajesh Patel', email: 'sales@vanguardsteel.in', phone: '+91-22-6644-1122', country: 'India', category: 'Metals & Metallurgy', starRating: 4, productShowcaseLimit: 30, assignedIem: 'IEM Sarah Jenkins', leadStatus: 'CONTACTED' },
     { id: 's-3', companyName: 'Nordic Timber & Pulp AB', contactPerson: 'Lars Lindqvist', email: 'orders@nordictimber.se', phone: '+46-8-555-1234', country: 'Sweden', category: 'Forestry & Paper', starRating: 5, productShowcaseLimit: 40, assignedIem: 'IEM David Vance', leadStatus: 'NEW_LEAD' },
@@ -632,7 +632,7 @@ const SAMPLE_DATA: Record<EntityCategory, BulkEntityRecord[]> = {
   ],
   GENERAL_INQUIRY: [
     { id: 'g-1', subject: 'Custom Customs Clearance Inquiry for ASEAN shipments', contactPerson: 'Li Ming', companyName: 'Shanghai Express Logistics', email: 'ming@shanghaiexpress.cn', phone: '+86-21-6000-1111', message: 'Seeking official advisory on customs expedited clearance for electronic parts entering Rotterdam.', inquiryType: 'Customs & Regulatory', status: 'Pending Review', leadStatus: 'NEW_LEAD' },
-    { id: 'g-2', subject: 'Trade Assurance Limit increase request', contactPerson: 'Arthur Pendelton', companyName: 'Global Trade Partners UK', email: 'arthur@gtpuk.co.uk', phone: '+44-20-7946-0912', message: 'We wish to elevate our Trade Assurance coverage threshold to $500,000 for upcoming bulk agricultural shipments.', inquiryType: 'Trade Finance', status: 'In Review', leadStatus: 'QUALIFIED' }
+    { id: 'g-2', subject: 'Verification & Bank-to-Bank Settlement Limit increase request', contactPerson: 'Arthur Pendelton', companyName: 'Global Trade Partners UK', email: 'arthur@gtpuk.co.uk', phone: '+44-20-7946-0912', message: 'We wish to elevate our Verification & Bank-to-Bank Settlement coverage threshold to $500,000 for upcoming bulk agricultural shipments.', inquiryType: 'Trade Finance', status: 'In Review', leadStatus: 'QUALIFIED' }
   ]
 };
 
@@ -650,7 +650,7 @@ export const BulkEntityCrmModule: React.FC = () => {
   const [bulkFollowUpTime, setBulkFollowUpTime] = useState<string>('10:00');
   const [bulkFollowUpTimezone, setBulkFollowUpTimezone] = useState<string>('UTC');
   const [bulkFollowUpChannel, setBulkFollowUpChannel] = useState<string>('Automated Template Email');
-  const [bulkFollowUpNote, setBulkFollowUpNote] = useState<string>('Follow up on verified quotation & Trade Assurance terms');
+  const [bulkFollowUpNote, setBulkFollowUpNote] = useState<string>('Follow up on verified quotation & Verification & Bank-to-Bank Settlement terms');
   const [bulkFollowUpQueueEmail, setBulkFollowUpQueueEmail] = useState<boolean>(true);
   const [globalIem, setGlobalIem] = useState<string>('IEM Sarah Jenkins (Global Accounts)');
   const [rawPasteText, setRawPasteText] = useState<string>('');
@@ -2469,7 +2469,7 @@ export const BulkEntityCrmModule: React.FC = () => {
                       type="text"
                       value={newPdfTitle}
                       onChange={e => setNewPdfTitle(e.target.value)}
-                      placeholder="e.g. Trade Assurance Terms"
+                      placeholder="e.g. Verification & Bank-to-Bank Settlement Terms"
                       className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-900"
                     />
                   </div>
@@ -2479,7 +2479,7 @@ export const BulkEntityCrmModule: React.FC = () => {
                       type="text"
                       value={newPdfCategory}
                       onChange={e => setNewPdfCategory(e.target.value)}
-                      placeholder="e.g. Trade Assurance & Legal"
+                      placeholder="e.g. Verification & Bank-to-Bank Settlement & Legal"
                       className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800"
                     />
                   </div>
@@ -2805,7 +2805,7 @@ export const BulkEntityCrmModule: React.FC = () => {
 
                   {editingTemplate.includeEscrowBadge && (
                     <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-600">
-                      <strong className="text-slate-900">Verification-Backed Trade Assurance:</strong> All institutional B2B transactions for <strong>{activePreviewRecord?.companyName || 'your organization'}</strong> are settled directly bank-to-bank (SWIFT MT103, DLC, SBLC, or CAD) with independent SGS/Saybolt verification. Trade Heaven operates strictly as a trade facilitation and verification platform.
+                      <strong className="text-slate-900">Verification & Direct Bank-to-Bank Settlement:</strong> All institutional B2B transactions for <strong>{activePreviewRecord?.companyName || 'your organization'}</strong> are settled directly bank-to-bank (SWIFT MT103, DLC, SBLC, or CAD) with independent independent verification. Trade Heaven operates strictly as a trade facilitation and verification platform.
                     </div>
                   )}
                 </div>
@@ -3822,7 +3822,7 @@ export const BulkEntityCrmModule: React.FC = () => {
                       onChange={e => setEditingTemplate({ ...editingTemplate, includeEscrowBadge: e.target.checked })}
                       className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                     />
-                    <span>Include Verification-Backed Trade Assurance Footer</span>
+                    <span>Include Verification & Direct Bank-to-Bank Settlement Footer</span>
                   </label>
                 </div>
               </div>
@@ -4409,7 +4409,7 @@ export const BulkEntityCrmModule: React.FC = () => {
                     >
                       <option value="Automated Template Email">Automated Template Email</option>
                       <option value="Phone / WhatsApp Call">Phone / WhatsApp Call</option>
-                      <option value="Trade Assurance & Contract Review">Trade Assurance &amp; Contract Review</option>
+                      <option value="Verification & Bank-to-Bank Settlement & Contract Review">Verification & Bank-to-Bank Settlement &amp; Contract Review</option>
                       <option value="RFQ Quotation Follow-up">RFQ Quotation Follow-up</option>
                     </select>
                   </div>

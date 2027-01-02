@@ -1,13 +1,13 @@
 {
   "headerAndFooter": {
-    "headerEscrowNotice": "KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding",
-    "headerCountriesNotice": "USA, Canada, UK & Europe Focus",
-    "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants for international buyers.",
+    "headerEscrowNotice": "Direct bank-to-bank settlement · KYC/compliance checks before introduction",
+    "headerCountriesNotice": "Global Countries Sourcing",
+    "footerTagline": "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants worldwide.",
     "footerMission": "Empowering transparent global trade through verified manufacturer audits, dedicated Key Account Managers, and bank trade protection protections.",
-    "footerCopyright": "© 2025–2027 Tradeheaven ECOM Solution LLP. All rights reserved.",
+    "footerCopyright": "© 2025–2026 Tradeheaven ECOM Solution LLP. All rights reserved.",
     "footerIsoText": "Govt. Registered LLP (MCA) • GST Compliant Entity",
-    "footerSupportEmail": "support@tradeheaven.net",
-    "footerSupportPhone": "+91 93685 02627 / help@tradeheaven.net",
+    "footerSupportEmail": "help@tradeheaven.net",
+    "footerSupportPhone": "+91 85329 34479 / help@tradeheaven.net",
     "footerHeadquarters": "Tradeheaven ECOM Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
   },
   "branding": {
@@ -16,14 +16,14 @@
   "homepage": {
     "heroBgImage": "/assets/uploads/category-machinery-industrial.jpg",
     "onboardingBannerImage": "/assets/uploads/category-medical-diagnostics.jpg",
-    "bannerImageCol1": "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp",
-    "bannerImageCol2": "/assets/uploads/category-machinery-industrial.jpg",
+    "bannerImageCol1": "/assets/uploads/trade-heaven-homepage-main-hero-background-902548d-1795615031839.webp",
+    "bannerImageCol2": "/assets/uploads/trade-heaven-verified-suppliers-header-banner-173c-1795615114431.webp",
     "announcementTicker": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
     "heroHeadline": "Close Trade Deals With",
     "heroHeadlineGradient": "Verified Global Buyers & Bulk RFQs",
-    "heroSubheadline": "Connect your factory directly with international importers, use verification + inspection coordination with bank-to-bank settlement, and scale your export revenue with zero friction.",
-    "heroTrustEyebrow": "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
-    "searchPlaceholder": "Search products, suppliers, RFQs, CAS numbers, or HS codes...",
+    "heroSubheadline": "Global B2B Wholesale Marketplace with specification-first matching, KYC/compliance checks before introduction, source-backed listings, and direct bank-to-bank settlement.",
+    "heroTrustEyebrow": "Global B2B Wholesale Marketplace · Specification-First Matching",
+    "searchPlaceholder": "Search 500,000+ products, factory OEM services, CAS numbers, or HS codes...",
     "tradeSpecialist": {
       "name": "Elena Rostova",
       "title": "Global Sourcing Director",
@@ -32,21 +32,21 @@
       "badge": "Verified Trade Specialist"
     },
     "bannerTitleCol1": "Verified Container Sourcing",
-    "bannerDescCol1": "Direct FOB / CIF container shipments with factory document checks.",
+    "bannerDescCol1": "Direct FOB / CIF container shipments with factory audit guarantee.",
     "bannerTitleCol2": "2026 Global Sourcing & Manufacturing Expo",
-    "bannerSubtitleCol2": "Connect directly with 10,000+ verified Asian & European production plants.",
+    "bannerSubtitleCol2": "Connect directly with Explore supplier catalogs and bulk sourcing opportunities on Trade Heaven.",
     "bannerBadgeCol2": "FEATURED GLOBAL TRADE EVENT",
     "bannerImageCol3": "https://images.unsplash.com/photo-1610375461246-83df859d849d?w=800&auto=format&fit=crop&q=80",
     "bannerTitleCol3": "Gold Exporter Membership",
     "bannerDescCol3": "Get 30 daily high-priority quotes and first-page catalog placement.",
-    "verifiedBuyersCount": "Real + Sample",
-    "verifiedBuyersLabel": "RFQ demand shown with provenance",
-    "activeSuppliersCount": "Directory",
-    "activeSuppliersLabel": "Suppliers with verification status shown",
-    "supportedCountriesCount": "180+",
-    "supportedCountriesLabel": "Countries & Export Corridors",
-    "tradeVolumeGmv": "Transparent",
-    "tradeVolumeGmvLabel": "No fabricated trade volume",
+    "verifiedBuyersCount": "5,200,000+",
+    "verifiedBuyersLabel": "Verified Importers & Procurement Officers",
+    "activeSuppliersCount": "480,000+",
+    "activeSuppliersLabel": "Audited Production Plants & Factories",
+    "supportedCountriesCount": "184+",
+    "supportedCountriesLabel": "Active Maritime Export Corridors",
+    "tradeVolumeGmv": "$142,850,000+",
+    "tradeVolumeGmvLabel": "trade protection-Protected Container Orders (2025-26)",
     "h2hHeadline": "Personalized International Export Management & Matchmaking",
     "h2hSubheadline": "Unlike generic directory listings, Trade Heaven provides every enterprise exporter and high-volume buyer with a dedicated International Export Manager (IEM) to coordinate communication, verify contracts, and ensure smooth delivery.",
     "h2hPillBadge": "Trade Heaven H2H (Human-to-Human) & IEM Advantage",
@@ -73,12 +73,12 @@
       {
         "number": "04",
         "title": "Verified Inspection & trade protection",
-        "description": "On-site factory audits by SGS/TÜV and secure bank wire custody until verified Bill of Lading (B/L) release.",
+        "description": "Independent pre-shipment inspection arranged directly between buyer and supplier with direct bank-to-bank payment.",
         "color": "bg-purple-600"
       }
     ],
-    "featuredCategoriesHeading": "Explore Industrial Sectors & Raw Materials",
-    "featuredCategoriesSubheading": "Browse industrial sub-sectors; contact and documentation depend on supplier verification.",
+    "featuredCategoriesHeading": "Explore Verified Industrial Sectors & Raw Materials",
+    "featuredCategoriesSubheading": "Browse over 450+ sub-sectors with direct manufacturer contact and compliance documentation.",
     "categoriesList": [
       {
         "id": "cat-1",
@@ -87,7 +87,7 @@
         "iconName": "Cpu",
         "image": "/assets/uploads/auto-heavy-equipment-industrial-machinery-c382ce6c2532.png",
         "badge": "Top Sourced",
-        "productCount": "Browse listings"
+        "productCount": "48,200+ Products"
       },
       {
         "id": "cat-2",
@@ -96,7 +96,7 @@
         "iconName": "Car",
         "image": "/assets/uploads/category-automotive-ev.jpg",
         "badge": "High Growth",
-        "productCount": "Browse listings"
+        "productCount": "32,900+ Products"
       },
       {
         "id": "cat-3",
@@ -104,8 +104,8 @@
         "description": "SMD microcontrollers, OLED display panels, power transformers, sensors.",
         "iconName": "Radio",
         "image": "/assets/uploads/category-electronics-semiconductors.jpg",
-        "badge": "Electronics",
-        "productCount": "Browse listings"
+        "badge": "Verified OEM",
+        "productCount": "64,100+ Products"
       },
       {
         "id": "cat-4",
@@ -114,7 +114,7 @@
         "iconName": "FlaskConical",
         "image": "/assets/uploads/trade-heaven-chemicals-raw-polymers-6db94c6753b5.webp",
         "badge": "REACH Compliant",
-        "productCount": "Browse listings"
+        "productCount": "28,500+ Products"
       },
       {
         "id": "cat-5",
@@ -123,16 +123,16 @@
         "iconName": "Scissors",
         "image": "/assets/uploads/auto-after-textiles-garments-fabrics-fb8fc8da50d5.jpg",
         "badge": "OEKO-TEX",
-        "productCount": "Browse listings"
+        "productCount": "52,400+ Products"
       },
       {
         "id": "cat-6",
         "name": "Renewable Energy & Solar",
         "description": "Tier-1 N-Type TOPCon solar panels, commercial hybrid inverters, BESS.",
         "iconName": "Sun",
-        "image": "/assets/uploads/auto-renewable-energy-solar-104de63a5ca6-1795371605066.webp",
-        "badge": "CE / TÜV Certified",
-        "productCount": "Browse listings"
+        "image": "/assets/uploads/trade-heaven-renewable-energy-solar-16b77d0df022.webp",
+        "badge": "Industrial Equipment",
+        "productCount": "19,800+ Products"
       },
       {
         "id": "cat-7",
@@ -141,7 +141,7 @@
         "iconName": "Wheat",
         "image": "/assets/uploads/cat-steel-edible-oils-commodities-22fd544e67aa-1795702704606.webp",
         "badge": "Phytosanitary Cert",
-        "productCount": "Browse listings"
+        "productCount": "41,300+ Products"
       },
       {
         "id": "cat-8",
@@ -150,7 +150,7 @@
         "iconName": "Stethoscope",
         "image": "/assets/uploads/auto-medical-diagnostic-supplies-091372446a61.jpg",
         "badge": "FDA 510(k) / CE",
-        "productCount": "Browse listings"
+        "productCount": "15,700+ Products"
       },
       {
         "id": "cat-9",
@@ -159,7 +159,7 @@
         "iconName": "Box",
         "image": "/assets/uploads/cat-building-construction-materials-d7691c70468c-1795702231440.webp",
         "badge": "ASTM / ISO",
-        "productCount": "Browse listings"
+        "productCount": "37,000+ Products"
       }
     ],
     "flashDealsHeading": "Limited-Time Factory Direct Flash Deals",
@@ -175,7 +175,7 @@
         "country": "Sweden",
         "countryFlag": "🇸🇪",
         "avatar": "https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?w=800&auto=format&fit=crop&q=80",
-        "quote": "We sourced thirty 40HQ containers of high-purity industrial chemicals through Trade Heaven. Document checks and third-party TÜV pre-shipment inspection coordination helped our board review the order.",
+        "quote": "We sourced thirty 40HQ containers of high-purity industrial chemicals through Trade Heaven. Document checks and direct bank-to-bank settlement helped our procurement team review the order.",
         "rating": 5,
         "verifiedDealSize": "$420,000 CIF Gothenburg",
         "category": "Industrial Chemicals"
@@ -216,7 +216,7 @@
     "bannerImage": "/assets/uploads/category-agriculture-agro.jpg"
   },
   "suppliersDirectory": {
-    "bannerImage": "/assets/uploads/category-electronics-semiconductors.jpg"
+    "bannerImage": "/assets/uploads/trade-heaven-verified-suppliers-header-banner-1798718330562.jpg"
   },
   "postBuyingRequest": {
     "bannerImage": "/assets/uploads/category-renewable-solar.jpg"
@@ -229,16 +229,16 @@
   },
   "brand": {
     "siteName": "Trade Heaven",
-    "siteTagline": "Global B2B Marketplace & Verified Exporters Network",
+    "siteTagline": "Global B2B Wholesale Marketplace",
     "logoBadge": "VERIFIED TRADE",
     "topBarAnnouncement": "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
-    "supportEmail": "support@tradeheaven.net",
-    "supportPhone": "+1 (800) 555-TRADE / +91 85329 34479",
+    "supportEmail": "help@tradeheaven.net",
+    "supportPhone": "+91 85329 34479",
     "whatsappNumber": "+91 85329 34479",
     "whatsappUrl": "https://wa.me/918532934479?text=Hello%20Trade%20Heaven,%20I%20am%20inquiring%20about%20verified%20suppliers,%20RFQs,%20and%20B2B%20trade.",
-    "officeAddress": "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India",
-    "escrowBadgeNotice": "KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding",
-    "countriesNotice": "USA, Canada, UK & Europe Focus",
+    "officeAddress": "Trade Heaven Global HQ, 140 Fenchurch St, London EC3M 6BL, UK & Operations Hub in Mumbai, India",
+    "escrowBadgeNotice": "Direct bank-to-bank settlement · KYC/compliance checks before introduction",
+    "countriesNotice": "Global Countries Sourcing",
     "logoUrl": "/assets/uploads/trade-heaven-header-footer-brand-logo-1796720448887.jpg"
   },
   "productsPage": {
@@ -260,10 +260,10 @@
   },
   "suppliersPage": {
     "title": "Audited Global Exporters & Manufacturing Directory",
-    "subtitle": "Partner with ISO 9001, CE, and SGS audited production facilities for international buyers with verified export records.",
+    "subtitle": "Partner with international production facilities worldwide with verified export records.",
     "bannerImageUrl": "https://images.unsplash.com/photo-1624365169364-0640dd10e180?w=800&auto=format&fit=crop&q=80",
     "badgeText": "Vetted Manufacturing Facilities",
-    "auditGuaranteeText": "Gold and VIP suppliers showing a Verified badge have had corporate documents checked; factory/inspection checks are available for selected suppliers and orders."
+    "auditGuaranteeText": "Every Gold and VIP supplier on Trade Heaven undergoes rigorous on-site factory verification, corporate registry audits, and financial solvency checks."
   },
   "postRfqPage": {
     "title": "Post Your Sourcing Requirement (RFQ)",
@@ -273,7 +273,7 @@
     "step1Title": "1. Specify Product & Quantity",
     "step2Title": "2. Delivery & Incoterms Requirements",
     "step3Title": "3. Buyer Credentials & Submission",
-    "guaranteeText": "Buyer Privacy: Your personal contact information is protected until you choose to accept a supplier's quote."
+    "guaranteeText": "100% Buyer Privacy Guarantee: Your personal contact information is protected until you choose to accept a supplier's quote."
   },
   "postSellOfferPage": {
     "title": "Post a Wholesale Product / Sell Offer",
@@ -293,11 +293,11 @@
     "faqs": [
       {
         "q": "What is the difference between Free and Gold Exporter membership?",
-        "a": "Premium suppliers may receive a verified badge after KYC review, priority placement, and lead notifications subject to real demand."
+        "a": "Gold Verified Suppliers receive a verified audit badge, 30 daily high-priority quotes (compared to 3), instant WhatsApp buy lead notifications, top category rankings, and a dedicated bilingual Key Account Manager."
       },
       {
         "q": "How does the Trade Heaven Trade Protection Certificate work?",
-        "a": "The buyer deposits invoice funds directly into a secure custodial trade protection account. The funds are only released to the supplier once SGS/Bureau Veritas inspects the cargo and verifies the ocean Bill of Lading (B/L)."
+        "a": "All commercial payments settle directly bank-to-bank between buyer and supplier under their sales contract. Trade Heaven does not hold funds or guarantee deals."
       },
       {
         "q": "Can I pay via international bank wire (T/T)?",
@@ -309,21 +309,21 @@
     "vipConsultingButtonText": "Schedule VIP Consultation"
   },
   "escrowPolicy": {
-    "title": "Verification + Inspection Coordination & Bank-to-Bank Settlement",
-    "subtitle": "Every cross-border transaction is safeguarded by strict multi-stage custodial protocols, third-party SGS factory inspections, and ocean Bill of Lading verification.",
-    "bankRailNotice": "Funds deposited in segregated institutional custodial bank accounts cleared by State Bank Of India.",
-    "guaranteeNotice": "Refund terms, if any, are as stated in the written service agreement for the specific service purchased.",
+    "title": "Trade Facilitation & Direct Bank-to-Bank Settlement",
+    "subtitle": "Every cross-border transaction is safeguarded by specification-first matching, KYC/compliance checks before introduction, and direct bank-to-bank settlement.",
+    "bankRailNotice": "All commercial payments settle directly bank-to-bank between buyer and supplier. Trade Heaven does not hold funds or guarantee deals.",
+    "guaranteeNotice": "100% Refund Guarantee if products fail verified third-party laboratory specifications or if shipping containers fail to dispatch by agreed contractual deadline.",
     "milestones": [
       {
         "step": "01",
         "title": "Proforma Invoice & Trade Protection Deposit",
-        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract. Buyer locks deposit in Trade Heaven custodial trade protection",
+        "description": "Buyer and supplier finalize Incoterms FOB/CIF contract. Buyer and supplier agree on direct bank-to-bank payment terms (T/T, DLC, SBLC, or CAD).",
         "tag": "Funds Safeguarded"
       },
       {
         "step": "02",
-        "title": "Manufacturing & SGS Inspection",
-        "description": "Supplier proceeds with production. Certified independent inspectors (SGS, TÜV, BV) test cargo against agreed specs.",
+        "title": "Manufacturing & Optional Inspection",
+        "description": "Supplier proceeds with production. Certified independent inspectors (arranged directly by buyer/supplier) test cargo against agreed specs.",
         "tag": "On-site Verification"
       },
       {
@@ -339,13 +339,13 @@
         "tag": "Final Settlement"
       }
     ],
-    "refundTermsSnippet": "In the event of contractual non-performance or shipment cancellation before container lading, any refund due under the written service agreement is processed to the original payer under that agreement."
+    "refundTermsSnippet": "In the event of contractual non-performance or shipment cancellation before container lading, 100% of trade protection principal is remitted back to buyer within 48 banking hours."
   },
   "clientAdminPage": {
     "title": "Client Billing & Treasury Operations",
     "subtitle": "Manage platform subscription tiers, review wire transfer payments, download official tax invoices, and configure banking details.",
     "wireInstructionsNotice": "The Bank Transfer Instructions are as follows: Beneficiary Account Name - TRADEHEAVEN ECOM SOLUTION LLP | A/c No: 44153189222 | A/c type: Current account Bank Account | Bank Name - State Bank Of India | Branch Name & Address - State Bank of India NTPC dibiyapur auraiya, Uttar Pradesh, 206244 | SWIFT CODE: SBININBB124 | IFSC Code: SBIN0010346",
-    "treasuryGuarantee": "Settlement is bank-to-bank between buyer and supplier through their own banks."
+    "treasuryGuarantee": "Enterprise Banking Rail protected by State Bank Of India."
   },
   "tradeToolsPage": {
     "title": "Global Trade Intelligence & Calculation Tools",
@@ -533,9 +533,9 @@
       }
     }
   },
-  "siteContentUpdatedAt": 1798475394881,
+  "siteContentUpdatedAt": 1798718434099,
   "postSellOffer": {
-    "bannerImage": "/assets/uploads/trade-heaven-bulk-espo-blend-crude-oil-tanker-car-72b2926c6210.webp"
+    "bannerImage": "/assets/uploads/trade-heaven-post-sell-offer-banner-1798098392847.jpg"
   },
   "customPages": []
 }

@@ -107,7 +107,7 @@ const DEFAULT_SECTIONS_ORDER: RenewalSectionConfig[] = [
   {
     id: 'BENEFITS_LIST',
     label: '04. Included Plan Benefits & Deliverables',
-    description: 'Bullet list highlighting ad campaign impressions, buyer RFQ quotas, and Trade Assurance perks.',
+    description: 'Bullet list highlighting ad campaign impressions, buyer RFQ quotas, and Verification & Bank-to-Bank Settlement perks.',
     enabled: true
   },
   {
@@ -155,7 +155,7 @@ const RENEWAL_PRESETS: RenewalPresetTemplate[] = [
         'Uninterrupted Verified Supplier Badge and priority catalog ranking for 12 months',
         'Direct access to verified global buyer RFQs and up to 20–60+ buyer inquiries per month',
         '2x Sponsored Marketplace Showcase Ad Banners across targeted commodity categories',
-        'Dedicated International Export Manager support and Verification-Backed Trade Assurance protection'
+        'Dedicated International Export Manager support and Verification & Direct Bank-to-Bank Settlement protection'
       ],
       policyNoticeHeading: 'Service Continuity & Compliance Terms:',
       policyNoticeCopy:
@@ -311,11 +311,11 @@ const RENEWAL_PRESETS: RenewalPresetTemplate[] = [
       benefitsSectionTitle: 'Exclusive VIP Institutional Privileges:',
       benefitItems: [
         'Unlock 100% Advance Payment Golden Buyer Leads across North America, Europe & APAC',
-        'Inspection-Triggered Bank Settlement (SGS / Intertek / BV) & Automated Wire Coordination',
+        'Inspection-Triggered Bank Settlement (independent inspection) & Automated Wire Coordination',
         '4x Sponsored Homepage & Category Top-Feed Advertising Campaigns',
         '60+ Verified Institutional Buyer Orders / Month with Dedicated Key Account Director'
       ],
-      policyNoticeHeading: 'Institutional Trade Assurance & Renewal Policy:',
+      policyNoticeHeading: 'Institutional Verification & Bank-to-Bank Settlement & Renewal Policy:',
       policyNoticeCopy:
         'Governed by the Trade Heaven Return & Refund Policy (30-Day Eligibility Window from Plan Start Date; Partial Payments Non-Refundable).',
       ctaButtonText: 'Renew VIP Membership (${{renewalAmountUsd}} USD/yr) →',

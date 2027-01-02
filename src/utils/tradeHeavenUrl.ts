@@ -133,11 +133,11 @@ export function buildTradeHeavenSeoIntro(params: {
   const canonicalUrl = toCanonicalTradeHeavenUrl(params.url);
   const cleanCat = String(params.category || 'Global Wholesale Sourcing').trim();
   const cleanSummary = String(params.summary || '').trim();
-  const kind = String(params.typeLabel || 'Verified B2B Offer').trim();
+  const kind = String(params.typeLabel || 'B2B Trade Listing').trim();
 
   const introBody = cleanSummary
     ? cleanSummary
-    : `${kind} in ${cleanCat} with KYB-verified suppliers, SGS inspection options, and bank-to-bank settlement on Trade Heaven (tradeheaven.net).`;
+    : `${kind} in ${cleanCat} for direct B2B inquiries, RFQ matching, and direct bank-to-bank settlement on Trade Heaven (tradeheaven.net).`;
 
   return `${cleanTitle} | Trade Heaven (${kind})\n${introBody}\nOfficial Trade Heaven Link: ${canonicalUrl}`;
 }

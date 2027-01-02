@@ -906,6 +906,8 @@ export const apiClient = {
     phone?: string;
     phoneOrWhatsapp?: string;
     country?: string;
+    city?: string;
+    region?: string;
     role?: string;
     accountType?: 'BUYER' | 'SUPPLIER';
     website?: string;
@@ -957,7 +959,9 @@ export const apiClient = {
         company: company,
         phone: phone,
         phoneOrWhatsapp: phone,
-        country: (payload.country || 'United States').trim(),
+        country: (payload.country || '').trim(),
+        ...(payload.city?.trim() ? { city: payload.city.trim() } : {}),
+        ...(payload.region?.trim() ? { region: payload.region.trim() } : {}),
         role: resolvedRole,
         accountType: resolvedRole === 'supplier' ? 'SUPPLIER' : 'BUYER',
         ...(payload.website?.trim() ? { website: payload.website.trim() } : {}),

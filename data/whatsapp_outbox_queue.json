@@ -1,0 +1,12 @@
+[
+  {
+    "id": "wa-1798788877343-kesk8",
+    "recipient": "918532934479",
+    "template": "preview_test",
+    "message": "PREVIEW TEST INQUIRY - ignore",
+    "status": "QUEUED_NOT_SENT",
+    "liveApiConfigured": false,
+    "fallbackUrl": "https://wa.me/918532934479?text=PREVIEW%20TEST%20INQUIRY%20-%20ignore",
+    "createdAt": "2027-01-01T07:34:37.343Z"
+  }
+]

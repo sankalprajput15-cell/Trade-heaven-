@@ -31,11 +31,11 @@ export const AboutUs: React.FC<{ onNavigate?: (view: string) => void }> = ({ onN
             </p>
 
             <p className="text-slate-600 leading-relaxed mb-6">
-              For years, traditional B2B directories struggled with stale inquiries older than six months, mislabeled supplier categories, and unverified intermediaries. Trade Heaven addresses these supply-chain bottlenecks through strict primary-category hygiene, 60-day active listing and RFQ freshness controls, and transparent four-stage Know Your Business (KYB) corporate screening prior to onboarding exporters.
+              For years, traditional B2B directories struggled with stale inquiries and mislabeled supplier categories. Trade Heaven addresses these discovery challenges with primary-category organization, active listing dates, and direct buyer-to-supplier inquiry messaging.
             </p>
 
             <p className="text-slate-600 leading-relaxed mb-10">
-              Trade Heaven operates strictly as a B2B trade facilitation, supplier verification, and inspection-coordination platform—not a bank, licensed escrow depository, or custodial fund holder. Every cross-border commercial shipment settles directly bank-to-bank between buyer and supplier via approved banking instruments including SWIFT MT103 / T/T, Irrevocable Documentary Letters of Credit (DLC / MT700), Standby Letters of Credit (SBLC), and Cash Against Documents (CAD / D/P), backed by optional pre-shipment SGS, Intertek, or Bureau Veritas inspections.
+              Trade Heaven operates strictly as a B2B trade directory and inquiry platform—not a bank, insurer, or custodial fund holder. Commercial shipments settle directly bank-to-bank between buyer and supplier via agreed banking instruments including SWIFT MT103 / T/T, Irrevocable Documentary Letters of Credit (DLC / MT700), Standby Letters of Credit (SBLC), and Cash Against Documents (CAD / D/P). Buyers should conduct independent inspection and due diligence prior to payment.
             </p>
 
             <div className="bg-blue-50 border-l-4 border-blue-600 p-8 rounded-r-2xl mb-10">

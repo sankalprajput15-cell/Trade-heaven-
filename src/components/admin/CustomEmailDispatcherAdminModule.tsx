@@ -78,7 +78,7 @@ const BUILTIN_SECTION_LABELS: Record<BuiltinSectionKey, string> = {
   inquiries: 'Active Inquiries / Tenders',
   ctaButton: 'Call-to-Action Button',
   closingNote: 'Custom Closing Note',
-  escrowBadge: 'Trade Assurance & Settlement Notice',
+  escrowBadge: 'Verification & Bank-to-Bank Settlement Notice',
   footer: 'Email Footer'
 };
 
@@ -234,7 +234,7 @@ const PRESET_TEMPLATES: Array<{
       companyName: 'MP Commodity Brokers Australia Pty Ltd',
       address: 'Sydney, Australia',
       contactPhone: '+61411510887',
-      paymentMethod: 'Bank-to-Bank SWIFT MT103 / Trade Assurance Ref (TH-VAULT-AU-61648)',
+      paymentMethod: 'Bank-to-Bank SWIFT MT103 / Verification & Bank-to-Bank Settlement Ref (TH-VAULT-AU-61648)',
       portalUrl: 'https://www.tradeheaven.net/?view=VENDOR_PROFILE&supplier=comp-melissa-mpcommodity&action=upgrade_vip',
       subject: 'Clarification on VIP Upgrade, Settlement Release, and 30-Day Service Agreement – Trade Heaven',
       badgeLabel: '💳 VIP UPGRADE & 30-DAY SERVICE AGREEMENT • $50K SETTLEMENT',
@@ -262,7 +262,7 @@ const PRESET_TEMPLATES: Array<{
       companyName: 'MP Commodity Brokers Australia Pty Ltd',
       address: 'Sydney, Australia',
       contactPhone: '+61411510887',
-      paymentMethod: 'SBLC / Bank-to-Bank Trade Assurance Ref (TH-VAULT-AU-61648)',
+      paymentMethod: 'SBLC / Bank-to-Bank Verification & Bank-to-Bank Settlement Ref (TH-VAULT-AU-61648)',
       portalUrl: 'https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD&email=melissa%40mpcommoditybrokers.com',
       subject: '⏳ URGENT CLEARING ALERT: Settlement Pending for >12 Hours — Unclaimed Authorizations Expire After 48 Hours (MP Commodity Brokers Australia Pty Ltd)',
       badgeLabel: '⏳ 48-HOUR AUTO-EXPIRY ALERT • UNCLAIMED SETTLEMENT (>12H ACTIVE)',
@@ -312,7 +312,7 @@ const PRESET_TEMPLATES: Array<{
       includeEscrowBadge: true,
       isMembershipRenewal: false,
       inquiriesTitle: 'Active Buyer Purchase Requests Ready for Counter Offer',
-      customClosingNote: 'Log in promptly to review buyer targets and issue your official Proforma Invoice / Counter Offer under Verification-Backed Trade Assurance.',
+      customClosingNote: 'Log in promptly to review buyer targets and issue your official Proforma Invoice / Counter Offer under Verification & Direct Bank-to-Bank Settlement.',
       ctaText: 'Log In to Trade Heaven Account & Counter Offer →',
       ctaUrl: 'https://www.tradeheaven.net/?view=SUPPLIER_DASHBOARD',
       inquiries: []
@@ -328,7 +328,7 @@ const PRESET_TEMPLATES: Array<{
       recipientEmail: 'mjohnson@atlanticpowerequip.com',
       companyName: 'Shore Technical Equipment Inc. (DBA: Atlantic Power & Equipment Co.)',
       address: 'P.O. Box 1176, Marmora, NJ 08223 USA',
-      paymentMethod: 'Irrevocable DLC / SBLC / SWIFT MT103 + Verification-Backed Trade Assurance',
+      paymentMethod: 'Irrevocable DLC / SBLC / SWIFT MT103 + Verification & Direct Bank-to-Bank Settlement',
       contactPhone: '+1-609-374-5131',
       loginEmail: 'mjohnson@atlanticpowerequip.com',
       loginPassword: 'Mark@2026',
@@ -366,7 +366,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '6 Units',
           estimatedValue: '$2,850,000 USD',
           incotermPort: 'CIF Port of Callao / San Antonio',
-          paymentTerms: '30% T/T Advance + 70% Against B/L & SGS Load Test',
+          paymentTerms: '30% T/T Advance + 70% Against B/L & Independent Load Test',
           urgency: 'URGENT' as const
         },
         {
@@ -388,7 +388,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '4 Units',
           estimatedValue: '$3,400,000 USD',
           incotermPort: 'EXW Marmora, NJ / DDP Monterrey, Mexico',
-          paymentTerms: 'Verification-Backed Trade Assurance / Domestic Wire upon Inspection',
+          paymentTerms: 'Direct Bank-to-Bank Settlement / Domestic Wire upon Inspection',
           urgency: 'URGENT' as const
         },
         {
@@ -465,7 +465,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2 Units',
           estimatedValue: '$3,900,000 USD',
           incotermPort: 'CIF Jebel Ali Port, Dubai',
-          paymentTerms: 'Irrevocable DLC at Sight / SWIFT MT103 + SGS Load Test',
+          paymentTerms: 'Irrevocable DLC at Sight / SWIFT MT103 + Independent Load Test',
           urgency: 'URGENT' as const
         },
         {
@@ -476,7 +476,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2 Units',
           estimatedValue: '$2,680,000 USD',
           incotermPort: 'EXW Marmora, NJ / Delivered to Seattle, WA',
-          paymentTerms: 'Verification-Backed Trade Assurance / Wire Transfer upon Yard Inspection',
+          paymentTerms: 'Direct Bank-to-Bank Settlement / Wire Transfer upon Yard Inspection',
           urgency: 'URGENT' as const
         },
         {
@@ -525,7 +525,7 @@ const PRESET_TEMPLATES: Array<{
       recipientEmail: 'randy@midforkcap.com',
       companyName: 'Middle Fox LLC',
       address: 'Billings, Montana 59101, United States',
-      paymentMethod: 'DLC / SBLC / SWIFT MT103 Tank-to-Tank / Trade Assurance',
+      paymentMethod: 'DLC / SBLC / SWIFT MT103 Tank-to-Tank / Verification & Bank-to-Bank Settlement',
       contactPhone: '+1 (406) 309 5590',
       loginEmail: 'randy@midforkcap.com',
       loginPassword: 'Randy@2026',
@@ -552,7 +552,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '100,000 MT / Month × 12 Months (1,200,000 MT Total)',
           estimatedValue: '$76,000,000 USD / Month',
           incotermPort: 'FOB Rotterdam / FOB Houston Tank-to-Tank (TTT)',
-          paymentTerms: 'Irrevocable SBLC / MT103 after SGS Dip Test',
+          paymentTerms: 'Irrevocable SBLC / MT103 after Independent Dip Test',
           urgency: 'URGENT' as const
         },
         {
@@ -574,7 +574,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '400,000,000 Gallons / Month',
           estimatedValue: '$340,000,000 USD / Month',
           incotermPort: 'FOB Houston / Port Arthur Tank-to-Tank (TTT)',
-          paymentTerms: 'MT103 Wire upon TSA & SGS Injection Verification',
+          paymentTerms: 'MT103 Wire upon TSA & Independent Injection Verification',
           urgency: 'URGENT' as const
         },
         {
@@ -618,7 +618,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '65,000 MT / Month',
           estimatedValue: '$41,600,000 USD / Month',
           incotermPort: 'CIF Yokohama / Tokyo Bay LNG Terminal',
-          paymentTerms: 'SBLC MT760 + MT103 on Discharge SGS',
+          paymentTerms: 'SBLC MT760 + MT103 on Discharge independent inspection',
           urgency: 'HIGH' as const
         },
         {
@@ -707,7 +707,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '50,000 Metric Tons / Month (12-Month Contract)',
           estimatedValue: '$6,750,000.00 USD / Shipment',
           incotermPort: 'FOB Port of Newcastle, NSW / CIF Destination Port',
-          paymentTerms: 'Irrevocable L/C at Sight / SBLC + SGS Pre-Shipment Inspection',
+          paymentTerms: 'Irrevocable L/C at Sight / SBLC + Independent Pre-Shipment Inspection',
           urgency: 'URGENT' as const
         }
       ]
@@ -752,7 +752,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: 'Up to 20 Verified Orders/Mo + 50 Catalogue Listings + 10 Ready-to-Ship Slots',
           estimatedValue: '$990.00 USD / Year (Save $110 USD — Code: DIWALI10)',
           incotermPort: 'CIF / FOB Global Ports + 1-Page Business Website, Domain & SSL',
-          paymentTerms: 'Instant Debit Card Renewal Settlement + Trade Assurance Protection',
+          paymentTerms: 'Instant Debit Card Renewal Settlement + Verification & Bank-to-Bank Settlement Protection',
           urgency: 'URGENT' as const
         }
       ]
@@ -779,7 +779,7 @@ const PRESET_TEMPLATES: Array<{
       includeLoginGuide: true,
       includeEscrowBadge: true,
       inquiriesTitle: 'Active Fuel Tenders Matched to Your Account',
-      customClosingNote: 'Verification-Backed Trade Assurance: Trade Heaven is a B2B trade facilitation and verification platform—all petroleum commodity cargo payments are settled directly bank-to-bank (SWIFT MT103, DLC, SBLC, or CAD) upon independent SGS/Saybolt inspection verification.',
+      customClosingNote: 'Verification & Direct Bank-to-Bank Settlement: Trade Heaven is a B2B trade facilitation and verification platform—all petroleum commodity cargo payments are settled directly bank-to-bank (SWIFT MT103, DLC, SBLC, or CAD) upon independent independent inspection verification.',
       ctaText: 'Log In to Portal & View Tenders in Dashboard →',
       ctaUrl: 'https://www.tradeheaven.net',
       inquiries: [
@@ -791,7 +791,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '100,000 Metric Tons / Month (12-Month Contract)',
           estimatedValue: '$62,000,000 USD',
           incotermPort: 'CIF Port of Rotterdam / Houston',
-          paymentTerms: 'Irrevocable Transferable SBLC / MT760 + MT103 against SGS inspection',
+          paymentTerms: 'Irrevocable Transferable SBLC / MT760 + MT103 against independent inspection',
           urgency: 'URGENT' as const
         },
         {
@@ -802,7 +802,7 @@ const PRESET_TEMPLATES: Array<{
           quantity: '2,000,000 Barrels (Trial Spot Lift + Extension)',
           estimatedValue: '$168,000,000 USD',
           incotermPort: 'FOB Houston / Port of Rotterdam Tank-to-Vessel',
-          paymentTerms: 'Dip & Pay MT103 upon fresh SGS Q&Q tank dip verification',
+          paymentTerms: 'Dip & Pay MT103 upon fresh independent Q&Q tank dip verification',
           urgency: 'URGENT' as const
         }
       ]
@@ -829,7 +829,7 @@ const PRESET_TEMPLATES: Array<{
       includeLoginGuide: true,
       includeEscrowBadge: true,
       inquiriesTitle: 'Pending Buyer Tender Details',
-      customClosingNote: 'The buyer is ready to initiate contract signing upon receipt of formal FOB/CIF pricing. Verification-Backed Trade Assurance is active.',
+      customClosingNote: 'The buyer is ready to initiate contract signing upon receipt of formal FOB/CIF pricing. Verification & Direct Bank-to-Bank Settlement is active.',
       ctaText: 'Access Dashboard & Review Inquiry →',
       ctaUrl: 'https://www.tradeheaven.net',
       inquiries: [
@@ -1045,7 +1045,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
     'Open your Dashboard > Inquiries & Buy Leads to review specifications and submit quotations.'
   ]);
   const [escrowNoticeText, setEscrowNoticeText] = useState(
-    'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after independent SGS/Saybolt inspection verification.'
+    'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after independent independent inspection verification.'
   );
   const [footerText, setFooterText] = useState(
     'Dispatched via noreply@tradeheaven.net • Immediate support on WhatsApp +91 85329 34479 or help@tradeheaven.net'
@@ -1847,7 +1847,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
     if (sectionVisibility.escrowBadge && formData.includeEscrowBadge !== false && escrowNoticeText.trim()) {
       bodyBlocks.push(`
         <div style="background:#f1f5f9;border-radius:10px;padding:12px 14px;margin:0 0 16px 0;font-size:11px;color:#475569;line-height:1.55;">
-          <strong style="color:#0f172a;">Verification-Backed Trade Assurance:</strong> ${escapeEmailHtml(escrowNoticeText)}
+          <strong style="color:#0f172a;">Verification & Direct Bank-to-Bank Settlement:</strong> ${escapeEmailHtml(escrowNoticeText)}
         </div>
       `);
     }
@@ -3095,7 +3095,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
               {/* SECTION: TRADE ASSURANCE NOTICE */}
               {sectionVisibility.escrowBadge && formData.includeEscrowBadge !== false && (
                 <div className="rounded-xl border border-slate-200 overflow-hidden">
-                  {renderSectionActionToolbar('escrowBadge', 'Section: Trade Assurance Notice', () => toggleBuiltinSection('escrowBadge', false))}
+                  {renderSectionActionToolbar('escrowBadge', 'Section: Verification & Settlement Notice', () => toggleBuiltinSection('escrowBadge', false))}
                   {editingSectionKey === 'escrowBadge' && (
                     <div className="p-3 bg-white border-b border-slate-200 text-xs">
                       <textarea
@@ -3107,7 +3107,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                     </div>
                   )}
                   <div className="bg-slate-100 p-3 text-[11px] text-slate-600 leading-relaxed">
-                    <strong className="text-slate-900">Verification-Backed Trade Assurance:</strong> {escrowNoticeText}
+                    <strong className="text-slate-900">Verification & Direct Bank-to-Bank Settlement:</strong> {escrowNoticeText}
                   </div>
                 </div>
               )}
@@ -3449,7 +3449,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
               Melissa Prezios (MP Commodity Brokers Australia Pty Ltd &bull; <span className="font-mono text-cyan-300">melissa@mpcommoditybrokers.com</span>)
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed max-w-3xl">
-              Sends Melissa the consolidated <strong className="text-white">Fuel &amp; Petroleum Deal Schedule (DEAL-TH-AU-61648-FUEL)</strong>, Platts &amp; SBLC-Only terms, <strong className="text-emerald-300">$50,000.00 USD</strong> Trade Assurance settlement status (<strong className="text-cyan-300">TH-VAULT-AU-61648</strong>), and the complete <strong className="text-amber-300">6-Stage Execution &amp; Settlement Timeline</strong> (~36h left in 48h window).
+              Sends Melissa the consolidated <strong className="text-white">Fuel &amp; Petroleum Deal Schedule (DEAL-TH-AU-61648-FUEL)</strong>, Platts &amp; SBLC-Only terms, <strong className="text-emerald-300">$50,000.00 USD</strong> Verification & Bank-to-Bank Settlement settlement status (<strong className="text-cyan-300">TH-VAULT-AU-61648</strong>), and the complete <strong className="text-amber-300">6-Stage Execution &amp; Settlement Timeline</strong> (~36h left in 48h window).
             </p>
           </div>
 
@@ -4058,7 +4058,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
                     onChange={e => toggleBuiltinSection('escrowBadge', e.target.checked)}
                     className="rounded text-blue-600"
                   />
-                  <span className="font-semibold">Include 100% Verification-Backed Trade Assurance Notice</span>
+                  <span className="font-semibold">Include 100% Verification-Backed Verification & Settlement Notice</span>
                 </label>
               </div>
             </div>
@@ -4485,7 +4485,7 @@ export const CustomEmailDispatcherAdminModule: React.FC<CustomEmailDispatcherPro
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                    Custom Closing / Trade Assurance Note
+                    Custom Closing / Verification & Bank-to-Bank Settlement Note
                   </label>
                   <textarea
                     rows={2}

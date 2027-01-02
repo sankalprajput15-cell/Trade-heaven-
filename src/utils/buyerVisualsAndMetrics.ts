@@ -206,9 +206,9 @@ export function resolveVerifiedBuyerBanner(
     // Mapped-category uniqueness: seed-pick within [deterministic head,
     // ...same-sector variants], skipping used banners, so repeated buyers
     // in one category do not all show the identical deterministic image.
-    const sectorPool = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS[detectBuyerVisualSector(buyer)] || [];
+    const sectorPool: readonly string[] = VISUALLY_VERIFIED_BUYER_IMAGE_POOLS[detectBuyerVisualSector(buyer)] || [];
     const kw = fixedSubject.toLowerCase();
-    const sameCategory = sectorPool.filter((u) => {
+    const sameCategory = sectorPool.filter((u: string) => {
       const f = u.toLowerCase();
       if (/sunflower/.test(kw)) return /sunflower/.test(f);
       if (/\bespo\b/.test(kw)) return /espo/.test(f);

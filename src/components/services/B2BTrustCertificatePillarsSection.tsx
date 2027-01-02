@@ -34,7 +34,7 @@ const TRUST_PILLARS: CredentialCriterion[] = [
       'Confirms that the manufacturer or exporter follows repeatable, documented, and audited quality management systems rather than ad-hoc production.',
     whatItProves:
       'Demonstrates standardized raw-material inspection, calibrated manufacturing lines, non-conformance corrective workflows, and batch-level traceability prior to container sealing.',
-    auditingAuthority: 'SGS · Bureau Veritas · TÜV Rheinland · ISO Accredited Registrars',
+    auditingAuthority: 'Independent Accredited Quality Registrars (arranged directly by buyer/supplier)',
     requiredDocuments: [
       'Valid ISO 9001:2015 Quality Management System Certificate with IAF accreditation seal',
       'Standard Operating Procedures (SOP) & In-Line Quality Control (IQC / IPQC / OQC) logs',
@@ -65,7 +65,7 @@ const TRUST_PILLARS: CredentialCriterion[] = [
       'Verified Corporate Beneficiary Bank Account Comfort Letter (matching legal entity name)'
     ],
     verificationCriteria: [
-      'Continuous penetration testing and cryptographic hash verification on all issued Trade Assurance Certificates',
+      'Verification checks on listed company certificate references',
       'Multi-factor signatory verification before any supplier IBAN/SWIFT settlement coordinate can be registered',
       'Strict anti-circumvention and role-based access control (RBAC) protecting buyer RFQ specifications'
     ],
@@ -103,12 +103,12 @@ const TRUST_PILLARS: CredentialCriterion[] = [
       'Replaces self-written marketing claims ("we are committed to quality") with objective, third-party evaluator proof that reduces buyer risk and accelerates procurement.',
     whatItProves:
       'Provides an unbiased audit dossier compiled by independent inspectors who physically verify factory machinery, raw material inventory, headcount, and export loading bays.',
-    auditingAuthority: 'SGS · Intertek · Bureau Veritas · Trade Heaven Sovereign Audit Division',
+    auditingAuthority: 'Independent Third-Party Inspection Firms (contracted by buyer/supplier)',
     requiredDocuments: [
-      'On-Site Factory & Warehouse Physical Audit Report with timestamped geo-tagged photography',
-      'Production Capacity & Machinery Asset Schedule verified by third-party field engineers',
-      'Past 12-Month Customs Bill of Lading (B/L) & Shipping Export History Verification',
-      'Cryptographically Signed Trade Assurance Certificate (Serial Format: THC-2026-XXXX)'
+      'On-Site Factory & Warehouse Inspection Report with timestamped photography (where arranged)',
+      'Production Capacity & Machinery Asset Schedule',
+      'Export Shipping & Bill of Lading (B/L) History Documentation',
+      'Trade Heaven Reference Serial Number (where issued)'
     ],
     verificationCriteria: [
       'Unannounced or scheduled physical plant inspection conducted independent of supplier self-declarations',
@@ -420,16 +420,16 @@ export const B2BTrustCertificatePillarsSection: React.FC<B2BTrustCertificatePill
 
         <div className="p-6 rounded-2xl bg-slate-900 text-white border border-slate-800 space-y-3">
           <div className="text-xs font-bold uppercase tracking-wider text-amber-400">
-            Trade Heaven Verified Trust Certificate (THC-2026-XXXX)
+            Supplier Profile &amp; Verification Overview
           </div>
           <h4 className="text-base font-bold text-white">
-            Independent Third-Party Audited Credential
+            Buyer Due-Diligence Information
           </h4>
           <ul className="space-y-2 text-xs sm:text-sm text-slate-300">
-            <li>• Live searchable serial number verifying ISO 9001, SOC 2 / ISO 27001, and country-specific government tax &amp; legal standing (GST/IEC in India; EIN, VAT/EORI, ABN, TRN, or USCC globally)</li>
-            <li>• On-site factory and pre-shipment assay conducted by SGS, Bureau Veritas, or TÜV Rheinland</li>
-            <li>• Verification-Backed Trade Assurance with Inspection-Triggered Bank Settlement</li>
-            <li>• Instant comfort letter &amp; cryptographic hash for fast-track vendor procurement approval</li>
+            <li>• Review supplier-submitted profile details, product specs, and origin country information</li>
+            <li>• Request original government registrations and quality certificates directly from the supplier</li>
+            <li>• Arrange any independent pre-shipment inspection directly under your written sales contract</li>
+            <li>• Settle commercial orders directly bank-to-bank; Trade Heaven does not hold funds</li>
           </ul>
         </div>
       </div>

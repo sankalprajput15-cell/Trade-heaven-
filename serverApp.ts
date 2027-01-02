@@ -2688,6 +2688,21 @@ function requireAdminApiAuth(req: express.Request, res: express.Response, next: 
   return next();
 }
 
+// Authenticated user JWT guard (allows BUYER, SUPPLIER, or ADMIN) for buyer RFQ posting & WhatsApp queue
+function requireAuthenticatedApiUser(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const authHeader = String(req.headers.authorization || '').trim();
+  const bearerToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : '';
+  if (!bearerToken) {
+    return res.status(401).json({ success: false, message: 'Please sign in to perform this action.' });
+  }
+  const payload = verifyServerJwt(bearerToken);
+  if (!payload || !payload.email) {
+    return res.status(401).json({ success: false, message: 'Invalid or expired session token. Please sign in again.' });
+  }
+  (req as any).authPayload = payload;
+  return next();
+}
+
 app.get('/api/v1/admin/seo-health', requireAdminApiAuth, (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const health = seoEcosystem.getAdminHealthReport();
@@ -3121,15 +3136,23 @@ app.delete('/api/v1/suppliers/:id', requireAdminApiAuth, (req, res) => {
   }
 });
 
-// REST CRUD endpoints for RFQs with live SEO ecosystem events (Admin JWT protected)
-app.post('/api/v1/rfqs', requireAdminApiAuth, (req, res) => {
+// REST CRUD endpoints for RFQs — buyers, suppliers, and admins can post RFQs (JWT verified)
+app.post('/api/v1/rfqs', requireAuthenticatedApiUser, (req, res) => {
   try {
     const body = req.body || {};
+    const authUser = (req as any).authPayload || {};
+    const isAdminPoster =
+      authUser.role === 'ADMIN' &&
+      AUTHORIZED_ROOT_ADMIN_EMAILS.has(normalizeRecipientEmail(String(authUser.email || '')));
     const title = String(body.title || body.productName || '').trim();
     if (!title) return res.status(400).json({ success: false, message: 'RFQ title is required.' });
     const nowIso = new Date().toISOString();
     const id = String(body.id || `rfq-${Date.now()}`).trim();
     const slug = slugifySeoSegment(body.slug || title, id);
+    const country = String(body.country || body.buyerCountry || authUser.country || '').trim();
+    if (!country) {
+      return res.status(400).json({ success: false, message: 'Country is required for RFQ posting.' });
+    }
     const rfqRecord: any = {
       id,
       raw_id: Date.now(),
@@ -3137,18 +3160,23 @@ app.post('/api/v1/rfqs', requireAdminApiAuth, (req, res) => {
       title,
       productName: title,
       category: String(body.category || 'General Sourcing').trim(),
-      country: String(body.country || body.buyerCountry || 'United States').trim(),
-      buyerCountry: String(body.country || body.buyerCountry || 'United States').trim(),
-      buyerName: String(body.buyerName || body.buyer_name || '').trim(),
-      buyerEmail: String(body.buyerEmail || body.buyer_email || '').trim(),
+      country,
+      buyerCountry: country,
+      buyerId: String(authUser.userId || authUser.id || '').trim() || undefined,
+      buyerName: String(body.buyerName || body.buyer_name || authUser.name || '').trim(),
+      buyerEmail: String(authUser.email || body.buyerEmail || body.buyer_email || '').trim(),
       buyerPhone: String(body.buyerPhone || body.buyer_phone || '').trim(),
-      buyerCompany: String(body.buyerCompany || body.buyer_company || '').trim(),
+      buyerCompany: String(body.buyerCompany || body.buyer_company || authUser.companyName || '').trim(),
       quantity: String(body.quantity || '100'),
-      unit: String(body.unit || 'MT'),
+      unit: String(body.unit || 'Units'),
       targetPrice: String(body.targetPrice || ''),
       specifications: String(body.description || body.specifications || '').trim(),
       detailedRequirements: String(body.description || body.specifications || '').trim(),
-      status: String(body.status || 'OPEN').toUpperCase(),
+      status: String(isAdminPoster ? (body.status || 'OPEN') : 'OPEN').toUpperCase(),
+      source: 'user_submitted',
+      provenance: 'platform_submitted',
+      buyerVerified: false,
+      reviewStatus: isAdminPoster ? 'APPROVED' : 'PENDING_ADMIN_REVIEW',
       expiresAt: body.expiresAt || body.expiryDate || undefined,
       expiryDate: body.expiresAt || body.expiryDate || undefined,
       persisted: true,
@@ -3159,6 +3187,20 @@ app.post('/api/v1/rfqs', requireAdminApiAuth, (req, res) => {
     saveRfqMarketStoreToDisk();
     invalidateUpstreamRfqsCache();
     servedDistHtmlCache = null;
+    const logRole: 'BUYER' | 'SUPPLIER' | 'ADMIN' | 'VERIFIER' | 'SYSTEM' | 'GUEST' =
+      authUser.role === 'ADMIN' || authUser.role === 'SUPPLIER' || authUser.role === 'BUYER'
+        ? authUser.role
+        : 'BUYER';
+    logServerActivity(
+      req,
+      'RFQ_CREATED',
+      String(authUser.email || 'user'),
+      logRole,
+      '/api/v1/rfqs',
+      `Created RFQ ${id} (${title}) in ${country} [${rfqRecord.reviewStatus}]`,
+      'SUCCESS',
+      id
+    );
     seoEcosystem.emitSeoEvent({
       type: rfqRecord.status === 'EXPIRED' ? 'ENTITY_EXPIRED' : 'ENTITY_PUBLISHED',
       entityType: 'RFQ',
@@ -3171,6 +3213,106 @@ app.post('/api/v1/rfqs', requireAdminApiAuth, (req, res) => {
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err?.message || 'Failed to create RFQ' });
   }
+});
+
+// Honest WhatsApp Automation Queue, Webhook & wa.me Fallback (NO fake "sent" status)
+const WHATSAPP_DESK_DIGITS = '918532934479';
+const WHATSAPP_DATA_DIR = path.join(process.cwd(), 'data');
+const WHATSAPP_QUEUE_FILE = path.join(WHATSAPP_DATA_DIR, 'whatsapp_outbox_queue.json');
+let serverWhatsappQueue: any[] = (() => {
+  try {
+    if (fs.existsSync(WHATSAPP_QUEUE_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(WHATSAPP_QUEUE_FILE, 'utf8'));
+      return Array.isArray(parsed) ? parsed : [];
+    }
+  } catch {}
+  return [];
+})();
+function saveWhatsappQueueToDisk() {
+  try {
+    fs.mkdirSync(WHATSAPP_DATA_DIR, { recursive: true });
+    fs.writeFileSync(WHATSAPP_QUEUE_FILE, JSON.stringify(serverWhatsappQueue.slice(0, 500), null, 2), 'utf8');
+  } catch {}
+}
+function isWhatsappCloudConfigured(): boolean {
+  return Boolean(
+    String(process.env.WHATSAPP_ACCESS_TOKEN || '').trim() &&
+    String(process.env.WHATSAPP_PHONE_NUMBER_ID || '').trim()
+  );
+}
+app.get('/api/v1/whatsapp/status', (_req, res) => {
+  const configured = isWhatsappCloudConfigured();
+  return res.json({
+    success: true,
+    configured,
+    live: false,
+    mode: configured ? 'CONFIGURED_READY_FOR_VERIFICATION' : 'NOT_LIVE_FALLBACK_QUEUE',
+    fallbackUrl: `https://wa.me/${WHATSAPP_DESK_DIGITS}`,
+    queueSize: serverWhatsappQueue.length,
+    note: configured
+      ? 'Credentials present; verify live webhook delivery before marking LIVE.'
+      : 'WhatsApp Business API credentials not configured. Outbound messages are queued locally with a manual wa.me fallback link and are NOT sent automatically.'
+  });
+});
+app.get('/api/v1/admin/whatsapp-queue', requireAdminApiAuth, (_req, res) => {
+  return res.json({
+    success: true,
+    configured: isWhatsappCloudConfigured(),
+    mode: isWhatsappCloudConfigured() ? 'CONFIGURED_READY_FOR_VERIFICATION' : 'NOT_LIVE_FALLBACK_QUEUE',
+    items: serverWhatsappQueue
+  });
+});
+app.post('/api/v1/whatsapp/queue', (req, res) => {
+  const body = req.body || {};
+  const message = String(body.message || '').trim().slice(0, 1200);
+  const recipient = String(body.to || WHATSAPP_DESK_DIGITS).replace(/[^\d+]/g, '').slice(0, 20) || WHATSAPP_DESK_DIGITS;
+  if (!message) {
+    return res.status(400).json({ success: false, message: 'Message text is required.' });
+  }
+  const id = `wa-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const waFallbackDigits = recipient.replace(/^\+/, '') || WHATSAPP_DESK_DIGITS;
+  const fallbackUrl = `https://wa.me/${waFallbackDigits}?text=${encodeURIComponent(message)}`;
+  const entry = {
+    id,
+    recipient,
+    template: String(body.template || 'manual_inquiry').trim().slice(0, 80),
+    message,
+    entityType: String(body.entityType || '').trim().slice(0, 40) || undefined,
+    entityId: String(body.entityId || '').trim().slice(0, 80) || undefined,
+    status: 'QUEUED_NOT_SENT',
+    liveApiConfigured: isWhatsappCloudConfigured(),
+    fallbackUrl,
+    createdAt: new Date().toISOString()
+  };
+  serverWhatsappQueue.unshift(entry);
+  saveWhatsappQueueToDisk();
+  logServerActivity(req, 'WHATSAPP_QUEUED', String(body.senderEmail || 'guest'), 'GUEST', '/api/v1/whatsapp/queue', `Queued WhatsApp message ${id} (${entry.status}; NOT LIVE)`, 'SUCCESS', id);
+  return res.status(201).json({
+    success: true,
+    sent: false,
+    status: 'QUEUED_NOT_SENT',
+    mode: isWhatsappCloudConfigured() ? 'CONFIGURED_NOT_DISPATCHED' : 'NOT_LIVE_FALLBACK_QUEUE',
+    fallbackUrl,
+    data: entry
+  });
+});
+app.get('/api/v1/whatsapp/webhook', (req, res) => {
+  const mode = String(req.query['hub.mode'] || '');
+  const token = String(req.query['hub.verify_token'] || '');
+  const challenge = String(req.query['hub.challenge'] || '');
+  const expected = String(process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN || '').trim();
+  if (mode === 'subscribe' && expected && token === expected) {
+    return res.status(200).send(challenge);
+  }
+  return res.status(expected ? 403 : 503).json({
+    success: false,
+    message: expected ? 'Webhook verification token mismatch.' : 'WHATSAPP_WEBHOOK_VERIFY_TOKEN not configured.'
+  });
+});
+app.post('/api/v1/whatsapp/webhook', (req, res) => {
+  const entryCount = Array.isArray(req.body?.entry) ? req.body.entry.length : 0;
+  logServerActivity(req, 'WHATSAPP_WEBHOOK_RECEIVED', 'webhook', 'SYSTEM', '/api/v1/whatsapp/webhook', `Received WhatsApp webhook payload (entries=${entryCount})`, 'SUCCESS');
+  return res.status(200).json({ success: true, received: true });
 });
 
 const updateRfqHandler: express.RequestHandler = (req, res) => {
@@ -32967,7 +33109,7 @@ ABSOLUTE ZERO-FABRICATION RULES:
           paymentTerms: String(item.paymentTerms || 'LC / TT').trim(),
           detailedRequirements: String(item.detailedRequirements || '').trim(),
           buyerName: String(item.buyerName || '').trim(),
-          buyerCompany: String(item.buyerCompany || 'Verified Direct Buyer').trim(),
+          buyerCompany: String(item.buyerCompany || '').trim(),
           buyerCountry: country,
           buyerEmail: validEmail,
           buyerPhone: validPhone,
@@ -49299,6 +49441,9 @@ async function startServer() {
         }
 
         // Strict 404 gate for unknown non-file routes in dist mode (no soft-404 homepage fallback)
+        if (cleanRouteSeg === 'premium' || cleanRouteSeg === 'pricing') {
+          return res.redirect(301, '/premium-services');
+        }
         const isRootPath = !cleanRouteSeg || cleanRouteSeg === 'index.html';
         const isValidKnownDynamicPath =
           isRootPath ||
@@ -49320,6 +49465,10 @@ async function startServer() {
           cleanRouteSeg === 'us-wholesale' ||
           cleanRouteSeg === 'premium-services' ||
           cleanRouteSeg === 'success-stories' ||
+          cleanRouteSeg === 'login' ||
+          cleanRouteSeg === 'signin' ||
+          cleanRouteSeg === 'register' ||
+          cleanRouteSeg === 'signup' ||
           cleanRouteSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
           cleanRouteSeg.startsWith('p/') ||
           /^company\/[a-z0-9-]+$/i.test(cleanRouteSeg) ||
@@ -49478,6 +49627,9 @@ async function startServer() {
             if (seoSsrDev && seoSsrDev.status === 301 && seoSsrDev.redirectTo) {
               return res.redirect(301, seoSsrDev.redirectTo);
             }
+            if (cleanDevSeg === 'premium' || cleanDevSeg === 'pricing') {
+              return res.redirect(301, '/premium-services');
+            }
             const isValidDevKnownPath =
               isDevRootPath ||
               cleanDevSeg === 'shop' ||
@@ -49497,6 +49649,10 @@ async function startServer() {
               cleanDevSeg === 'us-wholesale' ||
               cleanDevSeg === 'premium-services' ||
               cleanDevSeg === 'success-stories' ||
+              cleanDevSeg === 'login' ||
+              cleanDevSeg === 'signin' ||
+              cleanDevSeg === 'register' ||
+              cleanDevSeg === 'signup' ||
               cleanDevSeg === 'en590-diesel-10ppm-jet-fuel-a1-icumsa-45-sugar' ||
               cleanDevSeg.startsWith('us-wholesale/') ||
               cleanDevSeg.startsWith('p/') ||

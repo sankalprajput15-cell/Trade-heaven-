@@ -322,7 +322,7 @@ export const LiveSectionEditModal: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Audited Factories</label>
+                  <label className="block font-bold text-slate-700 mb-1">Listed Suppliers</label>
                   <input
                     type="text"
                     value={formData.homepage.activeSuppliersCount}

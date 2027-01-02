@@ -218,7 +218,7 @@ export const PostSellOfferView: React.FC<Props> = ({
       supplierName,
       supplierCountry: resolvedCountry,
       supplierTier: resolvedTier,
-      supplierTrustScore: userVendorProfile.trustScore || 95,
+      supplierTrustScore: typeof userVendorProfile.trustScore === 'number' ? userVendorProfile.trustScore : undefined,
       specifications: [
         { name: 'Material Standard', value: 'Aerospace Grade 6061-T6' },
         { name: 'Certification', value: 'ISO 9001:2015, CE, RoHS' }

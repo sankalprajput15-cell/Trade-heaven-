@@ -855,7 +855,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
               <div className="text-[11px] text-amber-300">{MELISSA_DEAL_AND_TIMELINE.volumeAllocation}</div>
             </div>
             <div className="bg-white/5 border border-white/15 rounded-xl p-2.5">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Verification-Backed Trade Assurance</div>
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bank-to-Bank Settlement</div>
               <div className="font-bold text-emerald-300 mt-0.5">
                 {MELISSA_DEAL_AND_TIMELINE.escrowBalanceUsd} ({MELISSA_DEAL_AND_TIMELINE.vaultReference})
               </div>
@@ -1653,7 +1653,7 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
                         orderId: tp.id,
                         issuedAt: tp.createdAt,
                         title: tp.productTitle,
-                        description: `Verification-Backed Trade Assurance Contract between ${tp.buyerCompany} and ${tp.supplierCompany}`,
+                        description: `Direct Bank-to-Bank Settlement Reference between ${tp.buyerCompany} and ${tp.supplierCompany}`,
                         type: 'PROFORMA_INVOICE',
                         amountUsd: tp.totalAmountUsd,
                         convertedAmountFormatted: `${formatPrice(tp.totalAmountUsd)} (${curr.code})`,
@@ -2573,8 +2573,8 @@ export const BuyerSupplierDashboard: React.FC<Props> = ({
                   </div>
 
                   <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-900 space-y-1">
-                    <span className="font-bold block">🛡️ Trade Heaven Assurance &amp; trade protection Included</span>
-                    <span>The buyer has opted into Verification-Backed Trade Assurance (Inspection-Triggered Bank Settlement via SWIFT MT103 / DLC / CAD). Trade Heaven is a verification platform—not a bank or custodial holder—and payments settle directly bank-to-bank upon verified inspection.</span>
+                    <span className="font-bold block">Direct Bank-to-Bank Settlement Notice</span>
+                    <span>Trade Heaven is a B2B directory and inquiry platform—not a bank or custodial holder. Commercial payments settle directly bank-to-bank between buyer and supplier under their own written agreement.</span>
                   </div>
 
                   <div className="text-center pt-2">

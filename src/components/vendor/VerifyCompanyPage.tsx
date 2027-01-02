@@ -131,7 +131,7 @@ export const VerifyCompanyPage: React.FC<VerifyCompanyPageProps> = ({
                     <tr>
                       <th className="bg-slate-50 px-4 py-3 font-semibold text-slate-700">Verification</th>
                       <td className="px-4 py-3 text-slate-900 font-semibold">
-                        KYB Verified · Documents Checked — not payment cover
+                        Supplier listings · Direct contact — not payment cover
                       </td>
                     </tr>
                   )}

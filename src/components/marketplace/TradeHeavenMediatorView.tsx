@@ -1026,10 +1026,10 @@ export const TradeHeavenMediatorView: React.FC<Props> = ({ embedded = false }) =
               <form onSubmit={handleLockEscrow} className="space-y-4">
                 <div className="pb-3 border-b border-slate-100">
                   <h3 className="text-sm font-bold text-slate-900">
-                    02. Trade Assurance Verification Hold
+                    02. Bank-to-Bank Settlement Reference
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Verifies available balance and logs a Verification-Backed Trade Assurance commitment (`ASSURANCE_HOLD`).
+                    Records a reference entry for direct bank-to-bank settlement discussions (`ASSURANCE_HOLD`). Trade Heaven does not hold funds.
                   </p>
                 </div>
 

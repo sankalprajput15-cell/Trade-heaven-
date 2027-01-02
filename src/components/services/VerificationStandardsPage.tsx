@@ -17,24 +17,24 @@ import { ActiveView } from '../../types';
 
 export const VERIFICATION_STANDARDS_FAQS: Array<{ question: string; answer: string }> = [
   {
-    question: 'What does Trade Heaven KYB supplier verification check?',
+    question: 'What information can suppliers submit for Trade Heaven listing review?',
     answer:
-      'Every supplier undergoing Trade Heaven KYB verification submits government incorporation certificates, active tax or VAT/GST/EIN registration numbers, export-import license records, authorized signatory identification, and beneficial ownership disclosures matched against official public registries.',
+      'Suppliers may submit business registration details, tax or GST/VAT registration references, and export profile information. Buyers should independently verify credentials before signing commercial contracts.',
   },
   {
-    question: 'How do SGS, Intertek, and Bureau Veritas inspections work on bulk orders?',
+    question: 'How do independent pre-shipment inspections work on bulk orders?',
     answer:
-      'Before loading cargo at the port of origin, accredited third-party inspectors (SGS, Intertek, or Bureau Veritas) verify physical unit counts, net weight, moisture/grade specifications, packaging integrity, and container loading photos directly against the signed Proforma Invoice.',
+      'Buyers and suppliers may independently engage a third-party inspection agency to check unit counts, weight, grade specifications, packaging, and container loading before shipment under their own sales contract.',
   },
   {
-    question: 'Does Trade Heaven hold buyer funds in an escrow account?',
+    question: 'Does Trade Heaven hold buyer funds in custody?',
     answer:
-      'No. Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All commercial settlements take place directly bank-to-bank between buyer and supplier via SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / UCP 600), Standby Letter of Credit (SBLC), or Cash Against Documents (CAD / D/P).',
+      'No. Trade Heaven is a B2B trade directory and inquiry platform—not a bank or custodial fund holder. All commercial settlements take place directly bank-to-bank between buyer and supplier via SWIFT MT103 / T/T, Documentary Letter of Credit (DLC / UCP 600), Standby Letter of Credit (SBLC), or Cash Against Documents (CAD / D/P).',
   },
   {
-    question: 'How can a US, Canadian, or European buyer verify a supplier’s certificate online?',
+    question: 'How can a buyer check a supplier profile or reference record?',
     answer:
-      'Every issued Trade Assurance and B2B Trust Certificate carries a unique serial identifier that importers can verify in the online Certificate Registry or confirm 24/7 with our compliance desk before opening an L/C or wiring an initial deposit.',
+      'Importers can review submitted supplier details on each storefront profile, request original government and bank records directly from the supplier, and contact our support desk for listing assistance.',
   },
 ];
 
@@ -52,9 +52,9 @@ export const VERIFICATION_STANDARDS_JSONLD: Record<string, any> = {
       '@type': 'WebPage',
       '@id': 'https://tradeheaven.net/verification-standards#webpage',
       url: 'https://tradeheaven.net/verification-standards',
-      name: 'B2B Supplier Verification Standards & KYB Compliance | Trade Heaven',
+      name: 'Verification Information & Direct Settlement Overview | Trade Heaven',
       description:
-        'How Trade Heaven verifies international manufacturers via KYB corporate audits, SGS/Intertek pre-shipment inspection, and direct bank-to-bank SWIFT/DLC settlement standards.',
+        'Overview of Trade Heaven supplier listing review, buyer due-diligence guidance, and direct bank-to-bank settlement practices.',
       isPartOf: { '@id': 'https://tradeheaven.net/#website' },
       publisher: { '@id': 'https://tradeheaven.net/#organization' },
     },
@@ -75,24 +75,24 @@ export const VERIFICATION_STANDARDS_JSONLD: Record<string, any> = {
 
 const AUDIT_STAGES: Array<{ stage: string; scope: string; verificationSource: string }> = [
   {
-    stage: 'Stage 1: Corporate & Legal Entity (KYB)',
-    scope: 'Certificate of incorporation, active operational status, MCA / Secretary of State / Companies House filing, and beneficial ownership.',
-    verificationSource: 'Official government corporate & tax registries (EIN, GST, IEC, VAT, EORI)',
+    stage: 'Stage 1: Business Profile Review',
+    scope: 'Basic company profile details, contact information, and submitted business registration references.',
+    verificationSource: 'Submitted supplier profile fields and public registry checks where available',
   },
   {
-    stage: 'Stage 2: Export Licensing & Sanctions Screening',
-    scope: 'Authorized exporter registration, HS classification alignment, OFAC / EU / UN sanctions & PEP screening of company officers.',
-    verificationSource: 'National customs databases & international sanctions lists',
+    stage: 'Stage 2: Export Category & Product Alignment',
+    scope: 'Review of product descriptions, HS classification fields, and origin country metadata.',
+    verificationSource: 'Supplier-submitted catalog specifications',
   },
   {
-    stage: 'Stage 3: Factory Capability & Quality Systems',
-    scope: 'Machinery lines, monthly output capacity, ISO 9001 / HACCP / CE / FDA Food Facility Registration documentation review.',
-    verificationSource: 'On-site factory walkthrough, utility records, and accredited lab certificates',
+    stage: 'Stage 3: Buyer-Requested Compliance Records',
+    scope: 'Buyers should request current quality, food-safety, or export certificates directly from the supplier.',
+    verificationSource: 'Direct document exchange between buyer and supplier',
   },
   {
-    stage: 'Stage 4: Pre-Shipment Cargo & Document Control',
-    scope: 'Independent lot sampling, quantity/weight verification, container seal confirmation, and Bill of Lading compliance check.',
-    verificationSource: 'SGS, Intertek, or Bureau Veritas inspection certificates prior to SWIFT/L/C settlement',
+    stage: 'Stage 4: Optional Independent Inspection',
+    scope: 'Pre-shipment quantity, weight, and loading checks arranged independently between buyer and supplier.',
+    verificationSource: 'Third-party inspection firm contracted directly by buyer/supplier',
   },
 ];
 
@@ -104,7 +104,7 @@ const SETTLEMENT_METHODS: Array<{
   {
     title: 'Documentary Letter of Credit (DLC / MT700)',
     description:
-      'Governed by ICC UCP 600 rules. Funds settle bank-to-bank only when the exporter presents compliant shipping bills of lading and third-party SGS/Intertek inspection certificates.',
+      'Governed by ICC UCP 600 rules. Funds settle bank-to-bank only when the exporter presents compliant shipping bills of lading and any buyer-requested independent inspection certificates.',
     icon: Landmark,
   },
   {
@@ -139,15 +139,15 @@ export const VerificationStandardsPage: React.FC<VerificationStandardsPageProps>
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-black text-[#0F294D] tracking-tight leading-tight">
-            Trade Heaven Supplier Verification Standards, KYB Audits &amp; Bank Settlement Protocol
+            Trade Heaven Verification Standards &amp; Direct Bank Settlement Overview
           </h1>
 
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-3xl">
-            Operated by TradeHeaven Ecom Solution LLP, Trade Heaven is a B2B trade facilitation and
-            verification platform—not a bank or custodial fund holder. Every verified exporter and
-            institutional importer on our network is screened through a four-stage KYB legal audit,
-            factory capability verification, and optional SGS, Intertek, or Bureau Veritas cargo
-            inspection supporting direct bank-to-bank settlement (SWIFT MT103 / T/T, DLC, SBLC, and CAD).
+            Operated by TradeHeaven Ecom Solution LLP, Trade Heaven is a Global B2B Wholesale
+            Marketplace—not a bank or custodial fund holder. We focus on specification-first
+            matching, KYC/compliance checks before introduction, source-backed listings, and
+            direct bank-to-bank payment between buyer and supplier (SWIFT MT103 / T/T, DLC, SBLC,
+            and CAD).
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -188,11 +188,12 @@ export const VerificationStandardsPage: React.FC<VerificationStandardsPageProps>
               id="verification-stages-heading"
               className="text-xl sm:text-2xl font-extrabold text-[#0F294D] tracking-tight"
             >
-              Four-Stage KYB &amp; Pre-Shipment Inspection Protocol
+              Four-Stage Profile &amp; Pre-Shipment Review Guide
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Before a manufacturer receives verified status or participates in institutional RFQs for
-              US, Canadian, or European trade corridors, our compliance desk reviews all four tiers below:
+              Before engaging in bulk cross-border transactions, buyers and suppliers should follow
+              these four practical review stages (independent verification by the buyer is always
+              recommended):
             </p>
           </div>
 
@@ -292,7 +293,7 @@ export const VerificationStandardsPage: React.FC<VerificationStandardsPageProps>
                 id="verification-cta-heading"
                 className="text-xl sm:text-2xl font-black tracking-tight text-white"
               >
-                Request Supplier Due Diligence or Pre-Shipment SGS Audit
+                Request Listing Review or Independent Inspection Guidance
               </h2>
               <p className="text-sm text-slate-200 leading-relaxed">
                 Need a 7-day B2B Trust Certificate check on an overseas exporter before issuing a

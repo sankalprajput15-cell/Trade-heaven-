@@ -49,8 +49,6 @@ const COMMON_CERTIFICATIONS = [
   'FDA Registered (USA)',
   'RoHS & REACH Compliant',
   'BSCI Social Audit',
-  'SGS Verified Facility',
-  'TÜV Rheinland Audited',
   'GMP Certified',
   'OEKO-TEX Standard 100'
 ];
@@ -74,7 +72,7 @@ export const OnboardWithUsPage: React.FC<Props> = ({
   const [phoneOrWhatsapp, setPhoneOrWhatsapp] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
-  const [country, setCountry] = useState('United States');
+  const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
   const [businessType, setBusinessType] = useState<'Factory / Manufacturer' | 'OEM / ODM Exporter' | 'Corporate Importer' | 'Wholesale Distributor' | 'Trade House'>('Corporate Importer');
   const [legalRegistrationNumber, setLegalRegistrationNumber] = useState('');
@@ -146,15 +144,13 @@ export const OnboardWithUsPage: React.FC<Props> = ({
     setSelectedCertifications([
       'ISO 9001:2015 (Quality)',
       'CE Marking (European Conformity)',
-      'RoHS & REACH Compliant',
-      'SGS Verified Facility',
-      'TÜV Rheinland Audited'
+      'RoHS & REACH Compliant'
     ]);
     setSelectedIncoterms(['FOB', 'CIF', 'EXW', 'DDP']);
     setFactoryAddress('850 Precision Parkway, Industrial Park West, Wilmington, DE 19801');
-    setProductionCapacityOrRequirement('250,000 Precision Units / Year • 12 Multi-Axis CNC Workstations • 35,000 m² Audited Floor');
-    setVerificationDocName('ISO_9001_IATF_SGS_Audit_Report_2026.pdf');
-    setUploadedDocSize('3.8 MB (Verified PDF / KYC)');
+    setProductionCapacityOrRequirement('250,000 Precision Units / Year • 12 Multi-Axis CNC Workstations • 35,000 m² Facility');
+    setVerificationDocName('ISO_9001_Sample_Certificate_2026.pdf');
+    setUploadedDocSize('3.8 MB (PDF)');
     setAgreedToVettingPolicy(true);
     setError(null);
     if (targetStep > 1) {
@@ -1245,20 +1241,20 @@ export const OnboardWithUsPage: React.FC<Props> = ({
           <div className="p-6 rounded-3xl bg-emerald-50/60 border border-emerald-200 space-y-4">
             <div className="flex items-center gap-2 text-emerald-800 font-bold text-sm">
               <ShieldCheck className="w-5 h-5 text-emerald-600" />
-              <span>TradeHeaven Verified &amp; trade protection Backed</span>
+              <span>Trade Heaven Direct Listing &amp; Inquiry Network</span>
             </div>
             <ul className="space-y-2.5 text-slate-800 font-medium">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>100% Free registration for genuine buyers and audited factories.</span>
+                <span>Free basic registration for buyers and suppliers.</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Tax ID and CR validation on all corporate onboarding accounts.</span>
+                <span>Business profile fields and optional verification information on onboarding accounts.</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                <span>Funds locked in Swiss Trade Protection Certificate until pre-shipment sign-off.</span>
+                <span>Commercial payments settle directly bank-to-bank under buyer and supplier terms.</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />

@@ -499,10 +499,15 @@ export function resolveSupplierProductMedia(
   }
 
   // First pass: prefer matched products whose resolved photo is NOT yet in usedImageUrls
+  const normKey = (u?: string) => String(u || '').trim().split('?')[0].toLowerCase().replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/i, '');
   for (const prod of matchedProducts) {
     const url = resolveProductPrimaryPhoto(prod, usedImageUrls);
     const urlBase = url ? url.split('?')[0] : '';
-    if (url && !galleryMap.has(url) && (!usedImageUrls || (!usedImageUrls.has(url) && !usedImageUrls.has(urlBase)))) {
+    const urlNorm = normKey(url);
+    const isUsed = Boolean(
+      usedImageUrls && (usedImageUrls.has(url) || usedImageUrls.has(urlBase) || usedImageUrls.has(urlNorm) || usedImageUrls.has(`https://tradeheaven.net${urlNorm}`))
+    );
+    if (url && !galleryMap.has(url) && !isUsed) {
       galleryMap.set(url, {
         url,
         title: prod.title,
@@ -512,6 +517,7 @@ export function resolveSupplierProductMedia(
       if (usedImageUrls && galleryMap.size === 1) {
         usedImageUrls.add(url);
         usedImageUrls.add(urlBase);
+        usedImageUrls.add(urlNorm);
       }
     }
     if (galleryMap.size >= 6) break;

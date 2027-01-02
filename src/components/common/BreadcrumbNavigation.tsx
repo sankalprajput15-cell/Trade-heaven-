@@ -383,7 +383,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           onClick: () => onNavigate('VERIFICATION_STANDARDS')
         });
         list.push({
-          name: 'Supplier Verification Standards & KYB',
+          name: 'Verification Information',
           url: 'https://tradeheaven.net/verification-standards'
         });
         break;
@@ -408,7 +408,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
 
       case 'TRADE_ASSURANCE_PROGRAM':
         list.push({
-          name: 'Trade Assurance Program',
+          name: 'Membership Plans & Pricing',
           url: 'https://tradeheaven.net/trade-assurance',
           view: 'TRADE_ASSURANCE_PROGRAM',
           onClick: () => onNavigate('TRADE_ASSURANCE_PROGRAM')
@@ -430,7 +430,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           onClick: () => onNavigate('TRUST_SAFETY')
         });
         list.push({
-          name: 'Verification-Backed Trade Assurance & Factory Verification',
+          name: 'Trust, Governance & Direct Contact',
           url: 'https://tradeheaven.net/?view=TRUST_SAFETY'
         });
         break;
@@ -456,7 +456,7 @@ export const BreadcrumbNavigation: React.FC<BreadcrumbNavigationProps> = ({
           onClick: () => onNavigate('TRUST_SAFETY')
         });
         list.push({
-          name: 'Trade Assurance Certificate Registry',
+          name: 'Reference Records Lookup',
           url: 'https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE'
         });
         break;

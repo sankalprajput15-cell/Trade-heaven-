@@ -1,23 +1,23 @@
 export const TRADE_ASSURANCE_FAQS: Array<{ question: string; answer: string }> = [
   {
-    question: 'How much does a Trade Heaven Trade Assurance Certificate cost?',
+    question: 'How does Trade Heaven trade facilitation support work?',
     answer:
-      'Trade Heaven Trade Assurance Certificates use custom modular pricing rather than a single fixed rate. Your quote depends on the type of assurance selected, total order value and requested verification scope, Incoterms, and optional verification or inspection modules. Every client receives a written, itemized quote before making any payment—contact Trade Heaven for assistance and pricing tailored to your transaction.',
+      'Trade Heaven focuses on specification-first matching, KYC/compliance checks before introduction, source-backed listings, and direct bank-to-bank payment between buyer and supplier. Optional facilitation support is quoted in writing based on order scope.',
   },
   {
-    question: "Why doesn't Trade Heaven charge a single flat fee?",
+    question: "Why doesn't Trade Heaven charge a single flat facilitation fee?",
     answer:
-      'International B2B transactions differ significantly in risk, volume, and documentation. Bulk commodities, energy or STS (ship-to-ship) deals, and standard wholesale orders require very different levels of KYB/compliance review, inspection coordination, and underwriting. Modular pricing ensures smaller wholesale deals are not overcharged while complex shipments receive the exact coverage they need.',
+      'International B2B transactions differ significantly in risk, volume, and documentation. Bulk commodities and standard wholesale orders require different levels of compliance review and optional inspection coordination. Modular quotes ensure you only pay for the support you request.',
   },
   {
-    question: 'Are third-party fees like bank wires or SGS inspections hidden in the quote?',
+    question: 'Are third-party fees like bank wires or inspections hidden in the quote?',
     answer:
-      "No. Every quote clearly separates Trade Heaven's platform assurance and verification fee from optional third-party costs such as bank wire or LC charges, FX spreads, SGS/Intertek/Bureau Veritas inspection agency fees, or marine cargo insurance.",
+      "No. Every written quote clearly separates Trade Heaven's facilitation fee from optional third-party costs such as bank wire or LC charges, FX spreads, independent inspection agency fees, or marine cargo insurance.",
   },
   {
-    question: 'How are cargo payments settled under a Trade Heaven Trade Assurance Certificate?',
+    question: 'How are cargo payments settled on Trade Heaven?',
     answer:
-      'Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial fund holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103 / T/T, Documentary Letter of Credit DLC / SBLC, or Documentary Collection D/P / CAD) after agreed SGS, Intertek, or Bureau Veritas inspection and document verification. You can verify any certificate serial number online or via the Live 24/7 WhatsApp Trade Desk at +91 85329 34479 (https://wa.me/918532934479).',
+      'Trade Heaven is a Global B2B Wholesale Marketplace—not a bank or custodial fund holder. All cargo payments are settled directly bank-to-bank between buyer and supplier (SWIFT MT103 / T/T, Documentary Letter of Credit DLC / SBLC, or Documentary Collection D/P / CAD). Contact our support desk at help@tradeheaven.net or WhatsApp +91 85329 34479 (https://wa.me/918532934479).',
   },
 ];
 
@@ -44,9 +44,9 @@ export const TRADE_ASSURANCE_FAQ_JSONLD: Record<string, any> = {
       '@type': 'WebPage',
       '@id': 'https://tradeheaven.net/trade-assurance#webpage',
       url: 'https://tradeheaven.net/trade-assurance',
-      name: 'Trade Heaven Trade Assurance Certificate — Program, Verification & Custom Pricing',
+      name: 'Trade Facilitation & Direct Bank Settlement Overview | Trade Heaven',
       description:
-        'Modular, transaction-specific Trade Assurance Certificates for international B2B buyers and suppliers with transparent custom quotes, itemized fees, and online verification.',
+        'Trade Heaven trade facilitation support, KYC/compliance checks before introduction, and direct bank-to-bank settlement between buyer and supplier.',
       isPartOf: {
         '@id': 'https://tradeheaven.net/#website',
       },

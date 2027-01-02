@@ -132,6 +132,24 @@ export function resolveWorldCountryMetaLite(input?: string | null): LiteCountryM
       const match = findCountryByUrlSegmentLite(parts[i]);
       if (match) return match;
     }
+    for (let i = 0; i < parts.length; i++) {
+      const match = findCountryByUrlSegmentLite(parts[i]);
+      if (match) return match;
+    }
+  }
+  // Try hyphen/slash/parenthetical country prefixes (e.g. "United States - TX", "USA-TX", "United Kingdom (UK)")
+  const strippedParen = raw.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  if (strippedParen && strippedParen !== raw) {
+    const parenMatch = findCountryByUrlSegmentLite(strippedParen);
+    if (parenMatch) return parenMatch;
+  }
+  const delimParts = raw
+    .split(/\s*[-–—/|]\s*/)
+    .map(p => p.replace(/\s*\([^)]*\)\s*/g, ' ').trim())
+    .filter(Boolean);
+  for (const part of delimParts) {
+    const match = findCountryByUrlSegmentLite(part);
+    if (match) return match;
   }
   return {
     id: slugifyName(raw) || 'global',

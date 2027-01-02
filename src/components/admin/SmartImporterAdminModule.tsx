@@ -404,6 +404,7 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
       const textChunks = text.trim() ? chunkTextForAi(text) : [''];
       const collected: ImportStagingRow[] = [];
       let usedFallback = false;
+      let fallbackErrorMsg = '';
 
       for (let i = 0; i < textChunks.length; i++) {
         if (isCancelled()) return;
@@ -487,9 +488,11 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
                 });
                 collected.push(cleaned);
               }
+            } else if (!fbRes.ok || fbData?.message) {
+              fallbackErrorMsg = String(fbData?.message || `Server extractor returned HTTP ${fbRes.status}`);
             }
-          } catch {
-            // Keep looping
+          } catch (fbErr: any) {
+            fallbackErrorMsg = String(fbErr?.message || 'Server PDF/text extraction failed.');
           } finally {
             clearTimeout(fbTimer);
             activeAbortRef.current?.signal.removeEventListener('abort', onOuterAbort);
@@ -504,8 +507,8 @@ export const SmartImporterAdminModule: React.FC<SmartImporterAdminModuleProps> =
 
       if (collected.length === 0) {
         setStatusBanner({
-          kind: 'info',
-          text: 'No structured supplier/buyer/product/RFQ rows were detected in that source.',
+          kind: fallbackErrorMsg ? 'error' : 'info',
+          text: fallbackErrorMsg || 'No structured supplier/buyer/product/RFQ rows were detected in that source.',
         });
         return;
       }

@@ -3179,7 +3179,7 @@ export const AdminBuyerChatDeskModule: React.FC = () => {
                       className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                     />
                     <span className="text-slate-700">
-                      <strong>Share Buyer Company &amp; KYB Details</strong> immediately with this supplier (so they see{' '}
+                      <strong>Share Buyer Company &amp; Verification Details</strong> immediately with this supplier (so they see{' '}
                       {selectedIdent?.companyName || 'this buyer company'}
                       {selectedIdent?.companyRegNo ? `, Reg No. ${selectedIdent.companyRegNo}` : ''}
                       {selectedIdent?.vatRegNo ? `, VAT Reg. No. ${selectedIdent.vatRegNo}` : ''}, and Verified status).

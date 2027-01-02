@@ -12750,6 +12750,39 @@ switch ($action) {
                     $price = $pick([9800, 11800, 13600, 15400]);
                     return ['moq' => $moq, 'unit' => 'MT', 'unitSingular' => 'MT', 'price' => $price, 'category' => 'Chemicals, Resins & Fertilizers'];
                 }
+                // 0c2. Optical & Germanium lenses -> Pieces (NEVER Liters/MT/KG!)
+                if (preg_match('/\b(germanium|infrared|ir|thermal|sapphire|znse|zinc\s*selenide|optical|camera|microscope|telescope|laser|aspheric)\b/i', $t) && preg_match('/\b(lens|lenses|prism|mirror|optic|optics)\b/i', $t)) {
+                    $moq = $pick([20, 50, 100, 200]);
+                    $price = preg_match('/germanium|thermal|infrared|\bir\b|znse|sapphire|laser/i', $t) ? $pick([145, 240, 390, 620]) : $pick([24, 55, 110, 195]);
+                    return ['moq' => $moq, 'unit' => 'Pieces', 'unitSingular' => 'Piece', 'price' => $price, 'category' => 'Electronics & Electrical'];
+                }
+                // 0c3. Pool cues -> Pieces; Earrings -> Pairs; Mattresses -> Units
+                if (preg_match('/\b(pool\s*cue|billiard\s*cue|snooker\s*cue)s?\b/i', $t)) {
+                    $moq = $pick([50, 100, 200, 500]);
+                    $price = $pick([18, 34, 58, 95]);
+                    return ['moq' => $moq, 'unit' => 'Pieces', 'unitSingular' => 'Piece', 'price' => $price, 'category' => 'Consumer Goods & Sports'];
+                }
+                if (preg_match('/\b(earrings?|ear\s*studs?)\b/i', $t)) {
+                    $moq = $pick([200, 500, 1000, 2000]);
+                    $price = $pick([2.8, 6.5, 12.0, 22.0]);
+                    return ['moq' => $moq, 'unit' => 'Pairs', 'unitSingular' => 'Pair', 'price' => $price, 'category' => 'Textiles, Yarn & Apparel'];
+                }
+                if (preg_match('/\b(mattress(?:es)?|spring\s*mattress|foam\s*mattress|memory\s*foam\s*mattress|hotel\s*mattress)\b/i', $t)) {
+                    $moq = $pick([30, 50, 100, 200]);
+                    $price = $pick([95, 165, 260, 390]);
+                    return ['moq' => $moq, 'unit' => 'Units', 'unitSingular' => 'Unit', 'price' => $price, 'category' => 'Furniture & Home Living'];
+                }
+                // 0c4. Conveyor belts -> Meters; serpentine/V-belts/drive belts -> Pieces
+                if (preg_match('/\b(conveyor\s*belts?|serpentine\s*drive\s*belts?|v-?belts?|rubber\s*belts?)\b/i', $t)) {
+                    if (preg_match('/serpentine|v-?belt|drive\s*belt/i', $t)) {
+                        $moq = $pick([500, 1000, 2500, 5000]);
+                        $price = $pick([4.5, 8.2, 13.5, 19.0]);
+                        return ['moq' => $moq, 'unit' => 'Pieces', 'unitSingular' => 'Piece', 'price' => $price, 'category' => 'Automotive & Vehicles'];
+                    }
+                    $moq = $pick([200, 500, 1000, 2000]);
+                    $price = $pick([38, 64, 92, 128]);
+                    return ['moq' => $moq, 'unit' => 'Meters', 'unitSingular' => 'Meter', 'price' => $price, 'category' => 'Industrial Machinery & Equipment'];
+                }
                 // 0d. Leather belts & finished accessories -> Pieces
                 if (preg_match('/\b(leather\s*belts?|dress\s*belts?|belts?|handbags?|backpacks?|wallets?|bracelets?|jewell?ery)\b/i', $t) && !preg_match('/conveyor\s*belt|v-?belt|drive\s*belt/i', $t)) {
                     $moq = $pick([200, 500, 1000, 2000]);

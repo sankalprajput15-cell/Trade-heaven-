@@ -268,7 +268,7 @@ export const MyStorefrontStudioTab: React.FC<MyStorefrontStudioTabProps> = ({
         supplierName: vendorProfile.companyName,
         supplierCountry: vendorProfile.country || currentUser?.country || 'Global',
         supplierTier: (vendorProfile.tier as SupplierTier) || 'SILVER',
-        supplierTrustScore: vendorProfile.trustScore || 95,
+        supplierTrustScore: typeof vendorProfile.trustScore === 'number' ? vendorProfile.trustScore : undefined,
         supplierEmail: vendorProfile.contactEmail || currentUser?.email || '',
         ownerEmail: currentUser?.email || vendorProfile.contactEmail || '',
         ownerId: currentUser?.id ? String(currentUser.id) : '',

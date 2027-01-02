@@ -35,6 +35,13 @@ const FacebookIcon: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+const XIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+    <path d="M4 4l16 16" />
+    <path d="M20 4L4 20" />
+  </svg>
+);
+
 export const OFFICIAL_WHATSAPP_DATA = {
   phone: '+91 8532934479',
   formatted: '+91 85329 34479',
@@ -87,6 +94,15 @@ export const SOCIAL_LINKS = [
     color: 'hover:bg-[#1877F2] hover:text-white border-[#1877F2]/20 hover:border-[#1877F2]',
     tag: 'Global Importers Group',
     badge: 'Join'
+  },
+  {
+    name: 'X',
+    handle: '@TradeHeaveb2b',
+    url: 'https://x.com/TradeHeaveb2b',
+    icon: XIcon,
+    color: 'hover:bg-slate-900 hover:text-white border-slate-900/20 hover:border-slate-900',
+    tag: 'Trade Updates',
+    badge: 'Follow'
   }
 ];
 

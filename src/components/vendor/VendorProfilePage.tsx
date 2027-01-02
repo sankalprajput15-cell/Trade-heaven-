@@ -305,7 +305,7 @@ export const VendorProfilePage: React.FC<Props> = ({
         );
       } else {
         setDirectPaySuccess(
-          `${supplierCountryCurrency.flag} ${formattedLocal} (${supplierCountryCurrency.currency}) committed under Verification-Backed Trade Assurance for ${profile.companyName} (Ref: ${orderId}).`
+          `${supplierCountryCurrency.flag} ${formattedLocal} (${supplierCountryCurrency.currency}) request recorded for direct bank-to-bank discussion with ${profile.companyName} (Ref: ${orderId}).`
         );
       }
       setDirectPayRef(`VIP-PO-${Math.floor(10000 + Math.random() * 90000)}`);
@@ -817,8 +817,8 @@ export const VendorProfilePage: React.FC<Props> = ({
                       )}
                     </div>
                   ) : (
-                    <div className="text-base font-black text-emerald-700 mt-1 font-mono">
-                      KYB Verified
+                    <div className="text-base font-black text-slate-800 mt-1 font-mono">
+                      Supplier Listing
                     </div>
                   )}
                 </div>

@@ -1262,7 +1262,7 @@ export const VerifiedSupplierDedicatedDashboard: React.FC<VerifiedSupplierDedica
         supplierName: companyName,
         supplierCountry: vendorProfile.country || 'Global',
         supplierTier: (vendorProfile.tier as SupplierTier) || 'GOLD',
-        supplierTrustScore: vendorProfile.trustScore || 95,
+        supplierTrustScore: typeof vendorProfile.trustScore === 'number' ? vendorProfile.trustScore : undefined,
         specifications: Object.entries(normalizedEditingProduct.specifications || {}).map(([name, value]) => ({ name, value }))
       }),
       title: normalizedEditingProduct.title,

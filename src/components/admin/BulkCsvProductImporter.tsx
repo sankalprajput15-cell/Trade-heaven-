@@ -38,7 +38,7 @@ interface ImportedProduct {
 
 const SAMPLE_CSV = `Title,Category,Price,MinOrder,Unit,SupplierCompany,Country,Description,ImageUrl,Certifications
 "Refined Petroleum EN590 10ppm","Energy & Fuels",680,50000,"Metric Tons","Vostok Energy Corp SA","Russia","Ultra-low sulfur gasoil for export","https://images.unsplash.com/photo-1578575437130-527eed3abbec?w=800","ISO 9001, GOST"
-"Thermal Coal FOB Nakhodka","Energy & Fuels",95,10000,"Metric Tons","Siberian Mineral Resources","Russia","High calorie thermal coal for power generation","https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800","ASTM, SGS Certified"
+"Thermal Coal FOB Nakhodka","Energy & Fuels",95,10000,"Metric Tons","Siberian Mineral Resources","Russia","High calorie thermal coal for power generation","https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=800","ASTM, Export Ready"
 "Industrial Grade Urea 46% Nitrogen","Chemicals",320,500,"Metric Tons","Global Agri-Chem Ltd","Oman","Prilled nitrogen fertilizer for bulk agriculture","https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800","REACH, ISO 14001"
 "Virgin HDPE Film Grade Granules","Polymers & Plastics",1150,25,"Metric Tons","PetroGlobal Polymers","United Arab Emirates","High-density polyethylene for blown film extrusion","https://images.unsplash.com/photo-1616401784845-180882ba9ba8?w=800","FDA, ISO 9001"`;
 

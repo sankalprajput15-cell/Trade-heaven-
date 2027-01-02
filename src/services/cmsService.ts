@@ -501,7 +501,7 @@ export const DEFAULT_CLIENT_REVIEWS: ClientReviewRecord[] = [
     company: 'Gulf Commodity Imports LLC',
     country: 'UAE',
     region: 'OTHER',
-    text: 'As a GCC importer, authenticity is essential. Verification-Backed Trade Assurance gives us clarity on product grades, lab certificates, and dispatch timelines.',
+    text: 'Clear product specifications, certificate requests, and dispatch timelines help our procurement team compare quotes efficiently.',
     dateLabel: 'Jul 2026',
     reviewUrl: 'https://share.google/qxbpaPySH7JnLryA5',
     avatarUrl: 'https://images.unsplash.com/photo-1578575437130-527eed3abbec?auto=format&fit=crop&w=160&q=75',

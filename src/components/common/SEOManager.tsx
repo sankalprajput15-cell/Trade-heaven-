@@ -250,7 +250,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     const cleanDesc = targetProduct.description
       ? targetProduct.description.slice(0, 160).trim()
       : `Buy ${targetProduct.title} in bulk directly from verified international factories.`;
-    const fullDesc = autoRec?.metaDescription || `${cleanDesc} Verified supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqDisplay}. FOB Price: ${priceDisplay}. Verification-Backed Trade Assurance on Trade Heaven.`;
+    const fullDesc = autoRec?.metaDescription || `${cleanDesc} Listed supplier ${targetProduct.supplierName} (${targetProduct.supplierCountry}). MOQ: ${moqDisplay}. FOB Price: ${priceDisplay}. Direct inquiry on Trade Heaven.`;
 
     const productOgImage = toCanonicalTradeHeavenAssetUrl(
       (targetProduct.images && targetProduct.images.length > 0 && targetProduct.images[0])
@@ -425,7 +425,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     const pageTitle = isCompanyProductsSubroute
       ? fitSeoTitle(`${seoInput.companyName} Products & Catalog`, ' | Trade Heaven', 60)
       : activeVerifySlugMatch || activeView === 'VERIFY_COMPANY'
-        ? fitSeoTitle(`Verify ${seoInput.companyName} KYB Status`, ' | Trade Heaven', 60)
+        ? fitSeoTitle(`Verify ${seoInput.companyName} Status`, ' | Trade Heaven', 60)
         : meta.title;
     const ogTypeCard = isCompanyProductsSubroute
       ? 'products'
@@ -453,7 +453,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       return (
         <PageHead
           title="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub"
-          description="Trade Heaven is the global B2B wholesale marketplace connecting KYB-verified manufacturers and importers with SGS inspection and direct bank-to-bank settlement."
+          description="Trade Heaven is a Global B2B Wholesale Marketplace connecting suppliers and buyers with specification-first matching, KYC/compliance checks before introduction, and direct bank-to-bank settlement."
           canonicalPath="/"
           keywords="Trade Heaven, TradeHeaven, global B2B marketplace, US wholesale suppliers, verified factory manufacturers, cross border trade portal, bank-to-bank trade settlement, SWIFT MT103 DLC"
           jsonLd={HOME_ORGANIZATION_AND_WEBSITE_JSONLD}
@@ -530,7 +530,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
         return (
           <SEO
             title={`Wholesale ${dirCategory} Suppliers | Trade Heaven`}
-            description={`Source bulk ${dirCategory} wholesale direct from KYB-verified manufacturers on Trade Heaven (tradeheaven.net). Compare FOB prices, MOQs, and Trade Assurance.`}
+            description={`Source bulk ${dirCategory} wholesale on Trade Heaven (tradeheaven.net) with specification-first matching and direct supplier contact. Compare MOQs and Incoterms.`}
             keywords={`${dirCategory} wholesale, bulk ${dirCategory} suppliers, ${dirCategory} manufacturers, B2B ${dirCategory} exporters, Trade Heaven, tradeheaven.net`}
             canonicalUrl={`https://tradeheaven.net/category/${encodeURIComponent(catSlug)}`}
           />
@@ -552,7 +552,7 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       return (
         <SEO
           title="Global Wholesale Products Directory | Trade Heaven"
-          description="Browse wholesale products from KYB-verified international manufacturers. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories."
+          description="Browse wholesale products from international suppliers on Trade Heaven. Compare FOB pricing, MOQ requirements, and Incoterms across core B2B categories."
           keywords="wholesale product catalog, bulk industrial supplies, factory direct products, B2B wholesale marketplace, OEM ODM private label products, container load wholesale pricing, Trade Heaven"
           canonicalUrl="https://tradeheaven.net/shop"
         />
@@ -561,9 +561,9 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     case 'SUPPLIERS_DIRECTORY':
       return (
         <SEO
-          title="Verified B2B Suppliers & Manufacturers Directory | Trade Heaven"
-          description="Find audited international suppliers and export factories screened under Trade Heaven KYB standards. Inspect capabilities, primary categories, and compliance records."
-          keywords="verified global suppliers, international manufacturer directory, audited factory exporters, ISO certified manufacturers, US wholesale suppliers, Trade Heaven"
+          title="Global B2B Suppliers & Manufacturers Directory | Trade Heaven"
+          description="Find international suppliers and export factories on Trade Heaven with specification-first matching and KYC/compliance checks before introduction."
+          keywords="global suppliers, international manufacturer directory, export factories, wholesale suppliers, Trade Heaven"
           canonicalUrl="https://tradeheaven.net/suppliers"
         />
       );
@@ -619,27 +619,27 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
       return (
         <SEO
           title="Verified B2B Supplier Memberships | Trade Heaven"
-          description="Upgrade your supplier storefront with KYB verification, priority RFQ placement, and direct buyer inquiry visibility."
-          keywords="B2B supplier membership, verified exporter badge, priority RFQ access, Trade Heaven Pro"
+          description="Upgrade your supplier storefront with priority listing placement, RFQ notifications, and direct buyer inquiry visibility."
+          keywords="B2B supplier membership, priority RFQ access, Trade Heaven Pro"
           canonicalUrl="https://tradeheaven.net/?view=PREMIUM_MEMBERSHIP"
         />
       );
     case 'ABOUT_US':
       return (
         <PageHead
-          title="About Trade Heaven | TradeHeaven Ecom Solution LLP — Global B2B Sourcing"
-          description="Trade Heaven (TradeHeaven Ecom Solution LLP) connects KYB-verified global manufacturers and US, Canada, and EU buyers via bank-to-bank settlement."
+          title="About Trade Heaven | TradeHeaven Ecom Solution LLP — Global B2B Wholesale Marketplace"
+          description="Trade Heaven (TradeHeaven Ecom Solution LLP) is a Global B2B Wholesale Marketplace connecting international suppliers and buyers with specification-first matching and direct bank-to-bank settlement."
           canonicalPath="/about-us"
-          keywords="about Trade Heaven, TradeHeaven Ecom Solution LLP, global trade facilitation platform, physical wholesale marketplace, bank-to-bank settlement"
+          keywords="about Trade Heaven, TradeHeaven Ecom Solution LLP, Global B2B Wholesale Marketplace, physical wholesale marketplace, bank-to-bank settlement"
         />
       );
     case 'VERIFICATION_STANDARDS':
       return (
         <PageHead
-          title="Supplier Verification Standards, KYB Audits & Bank Settlement | Trade Heaven"
-          description="Review Trade Heaven's 4-stage KYB corporate screening, SGS/Intertek pre-shipment cargo inspection, and direct bank-to-bank SWIFT MT103 / DLC / SBLC / CAD settlement standards."
+          title="Verification Standards & Direct Bank Settlement | Trade Heaven"
+          description="Review Trade Heaven's KYC/compliance checks before introduction, optional inspection coordination, and direct bank-to-bank settlement between buyer and seller."
           canonicalPath="/verification-standards"
-          keywords="B2B supplier verification, KYB audit standards, SGS pre-shipment inspection, SWIFT MT103 DLC bank settlement, Trade Heaven"
+          keywords="B2B supplier verification, KYC compliance checks, bank-to-bank settlement, Trade Heaven"
           jsonLd={VERIFICATION_STANDARDS_JSONLD}
         />
       );
@@ -683,9 +683,9 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     case 'TRUST_SAFETY':
       return (
         <SEO
-          title="Trust & Safety | Verification-Backed Trade Assurance | Trade Heaven"
-          description="Discover Trade Heaven KYB supplier checks, SGS factory audits, and direct bank-to-bank settlement coordination protecting B2B buyers and exporters."
-          keywords="B2B trade assurance, bank-to-bank SWIFT MT103 DLC settlement, factory audit verification, Trade Heaven trust safety"
+          title="Trust & Safety | Direct Settlement Overview | Trade Heaven"
+          description="Learn about Trade Heaven supplier listing review, buyer due diligence guidance, and direct bank-to-bank settlement."
+          keywords="B2B trust safety, bank-to-bank SWIFT MT103 DLC settlement, supplier directory guidelines, Trade Heaven trust safety"
           canonicalUrl="https://tradeheaven.net/?view=TRUST_SAFETY"
         />
       );
@@ -780,18 +780,18 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     case 'TRADE_ASSURANCE_CERTIFICATE':
       return (
         <SEO
-          title="Trade Assurance Certificate Registry & Verification | Trade Heaven"
-          description="Request an official Trade Heaven Trade Assurance Certificate or verify any certificate serial number online before executing a cross-border transaction."
+          title="Certificate Registry & Lookup | Trade Heaven"
+          description="Look up a Trade Heaven certificate serial number online. Trade Heaven does not hold funds or guarantee deals."
           canonicalUrl="https://tradeheaven.net/?view=TRADE_ASSURANCE_CERTIFICATE"
         />
       );
     case 'TRADE_ASSURANCE_PROGRAM':
       return (
         <PageHead
-          title="Trade Heaven Trade Assurance Certificate — Program & Pricing"
-          description="Modular, transaction-specific Trade Assurance Certificates for B2B buyers and suppliers. View pricing factors, itemized quote rules, verification, and FAQs."
+          title="Trade Facilitation & Inspection Support | Trade Heaven"
+          description="Learn about Trade Heaven verification/inspection support and direct bank-to-bank payment between buyer and seller. Trade Heaven does not hold funds."
           canonicalPath="/trade-assurance"
-          keywords="Trade Heaven Trade Assurance Certificate, B2B trade assurance pricing, SGS Intertek inspection, bank-to-bank settlement coverage"
+          keywords="B2B trade facilitation, inspection coordination, bank-to-bank settlement, Trade Heaven"
           jsonLd={TRADE_ASSURANCE_FAQ_JSONLD}
         />
       );
@@ -838,8 +838,8 @@ export const SEOManager: React.FC<SEOManagerProps> = ({
     default:
       return (
         <PageHead
-          title="Trade Heaven - Global B2B Wholesale Marketplace & Exporter Hub"
-          description="Trade Heaven connects KYB-verified global manufacturers and international wholesale buyers with SGS inspection and direct bank-to-bank settlement."
+          title="Trade Heaven - Global B2B Wholesale Marketplace"
+          description="Trade Heaven is a Global B2B Wholesale Marketplace with specification-first matching, KYC/compliance checks before introduction, and direct bank-to-bank settlement."
           canonicalPath="/"
           jsonLd={HOME_ORGANIZATION_AND_WEBSITE_JSONLD}
         />

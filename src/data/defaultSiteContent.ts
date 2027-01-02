@@ -541,7 +541,7 @@ export interface HeroBannerSlideCMS {
 export const DEFAULT_HERO_BANNER_SLIDES: HeroBannerSlideCMS[] = [
   {
     id: 'global-logistics',
-    eyebrow: 'Global B2B Trade Portal · 180+ Countries',
+    eyebrow: 'Global B2B Wholesale Marketplace',
     title: 'Connect Directly With',
     highlight: 'Verified Manufacturers',
     suffix: '& Bulk Importers',
@@ -589,23 +589,23 @@ export const DEFAULT_HERO_BANNER_SLIDES: HeroBannerSlideCMS[] = [
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   brand: {
     siteName: "Trade Heaven",
-    siteTagline: "Global B2B Marketplace & Verified Exporters Network",
-    logoBadge: "VERIFIED TRADE",
-    topBarAnnouncement: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
-    supportEmail: "support@tradeheaven.net",
-    supportPhone: "+1 (800) 555-TRADE / +91 85329 34479",
+    siteTagline: "Global B2B Wholesale Marketplace",
+    logoBadge: "B2B MARKETPLACE",
+    topBarAnnouncement: "Specification-first B2B matching • Direct bank-to-bank settlement • Chat Direct on WhatsApp: +91 85329 34479",
+    supportEmail: "help@tradeheaven.net",
+    supportPhone: "+91 85329 34479",
     whatsappNumber: "+91 85329 34479",
     whatsappUrl: "https://wa.me/918532934479?text=Hello%20Trade%20Heaven,%20I%20am%20inquiring%20about%20verified%20suppliers,%20RFQs,%20and%20B2B%20trade.",
     officeAddress: "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, Uttar Pradesh 206244, India",
-    escrowBadgeNotice: "KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding",
+    escrowBadgeNotice: "Direct bank-to-bank settlement between buyer and supplier — Trade Heaven does not hold funds or guarantee deals",
     countriesNotice: "USA, Canada, UK & Europe Focus"
   },
   homepage: {
-    announcementTicker: "Exclusive Deal: 2026 Global Sourcing Expo online passes now active • 0% Trade Protection fee for first $50,000 container orders",
+    announcementTicker: "Specification-first B2B matching • Direct bank-to-bank settlement • WhatsApp Desk: +91 85329 34479",
     heroHeadline: "Close Trade Deals With",
     heroHeadlineGradient: "Global Buyers & Bulk RFQs",
-    heroSubheadline: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support for global suppliers and buyers.",
-    heroTrustEyebrow: "Audited Global Manufacturers • Real-Time FOB & CIF Sourcing • Trade Assurance",
+    heroSubheadline: "Specification-first matching, KYC/compliance checks before introduction, source-backed listings, and direct bank-to-bank payment between buyer and seller.",
+    heroTrustEyebrow: "Global B2B Wholesale Marketplace • FOB & CIF Sourcing • Direct Contact",
     heroBgImage: "https://tradeheaven.net/assets/deterministic/petroleum-20270101.svg",
     heroSlides: DEFAULT_HERO_BANNER_SLIDES,
     searchPlaceholder: "Search products, suppliers, RFQs, CAS numbers, or HS codes...",
@@ -630,8 +630,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     verifiedBuyersLabel: "RFQ demand shown with provenance",
     activeSuppliersCount: "Directory",
     activeSuppliersLabel: "Suppliers with verification status shown",
-    supportedCountriesCount: "180+",
-    supportedCountriesLabel: "Countries & Export Corridors",
+    supportedCountriesCount: "Global",
+    supportedCountriesLabel: "Export Corridors & Source-Backed Listings",
     tradeVolumeGmv: "Transparent",
     tradeVolumeGmvLabel: "No fabricated trade volume",
     h2hHeadline: "Personalized International Export Management & Matchmaking",
@@ -659,8 +659,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
       },
       {
         number: "04",
-        title: "KYB Verification & SGS/Intertek Inspection",
-        description: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) paired with KYB verification and SGS/Intertek inspection support against verified Bill of Lading (B/L) release.",
+        title: "KYC/Compliance Checks & Bank-to-Bank Settlement",
+        description: "Specification-first matching with KYC/compliance checks before introduction. Payments settle directly bank-to-bank between buyer and seller; Trade Heaven does not hold funds.",
         color: "bg-purple-600"
       }
     ],
@@ -727,7 +727,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         description: "Tier-1 N-Type TOPCon solar panels, commercial hybrid inverters, BESS.",
         iconName: "Sun",
         image: "https://tradeheaven.net/assets/deterministic/lithium-20270101.svg",
-        badge: "CE / TÜV Certified",
+        badge: "Solar & Energy",
         productCount: "Browse listings"
       },
       {
@@ -771,7 +771,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         country: "Sweden",
         countryFlag: "🇸🇪",
         avatar: "https://tradeheaven.net/assets/deterministic/caustic-20270101.svg",
-        quote: "We sourced thirty 40HQ containers of high-purity industrial chemicals through Trade Heaven. Document checks and third-party TÜV pre-shipment inspection coordination helped our board review the order.",
+        quote: "We sourced industrial chemicals through Trade Heaven using specification-first matching and independent pre-shipment inspection arranged directly with our supplier.",
         rating: 5,
         verifiedDealSize: "$420,000 CIF Gothenburg",
         category: "Industrial Chemicals"
@@ -822,8 +822,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     postRfqButtonText: "Post New Sourcing Tender"
   },
   suppliersPage: {
-    title: "Audited Global Exporters & Manufacturing Directory",
-    subtitle: "Partner with ISO 9001, CE, and SGS audited production facilities for international buyers with verified export records.",
+    title: "Global Exporters & Manufacturing Directory",
+    subtitle: "Connect with international exporters and suppliers using specification-first matching, KYC/compliance checks before introduction, and source-backed listings.",
     bannerImageUrl: "/assets/uploads/b2b_factory_machinery_hero_1795156798466.jpg",
     badgeText: "Vetted Manufacturing Facilities",
     auditGuaranteeText: "Gold and VIP suppliers showing a Verified badge have had corporate documents checked; factory/inspection checks are available for selected suppliers and orders."
@@ -859,8 +859,8 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
         a: "Premium suppliers may receive a verified badge after KYC review, priority placement, and lead notifications subject to real demand."
       },
       {
-        q: "How does the Trade Heaven Trade Assurance Certificate work?",
-        a: "Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support. Cargo payments settle directly between buyer and supplier once inspection and Bill of Lading documents are verified."
+        q: "How does Trade Heaven verification and payment work?",
+        a: "Trade Heaven provides specification-first matching, KYC/compliance checks before introduction, and optional third-party inspection coordination where agreed in writing. Payments are always bank-to-bank between buyer and seller; Trade Heaven never holds funds or guarantees deals."
       },
       {
         q: "Can I pay via international bank wire (T/T)?",
@@ -872,37 +872,37 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     vipConsultingButtonText: "Schedule VIP Consultation"
   },
   escrowPolicy: {
-    title: "Verification + Inspection Coordination & Bank-to-Bank Settlement",
-    subtitle: "Trade Heaven is a B2B trade facilitation and verification platform—not a bank or custodial holder. All cargo payments are settled directly between buyer and supplier via approved bank-to-bank instruments (SWIFT MT103, DLC, SBLC, or CAD) after agreed SGS/Intertek/BV inspection and document verification.",
-    bankRailNotice: "Cargo payments settle directly between buyer and supplier through verified Tier-1 banking rails (SWIFT MT103, DLC, SBLC, or Documentary Collection).",
-    guaranteeNotice: "Verification scope and inspection coordination (SGS / Intertek / BV where arranged) are specified in writing. This is not insurance, payment cover, or fund holding.",
+    title: "Specification-First Matching & Bank-to-Bank Settlement",
+    subtitle: "Trade Heaven is a B2B trade facilitation and directory platform—not a bank, insurer, or fund holder. All payments are settled directly bank-to-bank between buyer and supplier via agreed banking instruments (SWIFT MT103, DLC, SBLC, or CAD).",
+    bankRailNotice: "Cargo payments settle directly between buyer and supplier through their own banks (SWIFT MT103, DLC, SBLC, or Documentary Collection).",
+    guaranteeNotice: "Any verification or inspection coordination scope is specified in writing. Trade Heaven does not hold funds, insure cargo, or guarantee deals.",
     milestones: [
       {
         step: "01",
         title: "Proforma Invoice & Bank-to-Bank Instrument Setup",
         description: "Buyer and supplier finalize Incoterms FOB/CIF contract and agree on an approved bank-to-bank payment instrument (SWIFT MT103, DLC, SBLC, or CAD).",
-        tag: "Terms Verified"
+        tag: "Terms Agreed"
       },
       {
         step: "02",
-        title: "Manufacturing & SGS Inspection",
-        description: "Supplier proceeds with production. Certified independent inspectors (SGS, TÜV, BV) test cargo against agreed specs.",
-        tag: "On-site Verification"
+        title: "Production & Optional Independent Inspection",
+        description: "Supplier proceeds with production. Buyer and supplier may independently arrange third-party inspection against agreed specifications.",
+        tag: "Optional Check"
       },
       {
         step: "03",
         title: "Container Loading & Bill of Lading",
-        description: "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and verified alongside pre-shipment inspection records.",
-        tag: "Transit Verified"
+        description: "Container sealed at port of origin. Master ocean Bill of Lading (B/L) issued and exchanged per the agreed banking terms.",
+        tag: "Shipping Docs"
       },
       {
         step: "04",
         title: "Customs Clearance & Direct Bank Settlement",
-        description: "Upon verified SGS/Intertek/BV inspection and compliant shipping documents, the issuing bank settles payment directly to the supplier per contract.",
-        tag: "Final Settlement"
+        description: "Upon compliant shipping documents per the contract, the buyer's bank settles payment directly to the supplier's bank.",
+        tag: "Direct Settlement"
       }
     ],
-    refundTermsSnippet: "Verification scope, inspection arrangements, and dispute-support process are governed by the written service terms. Trade Heaven does not guarantee payment, delivery, or order value."
+    refundTermsSnippet: "Verification scope and dispute-support process are governed by written service terms. Trade Heaven does not hold funds or guarantee payment, delivery, or order value."
   },
   clientAdminPage: {
     title: "Client Billing & Treasury Operations",
@@ -918,14 +918,14 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     piGeneratorDesc: "Generate export-ready proforma invoices compliant with international trade law."
   },
   headerAndFooter: {
-    headerEscrowNotice: "KYB Verified / Documents Checked — verification + inspection coordination, bank-to-bank settlement; not payment cover and no fund holding",
+    headerEscrowNotice: "Specification-first matching • Direct bank-to-bank settlement • Trade Heaven never holds funds",
     headerCountriesNotice: "USA, Canada, UK & Europe Focus",
-    footerTagline: "Trade Heaven is an international B2B marketplace and export portal connecting verified global buyers with vetted manufacturing plants for international buyers.",
-    footerMission: "Empowering transparent global trade through Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD), KYB Verification, and SGS/Intertek Inspection Support.",
+    footerTagline: "Trade Heaven (tradeheaven.net) — Global B2B Wholesale Marketplace.",
+    footerMission: "Trade Heaven (tradeheaven.net) is a Global B2B Wholesale Marketplace offering specification-first matching, KYC/compliance checks before introduction, source-backed listings, and direct bank-to-bank payment between buyer and seller.",
     footerCopyright: "© 2025–2027 TradeHeaven Ecom Solution LLP. All rights reserved.",
     footerIsoText: "Govt. Registered LLP (MCA) • GST Compliant Entity",
-    footerSupportEmail: "support@tradeheaven.net",
-    footerSupportPhone: "+91 93685 02627 / help@tradeheaven.net",
+    footerSupportEmail: "help@tradeheaven.net",
+    footerSupportPhone: "+91 85329 34479 / help@tradeheaven.net",
     footerHeadquarters: "TradeHeaven Ecom Solution LLP, B-18424, Gauri Ganj, Auraiya Road, In Front Of Anshik Motor, Dibiyapur, Auraiya, UP - 206244, India"
   },
   homepageDisplayConfig: { ...DEFAULT_HOMEPAGE_DISPLAY_CONFIG },
