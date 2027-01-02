@@ -315,6 +315,27 @@ function publicTenderToAutoBuyer(t: any, query: string): any | null {
  * Synchronous Tier 2 (cached public) + Tier 3 (showcase) results.
  * Always non-empty for a query of 2+ characters, so first paint is never 0.
  */
+const TENDER_TOKEN_ALTERNATIVES: Record<string, string[]> = {
+  tire: ['tire','tires','tyre','tyres','tbr'], tires: ['tire','tires','tyre','tyres','tbr'],
+  tyre: ['tire','tires','tyre','tyres','tbr'], tyres: ['tire','tires','tyre','tyres','tbr'],
+  aluminium: ['aluminium','aluminum'], aluminum: ['aluminium','aluminum'],
+  sulphur: ['sulphur','sulfur'], sulfur: ['sulphur','sulfur'],
+  potato: ['potato','potatoes'], potatoes: ['potato','potatoes'],
+  en590: ['en590','en 590'], diesel: ['diesel','en590'],
+};
+const TENDER_STOP_TOKENS = new Set(['commercial','industrial','bulk','export','grade','wholesale','raw','finished','custom','standard','machine','machines','parts','part','wood','billets','billet','ore','inverter','battery','acid','fuel','a1','jet']);
+/** A public tender is relevant only if its own title/category names the
+ *  product. The gateway falls back to unfiltered notices (Steel 18,425
+ *  incl. cleaning/meal services) — those must never be shown or counted. */
+export function isRelevantTenderForQuery(t: any, query: string): boolean {
+  const q = normalizeAutoBuyerQuery(query);
+  if (q.length < 2) return true;
+  const hay = ` ${String(t?.title || t?.productName || t?.description || '')} ${String(t?.category || '')} `.toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+  const tokens = q.split(/[^a-z0-9]+/).filter(tk => tk.length >= 3 && !TENDER_STOP_TOKENS.has(tk));
+  const check = tokens.length ? tokens : q.split(/[^a-z0-9]+/).filter(Boolean);
+  return check.some(tk => (TENDER_TOKEN_ALTERNATIVES[tk] || [tk]).some(alt => hay.includes(` ${alt} `) || hay.includes(` ${alt}s `)));
+}
+
 export function getSeededAutoBuyerDemand(query: string, country?: string): any[] {
   const clean = String(query || '').trim();
   if (clean.length < 2) return [];
@@ -409,6 +430,7 @@ export function refreshAutoBuyerDemandInBackground(query: string, country?: stri
       const data = await r.json();
       const items = (data?.items || data?.data || []) as any[];
       const buyers = items
+        .filter(t => isRelevantTenderForQuery(t, clean))
         .map(t => publicTenderToAutoBuyer(t, clean))
         .filter(Boolean)
         .slice(0, 12);
@@ -420,4 +442,38 @@ export function refreshAutoBuyerDemandInBackground(query: string, country?: stri
     })
     .catch(() => {})
     .finally(() => { autoBuyerRefreshing.delete(key); });
+}
+
+/** RFQ-shaped seeded/cached tier demand for the Buy Leads (/rfq) rendered
+ *  path. Synchronous: cached Public Listings first, then Showcase templates.
+ *  Always non-empty for a 2+ char query so search never paints 0 leads. */
+export function getSeededAutoBuyerRfqs(query: string, country?: string): any[] {
+  return getSeededAutoBuyerDemand(query, country).map((b: any) => {
+    const isPublic = b.provenance === 'public_listing';
+    const qtyMatch = String(b.annualPurchasingVolumeUsd || '').match(/([\d,]+)\s+(.+?)\s*\(template\)/);
+    return {
+      id: `rfq-${b.id}`,
+      title: isPublic ? b.productDealing : `Market Demand — ${b.productDealing}`,
+      productName: b.productDealing,
+      category: (b.targetCategories && b.targetCategories[0]) || 'Global Wholesale',
+      buyerCompany: isPublic ? b.companyName : 'Market Demand Showcase',
+      buyerCountry: b.country || 'Global',
+      buyerName: '', buyerEmail: '', buyerPhone: '',
+      targetQuantity: qtyMatch ? Number(qtyMatch[1].replace(/,/g, '')) : 0,
+      quantityUnit: qtyMatch ? qtyMatch[2] : 'Units',
+      targetPriceUsd: 0, quotesCount: 0, viewsCount: 0,
+      preferredIncoterm: 'CIF', paymentTerms: isPublic ? 'Per official notice' : 'Terms on request',
+      destinationPort: b.country && b.country !== 'Global' ? b.country : 'Global Port',
+      detailedRequirements: b.description,
+      detailedDescription: b.description,
+      image: b.logoUrl || '',
+      provenance: b.provenance, displayTier: b.displayTier,
+      isSample: Boolean(b.isSample), previewOnly: Boolean(b.previewOnly),
+      sourceUrl: b.sourceUrl || '', sourceName: b.sourceName || '', sourceDate: b.sourceDate || '',
+      postedLabel: isPublic
+        ? `Public Listing · ${b.sourceName || 'Public source'}${b.sourceDate ? ` · ${b.sourceDate}` : ''}`
+        : 'Showcase · Not a live RFQ',
+      status: 'OPEN', urgency: 'NORMAL',
+    };
+  });
 }

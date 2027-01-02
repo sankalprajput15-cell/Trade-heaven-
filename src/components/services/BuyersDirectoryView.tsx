@@ -709,39 +709,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
         })}
       </div>
 
-      {/* Exact Buyer Selector (hides uncertain buyer results until user confirms exact product) */}
-      {cleanSearch.length >= 2 && (
-        <ProductSearchClarifier
-          mode="buyers"
-          showIncotermStep={false}
-          searchQuery={cleanSearch}
-          resultCount={filtered.length}
-          activeCountries={selectedCountry !== 'ALL' ? [selectedCountry] : []}
-          activeSelection={activeClarification}
-          onApplyClarification={selection => {
-            const nextQuery = selection.refinedQuery.trim();
-            const nextCountry =
-              selection.originCountry && selection.originCountry !== 'Any'
-                ? selection.originCountry
-                : 'ALL';
-            setActiveClarification(selection);
-            setDraftSearchTerm(nextQuery);
-            setSearchTerm(nextQuery);
-            setSelectedCountry(nextCountry);
-            setCurrentPage(1);
-          }}
-          onResetClarification={() => {
-            const base = activeClarification?.baseQuery?.trim() || '';
-            setActiveClarification(null);
-            setSelectedCountry('ALL');
-            if (base) {
-              setDraftSearchTerm(base);
-              setSearchTerm(base);
-            }
-            setCurrentPage(1);
-          }}
-        />
-      )}
+      {/* No specification selector: search auto-runs, results show immediately. */}
 
       {/* Buyers Grid */}
       {(clarifierWouldGate && filtered.length === 0) ? null : isLoading || isWaitingForAutoDiscovery ? (

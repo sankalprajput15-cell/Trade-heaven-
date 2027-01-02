@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { Globe2, ExternalLink, Calendar, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, AlertCircle, Lock } from 'lucide-react';
+import { isRelevantTenderForQuery } from '../../data/tieredDisplay';
 
 interface PublicTenderItem {
   id: string;
@@ -103,9 +104,16 @@ export const PublicTendersFeedSection: React.FC<Props> = ({
         setErrorDetail('API endpoint did not return a valid tender feed payload (live gateway route mismatch or outdated server deploy).');
         return;
       }
-      setItems(Array.from(new Map<string, any>(data.items.map((it: any) => [String(it.id || it.noticeId || it.sourceUrl), it])).values()) as any[]);
-      setTotalAvailable(Number(data.totalAvailable) || 0);
-      setHasMore(Boolean(data.hasMore));
+      // Relevance gate + honest cap: when searching, only notices naming the
+      // product are shown/counted. The gateway's unfiltered fallback totals
+      // (e.g. Steel 18,425 incl. cleaning services) are never displayed.
+      const deduped = Array.from(new Map<string, any>(data.items.map((it: any) => [String(it.id || it.noticeId || it.sourceUrl), it])).values()) as any[];
+      const relevant = searchQuery.trim()
+        ? deduped.filter((it: any) => isRelevantTenderForQuery(it, searchQuery))
+        : deduped;
+      setItems(relevant as any[]);
+      setTotalAvailable(searchQuery.trim() ? relevant.length : (Number(data.totalAvailable) || 0));
+      setHasMore(searchQuery.trim() ? false : Boolean(data.hasMore));
       setDegraded(Boolean(data.degraded));
       setFreshnessIso(String(data.freshnessIso || ''));
       setCountryFacets(data.facets?.countryTotals || {});
