@@ -316,7 +316,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         // Fall through the whole same-category pool before placeholder:
         // a single broken variant must never blank the card when the
         // category pool has loadable matched images.
-        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed, ...pool].filter((v, i, a) => v && a.indexOf(v) === i);
+        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed, ...pool, bundledBulkAgri, bundledHeroLogistics].filter((v, i, a) => v && !FAILED_IMAGE_URLS.has(v) && a.indexOf(v) === i);
       }
     }
     const list: string[] = [];

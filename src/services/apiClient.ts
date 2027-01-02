@@ -906,6 +906,8 @@ export const apiClient = {
     phone?: string;
     phoneOrWhatsapp?: string;
     country?: string;
+    countryCode?: string;
+    countryName?: string;
     city?: string;
     region?: string;
     role?: string;

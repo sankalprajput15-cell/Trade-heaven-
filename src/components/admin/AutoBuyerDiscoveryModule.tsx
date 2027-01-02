@@ -60,6 +60,8 @@ interface DiscoveryRecord {
   status:
     | 'google_verified_saved'
     | 'google_verified_preview'
+    | 'public_listing_created'
+    | 'showcase_template'
     | 'india_excluded'
     | 'duplicate_skipped'
     | 'directory_rejected'
@@ -348,6 +350,10 @@ function escapeCsvCell(val: unknown): string {
 
 function statusBadgeMeta(status: DiscoveryRecord['status']): { label: string; cls: string } {
   switch (status) {
+    case 'public_listing_created':
+      return { label: 'Public Listing', cls: 'bg-blue-50 text-blue-700 border border-blue-200' };
+    case 'showcase_template':
+      return { label: 'Showcase', cls: 'bg-amber-50 text-amber-700 border border-amber-200' };
     case 'google_verified_saved':
       return { label: 'Verified & Saved', cls: 'bg-emerald-50 text-emerald-700 border border-emerald-200' };
     case 'google_verified_preview':
@@ -479,10 +485,10 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
 
   // Configuration
   const [roleMode, setRoleMode] = useState<RoleMode>('BOTH');
-  const [targetBuyersPerCountry, setTargetBuyersPerCountry] = useState(1000);
-  const [targetSuppliersPerCountry, setTargetSuppliersPerCountry] = useState(1000);
-  const [minBuyersPerCommodity, setMinBuyersPerCommodity] = useState(100);
-  const [minSuppliersPerCommodity, setMinSuppliersPerCommodity] = useState(100);
+  const [targetBuyersPerCountry, setTargetBuyersPerCountry] = useState(25);
+  const [targetSuppliersPerCountry, setTargetSuppliersPerCountry] = useState(25);
+  const [minBuyersPerCommodity, setMinBuyersPerCommodity] = useState(5);
+  const [minSuppliersPerCommodity, setMinSuppliersPerCommodity] = useState(5);
   const [selectedCommodities, setSelectedCommodities] = useState<Set<string>>(new Set());
   const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set(TOP_12_HUBS));
   const [commoditySearch, setCommoditySearch] = useState('');
@@ -956,7 +962,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                 `Wave #${wave} • ${role === 'BUYER' ? 'Buyers' : 'Suppliers'} • ${comm.name} • ${ctryName}`
               );
               setLiveMessage(
-                `Searching Google (NO India) for verified ${role.toLowerCase()}s of "${comm.name}" in ${ctryName}...`
+                `Fetching public listings (NO India) for ${role.toLowerCase()} demand: "${comm.name}" in ${ctryName}...`
               );
 
               const controller = new AbortController();
@@ -1010,7 +1016,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
 
                 const st = data?.stats || {};
                 const disc = Number(st.discovered || 0);
-                const saved = Number(st.verifiedAndSaved || 0);
+                const saved = Number(st.verifiedAndSaved || 0) + Number(st.buyersSaved || 0) + Number(st.suppliersSaved || 0);
                 const bSaved = Number(st.buyersSaved || 0);
                 const sSaved = Number(st.suppliersSaved || 0);
                 const inExcl = Number(st.indiaExcluded || 0);
@@ -1309,7 +1315,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                 </span>
               </div>
               <p className="mt-1 text-sm text-slate-600">
-                Discovers and verifies both <strong>Buyers</strong> (<span className="font-semibold text-slate-800">/buyers</span>) and <strong>Suppliers</strong> (<span className="font-semibold text-slate-800">/suppliers</span>) via live Google Search Grounding across non-Indian target countries and all listed portal commodities, blocking B2B directories and excluding India completely.
+                Auto Buyer Maker: if a buyer/RFQ is not registered on Trade Heaven, it fetches freely available public B2B/tender details (World Bank / EU TED, Google-discoverable public sources) and creates a tiered <strong>Public Listing / Market Demand</strong> card with source + date, cached. Showcase template only where no live listing exists. Never fake verified, contact or order.
               </p>
             </div>
           </div>
@@ -2054,7 +2060,7 @@ export const AutoBuyerDiscoveryModule: React.FC<AutoBuyerDiscoveryModuleProps> =
                     className="rounded-lg border border-slate-300 bg-white py-1.5 pl-7 pr-2.5 text-xs"
                   >
                     <option value="all">All Statuses</option>
-                    <option value="google_verified_saved">Verified & Saved</option>
+                    <option value="public_listing_created">Public Listing</option><option value="showcase_template">Showcase</option><option value="google_verified_saved">Verified & Saved</option>
                     <option value="india_excluded">India Excluded</option>
                     <option value="directory_rejected">Directory Blocked</option>
                     <option value="duplicate_skipped">Duplicate Skipped</option>

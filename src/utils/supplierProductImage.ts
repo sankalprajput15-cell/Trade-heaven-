@@ -111,7 +111,25 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   ]
 };
 
-const GENERIC_CONTAINER_RX = /container|terminal|port-photo|bulk-container|containerized/i;
+const GENERIC_CONTAINER_RX = /container|terminal|port-photo|bulk-container|containerized|global[-_ ]?logistics[-_ ]?hero|b2b[-_ ]?global[-_ ]?logistics|logistics[-_ ]?hero|port[-_ ]?logistics/i;
+/** Canonical image key: scheme/host/query differences must not defeat the
+ *  homepage used-set (https://tradeheaven.net/assets/x?v=7 vs /assets/x
+ *  was how one container photo reused across Featured suppliers). */
+export function normalizeSupplierImageKey(url?: string | null): string {
+  return String(url || '').trim().split('?')[0].toLowerCase()
+    .replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/, '');
+}
+function isUsedImage(url: string, used?: Set<string>): boolean {
+  if (!used || !url) return false;
+  const k = normalizeSupplierImageKey(url);
+  if (used.has(url) || used.has(k)) return true;
+  for (const u of used) if (normalizeSupplierImageKey(u) === k) return true;
+  return false;
+}
+function markUsedImage(url: string, used?: Set<string>): void {
+  if (!used || !url) return;
+  used.add(url); used.add(normalizeSupplierImageKey(url));
+}
 const ALL_VERIFIED_FALLBACK_IMAGES = Array.from(
   new Set(Object.values(VERIFIED_SECTOR_PRODUCT_IMAGES).flat())
 ).filter((u) => !GENERIC_CONTAINER_RX.test(u));
@@ -179,10 +197,13 @@ function resolveProductPrimaryPhoto(prod: Product, usedImageUrls?: Set<string>):
   if (
     candidate &&
     !isCrossSectorMismatch &&
+    !GENERIC_CONTAINER_RX.test(candidate) &&
+    !isUsedImage(candidate, usedImageUrls) &&
     isGenuineUploadedSupplierImage(candidate) &&
     !isBlockedAdminUploadedAssetUrl(candidate) &&
     !isGenericOrPlaceholderImageUrl(candidate)
   ) {
+    markUsedImage(candidate, usedImageUrls);
     return candidate;
   }
   return deterministicVariantFor(`${prod.title || ''} ${prod.category || ''}`, `${prod.id || ''}:${prod.supplierId || ''}:${prod.title || ''}`, usedImageUrls) || pickVerifiedSectorImage(`${prod.title || ''} ${prod.category || ''}`, prod.id || prod.title || 'prod', usedImageUrls);
@@ -285,7 +306,7 @@ export function pickVerifiedSectorImage(
   // mapped categories use [deterministic head, ...same-category variants];
   // never pool[0] for every card, never a cross-category fallback when a
   // deterministic image exists.
-  const cleanPool = /en\s*590|diesel|petroleum|crude|jet\s*a-?1|fuel/.test(s) ? pool : pool.filter((u) => !GENERIC_CONTAINER_RX.test(u));
+  const cleanPool = pool.filter((u) => !GENERIC_CONTAINER_RX.test(u));
   const variants = fixed ? deterministicVariantPool(s, cleanPool) : cleanPool;
   const chosen = seededPickUnique(variants, seed || s, usedImageUrls);
   return chosen || fixed || seededPickUnique(ALL_VERIFIED_FALLBACK_IMAGES, seed || s, usedImageUrls);
@@ -499,26 +520,16 @@ export function resolveSupplierProductMedia(
   }
 
   // First pass: prefer matched products whose resolved photo is NOT yet in usedImageUrls
-  const normKey = (u?: string) => String(u || '').trim().split('?')[0].toLowerCase().replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/i, '');
   for (const prod of matchedProducts) {
     const url = resolveProductPrimaryPhoto(prod, usedImageUrls);
-    const urlBase = url ? url.split('?')[0] : '';
-    const urlNorm = normKey(url);
-    const isUsed = Boolean(
-      usedImageUrls && (usedImageUrls.has(url) || usedImageUrls.has(urlBase) || usedImageUrls.has(urlNorm) || usedImageUrls.has(`https://tradeheaven.net${urlNorm}`))
-    );
-    if (url && !galleryMap.has(url) && !isUsed) {
+    if (url && !galleryMap.has(url)) {
       galleryMap.set(url, {
         url,
         title: prod.title,
         category: prod.category,
         productId: directProducts.length > 0 ? prod.id : undefined
       });
-      if (usedImageUrls && galleryMap.size === 1) {
-        usedImageUrls.add(url);
-        usedImageUrls.add(urlBase);
-        usedImageUrls.add(urlNorm);
-      }
+      if (galleryMap.size === 1) markUsedImage(url, usedImageUrls);
     }
     if (galleryMap.size >= 6) break;
   }
@@ -554,7 +565,7 @@ export function resolveSupplierProductMedia(
   }
 
   let galleryImages = Array.from(galleryMap.values());
-  if (galleryImages[0] && GENERIC_CONTAINER_RX.test(galleryImages[0].url) && !/en\s*590|diesel|petroleum|crude|fuel/i.test(`${supplier.companyName || ''} ${supplier.description || ''}`)) {
+  if (galleryImages[0] && GENERIC_CONTAINER_RX.test(galleryImages[0].url)) {
     const fresh = pickVerifiedSectorImage(`${supplier.companyName || ''} ${supplier.businessType || ''} ${supplier.description || ''} ${matchedProducts[0]?.title || ''}`, `${supplier.id || ''}-${supplier.companyName || ''}`, usedImageUrls);
     if (fresh && !GENERIC_CONTAINER_RX.test(fresh)) galleryImages = [{ ...galleryImages[0], url: fresh }, ...galleryImages.slice(1)];
   }

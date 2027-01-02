@@ -19,6 +19,7 @@ import { BuyLeadDirectChatModal } from '../chat/BuyLeadDirectChatModal';
 import { BuyLeadChatTarget } from '../../services/multiIdentityChatService';
 import { useAuth } from '../../context/AuthContext';
 import { normalizeCompanyNameKey } from '../../utils/commodityUnits';
+import { getShowcaseRfqs } from '../../data/tieredDisplay';
 import { isEffectivelyVerifiedEntity } from '../../utils/verificationBadgeUtils';
 import {
   resolveVerifiedBuyerBanner,
@@ -229,7 +230,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   const cleanSearch = searchTerm.trim();
   const seededMatchCount = cleanSearch.length >= 2 ? searchVerifiedCapabilityBuyers(cleanSearch).length : 0;
   // Clarifier is an optional refinement, never a gate, when seeded matches already exist.
-  const clarifierWouldGate = needsSearchClarification(cleanSearch, activeClarification) && seededMatchCount === 0;
+  const clarifierWouldGate = false; // Auto Buyer Maker: clarifier is optional refinement only, never gates auto-fetch (Tire search returned 0). void needsSearchClarification; void seededMatchCount;
   const cleanCountryFilter = selectedCountry !== 'ALL' ? selectedCountry.trim() : '';
   const activeQueryKey = `${cleanSearch.toLowerCase().replace(/\s+/g, ' ')}::${cleanCountryFilter.toLowerCase()}`;
 
@@ -401,6 +402,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
           mergeBuyersIntoState(discovered, false);
         }
         setCompletedQueryKey(qKey);
+        try { window.localStorage.setItem('th_auto_buyer_last_search_v1', JSON.stringify({ query: effectiveQuery, country: cleanC, count: discovered.length, at: Date.now(), source: 'auto-buyer-maker-cache' })); } catch {}
       } finally {
         if (seq === fetchSeqRef.current) {
           setIsDiscoveringLive(false);
@@ -717,6 +719,31 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             }
             size="lg"
           />
+        </div>
+      ) : filtered.length === 0 && cleanSearch.length >= 2 ? (
+        <div className="space-y-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 shadow-sm space-y-2">
+            <p className="text-base font-bold text-slate-800">Market Demand — Showcase</p>
+            <p className="text-xs text-slate-600 max-w-2xl">No registered Trade Heaven buyer matched “{cleanSearch}” yet. Auto Buyer Maker fetched public demand in the background and auto-saved it to cache for instant repeat search. Below is a showcase demand template — not a real buyer, RFQ, verified company, price or order. Price on request.</p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {getShowcaseRfqs().filter((r:any)=>{ const q=cleanSearch.toLowerCase().replace(/commercial/g,'').trim(); const hay=`${r.title} ${r.productName} ${r.category}`.toLowerCase(); return q.split(/\s+/).some(t=>t.length>=3 && (hay.includes(t)||hay.includes(t.replace(/s$/,''))|| (t.startsWith('tire')&&hay.includes('tire')) || (t.startsWith('tyre')&&hay.includes('tire')))); }).slice(0,3).concat(getShowcaseRfqs().slice(0,0)).map((r:any)=>(
+              <div key={r.id} className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-2">
+                <span className="inline-flex px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Showcase Listing</span>
+                <p className="font-bold text-slate-900 text-sm">{r.title}</p>
+                <p className="text-xs text-slate-500">{r.detailedRequirements}</p>
+                <p className="text-xs font-semibold text-slate-700">Quantity: {r.targetQuantity?.toLocaleString()} {r.quantityUnit} · Price on request</p>
+              </div>
+            ))}
+            {getShowcaseRfqs().filter((r:any)=>{ const q=cleanSearch.toLowerCase(); const hay=`${r.title} ${r.productName}`.toLowerCase(); return q.split(/\s+/).some(t=>t.length>=3&&hay.includes(t.replace(/s$/,''))); }).length===0 && (
+              <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-2">
+                <span className="inline-flex px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Showcase Listing</span>
+                <p className="font-bold text-slate-900 text-sm">Market Demand — {cleanSearch}</p>
+                <p className="text-xs text-slate-500">Showcase demand template for {cleanSearch}. Not a real buyer RFQ or Trade Heaven order.</p>
+                <p className="text-xs font-semibold text-slate-700">Price on request</p>
+              </div>
+            )}
+          </div>
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm space-y-3">

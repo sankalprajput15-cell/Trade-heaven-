@@ -53,6 +53,14 @@ export function sanitizePublicClaims<T>(value:T):T {
       .replace(/sample profiles are labelled preview-only\.?/gi,'')
       .replace(/with provenance labels on every listing/gi,'with verification status shown per supplier')
       .replace(/RFQs with provenance labels/gi,'RFQs')
+      .replace(/guaranteed\s+(orders?|rfqs?|buyers?|matching|sales)/gi,'buyer RFQ matching subject to demand')
+      .replace(/\b(SGS|Bureau Veritas|TUV|TÜV)[^.,;]{0,40}audited/gi,'documents on request')
+      .replace(/\b(ISO|CE)[^.,;]{0,30}audited/gi,'documents on request')
+      .replace(/audited\s+(global\s+)?(manufacturers|suppliers|exporters)/gi,'listed $2')
+      .replace(/0% Trade Protection fee[^.,;]*/gi,'documented payment terms')
+      .replace(/verified global buyers/gi,'global buyers')
+      .replace(/verified international suppliers/gi,'international suppliers')
+      .replace(/Trade Assurance Certificate/gi,'Trade Protection Certificate')
       .replace(/\s{2,}/g,' ') as T;
   }
   if (Array.isArray(value)) return value.map(v=>sanitizePublicClaims(v)) as T;
