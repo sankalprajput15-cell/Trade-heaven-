@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { DetailedBuyerProfile, Currency, AuthUser } from '../../types';
 import { CURRENCY_RATES, MOCK_BUYER_PROFILES } from '../../data/mockData';
 import { VERIFIED_CAPABILITY_BUYER_PROFILES, searchVerifiedCapabilityBuyers, CAPABILITY_BADGE } from '../../data/verifiedCapabilityBuyers';
+import { getSeededAutoBuyerDemand, refreshAutoBuyerDemandInBackground, AUTO_BUYER_UPDATED_EVENT } from '../../data/tieredDisplay';
 import { api } from '../../services/apiService';
 import { securityService } from '../../services/securityService';
 import { PremiumContactGate } from '../common/PremiumContactGate';
@@ -145,6 +146,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   const [isDiscoveringLive, setIsDiscoveringLive] = useState(false);
   const [liveMatchedBuyers, setLiveMatchedBuyers] = useState<DetailedBuyerProfile[]>([]);
   const [completedQueryKey, setCompletedQueryKey] = useState<string>('');
+  const [autoBuyerCacheTick, setAutoBuyerCacheTick] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState(false);
@@ -228,10 +230,22 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   };
 
   const cleanSearch = searchTerm.trim();
-  const seededMatchCount = cleanSearch.length >= 2 ? searchVerifiedCapabilityBuyers(cleanSearch).length : 0;
-  // Clarifier is an optional refinement, never a gate, when seeded matches already exist.
-  const clarifierWouldGate = false; // Auto Buyer Maker: clarifier is optional refinement only, never gates auto-fetch (Tire search returned 0). void needsSearchClarification; void seededMatchCount;
   const cleanCountryFilter = selectedCountry !== 'ALL' ? selectedCountry.trim() : '';
+  // Synchronous seeded/cached Tier 2+3 demand: first paint is never 0 for a
+  // product search (e.g. Tire / Commercial Tire), even with no capability row.
+  const seededTierBuyers = React.useMemo(
+    () => getSeededAutoBuyerDemand(cleanSearch, cleanCountryFilter || undefined),
+    // autoBuyerCacheTick re-reads the per-query cache after background refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cleanSearch, cleanCountryFilter, autoBuyerCacheTick]
+  );
+  const seededMatchCount =
+    (cleanSearch.length >= 2 ? searchVerifiedCapabilityBuyers(cleanSearch).length : 0) +
+    seededTierBuyers.length;
+  // Clarifier is optional refinement only; it must never gate/hide results or
+  // pause auto-discovery behind a manual Fetch/Search Directly click.
+  const clarifierWouldGate = false;
+  void seededMatchCount;
   const activeQueryKey = `${cleanSearch.toLowerCase().replace(/\s+/g, ' ')}::${cleanCountryFilter.toLowerCase()}`;
 
   const filtered = React.useMemo(() => {
@@ -272,12 +286,13 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     };
     for (const b of buyers) addUniqueBuyer(b);
     for (const b of liveMatchedBuyers) addUniqueBuyer(b);
+    for (const b of seededTierBuyers) addUniqueBuyer(b as DetailedBuyerProfile);
 
-    const liveIds = new Set(liveMatchedBuyers.map(b => b.id));
+    const liveIds = new Set([...liveMatchedBuyers, ...seededTierBuyers].map(b => b.id));
 
     const matched = Array.from(combinedPool.values()).filter(b => {
       if (!b) return false;
-      const matchesTier = selectedTier === 'ALL' || b.tier === selectedTier;
+      const matchesTier = selectedTier === 'ALL' || b.tier === selectedTier || Boolean((b as any).displayTier);
       if (!matchesTier) return false;
 
       // Buyers directly fetched for this exact active search query are already matched to it
@@ -292,6 +307,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
 
       const matchesCountry =
         selectedCountry === 'ALL' ||
+        (b as any).displayTier === 'showcase' ||
         (b.country || '').toLowerCase().includes(selectedCountry.toLowerCase());
       if (!matchesCountry) return false;
 
@@ -336,9 +352,12 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     const hasCapabilityMatch = matched.some(b => (b as any).isCapabilityChecked);
     const visible = hasCapabilityMatch ? matched.filter(b => !(b as any).isSamplePreview) : matched;
     const rank = (b: DetailedBuyerProfile) =>
-      ((b as any).isCapabilityChecked ? 100 : 0) - ((b as any).isSamplePreview ? 100 : 0) + contactRank(b);
+      ((b as any).isCapabilityChecked ? 100 : 0) +
+      ((b as any).displayTier === 'public' ? 50 : 0) -
+      ((b as any).isSamplePreview ? 100 : 0) +
+      contactRank(b);
     return visible.sort((a, b) => rank(b) - rank(a));
-  }, [buyers, liveMatchedBuyers, cleanSearch, cleanCountryFilter, selectedTier, selectedCountry]);
+  }, [buyers, liveMatchedBuyers, seededTierBuyers, cleanSearch, cleanCountryFilter, selectedTier, selectedCountry]);
 
   // Automatically fetch live open-source buyer demand (with instant 0ms local + server cache for repeats)
   const triggerLiveOpenSourceBuyerDiscovery = React.useCallback(
@@ -412,7 +431,15 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     [currentUser, mergeBuyersIntoState]
   );
 
-  // Automatic search-bar live discovery (paused until user confirms exact product variety when query is broad)
+  useEffect(() => {
+    const onAutoBuyerUpdated = () => setAutoBuyerCacheTick(t => t + 1);
+    window.addEventListener(AUTO_BUYER_UPDATED_EVENT, onAutoBuyerUpdated);
+    return () => window.removeEventListener(AUTO_BUYER_UPDATED_EVENT, onAutoBuyerUpdated);
+  }, []);
+
+  // Auto-triggered search: seeded/cached tier cards already painted above;
+  // public listings + live discovery refresh in the background and auto-save.
+  // No clarifier gate and no manual Fetch click required.
   useEffect(() => {
     if (cleanSearch.length >= 2 && clarifierWouldGate) {
       setIsDiscoveringLive(false);
@@ -447,7 +474,8 @@ export const BuyersDirectoryView: React.FC<Props> = ({
       }
     }
 
-    const delayMs = activeClarification ? 0 : 180;
+    refreshAutoBuyerDemandInBackground(cleanSearch, cleanCountryFilter || undefined);
+    const delayMs = 0;
     const timer = setTimeout(() => {
       void triggerLiveOpenSourceBuyerDiscovery(cleanSearch, selectedCountry, false, 1, activeSpecNote || undefined);
     }, delayMs);
@@ -504,6 +532,18 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     filtered.length === 0 &&
     (isDiscoveringLive || completedQueryKey !== activeQueryKey);
 
+  // Typing auto-triggers search (seeded tier results paint immediately);
+  // the Fetch button is only an optional live refresh, never required.
+  useEffect(() => {
+    const cleaned = draftSearchTerm.trim();
+    if (cleaned === searchTerm.trim() || cleaned.length < 2) return;
+    const timer = setTimeout(() => {
+      setActiveClarification(null);
+      setSearchTerm(cleaned);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [draftSearchTerm, searchTerm]);
+
   // Reset page when filter changes
   useEffect(() => {
     setCurrentPage(1);
@@ -524,13 +564,13 @@ export const BuyersDirectoryView: React.FC<Props> = ({
         <div className="space-y-2">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
             <BadgeCheck className="w-3.5 h-3.5 text-blue-600" />
-            <span>KYC-Verified Corporate Buyers &amp; High-Volume Importers</span>
+            <span>Buyer Demand · Tier Labelled</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900">
-            Verified Global Buyers &amp; Importers Directory
+            Global Buyers &amp; Market Demand
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 max-w-2xl font-normal leading-relaxed">
-            Connect directly with verified wholesale distributors, OEM procurement desks, and multi-container importers. Verified purchasing capacity, D&amp;B audits, and trade requirements.
+            Real and capability-checked buyers first, then public listings with source + date, then showcase demand templates. Every card is labelled by tier; showcase is not a live RFQ.
           </p>
         </div>
 
@@ -541,7 +581,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             className="px-4 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-xs flex items-center justify-center gap-2 border border-emerald-300 shadow-2xs transition-all cursor-pointer"
           >
             <RefreshCw className="w-4 h-4 text-emerald-600" />
-            <span>Refresh Verified Buyers</span>
+            <span>Refresh Buyers</span>
           </button>
 
           {onOpenCreateRfq && (
@@ -561,7 +601,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
         <div className="flex items-center gap-2.5">
           <BadgeCheck className="w-4 h-4 text-blue-600 shrink-0" />
           <span className="font-semibold">
-            Verified Global Buyers Directory: Explore corporate importers, purchasing capacities, and active trade requirements worldwide.
+            Search auto-runs: seeded/cached results show instantly while live public demand refreshes in the background. No manual Fetch needed.
           </span>
         </div>
       </div>
@@ -720,31 +760,6 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             size="lg"
           />
         </div>
-      ) : filtered.length === 0 && cleanSearch.length >= 2 ? (
-        <div className="space-y-4">
-          <div className="bg-amber-50 border border-amber-200 rounded-3xl p-6 shadow-sm space-y-2">
-            <p className="text-base font-bold text-slate-800">Market Demand — Showcase</p>
-            <p className="text-xs text-slate-600 max-w-2xl">No registered Trade Heaven buyer matched “{cleanSearch}” yet. Auto Buyer Maker fetched public demand in the background and auto-saved it to cache for instant repeat search. Below is a showcase demand template — not a real buyer, RFQ, verified company, price or order. Price on request.</p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {getShowcaseRfqs().filter((r:any)=>{ const q=cleanSearch.toLowerCase().replace(/commercial/g,'').trim(); const hay=`${r.title} ${r.productName} ${r.category}`.toLowerCase(); return q.split(/\s+/).some(t=>t.length>=3 && (hay.includes(t)||hay.includes(t.replace(/s$/,''))|| (t.startsWith('tire')&&hay.includes('tire')) || (t.startsWith('tyre')&&hay.includes('tire')))); }).slice(0,3).concat(getShowcaseRfqs().slice(0,0)).map((r:any)=>(
-              <div key={r.id} className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-2">
-                <span className="inline-flex px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Showcase Listing</span>
-                <p className="font-bold text-slate-900 text-sm">{r.title}</p>
-                <p className="text-xs text-slate-500">{r.detailedRequirements}</p>
-                <p className="text-xs font-semibold text-slate-700">Quantity: {r.targetQuantity?.toLocaleString()} {r.quantityUnit} · Price on request</p>
-              </div>
-            ))}
-            {getShowcaseRfqs().filter((r:any)=>{ const q=cleanSearch.toLowerCase(); const hay=`${r.title} ${r.productName}`.toLowerCase(); return q.split(/\s+/).some(t=>t.length>=3&&hay.includes(t.replace(/s$/,''))); }).length===0 && (
-              <div className="bg-white border border-slate-200 rounded-3xl p-5 shadow-sm space-y-2">
-                <span className="inline-flex px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">Showcase Listing</span>
-                <p className="font-bold text-slate-900 text-sm">Market Demand — {cleanSearch}</p>
-                <p className="text-xs text-slate-500">Showcase demand template for {cleanSearch}. Not a real buyer RFQ or Trade Heaven order.</p>
-                <p className="text-xs font-semibold text-slate-700">Price on request</p>
-              </div>
-            )}
-          </div>
-        </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center shadow-sm space-y-3">
           <p className="text-base font-bold text-slate-800">No Matching Buyers Found Yet</p>
@@ -797,6 +812,8 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                 const resolvedProtection = formatBuyerTradeProtection(buyer);
                 const resolvedCategories = resolveBuyerSourcingCategories(buyer);
                 const resolvedDesc = resolveBuyerDescription(buyer);
+                const displayTier = (buyer as any).displayTier as string | undefined;
+                const isTierCard = displayTier === 'public' || displayTier === 'showcase';
 
                 const hasCustomLogo =
                   isUsableBuyerCustomImage(buyer.logoUrl) &&
@@ -813,7 +830,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
               <div>
                 {/* Header Badge Strip (No Images - Pure RFQ Tender Style like Go4WorldBusiness) */}
                 <div 
-                  onClick={() => onOpenBuyerProfile(buyer.id)}
+                  onClick={() => { if (!isTierCard) onOpenBuyerProfile(buyer.id); }}
                   className="p-5 pb-4 bg-slate-50/80 border-b border-slate-100 cursor-pointer group"
                 >
                   <div className="flex items-center justify-between gap-2 mb-2">
@@ -825,7 +842,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                             ? 'bg-blue-600 text-white'
                             : 'bg-slate-800 text-white'
                       }`}>
-                        {(buyer as any).isCapabilityChecked ? CAPABILITY_BADGE : (buyer as any).isSamplePreview ? 'Sample Preview \u00b7 Not Verified' : `${buyer.tier} BUYER RFQ`}
+                        {(buyer as any).isCapabilityChecked ? CAPABILITY_BADGE : isTierCard ? (buyer as any).verificationBadge : (buyer as any).isSamplePreview ? 'Showcase \u00b7 Not a live RFQ' : `${buyer.tier} BUYER RFQ`}
                       </span>
                       {isEffectivelyVerifiedEntity({ tier: buyer.tier, isVerifiedKYC: buyer.isVerifiedKYC }) && (
                         <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-500 text-white shadow-2xs flex items-center gap-1">
@@ -841,7 +858,14 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                       </span>
                     </div>
                   </div>
-                  {(buyer as any).isCapabilityChecked ? (
+                  {isTierCard ? (
+                    <div className="text-xs text-slate-500">
+                      {displayTier === 'public' ? 'Public Listing' : 'Showcase template'} · <span className="font-bold text-slate-800">Not a Trade Heaven order</span>
+                      {(buyer as any).sourceUrl && (
+                        <> · <a href={(buyer as any).sourceUrl} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="text-blue-600 font-semibold hover:underline">View official notice</a></>
+                      )}
+                    </div>
+                  ) : (buyer as any).isCapabilityChecked ? (
                     <div className="text-xs text-slate-500">
                       Capability profile from public source · <span className="font-bold text-slate-800">Not a live RFQ</span>
                       {(buyer as any).sourceUrl && (
@@ -858,7 +882,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                 {/* Body */}
                 <div className="p-5 space-y-3">
                   <div 
-                    onClick={() => onOpenBuyerProfile(buyer.id)}
+                    onClick={() => { if (!isTierCard) onOpenBuyerProfile(buyer.id); }}
                     className="flex items-center gap-3 cursor-pointer"
                   >
                     {hasCustomLogo ? (
@@ -898,13 +922,13 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                   {/* Sourcing Metrics */}
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 text-xs">
                     <div className="p-2 bg-slate-50 rounded-xl">
-                      <span className="text-[10px] text-slate-400">Annual Purchasing:</span>
-                      <div className="font-bold text-slate-900">{resolvedAnnualVol}</div>
+                      <span className="text-[10px] text-slate-400">{isTierCard ? 'Demand / Notice:' : 'Annual Purchasing:'}</span>
+                      <div className="font-bold text-slate-900">{isTierCard ? buyer.annualPurchasingVolumeUsd : resolvedAnnualVol}</div>
                     </div>
                     <div className="p-2 bg-slate-50 rounded-xl">
-                      <span className="text-[10px] text-slate-400">Trade Protection Capacity:</span>
+                      <span className="text-[10px] text-slate-400">{isTierCard ? 'Verification:' : 'Trade Protection Capacity:'}</span>
                       <div className="font-mono font-bold text-emerald-600">
-                        {resolvedProtection}
+                        {isTierCard ? (displayTier === 'public' ? 'Public source' : 'Not verified') : resolvedProtection}
                       </div>
                     </div>
                   </div>
@@ -921,7 +945,13 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  {/* Direct Contact Clearance Gated Component */}
+                  {isTierCard ? (
+                    <div className="pt-2 border-t border-slate-100 text-xs text-slate-500">
+                      {displayTier === 'public'
+                        ? 'Contact only through the official public notice.'
+                        : 'Showcase only — no buyer contact exists for this template.'}
+                    </div>
+                  ) : (
                   <div className="pt-2 border-t border-slate-100">
                     <PremiumContactGate
                       currentUser={currentUser}
@@ -964,9 +994,23 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                       })()}
                     </PremiumContactGate>
                   </div>
+                  )}
                 </div>
               </div>
 
+              {isTierCard ? (
+                <div className="p-5 pt-0 flex flex-wrap items-center gap-2">
+                  {displayTier === 'public' && (buyer as any).sourceUrl ? (
+                    <a href={(buyer as any).sourceUrl} target="_blank" rel="noreferrer" className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs">
+                      <ExternalLink className="w-3.5 h-3.5" /><span>Official Notice</span>
+                    </a>
+                  ) : onOpenCreateRfq ? (
+                    <button type="button" onClick={onOpenCreateRfq} className="flex-1 min-w-[130px] py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer">
+                      <ShoppingBag className="w-3.5 h-3.5" /><span>Post Buy Requirement</span>
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
               <div className="p-5 pt-0 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -997,7 +1041,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                   <span>Chat with Buyer</span>
                 </button>
                 <button 
-                  onClick={() => onOpenBuyerProfile(buyer.id)}
+                  onClick={() => { if (!isTierCard) onOpenBuyerProfile(buyer.id); }}
                   className="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <span>Profile</span>
@@ -1025,6 +1069,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                   <Share2 className="w-4 h-4" />
                 </button>
               </div>
+              )}
             </div>
                 );
               });

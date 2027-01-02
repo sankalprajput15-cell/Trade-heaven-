@@ -84,13 +84,13 @@ export function needsSearchClarification(
     return false;
   }
 
-  const words = trimmed
-    .split(/\s+/)
-    .map(w => w.replace(/[^a-z0-9]/gi, ''))
-    .filter(w => w.length >= 2);
-
-  // Any 1-2 word general product query (like "Potato", "Oil", "Sweet Potato", "Steel", "Rice") needs confirmation first
-  return words.length >= 1 && words.length <= 2;
+  void trimmed;
+  // Auto-search fix (2027-01-02): clarification is optional refinement only.
+  // Search results (real -> public listing -> showcase) render immediately
+  // for every query, including 1-2 word searches such as "Tire" and
+  // "Commercial Tire"; they must never stay hidden behind Search Directly
+  // or a manual Fetch click.
+  return false;
 }
 
 function buildClarificationBlueprint(rawQuery: string): ClarificationBlueprint {
@@ -751,7 +751,7 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
           badge: 'Exact Buy Lead Selector',
           heading: `Which exact "${titleCaseClean(baseQuery)}" buyer leads do you need?`,
           subtitle:
-            'Select the exact product variety and details below. Results stay hidden until you confirm so only accurate buyer RFQs are shown.',
+            'Select the exact product variety and details below. Results are already shown; refine only if you want a narrower match.',
           cta: 'Show Exact Verified Buy Leads',
           originLabel: '3. Preferred Buyer Country',
           collapsedPrompt: `Need a more specific type of "${trimmedQuery}" buy leads?`
@@ -761,7 +761,7 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
             badge: 'Exact Buyer Selector',
             heading: `Which exact "${titleCaseClean(baseQuery)}" buyers are you looking for?`,
             subtitle:
-              'Select the exact commodity variety and preferences below. Results stay hidden until you confirm so only matching buyers are shown.',
+              'Select the exact commodity variety and preferences below. Results are already shown; refine only if you want a narrower match.',
             cta: 'Show Exact Verified Buyers',
             originLabel: '3. Preferred Buyer Country',
             collapsedPrompt: `Need buyers for a more specific type of "${trimmedQuery}"?`
@@ -770,7 +770,7 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
           badge: 'Exact Supplier & Product Selector',
           heading: `Which exact "${titleCaseClean(baseQuery)}" product are you sourcing?`,
           subtitle:
-            'Select the exact variety, grade, or origin below. Results stay hidden until you confirm so only verified matching suppliers, specifications, and trade units are shown.',
+            'Select the exact variety, grade, or origin below. Results are already shown; refine only if you want a narrower match.',
           cta: 'Show Verified Supplier Cards',
           originLabel: '3. Preferred Origin',
           collapsedPrompt: `Looking for a more specific type of "${trimmedQuery}"?`
@@ -788,7 +788,7 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
 
     if (!chosenVariety && !customNote.trim() && !allowDirectBypass) {
       setValidationMsg(
-        'Please pick a product type above (or click "Search Directly") so Trade Heaven can match accurate units and verified global suppliers.'
+        'Pick a product type above to refine, or close this panel — results are already shown.'
       );
       return;
     }
@@ -1068,10 +1068,10 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 pt-2 border-t border-slate-100">
         <div className="text-[11px] text-slate-500">
           {selectedVarietyId
-            ? `Ready to fetch live & verified Trade Heaven results for "${
+            ? `Ready to refine Trade Heaven results for "${
                 blueprint.varieties.find(v => v.id === selectedVarietyId)?.label
               }".`
-            : 'Pick an option above for exact units & specs, or click "Search Directly" to fetch global Trade Heaven matches immediately.'}
+            : 'Results are already shown below. Pick an option only to refine units & specs.'}
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
@@ -1079,7 +1079,7 @@ export const ProductSearchClarifier: React.FC<ProductSearchClarifierProps> = ({
             onClick={() => handleApply(undefined, true)}
             className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors cursor-pointer"
           >
-            Search Directly
+            Keep Current Results
           </button>
           <button
             type="button"
