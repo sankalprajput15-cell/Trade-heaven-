@@ -35,7 +35,7 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   jet_a1: 'https://tradeheaven.net/assets/deterministic/jet-a1-20270101.svg',
   rice_husk: 'https://tradeheaven.net/assets/uploads/trade-heaven-high-density-rice-husk-pellets-briquettes-1795979753172.webp',
   copper_powder: 'https://tradeheaven.net/assets/uploads/trade-heaven-spherical-ultrafine-copper-powder-su-7f858a70f8e0.webp',
-  vanilla: 'https://tradeheaven.net/assets/uploads/trade-heaven-certified-extraction-grade-vanilla-b-a70abba866c1.webp',
+  vanilla: 'https://tradeheaven.net/assets/uploads/trade-heaven-premium-vanilla-uganda-origin-direct-e6df6c98f19a.webp',
   bitumen: 'https://tradeheaven.net/email-assets/bitumen.jpg',
   coal: 'https://tradeheaven.net/email-assets/coal.jpg',
   rice: 'https://tradeheaven.net/email-assets/rice.jpg',

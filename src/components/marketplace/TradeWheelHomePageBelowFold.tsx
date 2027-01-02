@@ -809,7 +809,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
             {sanitizedRfqs.map((rfq, idx) => {
               const safeQty = Math.max(1, Number(rfq.targetQuantity || 20));
               const safeBids = Math.max(0, Number(rfq.quotesCount || 0));
-              const safePrice = Number(rfq.targetPriceUsd || 0) > 0 ? Number(rfq.targetPriceUsd) : 0;
+              const safePrice = ['showcase_template','public_listing'].includes(String((rfq as any).provenance||'')) ? 0 : Number(rfq.targetPriceUsd || 0) > 0 ? Number(rfq.targetPriceUsd) : 0;
               const rawPhoto =
                 (rfq as any).image_url || (rfq as any).image || (rfq as any).images?.[0] || '';
               return (
@@ -1016,7 +1016,8 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                   <div className={`grid gap-3 ${sector.products.length <= 2 ? 'grid-cols-1 sm:grid-cols-2' : sector.products.length === 3 ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-2 sm:grid-cols-2 md:grid-cols-4'}`}>
                     {sector.products.map(prod => {
                       const spec = resolveRealisticB2bMoq(prod);
-                      const unitPrice =
+                      const isTieredProd = ['showcase_template','public_listing'].includes(String((prod as any).provenance||'')) || (prod as any).isSample || (prod as any).previewOnly;
+                      const unitPrice = isTieredProd ? 0 :
                         Number(prod.fobPriceUsd || 0) > 0
                           ? Number(prod.fobPriceUsd)
                           : spec.benchmarkUnitPriceUsd;
@@ -1052,7 +1053,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                                 {prod.title}
                               </h4>
                               <div className="text-xs font-black text-[#0F294D] tabular-nums truncate">
-                                {minUnitPrice > 0 && maxUnitPrice > minUnitPrice ? `${formatPrice(minUnitPrice)} – ${formatPrice(maxUnitPrice)}` : formatPrice(unitPrice)}
+                                {unitPrice > 0 ? (minUnitPrice > 0 && maxUnitPrice > minUnitPrice ? `${formatPrice(minUnitPrice)} – ${formatPrice(maxUnitPrice)}` : formatPrice(unitPrice)) : 'Price on request'}
                                 <span className="text-[10px] font-medium text-slate-500"> / {spec.unitSingular}</span>
                               </div>
                               <div className="text-[10px] text-slate-500 truncate">

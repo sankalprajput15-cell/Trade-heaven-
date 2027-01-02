@@ -418,6 +418,7 @@ export function isListingFresh(
   options?: { maxAgeDays?: number; includeArchived?: boolean; nowMs?: number }
 ): boolean {
   if (!item || isSyntheticOrMismatchedCatalogEntry(item)) return false;
+  if (['showcase_template','public_listing'].includes(String(item.provenance||''))) return true;
   if (options?.includeArchived) return true;
 
   const maxAgeDays = options?.maxAgeDays ?? DEFAULT_LISTING_MAX_AGE_DAYS;

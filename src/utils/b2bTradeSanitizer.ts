@@ -1279,18 +1279,19 @@ export function sanitizeRfqForB2B<T extends Partial<RfqRequirement> & Record<str
 
   const targetQuantity = spec.moq;
   const quantityUnit = spec.unit;
-  const targetPriceUsd = Math.max(0.05, Number(spec.benchmarkUnitPriceUsd) || 1);
+  const isTieredRfq = ['showcase_template','public_listing'].includes(String((rfq as any).provenance||''));
+  const targetPriceUsd = isTieredRfq ? 0 : Math.max(0.05, Number(spec.benchmarkUnitPriceUsd) || 1);
   const estimatedOrderValueUsd = Math.max(
     targetPriceUsd,
     Math.round(targetQuantity * targetPriceUsd * 100) / 100
   );
 
-  const quotesCount =
+  const quotesCount = isTieredRfq ? 0 :
     typeof rfq.quotesCount === 'number' && rfq.quotesCount > 0
       ? rfq.quotesCount
       : (hashSeed(`${seed}-q`) % 8) + 2;
 
-  const viewsCount =
+  const viewsCount = isTieredRfq ? 0 :
     typeof rfq.viewsCount === 'number' && rfq.viewsCount > 0
       ? rfq.viewsCount
       : (hashSeed(`${seed}-v`) % 420) + 95;

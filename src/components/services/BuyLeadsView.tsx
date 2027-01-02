@@ -1791,8 +1791,8 @@ export const BuyLeadsView: React.FC<Props> = ({
                         </div>
                         <div className="min-w-0 border-l border-slate-100 pl-2.5">
                           <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shipping &amp; Payment Terms</div>
-                          <div className="font-medium text-slate-800 truncate mt-0.5" title={`${rfq.preferredIncoterm} • ${rfq.paymentTerms}`}>
-                            {rfq.preferredIncoterm} • {rfq.paymentTerms}
+                          <div className="font-medium text-slate-800 truncate mt-0.5" title={`${rfq.preferredIncoterm || 'CIF'} • ${rfq.paymentTerms || 'Terms on request'}`}>
+                            {rfq.preferredIncoterm || 'CIF'} • {rfq.paymentTerms || 'Terms on request'}
                           </div>
                         </div>
                         {(rfq.targetDeliveryDate || rfq.shippingMethod) && (
@@ -2028,7 +2028,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                               type: 'RFQ',
                               id: rfq.id,
                               title: rfq.productName,
-                              subtitle: `${rfq.buyerCountry} • Target: ${rfq.targetQuantity?.toLocaleString()} ${rfq.quantityUnit} @ $${rfq.targetPriceUsd}/unit`
+                              subtitle: `${rfq.buyerCountry} • Target: ${rfq.targetQuantity?.toLocaleString()} ${rfq.quantityUnit}${Number(rfq.targetPriceUsd||0)>0 ? ` @ $${rfq.targetPriceUsd}/unit` : ' • Price on request'}`
                             }
                           })
                         );
