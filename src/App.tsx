@@ -388,7 +388,7 @@ function parseIncomingEmailLinkParams(rawSearch: string): ParsedEmailLinkRoute {
         params.get('cat')) &&
       !(
         typeof window !== 'undefined' &&
-        /^\/(?:suppliers\/[^/]+\/[^/]+|rfq\/[^/]+(?:\/[^/]+)?|category\/[^/]+|product\/[^/]+)\/?$/i.test(
+        /^\/(?:rfq|rfqs|buy-leads|open-orders|buyers|suppliers|shop|products|suppliers\/[^/]+\/[^/]+|rfq\/[^/]+(?:\/[^/]+)?|category\/[^/]+|product\/[^/]+)\/?$/i.test(
           window.location.pathname
         )
       )
@@ -572,6 +572,13 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (customPathMatch && customPathMatch[1]) {
       return 'CUSTOM_PAGE';
     }
+    const cleanInitialPath = initialLoc.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (cleanInitialPath === 'rfq' || cleanInitialPath === 'rfqs' || cleanInitialPath === 'open-orders' || cleanInitialPath === 'buy-leads' || /^rfq\/[^/]+(?:\/[^/]+)?$/.test(cleanInitialPath)) {
+      return 'BUY_LEADS';
+    }
+    if (cleanInitialPath === 'shop' || cleanInitialPath === 'products') return 'PRODUCT_DIRECTORY';
+    if (cleanInitialPath === 'suppliers') return 'SUPPLIERS_DIRECTORY';
+    if (cleanInitialPath === 'buyers') return 'BUYERS_DIRECTORY';
     const parsed = parseIncomingEmailLinkParams(initialLoc.search);
     if (parsed.forcedView) {
       return parsed.forcedView;
@@ -1206,6 +1213,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         } catch {
           setSelectedCustomPageSlug(customPageSlugMatch[1].trim().toLowerCase());
         }
+      } else if (cleanPath === 'rfq' || cleanPath === 'rfqs' || cleanPath === 'open-orders' || cleanPath === 'buy-leads' || /^rfq\/[^/]+(?:\/[^/]+)?$/.test(cleanPath)) {
+        setActiveView('BUY_LEADS');
+      } else if (cleanPath === 'shop' || cleanPath === 'products') {
+        setActiveView('PRODUCT_DIRECTORY');
+      } else if (cleanPath === 'suppliers') {
+        setActiveView('SUPPLIERS_DIRECTORY');
+      } else if (cleanPath === 'buyers') {
+        setActiveView('BUYERS_DIRECTORY');
       } else if (rawView) {
         const lower = rawView.toLowerCase();
         const targetView = VIEW_ALIASES[lower] || (rawView as ActiveView);
@@ -1397,6 +1412,10 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         ) &&
         (activeView === 'PRODUCT_DIRECTORY' || activeView === 'BUY_LEADS')
       ) {
+        if (url.searchParams.has('view')) {
+          url.searchParams.delete('view');
+          window.history.replaceState({}, '', url.toString());
+        }
         return;
       }
       const cleanPathViews = new Set<string>([
@@ -3450,8 +3469,10 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
           if (typeof window !== 'undefined') {
             const url = new URL(window.location.href);
-            if (parsed.forcedView !== 'HOMEPAGE') {
+            if (parsed.forcedView !== 'HOMEPAGE' && !['PRODUCT_DIRECTORY','BUY_LEADS','SUPPLIERS_DIRECTORY','BUYERS_DIRECTORY'].includes(parsed.forcedView)) {
               url.searchParams.set('view', parsed.forcedView);
+            } else {
+              url.searchParams.delete('view');
             }
             if (parsed.msTrk && !url.searchParams.has('ms_trk')) {
               url.searchParams.set('ms_trk', parsed.msTrk);

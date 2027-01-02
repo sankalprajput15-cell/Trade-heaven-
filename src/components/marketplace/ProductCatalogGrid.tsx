@@ -96,7 +96,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       return p > 0 && p >= bench * 0.28 && p <= bench * 3.8;
     }
   );
-  const isTiered = ['showcase_template','public_listing'].includes(String((product as any).provenance||''));
+  const isTiered = ['showcase_template','public_listing'].includes(String((product as any).provenance||'')) || ['showcase','public_listing'].includes(String((product as any).displayTier||'')) || String(product.id||'').startsWith('showcase-') || (product as any).previewOnly === true;
   const displayPrice = isTiered ? 'Price on request' : validRange
     ? validRange
     : validTiers.length > 1
