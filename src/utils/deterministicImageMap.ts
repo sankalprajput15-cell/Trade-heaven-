@@ -82,9 +82,83 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   leather: fileHas(poolUrls('textiles_leather_apparel'),/leather|cowhide/i),
 };
 export function normalizeImageKey(url?:string|null):string{
-  let u=String(url||'').trim().split('?')[0].toLowerCase();
+  let u=String(url||'').trim();
+  // Unwrap image-proxy URLs so proxied and direct forms claim the same key.
+  const proxy=u.match(/[?&]url=([^&]+)/i);
+  if(proxy && /proxy-image/i.test(u)){ try{u=decodeURIComponent(proxy[1]);}catch{} }
+  u=u.split('#')[0].split('?')[0].toLowerCase();
+  try{u=decodeURIComponent(u);}catch{}
+  if(u.startsWith('//')) u='https:'+u;
   if(u.startsWith('/')) u='https://tradeheaven.net'+u;
+  u=u.replace(/^http:\/\/(www\.)?tradeheaven\.net\//,'https://tradeheaven.net/');
+  // Same photo at another size/crop is still the same displayed image.
+  u=u.replace(/[-_](?:thumb|thumbnail|small|medium|large|scaled|\d+x\d+)(?=\.[a-z0-9]+$)/,'');
   return u;
+}
+export function hashImageSeed(seed:string):number{
+  let h=2166136261>>>0; const input=String(seed||'');
+  for(let i=0;i<input.length;i++){h^=input.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  return h;
+}
+const escXml=(v:string)=>String(v||'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c] as string));
+/** Unique flag/category placeholder: pool exhausted => this, never a repeat.
+ *  Seed is embedded, so two placeholders are never the same displayed image. */
+export function uniquePlaceholderImage(seed:string,label='',origin=''):string{
+  const h=hashImageSeed(seed||label||'trade-heaven');
+  const hue=h%360, hue2=(hue+48)%360;
+  const title=escXml((label||'Trade Heaven').slice(0,34));
+  const place=escXml((origin||'Global').slice(0,26));
+  const initials=escXml((label||'TH').split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'TH');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},62%,30%)"/><stop offset="1" stop-color="hsl(${hue2},68%,18%)"/></linearGradient></defs><rect width="640" height="480" fill="url(#g)"/><circle cx="${120+(h%400)}" cy="${90+(h%160)}" r="150" fill="rgba(255,255,255,.08)"/><rect x="252" y="128" width="136" height="104" rx="18" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.45)"/><path d="M252 176h136M320 128v104" stroke="rgba(255,255,255,.45)" stroke-width="5"/><text x="320" y="292" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#fff">${initials}</text><text x="320" y="342" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="600" fill="#fff">${title}</text><text x="320" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" fill="rgba(255,255,255,.85)">${place}</text><!--${h.toString(16)}--></svg>`;
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+/** Allocate one image from candidates against a used-set; exhausted => unique placeholder. */
+export function allocateUniqueImage(candidates:readonly string[],seed:string,used?:Set<string>,label='',origin=''):string{
+  const picked=seededPickUnique(candidates,seed,used);
+  if(picked) return picked;
+  const ph=uniquePlaceholderImage(seed,label,origin);
+  if(used){used.add(ph);used.add(normalizeImageKey(ph));}
+  return ph;
+}
+/* Page-level claim registry: one normalized image key per mounted card.
+ * SafeImage claims its candidate list; a later card whose candidates are
+ * all claimed by other cards gets same-category variants already in its
+ * list, else a unique placeholder. Claims release on unmount (pagination). */
+const PAGE_IMAGE_CLAIMS=new Map<string,string>();
+export function claimPageImageCandidates(owner:string,candidates:readonly string[],seed:string,label='',origin=''):string[]{
+  if(!owner) return [...candidates];
+  for(const [k,o] of Array.from(PAGE_IMAGE_CLAIMS)) if(o===owner) PAGE_IMAGE_CLAIMS.delete(k);
+  const out:string[]=[]; const seen=new Set<string>();
+  for(const cand of candidates){
+    if(!cand) continue;
+    const key=normalizeImageKey(cand);
+    if(seen.has(key)) continue;
+    const holder=PAGE_IMAGE_CLAIMS.get(key);
+    if(holder && holder!==owner) continue;
+    seen.add(key);
+    // Claim only the primary (first unclaimed) candidate. Reserving the
+    // whole fallback pool would starve every later card into placeholders;
+    // fallbacks are re-checked against the registry before display.
+    if(out.length===0) PAGE_IMAGE_CLAIMS.set(key,owner);
+    out.push(cand);
+  }
+  out.push(uniquePlaceholderImage(`${owner}:${seed}`,label,origin));
+  return out;
+}
+export function isPageImageClaimedByOther(owner:string,url:string):boolean{
+  if(!url || url.startsWith('data:')) return false;
+  const holder=PAGE_IMAGE_CLAIMS.get(normalizeImageKey(url));
+  return Boolean(holder && holder!==owner);
+}
+export function claimPageImage(owner:string,url:string):boolean{
+  if(!owner || !url || url.startsWith('data:')) return true;
+  const key=normalizeImageKey(url); const holder=PAGE_IMAGE_CLAIMS.get(key);
+  if(holder && holder!==owner) return false;
+  for(const [k,o] of Array.from(PAGE_IMAGE_CLAIMS)) if(o===owner) PAGE_IMAGE_CLAIMS.delete(k);
+  PAGE_IMAGE_CLAIMS.set(key,owner); return true;
+}
+export function releasePageImageClaims(owner:string):void{
+  for(const [k,o] of Array.from(PAGE_IMAGE_CLAIMS)) if(o===owner) PAGE_IMAGE_CLAIMS.delete(k);
 }
 export function deterministicVariantPoolForCategory(cat:DeterministicCategory):string[]{
   const head=DETERMINISTIC_CATEGORY_IMAGES[cat];
@@ -198,15 +272,15 @@ export function deterministicVariantPool(subject: string, variants: readonly str
   return [head, ...variants.filter((u) => u && u !== head)];
 }
 export function seededPickUnique(pool: readonly string[], seed: string, used?: Set<string>): string {
-  const clean = Array.from(new Set(pool.filter(Boolean)));
+  const clean = Array.from(new Map(pool.filter(Boolean).map(u=>[normalizeImageKey(u),u])).values());
   if (!clean.length) return '';
-  let h = 2166136261 >>> 0;
-  const input = String(seed || '');
-  for (let i = 0; i < input.length; i++) { h ^= input.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  const h = hashImageSeed(seed);
   for (let i = 0; i < clean.length; i++) {
     const cand = clean[(h + i) % clean.length];
     const key = normalizeImageKey(cand);
     if (!used || (!used.has(cand) && !used.has(key))) { if (used) { used.add(cand); used.add(key); } return cand; }
   }
-  return clean[h % clean.length];
+  // Pool exhausted against the used-set: return '' so callers show a unique
+  // placeholder instead of repeating an image already on the page.
+  return used ? '' : clean[h % clean.length];
 }

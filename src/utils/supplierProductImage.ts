@@ -6,7 +6,7 @@ import {
 } from '../services/productImageManagerService';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
 import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS, isCleanVerifiedBuyerBannerUrl } from './buyerVisualsAndMetrics';
-import { deterministicImageFor, deterministicVariantPool, deterministicVariantFor, deterministicCategoryFor, seededPickUnique } from './deterministicImageMap';
+import { deterministicImageFor, deterministicVariantPool, deterministicVariantFor, deterministicCategoryFor, seededPickUnique, uniquePlaceholderImage } from './deterministicImageMap';
 
 const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   fuel: [
@@ -309,7 +309,7 @@ export function pickVerifiedSectorImage(
   const cleanPool = pool.filter((u) => !GENERIC_CONTAINER_RX.test(u));
   const variants = fixed ? deterministicVariantPool(s, cleanPool) : cleanPool;
   const chosen = seededPickUnique(variants, seed || s, usedImageUrls);
-  return chosen || fixed || seededPickUnique(ALL_VERIFIED_FALLBACK_IMAGES, seed || s, usedImageUrls);
+  return chosen || (usedImageUrls ? uniquePlaceholderImage(seed || s, s) : (fixed || seededPickUnique(ALL_VERIFIED_FALLBACK_IMAGES, seed || s)));
 }
 
 export type SupplierLike = Omit<Partial<CompanyProfile & DetailedVendorProfile>, 'tier'> & {
@@ -476,7 +476,7 @@ export function resolveSupplierProductMedia(
   const galleryMap = new Map<string, { url: string; title: string; category: string; productId?: string }>();
 
   if (isReverseEnergy) {
-    const coalImg = deterministicVariantFor('coal', sid || sname, usedImageUrls) || VISUALLY_VERIFIED_BUYER_IMAGE_POOLS.coal[0];
+    const coalImg = deterministicVariantFor('coal', sid || sname, usedImageUrls) || uniquePlaceholderImage(sid || sname, 'Coal');
     galleryMap.set(coalImg, {
       url: coalImg,
       title: 'South African Export Thermal & Coking Coal',
@@ -485,7 +485,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(coalImg);
   } else if (isEthicalOils) {
-    const fuelImg = deterministicVariantFor('en590 diesel', sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.fuel[0];
+    const fuelImg = deterministicVariantFor('en590 diesel', sid || sname, usedImageUrls) || uniquePlaceholderImage(sid || sname, 'EN590 Diesel');
     galleryMap.set(fuelImg, {
       url: fuelImg,
       title: 'EN590 10ppm Diesel, Jet A-1 & Crude Petroleum Mandates',
@@ -493,7 +493,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(fuelImg);
   } else if (isShenzhenApex) {
-    const elecImg = seededPickUnique(VERIFIED_SECTOR_PRODUCT_IMAGES.electronics.filter((u) => !GENERIC_CONTAINER_RX.test(u)), sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.electronics[0];
+    const elecImg = seededPickUnique(VERIFIED_SECTOR_PRODUCT_IMAGES.electronics.filter((u) => !GENERIC_CONTAINER_RX.test(u)), sid || sname, usedImageUrls) || uniquePlaceholderImage(sid || sname, 'Electronics');
     galleryMap.set(elecImg, {
       url: elecImg,
       title: 'Industrial Microelectronics, PCBs & Semiconductor Assemblies',
@@ -501,7 +501,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(elecImg);
   } else if (isSgsAudit) {
-    const auditImg = seededPickUnique(VERIFIED_SECTOR_PRODUCT_IMAGES.audit, sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.audit[0];
+    const auditImg = seededPickUnique(VERIFIED_SECTOR_PRODUCT_IMAGES.audit, sid || sname, usedImageUrls) || uniquePlaceholderImage(sid || sname, 'Trade Audit');
     galleryMap.set(auditImg, {
       url: auditImg,
       title: 'Independent Pre-Shipment Inspection & Trade Audit Bureau',
@@ -509,7 +509,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(auditImg);
   } else if (isJoyBamboo) {
-    const bambooImg = deterministicVariantFor('bamboo', sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.bamboo[0];
+    const bambooImg = deterministicVariantFor('bamboo', sid || sname, usedImageUrls) || uniquePlaceholderImage(sid || sname, 'Bamboo');
     galleryMap.set(bambooImg, {
       url: bambooImg,
       title: 'Florida Farm-Grown Timber Bamboo Poles & Culms',

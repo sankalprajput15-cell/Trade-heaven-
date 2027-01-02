@@ -1,6 +1,6 @@
 import { DetailedBuyerProfile } from '../types';
 import { isGenericOrPlaceholderImageUrl } from './imageUrlUtils';
-import { deterministicOverrideImageFor, deterministicVariantPool, seededPickUnique } from './deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantPool, seededPickUnique, uniquePlaceholderImage } from './deterministicImageMap';
 
 /**
  * 100% VISUALLY-AUDITED LOCAL PRODUCT & SECTOR PHOTOS
@@ -227,7 +227,7 @@ export function resolveVerifiedBuyerBanner(
       deterministicVariantPool(fixedSubject, sameCategory),
       `${buyer.id || ''}:${buyer.companyName || ''}`,
       usedBannersAcrossPages
-    ) || fixedBanner;
+    ) || uniquePlaceholderImage(`${buyer.id || ''}:${buyer.companyName || ''}`, (buyer.targetCategories || [])[0] || buyer.companyName || 'Buyer', buyer.country || '');
   }
   const existing = String(buyer.bannerUrl || '').split('?')[0].trim();
   if (
@@ -251,10 +251,9 @@ export function resolveVerifiedBuyerBanner(
         return candidate;
       }
     }
-    // Sector pool exhausted: reuse within the SAME sector only — never
-    // spill into a related/cross category (wrong-product heads).
-    const sectorChosen = primaryPool[seed % primaryPool.length];
-    if (sectorChosen) { markBannerUsed(usedBannersAcrossPages, sectorChosen); return sectorChosen; }
+    // Sector pool exhausted: unique placeholder, never repeat a shown image
+    // and never spill into a cross category (wrong-product heads).
+    return uniquePlaceholderImage(`${buyer.id || ''}:${buyer.companyName || ''}`, (buyer.targetCategories || [])[0] || buyer.companyName || 'Buyer', buyer.country || '');
   }
 
   const chosen = primaryPool[seed % primaryPool.length] || ALL_CURATED_VERIFIED_IMAGES_LIST[seed % ALL_CURATED_VERIFIED_IMAGES_LIST.length];
