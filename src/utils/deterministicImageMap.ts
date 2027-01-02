@@ -12,7 +12,7 @@
  */
 export const DETERMINISTIC_CATEGORY_IMAGES = {
   jam: 'https://tradeheaven.net/assets/deterministic/jam-20270101.svg',
-  germanium_lens: 'https://tradeheaven.net/assets/deterministic/germanium-lens-20270103.svg',
+  germanium_lens: 'https://tradeheaven.net/assets/deterministic/germanium-lens-real-20270103.svg',
   germanium: 'https://tradeheaven.net/assets/deterministic/germanium-20270101.svg',
   sugar: 'https://tradeheaven.net/assets/deterministic/sugar-20270101.svg',
   coffee: 'https://tradeheaven.net/assets/deterministic/coffee-20270101.svg',
@@ -25,25 +25,25 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   seafood: 'https://tradeheaven.net/assets/deterministic/seafood-20270101.svg',
   cashew: 'https://tradeheaven.net/assets/deterministic/cashew-20270101.svg',
   gold: 'https://tradeheaven.net/assets/deterministic/gold-20270101.svg',
-  leather: 'https://tradeheaven.net/assets/deterministic/cowhide-leather-20270103.svg',
+  leather: 'https://tradeheaven.net/assets/deterministic/cowhide-leather-real-20270103.svg',
   scrap: 'https://tradeheaven.net/assets/deterministic/scrap-20270101.svg',
   tires: 'https://tradeheaven.net/assets/deterministic/tires-20270101.svg',
-  welder: 'https://tradeheaven.net/assets/deterministic/welder-20270103.svg',
-  excavator: 'https://tradeheaven.net/assets/deterministic/excavator-20270103.svg',
-  lithium: 'https://tradeheaven.net/assets/deterministic/lithium-20270103.svg',
-  en590: 'https://tradeheaven.net/assets/deterministic/en590-diesel-20270102.svg',
+  welder: 'https://tradeheaven.net/assets/deterministic/welder-real-20270103.svg',
+  excavator: 'https://tradeheaven.net/assets/deterministic/excavator-real-20270103.svg',
+  lithium: 'https://tradeheaven.net/assets/deterministic/lithium-real-20270103.svg',
+  en590: 'https://tradeheaven.net/assets/deterministic/en590-real-20270103.svg',
   jet_a1: 'https://tradeheaven.net/assets/deterministic/jet-a1-20270101.svg',
   rice_husk: 'https://tradeheaven.net/assets/deterministic/rice-husk-20270102.svg',
-  copper_powder: 'https://tradeheaven.net/assets/deterministic/copper-powder-20270102.svg',
-  vanilla: 'https://tradeheaven.net/assets/deterministic/vanilla-20270102.svg',
+  copper_powder: 'https://tradeheaven.net/assets/deterministic/copper-powder-real-20270103.svg',
+  vanilla: 'https://tradeheaven.net/assets/deterministic/vanilla-real-20270103.svg',
   bitumen: 'https://tradeheaven.net/email-assets/bitumen.jpg',
   coal: 'https://tradeheaven.net/email-assets/coal.jpg',
-  rice: 'https://tradeheaven.net/assets/deterministic/basmati-rice-20270102.svg',
+  rice: 'https://tradeheaven.net/assets/deterministic/basmati-rice-real-20270103.svg',
   bamboo: 'https://tradeheaven.net/email-assets/bamboo.png',
-  berries: 'https://tradeheaven.net/assets/deterministic/berries-20270103.svg',
+  berries: 'https://tradeheaven.net/assets/deterministic/berries-real-20270103.svg',
   generator: 'https://tradeheaven.net/email-assets/generator.jpg',
   copper_cathode: 'https://tradeheaven.net/assets/deterministic/copper-cathode-20270101.svg',
-  solar: 'https://tradeheaven.net/assets/deterministic/solar-20270102.svg',
+  solar: 'https://tradeheaven.net/assets/deterministic/solar-real-20270103.svg',
 } as const;
 export type DeterministicCategory = keyof typeof DETERMINISTIC_CATEGORY_IMAGES;
 import { VISUALLY_VERIFIED_BUYER_IMAGE_POOLS as POOLS } from './verifiedBuyerImagePools';
@@ -57,7 +57,7 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   coffee: fileHas(poolUrls('agro_food'),/coffee|arabica|robusta/i,/vanilla|rice/i),
   rice: fileHas(poolUrls('agro_food'),/basmati|jasmine[-_ ]?rice|rice[-_ ]?1121|1121.*rice/i,/husk|milling|cake|tteokbokki|bamboo/i),
   seafood: fileHas(poolUrls('agro_food'),/shrimp|prawn|lobster|crab|seafood|salmon|tuna|vannamei/i,/diesel|en590|grain|rice/i),
-  en590: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  en590: [], // head-only real photo; exhausted => unique matched placeholder
   jet_a1: fileHas(poolUrls('aviation_fuel'),/jet|aviation/i,/sugar-meat|ts-1|engine|navy/i),
   petroleum: poolUrls('petroleum_crude'),
   espo: fileHas(poolUrls('petroleum_crude'),/espo|crude/i,/hero|sunflower|shrimp/i),
@@ -67,19 +67,19 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   gold: fileHas(poolUrls('copper_metal'),/gold|bullion/i),
   scrap: fileHas(poolUrls('copper_metal'),/scrap|millberry/i),
   tires: fileHas(poolUrls('automotive_ev'),/tires?|tyres?/i,/scrap/i),
-  welder: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
-  excavator: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
-  lithium: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  welder: [], // head-only real photo; exhausted => unique matched placeholder
+  excavator: [], // head-only real photo; exhausted => unique matched placeholder
+  lithium: [], // head-only real photo; exhausted => unique matched placeholder
   urea: fileHas(poolUrls('chemicals_polymers'),/urea/i,/pvdf/i),
   caustic: fileHas(poolUrls('chemicals_polymers'),/caustic/i,/soda-ash/i),
   cement: fileHas(poolUrls('construction_building'),/cement/i,/showroom|pool/i),
-  germanium: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  germanium: [], // head-only real photo; exhausted => unique matched placeholder
   sunflower_oil: fileHas(poolUrls('agro_food'),/sunflower/i,/vanilla|rice|diesel/i),
   vanilla: fileHas(poolUrls('agro_food'),/vanilla/i,/coffee|cinnamon|container|extract|amazon|label|port|terminal/i),
   rice_husk: fileHas(poolUrls('coal','agro_food'),/rice[-_ ]?husk|husk[-_ ]?(pellet|briquette)/i,/container|port|terminal|basmati|jasmine/i),
   bamboo: fileHas(poolUrls('agro_food','general_trade'),/bamboo/i),
-  berries: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
-  leather: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  berries: [], // head-only real photo; exhausted => unique matched placeholder
+  leather: [], // head-only real photo; exhausted => unique matched placeholder
 };
 export function normalizeImageKey(url?:string|null):string{
   let u=String(url||'').trim();
