@@ -33,7 +33,7 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   lithium: 'https://tradeheaven.net/assets/deterministic/lithium-20270101.svg',
   en590: 'https://tradeheaven.net/email-assets/en590.jpg',
   jet_a1: 'https://tradeheaven.net/assets/deterministic/jet-a1-20270101.svg',
-  rice_husk: 'https://tradeheaven.net/assets/uploads/trade-heaven-high-density-rice-husk-pellets-briquettes-1795979753172.webp',
+  rice_husk: 'https://tradeheaven.net/assets/deterministic/rice-husk-20270102.svg',
   copper_powder: 'https://tradeheaven.net/assets/uploads/trade-heaven-spherical-ultrafine-copper-powder-su-7f858a70f8e0.webp',
   vanilla: 'https://tradeheaven.net/assets/uploads/trade-heaven-premium-vanilla-uganda-origin-direct-e6df6c98f19a.webp',
   bitumen: 'https://tradeheaven.net/email-assets/bitumen.jpg',
@@ -75,7 +75,8 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   cement: fileHas(poolUrls('construction_building'),/cement/i,/showroom|pool/i),
   germanium: fileHas(poolUrls('general_trade','electronics_tech'),/germanium|geo2/i,/jade|gold|plastic|cnc|copper|silicon|port/i),
   sunflower_oil: fileHas(poolUrls('agro_food'),/sunflower/i,/vanilla|rice|diesel/i),
-  vanilla: fileHas(poolUrls('agro_food'),/vanilla/i,/coffee|cinnamon/i),
+  vanilla: fileHas(poolUrls('agro_food'),/vanilla/i,/coffee|cinnamon|container|extract|amazon|label|port|terminal/i),
+  rice_husk: fileHas(poolUrls('coal','agro_food'),/rice[-_ ]?husk|husk[-_ ]?(pellet|briquette)/i,/container|port|terminal|basmati|jasmine/i),
   bamboo: fileHas(poolUrls('agro_food','general_trade'),/bamboo/i),
   berries: fileHas(poolUrls('agro_food'),/berr|strawberry|blueberry|raspberry/i,/jam/i),
   leather: fileHas(poolUrls('textiles_leather_apparel'),/leather|cowhide/i),
@@ -87,7 +88,7 @@ export function normalizeImageKey(url?:string|null):string{
 }
 export function deterministicVariantPoolForCategory(cat:DeterministicCategory):string[]{
   const head=DETERMINISTIC_CATEGORY_IMAGES[cat];
-  const vars=(DETERMINISTIC_CATEGORY_VARIANTS[cat]||[]).map(u=>u.startsWith('/')?'https://tradeheaven.net'+u:u);
+  const vars=(DETERMINISTIC_CATEGORY_VARIANTS[cat]||[]).filter(u=>!/container|terminal|port-photo|warehouse/i.test(u)).map(u=>u.startsWith('/')?'https://tradeheaven.net'+u:u);
   return Array.from(new Map([head,...vars].map(u=>[normalizeImageKey(u),u])).values());
 }
 export function deterministicVariantFor(subject:string,seed='',used?:Set<string>):string|null{

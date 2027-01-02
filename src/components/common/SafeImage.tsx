@@ -24,7 +24,7 @@ import {
   normalizeVisualQueryKey,
   resolveLocalMirroredImageUrl
 } from '../../utils/imageUrlUtils';
-import { deterministicOverrideImageFor, deterministicVariantFor, isDeterministicVariantUrl } from '../../utils/deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantFor, isDeterministicVariantUrl, deterministicCategoryFor, deterministicVariantPoolForCategory } from '../../utils/deterministicImageMap';
 import bundledHeroLogistics from '../../assets/images/b2b_global_logistics_hero_1795156803921.webp';
 import bundledFactoryMachinery from '../../assets/images/b2b_factory_machinery_hero_1795156798466.webp';
 import bundledBulkAgri from '../../assets/images/b2b_bulk_trade_hero_1795156798871.webp';
@@ -311,7 +311,12 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       if (fixed) {
         const allocated = src && isDeterministicVariantUrl(subject, src) ? src : null;
         const variant = allocated || deterministicVariantFor(subject, `${productId || ''}:${productTitle || ''}:${supplierName || ''}`) || fixed;
-        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed].filter((v, i, a) => a.indexOf(v) === i);
+        const cat = deterministicCategoryFor(subject);
+        const pool = cat ? deterministicVariantPoolForCategory(cat) : [];
+        // Fall through the whole same-category pool before placeholder:
+        // a single broken variant must never blank the card when the
+        // category pool has loadable matched images.
+        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed, ...pool].filter((v, i, a) => v && a.indexOf(v) === i);
       }
     }
     const list: string[] = [];
@@ -1300,3 +1305,4 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     </div>
   );
 };
+

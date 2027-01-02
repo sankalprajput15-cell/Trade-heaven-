@@ -111,9 +111,10 @@ const VERIFIED_SECTOR_PRODUCT_IMAGES: Record<string, string[]> = {
   ]
 };
 
+const GENERIC_CONTAINER_RX = /container|terminal|port-photo|bulk-container|containerized/i;
 const ALL_VERIFIED_FALLBACK_IMAGES = Array.from(
   new Set(Object.values(VERIFIED_SECTOR_PRODUCT_IMAGES).flat())
-);
+).filter((u) => !GENERIC_CONTAINER_RX.test(u));
 
 
 /**
@@ -284,7 +285,8 @@ export function pickVerifiedSectorImage(
   // mapped categories use [deterministic head, ...same-category variants];
   // never pool[0] for every card, never a cross-category fallback when a
   // deterministic image exists.
-  const variants = fixed ? deterministicVariantPool(s, pool) : pool;
+  const cleanPool = /en\s*590|diesel|petroleum|crude|jet\s*a-?1|fuel/.test(s) ? pool : pool.filter((u) => !GENERIC_CONTAINER_RX.test(u));
+  const variants = fixed ? deterministicVariantPool(s, cleanPool) : cleanPool;
   const chosen = seededPickUnique(variants, seed || s, usedImageUrls);
   return chosen || fixed || seededPickUnique(ALL_VERIFIED_FALLBACK_IMAGES, seed || s, usedImageUrls);
 }
@@ -470,7 +472,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(fuelImg);
   } else if (isShenzhenApex) {
-    const elecImg = VERIFIED_SECTOR_PRODUCT_IMAGES.electronics[0];
+    const elecImg = seededPickUnique(VERIFIED_SECTOR_PRODUCT_IMAGES.electronics.filter((u) => !GENERIC_CONTAINER_RX.test(u)), sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.electronics[0];
     galleryMap.set(elecImg, {
       url: elecImg,
       title: 'Industrial Microelectronics, PCBs & Semiconductor Assemblies',
@@ -478,7 +480,7 @@ export function resolveSupplierProductMedia(
     });
     if (usedImageUrls) usedImageUrls.add(elecImg);
   } else if (isSgsAudit) {
-    const auditImg = VERIFIED_SECTOR_PRODUCT_IMAGES.audit[0];
+    const auditImg = seededPickUnique(VERIFIED_SECTOR_PRODUCT_IMAGES.audit, sid || sname, usedImageUrls) || VERIFIED_SECTOR_PRODUCT_IMAGES.audit[0];
     galleryMap.set(auditImg, {
       url: auditImg,
       title: 'Independent Pre-Shipment Inspection & Trade Audit Bureau',
@@ -545,7 +547,11 @@ export function resolveSupplierProductMedia(
     }
   }
 
-  const galleryImages = Array.from(galleryMap.values());
+  let galleryImages = Array.from(galleryMap.values());
+  if (galleryImages[0] && GENERIC_CONTAINER_RX.test(galleryImages[0].url) && !/en\s*590|diesel|petroleum|crude|fuel/i.test(`${supplier.companyName || ''} ${supplier.description || ''}`)) {
+    const fresh = pickVerifiedSectorImage(`${supplier.companyName || ''} ${supplier.businessType || ''} ${supplier.description || ''} ${matchedProducts[0]?.title || ''}`, `${supplier.id || ''}-${supplier.companyName || ''}`, usedImageUrls);
+    if (fresh && !GENERIC_CONTAINER_RX.test(fresh)) galleryImages = [{ ...galleryImages[0], url: fresh }, ...galleryImages.slice(1)];
+  }
   const primary = galleryImages[0];
 
   const hasUploadedBanner = isGenuineUploadedSupplierImage(supplier.bannerUrl);
