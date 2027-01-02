@@ -2250,10 +2250,20 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     const hydrationPromise = runImageHydration();
     // Kick off full catalog hydration non-blockingly right after first paint (parallel to API fetches)
     // so it doesn't stall initial boot yet replaces the lightweight seed within ~1-2s instead of 6-8s.
+    // Homepage seed renders first; the ~2.5MB full catalog chunk must not
+    // compete with LCP/API boot. Load it in idle time (or on navigation,
+    // where loadFullCatalogData is called explicitly), never at +150ms.
     const fullCatalogKickTimer = !needsFullCatalogAtBoot
       ? window.setTimeout(() => {
-          if (isMounted) void loadFullCatalogData();
-        }, 150)
+          if (!isMounted) return;
+          const conn = (navigator as any).connection;
+          if (conn?.saveData || /^(slow-2g|2g|3g)$/.test(String(conn?.effectiveType || ''))) return;
+          if (typeof (window as any).requestIdleCallback === 'function') {
+            (window as any).requestIdleCallback(() => { if (isMounted) void loadFullCatalogData(); }, { timeout: 8000 });
+          } else {
+            void loadFullCatalogData();
+          }
+        }, 6000)
       : null;
     const loadingFailsafeTimer = window.setTimeout(() => {
       if (isMounted) {
@@ -2411,7 +2421,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         if ((c as any)?.logoUrl) warmUrls.push((c as any).logoUrl);
       }
       if (warmUrls.length > 0) {
-        enqueueBackgroundImagePreload(warmUrls, 12);
+        enqueueBackgroundImagePreload(warmUrls, 4);
       }
       if (isAdmin) {
         startAdminBackgroundPreload();

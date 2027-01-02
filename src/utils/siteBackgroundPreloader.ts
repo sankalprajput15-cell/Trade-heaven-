@@ -122,7 +122,7 @@ function isConstrainedConnection(): boolean {
   if (!conn) return false;
   if (conn.saveData === true) return true;
   const type = String(conn.effectiveType || '').toLowerCase();
-  return type === 'slow-2g' || type === '2g';
+  return type === 'slow-2g' || type === '2g' || type === '3g';
 }
 
 function scheduleIdle(cb: () => void, timeoutMs = 2500): void {
@@ -268,17 +268,17 @@ export function startWholeSiteBackgroundPreload(options?: {
     // Let initial LCP paint, hero & image overrides settle before warming background chunks
     window.setTimeout(() => {
       scheduleIdle(() => {
-        runLoaderWave(WAVE_1_CORE, 350, () => {
+        // Warm only the 4 highest-traffic public routes. Preloading every
+        // secondary/extended/admin chunk (~40 loaders) saturated shared
+        // hosting and mobile data; those routes still lazy-load on click
+        // and preload on hover via preloadRouteByView.
+        runLoaderWave(WAVE_1_CORE.slice(0, 4), 600, () => {
           if (options?.getSeedImageUrls) {
-            enqueueBackgroundImagePreload(options.getSeedImageUrls(), 12);
+            enqueueBackgroundImagePreload(options.getSeedImageUrls(), 4);
           }
-          runLoaderWave(WAVE_2_SECONDARY, 450, () => {
-            runLoaderWave(WAVE_3_EXTENDED, 550, () => {
-              if (options?.isAdmin) {
-                startAdminBackgroundPreload();
-              }
-            });
-          });
+          if (options?.isAdmin) {
+            startAdminBackgroundPreload();
+          }
         });
       }, 3000);
     }, 4500);

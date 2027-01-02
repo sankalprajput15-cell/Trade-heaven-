@@ -15,6 +15,36 @@
 if (!defined('TH_SEO_LIB_ONLY')) {
     define('TH_SEO_LIB_ONLY', true);
 }
+
+// --- Public SSR HTML revalidation cache (load-performance) ---
+// Anonymous public pages previously sent Cache-Control: no-store, so every
+// visit re-downloaded ~399KB HTML (149KB gzip) and re-ran PHP SSR on shared
+// hosting (TTFB 0.6-1.8s). Public SSR output is not personalised, so allow
+// a short shared/browser cache plus ETag/304 revalidation. Authenticated,
+// admin, dashboard, API and query-string requests are never cached here.
+(function (): void {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return;
+    if (!empty($_SERVER['HTTP_AUTHORIZATION'])) return;
+    $uri = (string)($_SERVER['REQUEST_URI'] ?? '/');
+    if (strpos($uri, '?') !== false) return;
+    $path = strtolower((string)(parse_url($uri, PHP_URL_PATH) ?: '/'));
+    if (preg_match('#^/(admin|dashboard|account|my-account|auth|login|register|chat|checkout|payment|api)(/|$)#', $path)) return;
+    ob_start(static function (string $html): string {
+        if (http_response_code() !== 200 || $html === '') return $html;
+        $etag = '"' . md5($html) . '"';
+        header('ETag: ' . $etag);
+        header('Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+        header_remove('Pragma');
+        header_remove('Expires');
+        $inm = trim((string)($_SERVER['HTTP_IF_NONE_MATCH'] ?? ''));
+        if ($inm !== '' && (strpos($inm, $etag) !== false || $inm === '*')) {
+            http_response_code(304);
+            return '';
+        }
+        return $html;
+    });
+})();
+
 require_once __DIR__ . '/sitemap.php';
 if (is_file(__DIR__ . '/social-enrich.php')) {
     require_once __DIR__ . '/social-enrich.php';
