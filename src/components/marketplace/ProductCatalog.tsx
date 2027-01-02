@@ -959,7 +959,23 @@ export const ProductCatalog: React.FC<Props> = ({
 
   const initialProductsCount = Math.max(1, productsDirectoryLayout.itemCount || 50);
   const [currentPage, setCurrentPage] = useState<number>(1);
-  const [itemsPerPage, setItemsPerPage] = useState<number>(10);
+  const [itemsPerPage, setItemsPerPage] = useState<number>(() => {
+    try {
+      const q = Number(new URLSearchParams(window.location.search).get('perPage'));
+      if ([10,12,24,25,50,75,100].includes(q)) return q;
+      const saved = Number(window.localStorage.getItem('th_shop_per_page_v1'));
+      if ([10,12,24,25,50,75,100].includes(saved)) return saved;
+    } catch {}
+    return 10;
+  });
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('th_shop_per_page_v1', String(itemsPerPage));
+      const url = new URL(window.location.href);
+      if (itemsPerPage === 10) url.searchParams.delete('perPage'); else url.searchParams.set('perPage', String(itemsPerPage));
+      window.history.replaceState(window.history.state, '', url.toString());
+    } catch {}
+  }, [itemsPerPage]);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState<boolean>(false);
   const prevConfiguredCountRef = React.useRef<number>(initialProductsCount);
 

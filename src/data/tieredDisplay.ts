@@ -343,7 +343,17 @@ export function autoBuyerPoolSize(currentPage = 1, pageSize = AUTO_BUYER_PAGE_SI
   return (Math.max(1, currentPage) + 2) * Math.max(1, pageSize);
 }
 
-const SHOWCASE_SPECS = ['Standard Specification','Export Grade','Premium Grade','Industrial Grade','OEM Specification','Bulk Pack Specification','Retail-Ready Specification','Heavy-Duty Specification','Food-Grade Specification','Pharma-Grade Specification','Eco / Recycled Specification','Custom Specification on Inquiry'];
+const SHOWCASE_SPECS = ['Standard Specification','Export Grade','Premium Grade','Industrial Grade','OEM Specification','Bulk Pack Specification','Retail-Ready Specification','Heavy-Duty Specification','Eco / Recycled Specification','Custom Specification on Inquiry','Container-Load Specification','Recurring Supply Specification'];
+function showcaseSpecsFor(category:string,subject:string):string[]{
+  const c=`${category} ${subject}`.toLowerCase();
+  if(/tire|tyre|automotive/.test(c)) return ['TBR 11R22.5 Specification','TBR 315/80R22.5 Specification','All-Steel Radial Specification','Drive-Axle Tread Specification','Steer-Axle Tread Specification','Trailer Tread Specification','16PR Heavy-Duty Specification','18PR Heavy-Duty Specification','Tubeless Specification','Tube-Type Specification','Regional Haul Specification','Long-Haul Specification'];
+  if(/food|agro|agriculture|beverage|spice|grain|fruit|vegetable|mango|rice|sugar|coffee|vanilla|berries|cashew|potato|onion|tea|cocoa/.test(c)) return ['Food-Grade Specification','Export Grade','Premium Grade','Bulk Pack Specification','Retail-Ready Specification','Moisture-Controlled Specification','Sortex-Cleaned Specification','Vacuum-Packed Specification','Cold-Chain Specification','Organic Specification','Standard Specification','Custom Specification on Inquiry'];
+  if(/pharma|medical|health/.test(c)) return ['Pharma-Grade Specification','GMP Specification','Export Grade','Premium Grade','Bulk Pack Specification','Sterile Specification','Standard Specification','Custom Specification on Inquiry','Cold-Chain Specification','Retail-Ready Specification','Industrial Grade','Container-Load Specification'];
+  if(/chemical|polymer|fertilizer/.test(c)) return ['Industrial Grade','Technical Grade','Export Grade','Premium Grade','Bulk Pack Specification','25kg Bag Specification','Jumbo-Bag Specification','Standard Specification','Custom Specification on Inquiry','Container-Load Specification','Recurring Supply Specification','OEM Specification'];
+  if(/fuel|energy|petroleum|gas|oil/.test(c)) return ['Export Grade','Refinery Specification','Bulk Terminal Specification','Vessel-Load Specification','Standard Specification','Premium Grade','Industrial Grade','Custom Specification on Inquiry','Container-Load Specification','Recurring Supply Specification','Spot Cargo Specification','Term Contract Specification'];
+  if(/machinery|industrial|equipment|electronics|solar|battery/.test(c)) return ['OEM Specification','Industrial Grade','Heavy-Duty Specification','Export Grade','Premium Grade','Standard Specification','Custom Specification on Inquiry','Container-Load Specification','Recurring Supply Specification','Retail-Ready Specification','Bulk Pack Specification','Eco / Recycled Specification'];
+  return SHOWCASE_SPECS;
+}
 const SHOWCASE_REGIONS = ['Global','Middle East','Europe','Africa','Southeast Asia','South Asia','North America','Latin America','East Asia','Oceania','Central Asia','West Africa'];
 const SHOWCASE_INCOTERMS = ['CIF','FOB','CFR','EXW','DAP','DDP'];
 const SHOWCASE_PACKING = ['Standard export packing','Palletised packing','Container-load packing','Bulk packing','Retail packing','Industrial packing'];
@@ -361,13 +371,14 @@ export function generateShowcaseDemand(query: string, country: string | undefine
   const destination = country && country.trim() && country.trim().toUpperCase() !== 'ALL' ? country.trim() : 'Global';
   const out: any[] = [];
   for (let i = 0; i < Math.max(0, count); i++) {
-    const spec = SHOWCASE_SPECS[i % SHOWCASE_SPECS.length];
-    const region = destination !== 'Global' ? destination : SHOWCASE_REGIONS[Math.floor(i / SHOWCASE_SPECS.length) % SHOWCASE_REGIONS.length];
+    const specs = showcaseSpecsFor(category, subject);
+    const spec = specs[i % specs.length];
+    const region = destination !== 'Global' ? destination : SHOWCASE_REGIONS[Math.floor(i / specs.length) % SHOWCASE_REGIONS.length];
     const incoterm = SHOWCASE_INCOTERMS[Math.floor(i / 3) % SHOWCASE_INCOTERMS.length];
     const packing = SHOWCASE_PACKING[Math.floor(i / 5) % SHOWCASE_PACKING.length];
     const win = SHOWCASE_WINDOWS[Math.floor(i / 7) % SHOWCASE_WINDOWS.length];
     const mult = SHOWCASE_QTY_MULT[Math.floor(i / 11) % SHOWCASE_QTY_MULT.length];
-    const cycle = Math.floor(i / (SHOWCASE_SPECS.length * SHOWCASE_REGIONS.length));
+    const cycle = Math.floor(i / (specs.length * SHOWCASE_REGIONS.length));
     const variantTitle = `${title} — ${spec} · ${region} · ${incoterm}${cycle ? ` · Series ${cycle + 1}` : ''}`;
     const note = `${standard}; ${spec.toLowerCase()}; destination region (template): ${region}; ${incoterm}; ${packing.toLowerCase()}; ${win.toLowerCase()}`;
     out.push({

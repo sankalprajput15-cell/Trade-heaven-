@@ -12,7 +12,7 @@
  */
 export const DETERMINISTIC_CATEGORY_IMAGES = {
   jam: 'https://tradeheaven.net/assets/deterministic/jam-20270101.svg',
-  germanium_lens: 'https://tradeheaven.net/assets/deterministic/germanium-lens-20270101.svg',
+  germanium_lens: 'https://tradeheaven.net/assets/deterministic/germanium-lens-20270103.svg',
   germanium: 'https://tradeheaven.net/assets/deterministic/germanium-20270101.svg',
   sugar: 'https://tradeheaven.net/assets/deterministic/sugar-20270101.svg',
   coffee: 'https://tradeheaven.net/assets/deterministic/coffee-20270101.svg',
@@ -25,12 +25,12 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   seafood: 'https://tradeheaven.net/assets/deterministic/seafood-20270101.svg',
   cashew: 'https://tradeheaven.net/assets/deterministic/cashew-20270101.svg',
   gold: 'https://tradeheaven.net/assets/deterministic/gold-20270101.svg',
-  leather: 'https://tradeheaven.net/assets/deterministic/leather-20270101.svg',
+  leather: 'https://tradeheaven.net/assets/deterministic/cowhide-leather-20270103.svg',
   scrap: 'https://tradeheaven.net/assets/deterministic/scrap-20270101.svg',
   tires: 'https://tradeheaven.net/assets/deterministic/tires-20270101.svg',
-  welder: 'https://tradeheaven.net/assets/deterministic/welder-20270101.svg',
-  excavator: 'https://tradeheaven.net/assets/deterministic/excavator-20270101.svg',
-  lithium: 'https://tradeheaven.net/assets/deterministic/lithium-20270101.svg',
+  welder: 'https://tradeheaven.net/assets/deterministic/welder-20270103.svg',
+  excavator: 'https://tradeheaven.net/assets/deterministic/excavator-20270103.svg',
+  lithium: 'https://tradeheaven.net/assets/deterministic/lithium-20270103.svg',
   en590: 'https://tradeheaven.net/assets/deterministic/en590-diesel-20270102.svg',
   jet_a1: 'https://tradeheaven.net/assets/deterministic/jet-a1-20270101.svg',
   rice_husk: 'https://tradeheaven.net/assets/deterministic/rice-husk-20270102.svg',
@@ -40,7 +40,7 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   coal: 'https://tradeheaven.net/email-assets/coal.jpg',
   rice: 'https://tradeheaven.net/assets/deterministic/basmati-rice-20270102.svg',
   bamboo: 'https://tradeheaven.net/email-assets/bamboo.png',
-  berries: 'https://tradeheaven.net/email-assets/berries.jpg',
+  berries: 'https://tradeheaven.net/assets/deterministic/berries-20270103.svg',
   generator: 'https://tradeheaven.net/email-assets/generator.jpg',
   copper_cathode: 'https://tradeheaven.net/assets/deterministic/copper-cathode-20270101.svg',
   solar: 'https://tradeheaven.net/assets/deterministic/solar-20270102.svg',
@@ -57,7 +57,7 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   coffee: fileHas(poolUrls('agro_food'),/coffee|arabica|robusta/i,/vanilla|rice/i),
   rice: fileHas(poolUrls('agro_food'),/basmati|jasmine[-_ ]?rice|rice[-_ ]?1121|1121.*rice/i,/husk|milling|cake|tteokbokki|bamboo/i),
   seafood: fileHas(poolUrls('agro_food'),/shrimp|prawn|lobster|crab|seafood|salmon|tuna|vannamei/i,/diesel|en590|grain|rice/i),
-  en590: fileHas(poolUrls('en590_diesel'),/en590|diesel/i,/generat|genset|excavator|forklift|tractor/i),
+  en590: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
   jet_a1: fileHas(poolUrls('aviation_fuel'),/jet|aviation/i,/sugar-meat|ts-1|engine|navy/i),
   petroleum: poolUrls('petroleum_crude'),
   espo: fileHas(poolUrls('petroleum_crude'),/espo|crude/i,/hero|sunflower|shrimp/i),
@@ -67,19 +67,19 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   gold: fileHas(poolUrls('copper_metal'),/gold|bullion/i),
   scrap: fileHas(poolUrls('copper_metal'),/scrap|millberry/i),
   tires: fileHas(poolUrls('automotive_ev'),/tires?|tyres?/i,/scrap/i),
-  welder: fileHas(poolUrls('machinery_industrial'),/weld/i),
-  excavator: fileHas(poolUrls('machinery_industrial'),/excavat/i),
-  lithium: fileHas(poolUrls('solar_renewable'),/lithium|battery/i),
+  welder: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  excavator: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  lithium: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
   urea: fileHas(poolUrls('chemicals_polymers'),/urea/i,/pvdf/i),
   caustic: fileHas(poolUrls('chemicals_polymers'),/caustic/i,/soda-ash/i),
   cement: fileHas(poolUrls('construction_building'),/cement/i,/showroom|pool/i),
-  germanium: fileHas(poolUrls('general_trade','electronics_tech'),/germanium|geo2/i,/jade|gold|plastic|cnc|copper|silicon|port/i),
+  germanium: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
   sunflower_oil: fileHas(poolUrls('agro_food'),/sunflower/i,/vanilla|rice|diesel/i),
   vanilla: fileHas(poolUrls('agro_food'),/vanilla/i,/coffee|cinnamon|container|extract|amazon|label|port|terminal/i),
   rice_husk: fileHas(poolUrls('coal','agro_food'),/rice[-_ ]?husk|husk[-_ ]?(pellet|briquette)/i,/container|port|terminal|basmati|jasmine/i),
   bamboo: fileHas(poolUrls('agro_food','general_trade'),/bamboo/i),
-  berries: fileHas(poolUrls('agro_food'),/berr|strawberry|blueberry|raspberry/i,/jam/i),
-  leather: fileHas(poolUrls('textiles_leather_apparel'),/leather|cowhide/i),
+  berries: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
+  leather: [], // head-only: filename pool was visually mismatched; exhausted => unique matched placeholder
 };
 export function normalizeImageKey(url?:string|null):string{
   let u=String(url||'').trim();
@@ -108,8 +108,9 @@ export function uniquePlaceholderImage(seed:string,label='',origin=''):string{
   const hue=h%360, hue2=(hue+48)%360;
   const title=escXml((label||'Trade Heaven').slice(0,34));
   const place=escXml((origin||'Global').slice(0,26));
+  const bars=Array.from({length:12},(_,i)=>`<rect x="${40+i*48}" y="${408+((h>>(i%24))%28)}" width="26" height="${18+((h>>(i%20))%34)}" rx="6" fill="rgba(255,255,255,.28)"/>`).join('');
   const initials=escXml((label||'TH').split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'TH');
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},62%,30%)"/><stop offset="1" stop-color="hsl(${hue2},68%,18%)"/></linearGradient></defs><rect width="640" height="480" fill="url(#g)"/><circle cx="${120+(h%400)}" cy="${90+(h%160)}" r="150" fill="rgba(255,255,255,.08)"/><rect x="252" y="128" width="136" height="104" rx="18" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.45)"/><path d="M252 176h136M320 128v104" stroke="rgba(255,255,255,.45)" stroke-width="5"/><text x="320" y="292" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#fff">${initials}</text><text x="320" y="342" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="600" fill="#fff">${title}</text><text x="320" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" fill="rgba(255,255,255,.85)">${place}</text><!--${h.toString(16)}--></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${hue},62%,30%)"/><stop offset="1" stop-color="hsl(${hue2},68%,18%)"/></linearGradient></defs><rect width="640" height="480" fill="url(#g)"/><circle cx="${120+(h%400)}" cy="${90+(h%160)}" r="150" fill="rgba(255,255,255,.08)"/><rect x="252" y="128" width="136" height="104" rx="18" fill="rgba(255,255,255,.14)" stroke="rgba(255,255,255,.45)"/><path d="M252 176h136M320 128v104" stroke="rgba(255,255,255,.45)" stroke-width="5"/><text x="320" y="292" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#fff">${initials}</text><text x="320" y="342" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="600" fill="#fff">${title}</text><text x="320" y="382" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" fill="rgba(255,255,255,.85)">${place}</text><!--${h.toString(16)}-->${bars}<!--${h.toString(16)}--></svg>`;
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 /** Allocate one image from candidates against a used-set; exhausted => unique placeholder. */
