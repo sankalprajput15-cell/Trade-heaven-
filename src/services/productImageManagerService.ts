@@ -8,7 +8,7 @@ import {
 import { CRITICAL_BUILTIN_IMAGE_OVERRIDES } from '../data/criticalImageSeed';
 import { isIncognitoCheckMode } from '../utils/adminImageInspectorEvent';
 import { fetchWithTimeout } from '../utils/resilientFetch';
-import { deterministicOverrideImageFor, deterministicVariantFor, deterministicVariantPoolForCategory, deterministicCategoryFor } from '../utils/deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantFor, deterministicVariantPoolForCategory, deterministicCategoryFor, normalizeImageKey, uniquePlaceholderImage } from '../utils/deterministicImageMap';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 
 
@@ -3578,6 +3578,42 @@ class ProductImageManagerService {
     } finally {
       this.endWrite();
     }
+  }
+
+
+  /** Admin Image Studio repair: unique matched assignment for every record.
+   * Duplicate (normalized URL or content hash), placeholder/generic and
+   * deterministic-category mismatch primaries are reassigned to the next
+   * unused same-category variant, else a unique matched placeholder.
+   * Auto-saves local state and syncs each repair to the server. */
+  public async repairUniqueMatchedAssignments(
+    records: Array<{ id: string; title?: string; category?: string; url?: string }> = []
+  ): Promise<{ scanned: number; repaired: number; duplicates: number; mismatches: number; placeholders: number }> {
+    const used = new Set<string>(); const usedHash = new Set<string>();
+    let repaired = 0, duplicates = 0, mismatches = 0, placeholders = 0;
+    const list = records.length ? records : Object.entries(this.state.overrides || {}).map(([id, e]: any) => ({ id, title: id, url: e?.primary }));
+    for (const rec of list) {
+      const id = String(rec?.id || '').trim(); if (!id) continue;
+      const subject = `${rec.title || ''} ${rec.category || ''}`;
+      const current = String(rec.url || this.state.overrides[id]?.primary || '');
+      const key = normalizeImageKey(current);
+      const hash = this.state.overrides[id]?.imageContentHash || '';
+      const isDup = Boolean((key && used.has(key)) || (hash && usedHash.has(hash)));
+      const isPlaceholder = !current || isGenericOrPlaceholderImageUrl(current) || /hero|logistics|bulk_trade|factory_machinery/i.test(current);
+      const cat = deterministicCategoryFor(subject);
+      const pool = cat ? deterministicVariantPoolForCategory(cat) : [];
+      const isMismatch = Boolean(cat && current && !pool.some(u => normalizeImageKey(u) === key));
+      if (isDup) duplicates++; if (isMismatch) mismatches++; if (isPlaceholder) placeholders++;
+      if (!isDup && !isPlaceholder && !isMismatch) { if (key) used.add(key); if (hash) usedHash.add(hash); continue; }
+      const next = (cat ? deterministicVariantFor(subject, id, used) : null)
+        || uniquePlaceholderImage(`${id}:${subject}`, rec.title || rec.category || 'Trade Heaven', '');
+      used.add(normalizeImageKey(next));
+      await this.setProductImage(id, next, [next]);
+      repaired++;
+    }
+    this.saveToLocalStorage({ action: 'repair_unique_matched_assignments', details: { scanned: list.length, repaired, duplicates, mismatches, placeholders } });
+    this.notifyListeners();
+    return { scanned: list.length, repaired, duplicates, mismatches, placeholders };
   }
 
   /**

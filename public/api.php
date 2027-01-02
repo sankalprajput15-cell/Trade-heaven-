@@ -7357,6 +7357,19 @@ switch ($action) {
         $format = $input['format'] ?? 'JPG';
         $incomingMs = !empty($input['imageUpdatedAt']) && is_numeric($input['imageUpdatedAt']) ? (int)$input['imageUpdatedAt'] : $nowMs;
         if ($productId && $primaryUrl) {
+            // Unique matched assignment guard: never auto-save a generic hero
+            // or a primary already assigned to a different product.
+            $primaryBase = th_strip_url_base($primaryUrl);
+            $isGenericHero = (bool)preg_match('/(hero|logistics|bulk_trade|factory_machinery|placeholder)/i', $primaryBase);
+            $duplicateOf = null;
+            foreach (($state['overrides'] ?? []) as $otherId => $otherEntry) {
+                if ($otherId === $productId || empty($otherEntry['primary'])) continue;
+                if (th_strip_url_base($otherEntry['primary']) === $primaryBase) { $duplicateOf = $otherId; break; }
+            }
+            if ($isGenericHero || $duplicateOf) {
+                echo json_encode(["status" => "error", "success" => false, "error" => $isGenericHero ? "generic_placeholder_rejected" : "duplicate_image_rejected", "duplicateOf" => $duplicateOf]);
+                break;
+            }
             $existing = $state['overrides'][$productId] ?? null;
             $existingMs = th_entry_timestamp_ms($existing);
             $effectiveMs = max($nowMs, $incomingMs);

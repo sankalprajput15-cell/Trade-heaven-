@@ -316,7 +316,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         // Fall through the whole same-category pool before placeholder:
         // a single broken variant must never blank the card when the
         // category pool has loadable matched images.
-        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed, ...pool, bundledBulkAgri, bundledHeroLogistics].filter((v, i, a) => v && !FAILED_IMAGE_URLS.has(v) && a.indexOf(v) === i);
+        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed, ...pool ].filter((v, i, a) => v && !FAILED_IMAGE_URLS.has(v) && a.indexOf(v) === i);
       }
     }
     const list: string[] = [];
@@ -549,7 +549,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         }
         return pool[h % pool.length];
       };
-      let verifiedRealFallback: string = bundledHeroLogistics;
+      let verifiedRealFallback: string = '';
       if (/(?:germanium[^.]*\b(?:lens|lenses|aspheric|optical|optics|window|dome)\b|\b(?:lens|lenses|aspheric|infrared\s+optical|precision\s+optics)\b[^.]*germanium)/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/trade-heaven-infrared-optical-germanium-lens-blan-b29b5ea2a3c5.webp';
       } else if (/germanium|gecl4/.test(subjectText)) {
@@ -596,12 +596,11 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           '/assets/uploads/auto-vietnamese-jasmine-rice-st25-white-r-0f67d23a3c70.jpg'
         ]);
       } else if (AGRO_PRODUCE_RX.test(subjectText) && !EXPLICIT_MACHINERY_RX.test(subjectText)) {
-        verifiedRealFallback = bundledBulkAgri;
+        verifiedRealFallback = '';
       } else if (/patio\s*door|french.*door|hurricane.*door|door|window|brick|rebar|cement|concrete|construction|building|tile|marble|granite|glass|pipe|paper|wood|timber|chipper/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/cat-building-construction-materials-d7691c70468c-1795702231440.webp',
           '/assets/uploads/trade-heaven-crushed-stone-aggregate-washed-gravel-53324d024f35.webp',
-          bundledHeroLogistics
         ]);
       } else if (/pool|swim|spa|gunite|earthwork/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
@@ -611,7 +610,6 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       } else if (/\bcoal\b|anthracite|coking/.test(subjectText)) {
         verifiedRealFallback = pickPoolItem([
           '/assets/uploads/auto-coal-edible-oils-commodities-c6f89aee2b97-1795436178651.webp',
-          bundledCoalMineral
         ]);
       } else if (/jade|nephrite|cabochon|\bgold\b|bullion|dore|nugget|prod-au-|rfq-au-/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/trade-heaven-natural-hand-polished-black-jade-cabochon-030ac4d9198d.webp';
@@ -627,21 +625,19 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           '/assets/uploads/trade-heaven-en590-10ppm-ultra-low-sulfur-diesel-2-1795601598461.webp',
           '/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg'
         ]);
-      } else if (/(?:solar|battery|lithium|\bess\b|renewable\s*energy|clean\s*energy|inverter|photovoltaic|solar\s*panel|monocryst|\bpv\b)/.test(subjectText)) {
-        verifiedRealFallback = pickPoolItem([
-          '/assets/uploads/auto-renewable-energy-solar-104de63a5ca6-1795371605066.webp',
-          '/assets/uploads/trade-heaven-lithium-iron-phosphate-lifepo4-batte-849f49dc0b88.webp'
-        ]);
+      } else if (/lithium|battery|\bess\b/.test(subjectText)) {
+        verifiedRealFallback = '/assets/deterministic/lithium-20270103.svg';
+      } else if (/(?:solar|renewable\s*energy|clean\s*energy|inverter|photovoltaic|solar\s*panel|monocryst|\bpv\b)/.test(subjectText)) {
+        verifiedRealFallback = '/assets/deterministic/solar-20270102.svg';
       } else if (
         /\b(automotive|vehicle|sedan|suv|motorsport|tire|tyre|brake)\b/.test(subjectText) &&
         !/\b(pool|excavation|sewer|clearing|vegetable|slicing|aggregate|gravel|lounger|conveyor|scraper)\b/.test(subjectText)
       ) {
         verifiedRealFallback = '/assets/uploads/category-automotive-ev.jpg';
-      } else if (/textile|apparel|fabric|garment|cotton|silk|yarn|saree|leather|clothing|shirt|jacket|denim|embroid/.test(subjectText)) {
-        verifiedRealFallback = pickPoolItem([
-          '/assets/uploads/auto-after-textiles-garments-fabrics-fb8fc8da50d5.jpg',
-          '/assets/uploads/trade-heaven-custom-private-label-full-grain-cowh-a43b7b7269e6.webp'
-        ]);
+      } else if (/leather|cowhide|calfskin/.test(subjectText)) {
+        verifiedRealFallback = '/assets/deterministic/cowhide-leather-20270103.svg';
+      } else if (/textile|apparel|fabric|garment|cotton|silk|yarn|saree|clothing|shirt|jacket|denim|embroid/.test(subjectText)) {
+        verifiedRealFallback = '/assets/uploads/auto-after-textiles-garments-fabrics-fb8fc8da50d5.jpg';
       } else if (/semiconductor|microchip|silicon|pcb|circuit|electronic|chip|led|cable|sensor|server/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/auto-custom-flexible-rigid-pcb-manufactur-1c8d5d08f584.jpg';
       } else if (/chemical|polymer|hdpe|ldpe|resin|petrochemical|solvent|acid|urea|fertilizer|plastic|pvc/.test(subjectText)) {
@@ -657,28 +653,17 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           '/assets/uploads/trade-heaven-certified-copper-wire-scrap-millberr-0b794fe068fa.webp',
         ]);
       } else if (EXPLICIT_MACHINERY_RX.test(subjectText) || /\b(industrial|equipment)\b/.test(subjectText)) {
-        verifiedRealFallback = pickPoolItem([
-          '/assets/uploads/category-machinery-industrial.jpg',
-          '/assets/uploads/auto-machinery-industrial-equipment-0730d685a807.webp',
-          '/assets/uploads/trade-heaven-heavy-duty-hydraulic-crawler-excavat-28186b7115be.webp'
-        ]);
+        verifiedRealFallback = /excavat/.test(subjectText)
+          ? '/assets/deterministic/excavator-20270103.svg'
+          : /weld/.test(subjectText)
+            ? '/assets/deterministic/welder-20270103.svg'
+            : '/assets/uploads/category-machinery-industrial.jpg';
       }
       if (verifiedRealFallback && !list.includes(verifiedRealFallback)) {
         list.push(verifiedRealFallback);
       }
 
-      // Append Vite-bundled guaranteed fallback so even if remote /assets/uploads/ is absent, cards NEVER drop to empty <Package /> icons
-      let bundledFallback: string = bundledHeroLogistics;
-      if (AGRO_PRODUCE_RX.test(subjectText) || /rice|basmati|grain|wheat|cashew|soy|agro|food|sugar|spice|vanilla|jam|tea|cocoa|bamboo|edible\s*oil|cooking\s*oil|sunflower/.test(subjectText)) {
-        bundledFallback = bundledBulkAgri;
-      } else if (/\bcoal\b|anthracite|coking|mineral|jade|metal|steel|copper/.test(subjectText)) {
-        bundledFallback = bundledCoalMineral;
-      } else if (EXPLICIT_MACHINERY_RX.test(subjectText)) {
-        bundledFallback = bundledFactoryMachinery;
-      }
-      if (bundledFallback && !list.includes(bundledFallback)) {
-        list.push(bundledFallback);
-      }
+      // No generic bundled hero/agri/factory fallback: claim registry appends a unique matched placeholder.
     }
 
     // Never return synthetic SVG flash cards or details/spec cards — only real loadable product photos
@@ -699,7 +684,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           imageClaimOwner,
           rawCandidates,
           `${productId || ''}:${productTitle || alt || ''}:${supplierName || ''}:${imageIndex || 0}`,
-          category || productTitle || alt || 'Trade Heaven',
+          productTitle || alt || category || 'Trade Heaven',
           origin || ''
         ),
     [rawCandidates, isLogoOrAvatar, imageClaimOwner, productId, productTitle, alt, supplierName, imageIndex, category, origin]

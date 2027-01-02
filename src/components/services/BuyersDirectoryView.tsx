@@ -146,8 +146,20 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   const [liveMatchedBuyers, setLiveMatchedBuyers] = useState<DetailedBuyerProfile[]>([]);
   const [completedQueryKey, setCompletedQueryKey] = useState<string>('');
   const [autoBuyerCacheTick, setAutoBuyerCacheTick] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(AUTO_BUYER_PAGE_SIZE);
+  const [currentPage, setCurrentPage] = useState(() => { try { return Math.max(1, Number(new URLSearchParams(window.location.search).get('page')) || 1); } catch { return 1; } });
+  const [itemsPerPage, setItemsPerPage] = useState(() => { try { const q=Number(new URLSearchParams(window.location.search).get('perPage')); if([12,24,50,100].includes(q)) return q; const saved=Number(window.localStorage.getItem('th_buyers_per_page_v1')); if([12,24,50,100].includes(saved)) return saved; } catch {} return AUTO_BUYER_PAGE_SIZE; });
+  const buyersUrlSyncReady = React.useRef(false);
+  useEffect(() => {
+    if (!buyersUrlSyncReady.current) { buyersUrlSyncReady.current = true; return; }
+    try {
+      window.localStorage.setItem('th_buyers_per_page_v1', String(itemsPerPage));
+      const url = new URL(window.location.href);
+      const q=searchTerm.trim(); if (q) url.searchParams.set('q', q); else url.searchParams.delete('q');
+      if (currentPage > 1) url.searchParams.set('page', String(currentPage)); else url.searchParams.delete('page');
+      if (itemsPerPage !== AUTO_BUYER_PAGE_SIZE) url.searchParams.set('perPage', String(itemsPerPage)); else url.searchParams.delete('perPage');
+      window.history.replaceState(window.history.state, '', url.toString());
+    } catch {}
+  }, [searchTerm, currentPage, itemsPerPage]);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState(false);
   const fetchSeqRef = React.useRef<number>(0);
   const fetchedPagesRef = React.useRef<Set<string>>(new Set());

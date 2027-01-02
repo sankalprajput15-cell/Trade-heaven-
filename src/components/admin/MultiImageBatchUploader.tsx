@@ -896,6 +896,7 @@ export const MultiImageBatchUploader: React.FC<MultiImageBatchUploaderProps> = (
             </select>
           </div>
 
+          <button type="button" disabled={isSaving} onClick={async () => { setIsSaving(true); try { const r = await productImageManagerService.repairUniqueMatchedAssignments(catalogProducts.map((pr:any)=>({id:pr.id,title:pr.title||pr.name,category:pr.category,url:pr.image||pr.imageUrl||pr.primaryImage}))); setCatalogProducts(productImageManagerService.applyOverridesToProductList(catalogProducts)); setBannerMessage({type:'success',text:`Unique matched repair auto-saved: scanned ${r.scanned}, repaired ${r.repaired} (duplicates ${r.duplicates}, mismatches ${r.mismatches}, placeholders ${r.placeholders}).`}); } catch(e:any){ setBannerMessage({type:'error',text:`Repair failed: ${e?.message||e}`}); } finally { setIsSaving(false); } }} className="cursor-pointer bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2"><ShieldCheck className="w-4 h-4" /><span>Repair Duplicates / Mismatches (Auto-Save)</span></button>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
