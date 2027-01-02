@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { User, Building2, Package, Upload, X, CheckCircle2, Pencil } from 'lucide-react';
 import { getAutoAltText } from '../../utils/imageSeo';
@@ -24,7 +24,7 @@ import {
   normalizeVisualQueryKey,
   resolveLocalMirroredImageUrl
 } from '../../utils/imageUrlUtils';
-import { deterministicOverrideImageFor, deterministicVariantFor, isDeterministicVariantUrl, deterministicCategoryFor, deterministicVariantPoolForCategory } from '../../utils/deterministicImageMap';
+import { deterministicOverrideImageFor, deterministicVariantFor, isDeterministicVariantUrl, deterministicCategoryFor, deterministicVariantPoolForCategory, claimPageImageCandidates, releasePageImageClaims, isPageImageClaimedByOther, claimPageImage } from '../../utils/deterministicImageMap';
 import bundledHeroLogistics from '../../assets/images/b2b_global_logistics_hero_1795156803921.webp';
 import bundledFactoryMachinery from '../../assets/images/b2b_factory_machinery_hero_1795156798466.webp';
 import bundledBulkAgri from '../../assets/images/b2b_bulk_trade_hero_1795156798871.webp';
@@ -300,7 +300,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     [productId, productTitle, isLogoOrAvatar, overrideVersion]
   );
 
-  const candidates = useMemo(() => {
+  const rawCandidates = useMemo(() => {
     // VARIANT LOOKUP: mapped category => seeded same-category variant per
     // product/supplier (unique cards, no head collapse). A src already in
     // the category variant pool (allocated upstream against the homepage
@@ -687,6 +687,38 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     );
   }, [src, effectiveSrc, fallbackSrc, isLogoOrAvatar, hasManualOverride, visualPool, optimalWidth, isThumbnail, productId, imageIndex, productTitle, category, alt, supplierName, type]);
 
+  // Unique-image system: claim this card's candidates in the page registry.
+  // An image already claimed by another mounted card is removed here; the
+  // card falls to its next same-category variant, else a unique
+  // flag/category placeholder — never a repeat. Logos/avatars exempt.
+  const imageClaimOwner = useId();
+  const candidates = useMemo(
+    () => isLogoOrAvatar
+      ? rawCandidates
+      : claimPageImageCandidates(
+          imageClaimOwner,
+          rawCandidates,
+          `${productId || ''}:${productTitle || alt || ''}:${supplierName || ''}:${imageIndex || 0}`,
+          category || productTitle || alt || 'Trade Heaven',
+          origin || ''
+        ),
+    [rawCandidates, isLogoOrAvatar, imageClaimOwner, productId, productTitle, alt, supplierName, imageIndex, category, origin]
+  );
+  useEffect(() => () => releasePageImageClaims(imageClaimOwner), [imageClaimOwner]);
+  // Before showing a fallback, re-check the registry: another card may have
+  // claimed it as its primary since mount. Skip claimed fallbacks so the
+  // displayed image stays unique; claim the fallback we do show.
+  const nextUniqueAttemptIndex = (from: number): number => {
+    if (isLogoOrAvatar) return from + 1;
+    for (let i = from + 1; i < candidates.length; i++) {
+      if (!isPageImageClaimedByOther(imageClaimOwner, candidates[i])) {
+        claimPageImage(imageClaimOwner, candidates[i]);
+        return i;
+      }
+    }
+    return candidates.length - 1;
+  };
+
   // Only run background remote image discovery when Admin Live Edit is active and no candidate exists
   useEffect(() => {
     if (!isLiveUploadActive || isLogoOrAvatar) return;
@@ -794,7 +826,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           markBrokenExternalImageUrl(currentCandidate);
         }
         if (effectiveAttemptIndex < candidates.length - 1) {
-          setAttemptIndex(effectiveAttemptIndex + 1);
+          setAttemptIndex(nextUniqueAttemptIndex(effectiveAttemptIndex));
         } else {
           setHasError(true);
           onExhaustedFallback?.();
@@ -814,7 +846,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         const el = imgRef.current;
         if (el && (!el.complete || el.naturalWidth === 0)) {
           FAILED_IMAGE_URLS.add(currentCandidate);
-          setAttemptIndex((prev) => (prev === effectiveAttemptIndex ? prev + 1 : prev));
+          setAttemptIndex((prev) => (prev === effectiveAttemptIndex ? nextUniqueAttemptIndex(effectiveAttemptIndex) : prev));
         }
       }, 6500);
       return () => clearTimeout(stallTimer);
@@ -831,7 +863,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       }
     }
     if (effectiveAttemptIndex < candidates.length - 1) {
-      setAttemptIndex(effectiveAttemptIndex + 1);
+      setAttemptIndex(nextUniqueAttemptIndex(effectiveAttemptIndex));
     } else {
       if (imgEl && imgEl.dataset.fallbackApplied !== '1') {
         imgEl.dataset.fallbackApplied = '1';
