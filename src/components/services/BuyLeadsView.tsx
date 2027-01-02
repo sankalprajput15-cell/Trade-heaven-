@@ -126,7 +126,7 @@ const QUICK_SEARCH_CHIPS = [
 // dedupe seeded extras by normalized title/product + country + tier.
 // Bulk/recurring variants keep distinct titles and survive.
 function rfqTitleDedupeKey(r: any): string {
-  const raw = String(r?.productName || r?.title || '')
+  const raw = `${String(r?.title || '')} ${String(r?.productName || '')}`
     .toLowerCase()
     .replace(/^market demand\s*[—-]\s*/i, '')
     .replace(/[^a-z0-9]+/g, ' ')
