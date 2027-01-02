@@ -1,7 +1,7 @@
 // Trade Heaven — Hardened Public-Only Service Worker (Zero Admin & Zero API Caching)
 // Never caches admin panels, APIs, backups, authentication, chat, or private routes.
 
-const TH_CACHE_VERSION = 'th-public-v26';
+const TH_CACHE_VERSION = 'th-public-v27';
 const TH_STATIC_PRECACHE = [
   '/site.webmanifest',
   '/android-chrome-192x192.png',

@@ -160,3 +160,264 @@ export function refreshPublicDemandInBackground(): void {
     .catch(() => {})
     .finally(() => { refreshing = false; });
 }
+
+/**
+ * Auto Buyer search tiering (urgent fix 2027-01-02).
+ *
+ * A product search must never paint 0 while waiting for a manual Fetch:
+ *  - Tier 3 showcase demand is bundled/synchronous (fraction-second first
+ *    paint) for ANY query, including products with no seeded capability row
+ *    such as "Tire" / "Commercial Tire".
+ *  - Tier 2 public listings are read synchronously from the per-query
+ *    localStorage cache on repeat visits, then refreshed in the background
+ *    from the official World Bank / EU TED tender gateway and auto-saved.
+ *  - Real/capability-checked buyers are merged by the caller ahead of these
+ *    tiers. Showcase/public cards are never labelled verified, never carry
+ *    a named fake buyer/contact, and are not contactable/quotable.
+ */
+export const AUTO_BUYER_UPDATED_EVENT = 'tradeheaven_auto_buyer_updated';
+const AUTO_BUYER_CACHE_KEY = 'th_auto_buyer_search_v1';
+const AUTO_BUYER_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+const QUERY_SYNONYMS: Array<[RegExp, string]> = [
+  [/\b(?:commercial|truck|bus|heavy|industrial)?\s*(?:tires?|tyres?)\b/i, 'tires'],
+  [/\btbr\b/i, 'tires'],
+  [/\bphotovoltaic\b/i, 'solar'],
+  [/\bjet\s*-?\s*a\s*-?\s*1\b/i, 'jet a1'],
+  [/\ben\s*-?\s*590\b/i, 'en590'],
+];
+
+export function normalizeAutoBuyerQuery(raw: string): string {
+  const clean = String(raw || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  for (const [pattern, canonical] of QUERY_SYNONYMS) {
+    if (pattern.test(clean)) return canonical;
+  }
+  return clean;
+}
+
+function titleCaseQuery(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function specForQuery(query: string): ShowcaseSpec {
+  const normalized = normalizeAutoBuyerQuery(query);
+  const exact = SPECS.find(([subject]) => subject === normalized);
+  if (exact) return exact;
+  const tokens = normalized.split(/[^a-z0-9]+/).filter(t => t.length >= 3);
+  const partial = SPECS.find(([subject, title, category]) => {
+    const hay = `${subject} ${title} ${category}`.toLowerCase();
+    return (
+      tokens.length > 0 &&
+      (tokens.every(t => hay.includes(t)) ||
+        tokens.some(t => t === subject || subject.split(/\s+/).includes(t)))
+    );
+  });
+  if (partial) return partial;
+  const label = titleCaseQuery(query) || 'Bulk Export Products';
+  return [
+    normalized || 'bulk export products',
+    `${label} — Bulk Wholesale`,
+    'Global Wholesale',
+    1,
+    'Container Load',
+    'Specification, grade and packing confirmed on inquiry',
+  ];
+}
+
+function autoBuyerCacheKey(query: string, country?: string): string {
+  const c = String(country || '').trim().toLowerCase();
+  return `${normalizeAutoBuyerQuery(query)}::${c && c !== 'all' ? c : ''}`;
+}
+
+function readAutoBuyerCache(): Record<string, { at: number; buyers: any[] }> {
+  try {
+    if (typeof window === 'undefined') return {};
+    const parsed = JSON.parse(window.localStorage.getItem(AUTO_BUYER_CACHE_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch { return {}; }
+}
+
+export function getCachedAutoBuyerDemand(query: string, country?: string): any[] {
+  if (String(query || '').trim().length < 2) return [];
+  const entry = readAutoBuyerCache()[autoBuyerCacheKey(query, country)];
+  return Array.isArray(entry?.buyers) ? entry.buyers : [];
+}
+
+function saveAutoBuyerDemand(query: string, country: string | undefined, buyers: any[]): void {
+  if (!buyers.length || typeof window === 'undefined') return;
+  try {
+    const cache = readAutoBuyerCache();
+    cache[autoBuyerCacheKey(query, country)] = { at: Date.now(), buyers };
+    const keys = Object.keys(cache);
+    if (keys.length > 60) {
+      keys
+        .sort((a, b) => Number(cache[a]?.at || 0) - Number(cache[b]?.at || 0))
+        .slice(0, keys.length - 60)
+        .forEach(k => delete cache[k]);
+    }
+    window.localStorage.setItem(AUTO_BUYER_CACHE_KEY, JSON.stringify(cache));
+  } catch {}
+}
+
+function publicTenderToAutoBuyer(t: any, query: string): any | null {
+  const rfq = tenderToRfq(t);
+  if (!rfq) return null;
+  const source = rfq.sourceName || 'Public source';
+  const date = rfq.sourceDate || '';
+  return {
+    id: `auto-public-${rfq.id}`,
+    companyName: rfq.buyerCompany,
+    legalRegistrationNumber: 'Public listing — official notice',
+    country: rfq.buyerCountry || 'Global',
+    city: '',
+    address: rfq.buyerCountry || 'Global',
+    establishedYear: 0,
+    businessType: 'Trading Company',
+    tier: 'FREE',
+    isVerifiedKYC: false,
+    trustScore: 0,
+    annualPurchasingVolumeUsd: 'Per official notice',
+    targetCategories: [rfq.category || 'Public Procurement', titleCaseQuery(query)],
+    activeRfqsCount: 0,
+    completedImportsCount: 0,
+    tradeAssuranceEscrowSecuredUsd: 0,
+    description: `${rfq.title}. Public Listing via ${source}${date ? `, ${date}` : ''}. Not a Trade Heaven order; follow the official notice.`,
+    contactPerson: 'Official notice contact',
+    contactDesignation: 'See official notice',
+    contactEmail: '',
+    contactPhone: '',
+    isContactMasked: true,
+    logoUrl: '',
+    bannerUrl: '',
+    provenance: 'public_listing',
+    displayTier: 'public',
+    isSample: false,
+    isSamplePreview: false,
+    previewOnly: false,
+    isLiveRfq: false,
+    verificationBadge: `Public Listing · ${source}${date ? ` · ${date}` : ''}`,
+    productDealing: rfq.title,
+    capabilityNote: 'Official public notice',
+    sourceUrl: rfq.sourceUrl || '',
+    sourceName: source,
+    sourceDate: date,
+    sourceQuery: normalizeAutoBuyerQuery(query),
+    searchKeywords: `${query} ${rfq.title} ${rfq.category || ''}`,
+  };
+}
+
+/**
+ * Synchronous Tier 2 (cached public) + Tier 3 (showcase) results.
+ * Always non-empty for a query of 2+ characters, so first paint is never 0.
+ */
+export function getSeededAutoBuyerDemand(query: string, country?: string): any[] {
+  const clean = String(query || '').trim();
+  if (clean.length < 2) return [];
+  const [subject, title, category, qty, unit, standard] = specForQuery(clean);
+  const destination =
+    country && country.trim() && country.trim().toUpperCase() !== 'ALL'
+      ? country.trim()
+      : 'Global';
+  const variants: Array<[string, string]> = [
+    ['core', standard],
+    ['bulk', `${standard}; bulk / container-load inquiry`],
+    ['contract', `${standard}; recurring supply inquiry`],
+  ];
+  const showcase = variants.map(([variant, note], i) => ({
+    id: `auto-showcase-${subject.replace(/[^a-z0-9]+/g, '-')}-${variant}-${destination.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+    companyName: `Market Demand Showcase — ${title}`,
+    legalRegistrationNumber: 'Showcase template — no registered buyer',
+    country: destination,
+    city: '',
+    address: destination,
+    establishedYear: 0,
+    businessType: 'Trading Company',
+    tier: 'FREE',
+    isVerifiedKYC: false,
+    trustScore: 0,
+    annualPurchasingVolumeUsd: `${qty.toLocaleString()} ${unit} (template)`,
+    targetCategories: [category, title],
+    activeRfqsCount: 0,
+    completedImportsCount: 0,
+    tradeAssuranceEscrowSecuredUsd: 0,
+    description: `Showcase demand template for ${title}. ${note}. Not a real buyer, verified RFQ or Trade Heaven order. Post an RFQ or register to source/sell this product.`,
+    contactPerson: 'Showcase template',
+    contactDesignation: 'Not a registered buyer',
+    contactEmail: '',
+    contactPhone: '',
+    isContactMasked: true,
+    logoUrl: imageFor(subject, `auto-showcase:${subject}:${i}`),
+    bannerUrl: imageFor(subject, `auto-showcase:${subject}:${i}`),
+    provenance: 'showcase_template',
+    displayTier: 'showcase',
+    isSample: true,
+    isSamplePreview: true,
+    previewOnly: true,
+    isLiveRfq: false,
+    verificationBadge: 'Showcase · Not a live RFQ',
+    productDealing: title,
+    capabilityNote: note,
+    sourceUrl: '',
+    sourceName: 'Showcase template',
+    sourceDate: '',
+    sourceQuery: normalizeAutoBuyerQuery(clean),
+    searchKeywords: `${clean} ${subject} ${title} ${category}`,
+  }));
+  const cachedPublic = getCachedAutoBuyerDemand(clean, country);
+  const byId = new Map<string, any>();
+  for (const item of [...cachedPublic, ...showcase]) {
+    if (item?.id && !byId.has(item.id)) byId.set(item.id, item);
+  }
+  return Array.from(byId.values());
+}
+
+const autoBuyerRefreshing = new Set<string>();
+
+/**
+ * Background Tier 2 refresh. Never blocks display: seeded/cached cards are
+ * already painted; fresh public listings are auto-saved to the per-query
+ * cache and announced so repeat visits render them instantly.
+ */
+export function refreshAutoBuyerDemandInBackground(query: string, country?: string): void {
+  const clean = String(query || '').trim();
+  if (clean.length < 2 || typeof window === 'undefined') return;
+  const key = autoBuyerCacheKey(clean, country);
+  if (autoBuyerRefreshing.has(key)) return;
+  const entry = readAutoBuyerCache()[key];
+  if (entry && Date.now() - Number(entry.at || 0) < AUTO_BUYER_CACHE_TTL_MS) return;
+  autoBuyerRefreshing.add(key);
+  const params = new URLSearchParams({
+    q: normalizeAutoBuyerQuery(clean),
+    source: 'all',
+    limit: '12',
+    page: '1',
+  });
+  if (country && country.trim() && country.trim().toUpperCase() !== 'ALL') {
+    params.set('country', country.trim());
+  }
+  fetch(`/api/v1/tenders/search?${params.toString()}`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  })
+    .then(async r => {
+      if (!r.ok) throw new Error(String(r.status));
+      const data = await r.json();
+      const items = (data?.items || data?.data || []) as any[];
+      const buyers = items
+        .map(t => publicTenderToAutoBuyer(t, clean))
+        .filter(Boolean)
+        .slice(0, 12);
+      if (!buyers.length) return;
+      saveAutoBuyerDemand(clean, country, buyers);
+      window.dispatchEvent(
+        new CustomEvent(AUTO_BUYER_UPDATED_EVENT, { detail: { query: clean, country, buyers } })
+      );
+    })
+    .catch(() => {})
+    .finally(() => { autoBuyerRefreshing.delete(key); });
+}
