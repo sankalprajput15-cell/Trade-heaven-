@@ -6,7 +6,6 @@ import { getSeededAutoBuyerDemand, refreshAutoBuyerDemandInBackground, AUTO_BUYE
 import { api } from '../../services/apiService';
 import { securityService } from '../../services/securityService';
 import { PremiumContactGate } from '../common/PremiumContactGate';
-import { SafeImage } from '../common/SafeImage';
 import { TradeHeavenDataLoader } from '../common/TradeHeavenDataLoader';
 import { PaginationControls } from '../common/PaginationControls';
 import { SearchRegistrationGate, triggerRegistrationModal } from '../common/SearchAutoSuggestDropdown';
@@ -783,12 +782,6 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                 const displayTier = (buyer as any).displayTier as string | undefined;
                 const isTierCard = displayTier === 'public' || displayTier === 'showcase';
 
-                const hasCustomLogo =
-                  isUsableBuyerCustomImage(buyer.logoUrl) &&
-                  !String(buyer.logoUrl).startsWith('/assets/uploads/trade-heaven-') &&
-                  !String(buyer.logoUrl).startsWith('/assets/uploads/auto-');
-                const initials = getCompanyInitials(buyer.companyName);
-                const paletteCls = BUYER_MONOGRAM_PALETTES[hashBuyerKey(buyer.companyName) % BUYER_MONOGRAM_PALETTES.length];
 
                 return (
             <div
@@ -853,21 +846,14 @@ export const BuyersDirectoryView: React.FC<Props> = ({
                     onClick={() => { if (!isTierCard) onOpenBuyerProfile(buyer.id); }}
                     className="flex items-center gap-3 cursor-pointer"
                   >
-                    {hasCustomLogo ? (
-                      <SafeImage
-                        src={buyer.logoUrl}
-                        alt={buyer.companyName}
-                        type="logo"
-                        className="w-12 h-12 rounded-xl object-cover border-2 border-white bg-white -mt-10 shadow-md relative z-10 shrink-0"
-                      />
-                    ) : (
-                      <div
-                        className={`w-12 h-12 rounded-xl border-2 border-white -mt-10 shadow-md relative z-10 shrink-0 flex items-center justify-center font-black text-sm tracking-tight ${paletteCls}`}
-                        aria-label={buyer.companyName}
-                      >
-                        {initials}
-                      </div>
-                    )}
+                    {/* Country flag only — no company/product image (avoids repeating images) */}
+                    <div
+                      className="w-12 h-12 rounded-xl border border-slate-200 bg-slate-50 shadow-2xs shrink-0 flex items-center justify-center"
+                      aria-label={buyer.country || 'Global'}
+                      title={buyer.country || 'Global'}
+                    >
+                      <CountryFlag country={buyer.country} size="lg" />
+                    </div>
                     <div>
                       <h3 className="font-bold text-sm text-slate-900 hover:text-blue-600 transition-colors line-clamp-1">
                         {buyer.companyName}
