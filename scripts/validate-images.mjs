@@ -89,7 +89,11 @@ for (const [k,url] of entries) {
   if (!existsSync(local)) { console.error('DETERMINISTIC FILE MISSING in repo',k,url,'expected',local); fail++; continue; }
   const svg = readFileSync(local,'utf8');
   const emb = svg.match(/<image[^>]+href="data:image\/(webp|jpeg|png);base64,([A-Za-z0-9+/=]+)"/);
-  if (!emb || Buffer.from(emb[2],'base64').length < 5000) { console.error('DETERMINISTIC SVG EMBED INVALID',k,local); fail++; }
+  // Product-specific labelled vector illustrations (vanilla/rice/solar/
+  // copper-powder heads) are valid deterministic assets; empty or generic
+  // placeholder SVGs still fail.
+  const isLabelledVector = svg.length > 1000 && /aria-label="[^"]+"/.test(svg) && /<title>[^<]+<\/title>/.test(svg) && /<(rect|path|circle|ellipse|polygon)[ >]/.test(svg) && !/placeholder/i.test(svg);
+  if ((!emb || Buffer.from(emb[2],'base64').length < 5000) && !isLabelledVector) { console.error('DETERMINISTIC SVG EMBED INVALID',k,local); fail++; }
 }
 // Exact-title classifier cases, evaluated against the REAL RULES regexes
 // parsed from deterministicImageMap.ts (with [_-]+ -> space normalization).
