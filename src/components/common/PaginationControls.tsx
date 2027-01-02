@@ -51,26 +51,14 @@ export const PaginationControls: React.FC<PaginationControlsProps> = ({
 
   // Build adaptive page-size options so "Per page" ALWAYS has useful smaller choices on smaller result sets
   const effectiveItemsPerPageOptions = useMemo(() => {
-    const baseSet = new Set<number>();
-    if (totalItems <= 15) {
-      if (totalItems > 5) baseSet.add(5);
-      baseSet.add(10);
-      baseSet.add(25);
-      baseSet.add(50);
-    } else if (totalItems <= 50) {
-      baseSet.add(10);
-      baseSet.add(25);
-      baseSet.add(50);
-      baseSet.add(75);
-    } else {
-      baseSet.add(25);
-      for (const opt of itemsPerPageOptions) {
-        if (opt > 0) baseSet.add(opt);
-      }
-    }
+    // Respect caller options exactly (Auto Buyer passes 12 first); never
+    // substitute 10/25/50 based on a small current pool, because the pool
+    // grows in the background / on Next.
+    const baseSet = new Set<number>([12]);
+    for (const opt of itemsPerPageOptions) if (opt > 0) baseSet.add(opt);
     if (itemsPerPage > 0) baseSet.add(itemsPerPage);
     return Array.from(baseSet).sort((a, b) => a - b);
-  }, [totalItems, itemsPerPage, itemsPerPageOptions]);
+  }, [itemsPerPage, itemsPerPageOptions]);
 
   if (totalItems <= 0) return null;
 
@@ -176,7 +164,17 @@ export const PaginationControls: React.FC<PaginationControlsProps> = ({
 
   if (endlessNextOnly) {
     return (
-      <div className={`pt-6 pb-2 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-4 select-none ${className}`}>
+      <div className={`pt-6 pb-2 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 select-none ${className}`}>
+        <div className="flex items-center gap-3 text-xs text-slate-600 flex-wrap justify-center">
+          <div>Showing <span className="font-bold text-slate-900 font-mono">{startItem}</span> to <span className="font-bold text-slate-900 font-mono">{endItem}</span> of <span className="font-black text-slate-900 font-mono">{totalItems.toLocaleString()}+</span> {itemLabel} · Page {safeCurrentPage}</div>
+          {onItemsPerPageChange && (
+            <div className="flex items-center gap-1.5"><span className="text-slate-500">Per page:</span>
+              {effectiveItemsPerPageOptions.map(size => (
+                <button key={size} type="button" onClick={() => handlePageSizeSelect(size)} className={`px-2.5 py-1 rounded-md text-[11px] font-bold cursor-pointer ${itemsPerPage === size ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>{size}</button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="flex items-center justify-center gap-2">
           {safeCurrentPage > 1 && (
             <button

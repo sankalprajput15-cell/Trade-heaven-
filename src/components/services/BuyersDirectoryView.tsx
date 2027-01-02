@@ -1084,7 +1084,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             setCurrentPage(page);
           }}
           onItemsPerPageChange={setItemsPerPage}
-          itemsPerPageOptions={[12, 24, 25, 50, 75, 100]}
+          itemsPerPageOptions={[12, 24, 50, 100]}
           itemLabel="buyers"
           scrollTargetId="buyers-directory-root"
           endlessNextOnly={cleanSearch.length >= 2}
