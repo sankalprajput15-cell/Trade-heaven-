@@ -46,9 +46,11 @@ const SPECS: ShowcaseSpec[] = [
   ['lithium', 'Lithium Carbonate Battery Grade', 'Chemicals & Fertilizers', 25, 'Metric Tons', 'Li2CO3 99.5% min'],
 ];
 
-const usedImages = new Set<string>();
 function imageFor(subject: string, seed: string): string {
-  return deterministicVariantFor(subject, seed, usedImages) || deterministicImageFor(subject) || '';
+  // Deterministic per subject+seed on every render/call: no module-level
+  // used-set rotation, which drifted picks onto broken variants on repeat
+  // renders (vanilla placeholder) and broke first/repeat consistency.
+  return deterministicVariantFor(subject, seed) || deterministicImageFor(subject) || '';
 }
 
 export function getShowcaseProducts(): any[] {
