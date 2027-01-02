@@ -1696,7 +1696,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
               type: 'RFQ',
               rfqId: selectedRfqForModal.id,
               title: selectedRfqForModal.productName,
-              subtitle: `Buyer: ${selectedRfqForModal.buyerCompany} (${selectedRfqForModal.buyerCountry}) • Target: $${selectedRfqForModal.targetPriceUsd}/unit`,
+              subtitle: `Buyer: ${selectedRfqForModal.buyerCompany} (${selectedRfqForModal.buyerCountry})${Number(selectedRfqForModal.targetPriceUsd||0)>0 ? ` • Target: $${selectedRfqForModal.targetPriceUsd}/unit` : ' • Price on request'}`,
               imageUrl: selectedRfqForModal.image || selectedRfqForModal.images?.[0]
             }
           });
@@ -1821,7 +1821,7 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
           rfqId: rfq?.id || rfqId,
           rfqTab: (detail.rfqTab as RfqModalTab) || 'DETAILS',
           title: detail.title || rfq?.productName,
-          subtitle: detail.subtitle || (rfq ? `Buyer: ${rfq.buyerCompany} (${rfq.buyerCountry}) • Target: $${rfq.targetPriceUsd}/unit` : undefined),
+          subtitle: detail.subtitle || (rfq ? `Buyer: ${rfq.buyerCompany} (${rfq.buyerCountry})${Number(rfq.targetPriceUsd||0)>0 ? ` • Target: $${rfq.targetPriceUsd}/unit` : ' • Price on request'}` : undefined),
           imageUrl: rfq?.image || rfq?.images?.[0]
         };
       } else if (detail.type === 'BUYER') {

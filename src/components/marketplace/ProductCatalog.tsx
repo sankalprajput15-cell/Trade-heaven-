@@ -1663,11 +1663,11 @@ export const ProductCatalog: React.FC<Props> = ({
                 <Search className="w-8 h-8" />
               </div>
               <div className="text-lg sm:text-xl font-black text-slate-900">
-                No exact suppliers found{searchTerm.trim() ? ` for "${searchTerm.trim()}"` : ''}
+                No matching listings found{searchTerm.trim() ? ` for "${searchTerm.trim()}"` : ''}
               </div>
               <p className="text-sm text-slate-500 max-w-md mx-auto">
                 {searchTerm.trim()
-                  ? 'We only display verified supplier profiles that match your exact specification. Try selecting another product option above or broadening your origin/term filter.'
+                  ? 'Try selecting another product option above or broadening your origin/term filter. Recommended listings below are showcase templates, not verified supplier offers.'
                   : "We couldn't find any suppliers matching your current filters in this category."}
               </p>
               <div className="pt-4 flex flex-col sm:flex-row gap-3 justify-center w-full max-w-md">
@@ -1773,7 +1773,9 @@ export const ProductCatalog: React.FC<Props> = ({
                       rawFob > 0 && rawFob >= bench * 0.28 && rawFob <= bench * 3.8
                         ? rawFob
                         : bench;
-                    const displayPrice = isPriceRangePlausibleForSpec(product.priceRangeUsd, realisticSpec)
+                    const displayPrice = ['showcase_template','public_listing'].includes(String((product as any).provenance||''))
+                      ? 'Price on request'
+                      : isPriceRangePlausibleForSpec(product.priceRangeUsd, realisticSpec)
                       ? product.priceRangeUsd!
                       : `${formatPrice(safeFob)} / ${itemUnitSingular}`;
                     const rawCompanyName = supplier?.companyName || product.supplierName || 'Global Supplier';
