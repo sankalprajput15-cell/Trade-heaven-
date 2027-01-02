@@ -291,7 +291,7 @@ interface ParsedEmailLinkRoute {
  * 'target_view', 'action', 'pay_zac', 'policy', 'case_id', 'ticket', 'email', 'company', etc.)
  * and resolves the exact target ActiveView to force after initialization.
  */
-function parseIncomingEmailLinkParams(rawSearch: string): ParsedEmailLinkRoute {
+function parseIncomingEmailLinkParams(rawSearch: string, targetPathname?: string): ParsedEmailLinkRoute {
   const params = new URLSearchParams(rawSearch || '');
   const msTrk = (params.get('ms_trk') || params.get('trackingId') || params.get('trk') || '').trim() || null;
   const explicitViewParam = (
@@ -338,8 +338,29 @@ function parseIncomingEmailLinkParams(rawSearch: string): ParsedEmailLinkRoute {
 
   let forcedView: ActiveView | null = null;
 
-  // 1. Explicit view query param resolution
-  if (rawView) {
+  // Clean directory paths win over a stale/conflicting view= param
+  // (e.g. /rfq?q=Tire&view=PRODUCT_DIRECTORY must stay Buy Leads).
+  // Email links use /?view=... so they are unaffected; tracked links
+  // (ms_trk) keep their explicit target.
+  const cleanTargetPath = (targetPathname || (typeof window !== 'undefined' ? window.location.pathname : ''))
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase();
+  const cleanPathView: ActiveView | null =
+    cleanTargetPath === 'rfq' || cleanTargetPath === 'rfqs' || cleanTargetPath === 'open-orders' || cleanTargetPath === 'buy-leads'
+      ? 'BUY_LEADS'
+      : cleanTargetPath === 'shop' || cleanTargetPath === 'products'
+        ? 'PRODUCT_DIRECTORY'
+        : cleanTargetPath === 'suppliers'
+          ? 'SUPPLIERS_DIRECTORY'
+          : cleanTargetPath === 'buyers'
+            ? 'BUYERS_DIRECTORY'
+            : null;
+  if (cleanPathView && !msTrk) {
+    forcedView = cleanPathView;
+  }
+
+  // 1. Explicit view query param resolution (clean path above wins)
+  if (!forcedView && rawView) {
     const lower = rawView.toLowerCase();
     const upper = rawView.toUpperCase();
     if (VIEW_ALIASES[lower]) {
@@ -3444,7 +3465,9 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
 
     const applyEmailSearchRoute = (searchString: string, clickedUrl?: string) => {
       try {
-        const parsed = parseIncomingEmailLinkParams(searchString);
+        let clickedPathname: string | undefined;
+        try { clickedPathname = clickedUrl ? new URL(clickedUrl).pathname : undefined; } catch {}
+        const parsed = parseIncomingEmailLinkParams(searchString, clickedPathname);
 
         // 1. Record MailSuite click telemetry if ms_trk is present
         if (parsed.msTrk && (!hasRecordedEmailClickRef.current || clickedUrl)) {
