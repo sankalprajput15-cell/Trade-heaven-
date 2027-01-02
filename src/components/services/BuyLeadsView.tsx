@@ -12,7 +12,6 @@ import { singularizeUnit, dedupeSampleRfqsByFamilyAndCountry } from '../../utils
 import { filterFreshListings } from '../../utils/catalogIntegrity';
 import { isRealProvenanceRfq, isSampleOrGeneratedRfq } from '../../utils/verificationBadgeUtils';
 import { isTieredDisplay, tierLabel } from '../../utils/publicVisibility';
-import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { useAuth } from '../../context/AuthContext';
 import { PublicTendersFeedSection } from './PublicTendersFeedSection';
@@ -1827,22 +1826,16 @@ export const BuyLeadsView: React.FC<Props> = ({
                         )}
                       </div>
 
-                      {/* Fixed-Aspect Lazy-Loaded Commodity Image with Fallback */}
+                      {/* Country flag only — no product image (avoids repeating/mismatched images) */}
                       <div
                         onClick={() => onSelectRfq(rfq)}
-                        className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-slate-100 border border-slate-200/80 cursor-pointer shrink-0"
+                        className="flex items-center gap-2.5 rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 cursor-pointer shrink-0"
                       >
-                        <SafeImage
-                          src={(rfq as any).image || (rfq as any).imageUrl || (Array.isArray((rfq as any).images) ? (rfq as any).images[0] : undefined)}
-                          alt={rfq.productName || rfq.title}
-                          productId={rfq.id}
-                          productTitle={rfq.productName || rfq.title}
-                          category={rfq.category}
-                          type="rfq"
-                          loading="lazy"
-                          className="w-full h-full"
-                          imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
+                        <CountryFlag country={rfq.buyerCountry} size="md" />
+                        <span className="font-bold text-sm text-slate-800 truncate">{rfq.buyerCountry || 'Global'}</span>
+                        {rfq.destinationPort && rfq.destinationPort !== rfq.buyerCountry && (
+                          <span className="text-xs text-slate-500 truncate">· {rfq.destinationPort}</span>
+                        )}
                       </div>
 
                       {/* Product Title */}
