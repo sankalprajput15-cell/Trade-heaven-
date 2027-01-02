@@ -536,7 +536,7 @@ if (!$isPaymentAction && !$isIncognitoCheck && ($lowerPath === '/' || $lowerPath
         if (isset($ds['rfqBySlug'][$rs])) th_redirect_301($ds['rfqs'][$ds['rfqBySlug'][$rs]]['canonicalPath']);
         th_redirect_301('/rfq');
     }
-    if ($qCat !== '') {
+    if ($qCat !== '' && $qView !== 'BUY_LEADS' && $qView !== 'RFQ_HUB') {
         th_redirect_301('/category/' . th_seo_slugify($qCat));
     }
     if ($lowerPath === '/' && $qView !== '') {
@@ -551,7 +551,15 @@ if (!$isPaymentAction && !$isIncognitoCheck && ($lowerPath === '/' || $lowerPath
             'CORRIDORS' => '/corridors',
             'SEO_BLOG' => '/blog',
         ];
-        if (isset($viewMap[$qView])) th_redirect_301($viewMap[$qView]);
+        if (isset($viewMap[$qView])) {
+            // Preserve the search deep link (share links ?view=BUY_LEADS&q=Tire
+            // must restore the keyword, not reset to the unfiltered hub).
+            $keep = [];
+            foreach (['q','search','query','keyword','country','category'] as $k) {
+                if (isset($_GET[$k]) && trim((string)$_GET[$k]) !== '') $keep[$k] = trim((string)$_GET[$k]);
+            }
+            th_redirect_301($viewMap[$qView] . ($keep ? '?' . http_build_query($keep) : ''));
+        }
     }
 }
 

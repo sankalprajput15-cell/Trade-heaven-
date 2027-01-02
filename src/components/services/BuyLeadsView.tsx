@@ -16,6 +16,7 @@ import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { useAuth } from '../../context/AuthContext';
 import { PublicTendersFeedSection } from './PublicTendersFeedSection';
+import { getSeededAutoBuyerRfqs, refreshAutoBuyerDemandInBackground, AUTO_BUYER_UPDATED_EVENT } from '../../data/tieredDisplay';
 import { 
   Radio, 
   Search, 
@@ -605,7 +606,7 @@ export const BuyLeadsView: React.FC<Props> = ({
   }, [rfqs, currentUser?.role]);
 
   // Provenance breakdown (real public tenders / verified platform vs sample vs unverified)
-  const provenanceCounts = useMemo(() => {
+  const baseProvenanceCounts = useMemo(() => {
     let real = 0; let sample = 0; let unverified = 0; let publicListing = 0; let showcase = 0;
     baseDedupedRfqs.forEach(r => {
       const prov = String((r as any).provenance || '');
@@ -617,6 +618,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     });
     return { real, sample, unverified, publicListing, showcase };
   }, [baseDedupedRfqs]);
+  void baseProvenanceCounts;
 
   // Dynamic Category Counts (from deduped base pool — sum strictly equals ALL)
   const categoryCounts = useMemo(() => {
@@ -800,6 +802,41 @@ export const BuyLeadsView: React.FC<Props> = ({
     return list;
   }, [baseDedupedRfqs, searchTerm, selectedCategory, selectedCountry, selectedIncoterm, selectedBudgetRange, minBudget, maxBudget, urgentOnly, sortBy, curr]);
 
+  const [autoBuyerTick, setAutoBuyerTick] = useState(0);
+  useEffect(() => {
+    const onUpdated = () => setAutoBuyerTick(t => t + 1);
+    window.addEventListener(AUTO_BUYER_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(AUTO_BUYER_UPDATED_EVENT, onUpdated);
+  }, []);
+  useEffect(() => {
+    const q = sanitizeSearchKeyword(searchTerm);
+    if (q.length >= 2) refreshAutoBuyerDemandInBackground(q, selectedCountry !== 'ALL' ? selectedCountry : undefined);
+  }, [searchTerm, selectedCountry]);
+  const displayFiltered = useMemo(() => {
+    const q = sanitizeSearchKeyword(searchTerm).trim();
+    if (q.length < 2 || selectedBudgetRange !== 'ALL' || urgentOnly) return filtered;
+    const seeded = getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined)
+      .filter((r: any) => selectedCategory === 'ALL' || String(r.category || '').toLowerCase() === selectedCategory.toLowerCase());
+    const seen = new Set(filtered.map(r => r.id));
+    const extra = seeded.filter((r: any) => !seen.has(r.id));
+    if (!extra.length) return filtered;
+    const rank = (r: any) => String(r.provenance || '') === 'public_listing' ? 1 : (String(r.provenance || '') === 'showcase_template' || isSampleOrGeneratedRfq(r)) ? 2 : 0;
+    return [...filtered, ...extra].sort((a, b) => rank(a) - rank(b));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, searchTerm, selectedCountry, selectedCategory, selectedBudgetRange, urgentOnly, autoBuyerTick]);
+  const provenanceCounts = useMemo(() => {
+    let real = 0; let sample = 0; let unverified = 0; let publicListing = 0; let showcase = 0;
+    displayFiltered.forEach(r => {
+      const prov = String((r as any).provenance || '');
+      if (prov === 'public_listing') publicListing += 1;
+      else if (prov === 'showcase_template') showcase += 1;
+      else if (isSampleOrGeneratedRfq(r)) sample += 1;
+      else if (isRealProvenanceRfq(r)) real += 1;
+      else unverified += 1;
+    });
+    return { real, sample, unverified, publicListing, showcase };
+  }, [displayFiltered]);
+
   // STRICT REAL-DATA POLICY: Never synthesize fake next-page buy leads when paginating or searching.
   const ensurePageHorizon = useCallback((_targetPage: number) => {}, []);
 
@@ -876,10 +913,10 @@ export const BuyLeadsView: React.FC<Props> = ({
     sortBy !== 'biggest';
 
   const effectivePageSize = 10;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / effectivePageSize));
+  const totalPages = Math.max(1, Math.ceil(displayFiltered.length / effectivePageSize));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const pageStart = (safeCurrentPage - 1) * effectivePageSize;
-  let currentItems = filtered.slice(pageStart, pageStart + effectivePageSize);
+  let currentItems = displayFiltered.slice(pageStart, pageStart + effectivePageSize);
   
   return (
     <div id="buy-leads-view-root" className="scroll-mt-28 space-y-6">
@@ -1034,6 +1071,12 @@ export const BuyLeadsView: React.FC<Props> = ({
                   } else {
                     setDraftSearchTerm(val);
                   }
+                  const autoCleaned = sanitizeSearchKeyword(val);
+                  window.clearTimeout((window as any).__thBuyLeadsTypeTimer);
+                  (window as any).__thBuyLeadsTypeTimer = window.setTimeout(() => {
+                    setActiveClarification(null);
+                    setSearchTerm(autoCleaned);
+                  }, 300);
                 }}
                 className="w-full bg-slate-50/90 hover:bg-white focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 rounded-2xl pl-10 pr-10 py-3 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none transition-all"
               />
@@ -1548,19 +1591,7 @@ export const BuyLeadsView: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Exact Buy Lead Selector (hides uncertain results until user confirms exact product) */}
-      {searchTerm.trim().length >= 2 && (
-        <ProductSearchClarifier
-          mode="buy_leads"
-          searchQuery={searchTerm}
-          resultCount={filtered.length}
-          activeCountries={selectedCountry !== 'ALL' ? [selectedCountry] : []}
-          selectedIncoterm={selectedIncoterm}
-          activeSelection={activeClarification}
-          onApplyClarification={handleApplyBuyLeadClarification}
-          onResetClarification={handleResetBuyLeadClarification}
-        />
-      )}
+      {/* No specification selector: search auto-runs, results show immediately. */}
 
       {/* Live Global Buyer Demand Loading State */}
       {isAwaitingClarification ? null : isScanningDemand ? (
@@ -1598,7 +1629,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                 size="lg"
               />
             </div>
-          ) : filtered.length === 0 ? (
+          ) : displayFiltered.length === 0 ? (
             <EmptyState
               type="rfqs"
               title="No Active Buying Leads Found"
@@ -1676,7 +1707,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                       {/* Honest Provenance & Urgency Badges */}
                       <div className="flex items-center justify-between gap-2 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          {isAutoDemand || isSampleOrGeneratedRfq(rfq) ? (
+                          {isTieredDisplay(rfq) || isAutoDemand || isSampleOrGeneratedRfq(rfq) ? (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-300 text-[10px] font-black">
                               <TrendingUp className="w-3 h-3 text-amber-600" />
                               <span>{isTieredDisplay(rfq) ? tierLabel(rfq) : 'Sample — Preview only'}</span>
@@ -2100,7 +2131,7 @@ export const BuyLeadsView: React.FC<Props> = ({
           <PaginationControls
             currentPage={safeCurrentPage}
             totalPages={totalPages}
-            totalItems={filtered.length}
+            totalItems={displayFiltered.length}
             itemsPerPage={effectivePageSize}
             onPageChange={(page) => {
               setShowFreePageLimitGate(false);
@@ -2132,7 +2163,7 @@ export const BuyLeadsView: React.FC<Props> = ({
           {/* 1 Free Buy Order Daily Banner */}
           <DailyFreeLeadBanner
             onUpgradeToPlans={onOpenUpgradeModal}
-            featuredRfq={filtered.find(r => !isPaidEntity(r)) || rfqs.find(r => !isPaidEntity(r)) || null}
+            featuredRfq={displayFiltered.find(r => !isPaidEntity(r)) || rfqs.find(r => !isPaidEntity(r)) || null}
             onClaimLead={handleClaimLead}
             currentUser={currentUser}
             onOpenRegisterFree={onOpenRegisterFree}
