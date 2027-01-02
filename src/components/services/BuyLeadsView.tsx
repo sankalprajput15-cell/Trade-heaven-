@@ -194,7 +194,7 @@ export const BuyLeadsView: React.FC<Props> = ({
   const fetchedLiveFeedPagesRef = useRef<Set<string>>(new Set());
 
   const rfqItemsPerPageOptions = useMemo(() => {
-    const base = [12, 24, 25, 50, 75, 100];
+    const base = [12, 24, 50, 100];
     return Array.from(new Set(base.filter(n => n >= 1))).sort((a, b) => a - b);
   }, []);
   const [searchTerm, setSearchTerm] = useState(() => {

@@ -1,7 +1,7 @@
 // Trade Heaven — Hardened Public-Only Service Worker (Zero Admin & Zero API Caching)
 // Never caches admin panels, APIs, backups, authentication, chat, or private routes.
 
-const TH_CACHE_VERSION = 'th-public-v33';
+const TH_CACHE_VERSION = 'th-public-v34';
 const TH_STATIC_PRECACHE = [
   '/site.webmanifest',
   '/android-chrome-192x192.png',
@@ -97,8 +97,9 @@ self.addEventListener('fetch', (event) => {
       (url.pathname.startsWith('/assets/') && !/admin|backup|importer/i.test(url.pathname)));
 
   if (isSafeStatic) {
+    const isCode = /\.(?:css|js|mjs)$/i.test(url.pathname);
     event.respondWith(
-      caches.match(request).then((cached) => {
+      (isCode ? Promise.resolve(undefined) : caches.match(request)).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
           if (response && response.status === 200 && response.type === 'basic') {
@@ -106,7 +107,7 @@ self.addEventListener('fetch', (event) => {
             caches.open(TH_CACHE_VERSION).then((cache) => cache.put(request, copy)).catch(() => undefined);
           }
           return response;
-        });
+        }).catch(() => caches.match(request));
       })
     );
   }
