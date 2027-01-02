@@ -119,6 +119,40 @@ const QUICK_SEARCH_CHIPS = [
   'Lithium Battery'
 ];
 
+// Seeded Auto Buyer variants merge into a base pool that already contains
+// the plain showcase template for the same product (e.g. Tire: base
+// showcase-rfq-tires + seeded auto-showcase-tires-core-global, both titled
+// "Truck & Bus Radial Tires TBR"). ID-only dedupe let both through, so
+// dedupe seeded extras by normalized title/product + country + tier.
+// Bulk/recurring variants keep distinct titles and survive.
+function rfqTitleDedupeKey(r: any): string {
+  const raw = String(r?.productName || r?.title || '')
+    .toLowerCase()
+    .replace(/^market demand\s*[—-]\s*/i, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  if (!raw) return '';
+  const prov = String(r?.provenance || '');
+  const bucket = prov === 'showcase_template' || r?.displayTier === 'showcase' || r?.isSample
+    ? 'showcase'
+    : prov || 'other';
+  const country = String(r?.buyerCountry || 'Global').toLowerCase().trim();
+  return `${bucket}::${country}::${raw}`;
+}
+
+function seededExtrasNotInPool(pool: any[], seeded: any[]): any[] {
+  const seenIds = new Set(pool.map(r => r?.id).filter(Boolean));
+  const seenKeys = new Set(pool.map(rfqTitleDedupeKey).filter(Boolean));
+  return seeded.filter((r: any) => {
+    if (!r || seenIds.has(r.id)) return false;
+    const key = rfqTitleDedupeKey(r);
+    if (key && seenKeys.has(key)) return false;
+    seenIds.add(r.id);
+    if (key) seenKeys.add(key);
+    return true;
+  });
+}
+
 export const BUDGET_RANGES = [
   { id: 'ALL', label: 'All Budgets (Any Deal Size)' },
   { id: 'UNDER_25K', label: 'Under $25,000' },
@@ -817,8 +851,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     if (q.length < 2 || selectedBudgetRange !== 'ALL' || urgentOnly) return filtered;
     const seeded = getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined)
       .filter((r: any) => selectedCategory === 'ALL' || String(r.category || '').toLowerCase() === selectedCategory.toLowerCase());
-    const seen = new Set(filtered.map(r => r.id));
-    const extra = seeded.filter((r: any) => !seen.has(r.id));
+    const extra = seededExtrasNotInPool(filtered, seeded);
     if (!extra.length) return filtered;
     const rank = (r: any) => String(r.provenance || '') === 'public_listing' ? 1 : (String(r.provenance || '') === 'showcase_template' || isSampleOrGeneratedRfq(r)) ? 2 : 0;
     return [...filtered, ...extra].sort((a, b) => rank(a) - rank(b));
@@ -846,11 +879,9 @@ export const BuyLeadsView: React.FC<Props> = ({
     let pool = [...baseDedupedRfqs];
     if (q) {
       pool = pool.filter(r => matchesRfqKeywordClient(r, q));
-      const seen = new Set(pool.map(r => r.id));
       const seeded = (selectedBudgetRange !== 'ALL' || urgentOnly)
         ? []
-        : getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined)
-            .filter((r: any) => !seen.has(r.id));
+        : seededExtrasNotInPool(pool, getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined));
       pool = [...pool, ...seeded];
     }
     const inCategory = (r: any) => selectedCategory === 'ALL' || (String(r.category || '').trim() || 'General').toLowerCase() === selectedCategory.toLowerCase();
