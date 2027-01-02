@@ -316,7 +316,10 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         // Fall through the whole same-category pool before placeholder:
         // a single broken variant must never blank the card when the
         // category pool has loadable matched images.
-        return [optimizeImageUrl(variant, { width: optimalWidth, isThumbnail }), variant, fixed, ...pool ].filter((v, i, a) => v && !FAILED_IMAGE_URLS.has(v) && a.indexOf(v) === i);
+        // Real deterministic head first, canonical URL (no optimizer/CDN
+        // rewrite), never dropped by the global FAILED set: a prior stall
+        // on another card must not turn this card into a placeholder.
+        return [fixed, variant, ...pool].filter((v, i, a) => v && a.indexOf(v) === i && (v === fixed || !FAILED_IMAGE_URLS.has(v)));
       }
     }
     const list: string[] = [];
@@ -683,7 +686,7 @@ export const SafeImage: React.FC<SafeImageProps> = ({
       : claimPageImageCandidates(
           imageClaimOwner,
           rawCandidates,
-          `${productId || ''}:${productTitle || alt || ''}:${supplierName || ''}:${imageIndex || 0}`,
+          `${productId || productTitle || alt || ''}`,
           productTitle || alt || category || 'Trade Heaven',
           origin || ''
         ),
@@ -696,8 +699,8 @@ export const SafeImage: React.FC<SafeImageProps> = ({
   const nextUniqueAttemptIndex = (from: number): number => {
     if (isLogoOrAvatar) return from + 1;
     for (let i = from + 1; i < candidates.length; i++) {
-      if (!isPageImageClaimedByOther(imageClaimOwner, candidates[i])) {
-        claimPageImage(imageClaimOwner, candidates[i]);
+      if (!isPageImageClaimedByOther(imageClaimOwner, candidates[i], `${productId || productTitle || alt || ''}`)) {
+        claimPageImage(imageClaimOwner, candidates[i], `${productId || productTitle || alt || ''}`);
         return i;
       }
     }
@@ -824,12 +827,15 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     // Fast stall guard: ONLY applies to external third-party URLs (never own /assets/uploads/ photos)
     if (
       /^https?:\/\//i.test(currentCandidate) &&
-      !/\/assets\/uploads\//i.test(currentCandidate) &&
+      !/\/assets\/(uploads|deterministic)\//i.test(currentCandidate) &&
+      (callerLoading || (priority ? 'eager' : 'lazy')) !== 'lazy' &&
       effectiveAttemptIndex < candidates.length - 1
     ) {
       const stallTimer = setTimeout(() => {
         const el = imgRef.current;
-        if (el && (!el.complete || el.naturalWidth === 0)) {
+        const rect = el?.getBoundingClientRect();
+        const inView = rect ? rect.bottom > 0 && rect.top < window.innerHeight : false;
+        if (el && inView && el.currentSrc && (!el.complete || el.naturalWidth === 0)) {
           FAILED_IMAGE_URLS.add(currentCandidate);
           setAttemptIndex((prev) => (prev === effectiveAttemptIndex ? nextUniqueAttemptIndex(effectiveAttemptIndex) : prev));
         }
@@ -838,8 +844,14 @@ export const SafeImage: React.FC<SafeImageProps> = ({
     }
   }, [currentCandidate, currentCandidateBase, effectiveAttemptIndex, candidates.length]);
 
+  const deterministicRetryRef = useRef<string>('');
   const handleError = (e: React.SyntheticEvent<HTMLImageElement, Event>) => {
     const imgEl = e.currentTarget;
+    if (currentCandidate && /\/assets\/deterministic\//i.test(currentCandidate) && deterministicRetryRef.current !== currentCandidate) {
+      deterministicRetryRef.current = currentCandidate;
+      imgEl.src = `${currentCandidate.split('?')[0]}?v=40`;
+      return;
+    }
     if (currentCandidate) {
       FAILED_IMAGE_URLS.add(currentCandidate);
       const isLocalUpload = currentCandidate.startsWith('/assets/uploads/') || currentCandidate.includes('/assets/uploads/');

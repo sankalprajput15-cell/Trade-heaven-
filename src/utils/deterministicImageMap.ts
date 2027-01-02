@@ -22,8 +22,8 @@ export const DETERMINISTIC_CATEGORY_IMAGES = {
   petroleum: 'https://tradeheaven.net/assets/deterministic/petroleum-20270101.svg',
   espo: 'https://tradeheaven.net/assets/deterministic/espo-20270101.svg',
   sunflower_oil: 'https://tradeheaven.net/assets/deterministic/sunflower-oil-20270101.svg',
-  seafood: 'https://tradeheaven.net/assets/deterministic/seafood-20270101.svg',
-  cashew: 'https://tradeheaven.net/assets/deterministic/cashew-20270101.svg',
+  seafood: 'https://tradeheaven.net/assets/deterministic/seafood-real-20270103.svg',
+  cashew: 'https://tradeheaven.net/assets/deterministic/cashew-real-20270103.svg',
   gold: 'https://tradeheaven.net/assets/deterministic/gold-20270101.svg',
   leather: 'https://tradeheaven.net/assets/deterministic/cowhide-leather-real-20270103.svg',
   scrap: 'https://tradeheaven.net/assets/deterministic/scrap-20270101.svg',
@@ -55,15 +55,15 @@ export const DETERMINISTIC_CATEGORY_VARIANTS: Record<string,string[]> = {
   jam: fileHas(poolUrls('jam_spreads','agro_food'),/jam|marmalade|preserves|fruit[-_ ]?spread/i,/collagen|machine|dragon|dried|jelly-candy|your-logo|sugar-free/i),
   sugar: fileHas(poolUrls('agro_food'),/icumsa|sugar/i,/snap-peas|sugar-free|jam|rice|tray|bagasse/i),
   coffee: fileHas(poolUrls('agro_food'),/coffee|arabica|robusta/i,/vanilla|rice/i),
-  rice: fileHas(poolUrls('agro_food'),/basmati|jasmine[-_ ]?rice|rice[-_ ]?1121|1121.*rice/i,/husk|milling|cake|tteokbokki|bamboo/i),
-  seafood: fileHas(poolUrls('agro_food'),/shrimp|prawn|lobster|crab|seafood|salmon|tuna|vannamei/i,/diesel|en590|grain|rice/i),
+  rice: [], // head-only real photo (variants had watermarks); exhausted => head displays
+  seafood: [], // head-only real photo; exhausted => head displays
   en590: [], // head-only real photo; exhausted => unique matched placeholder
   jet_a1: fileHas(poolUrls('aviation_fuel'),/jet|aviation/i,/sugar-meat|ts-1|engine|navy/i),
   petroleum: poolUrls('petroleum_crude'),
   espo: fileHas(poolUrls('petroleum_crude'),/espo|crude/i,/hero|sunflower|shrimp/i),
   coal: poolUrls('coal'),
   copper_cathode: fileHas(poolUrls('copper_metal'),/cathode/i),
-  cashew: fileHas(poolUrls('agro_food'),/cashew/i),
+  cashew: [], // head-only real photo (variants had expiry text); exhausted => head displays
   gold: fileHas(poolUrls('copper_metal'),/gold|bullion/i),
   scrap: fileHas(poolUrls('copper_metal'),/scrap|millberry/i),
   tires: fileHas(poolUrls('automotive_ev'),/tires?|tyres?/i,/scrap/i),
@@ -125,41 +125,43 @@ export function allocateUniqueImage(candidates:readonly string[],seed:string,use
  * SafeImage claims its candidate list; a later card whose candidates are
  * all claimed by other cards gets same-category variants already in its
  * list, else a unique placeholder. Claims release on unmount (pagination). */
-const PAGE_IMAGE_CLAIMS=new Map<string,string>();
+const PAGE_IMAGE_CLAIMS=new Map<string,{owner:string,seed:string}>();
+const isDeterministicHead=(u:string)=>/\/assets\/deterministic\//i.test(u);
 export function claimPageImageCandidates(owner:string,candidates:readonly string[],seed:string,label='',origin=''):string[]{
   if(!owner) return [...candidates];
-  for(const [k,o] of Array.from(PAGE_IMAGE_CLAIMS)) if(o===owner) PAGE_IMAGE_CLAIMS.delete(k);
+  for(const [k,v] of Array.from(PAGE_IMAGE_CLAIMS)) if(v.owner===owner) PAGE_IMAGE_CLAIMS.delete(k);
   const out:string[]=[]; const seen=new Set<string>();
   for(const cand of candidates){
     if(!cand) continue;
     const key=normalizeImageKey(cand);
     if(seen.has(key)) continue;
+    // Deterministic real head must always display: it is the matched photo
+    // for this product; claim starvation turned 11 real heads into initials
+    // placeholders when the same product mounted in multiple sections.
+    if(isDeterministicHead(cand)){ seen.add(key); out.push(cand); continue; }
     const holder=PAGE_IMAGE_CLAIMS.get(key);
-    if(holder && holder!==owner) continue;
+    if(holder && holder.owner!==owner && holder.seed!==seed) continue;
     seen.add(key);
-    // Claim only the primary (first unclaimed) candidate. Reserving the
-    // whole fallback pool would starve every later card into placeholders;
-    // fallbacks are re-checked against the registry before display.
-    if(out.length===0) PAGE_IMAGE_CLAIMS.set(key,owner);
+    if(out.length===0 && !holder) PAGE_IMAGE_CLAIMS.set(key,{owner,seed});
     out.push(cand);
   }
   out.push(uniquePlaceholderImage(`${owner}:${seed}`,label,origin));
   return out;
 }
-export function isPageImageClaimedByOther(owner:string,url:string):boolean{
-  if(!url || url.startsWith('data:')) return false;
+export function isPageImageClaimedByOther(owner:string,url:string,seed=''):boolean{
+  if(!url || url.startsWith('data:') || isDeterministicHead(url)) return false;
   const holder=PAGE_IMAGE_CLAIMS.get(normalizeImageKey(url));
-  return Boolean(holder && holder!==owner);
+  return Boolean(holder && holder.owner!==owner && holder.seed!==seed);
 }
-export function claimPageImage(owner:string,url:string):boolean{
-  if(!owner || !url || url.startsWith('data:')) return true;
+export function claimPageImage(owner:string,url:string,seed=''):boolean{
+  if(!owner || !url || url.startsWith('data:') || isDeterministicHead(url)) return true;
   const key=normalizeImageKey(url); const holder=PAGE_IMAGE_CLAIMS.get(key);
-  if(holder && holder!==owner) return false;
-  for(const [k,o] of Array.from(PAGE_IMAGE_CLAIMS)) if(o===owner) PAGE_IMAGE_CLAIMS.delete(k);
-  PAGE_IMAGE_CLAIMS.set(key,owner); return true;
+  if(holder && holder.owner!==owner && holder.seed!==seed) return false;
+  for(const [k,v] of Array.from(PAGE_IMAGE_CLAIMS)) if(v.owner===owner) PAGE_IMAGE_CLAIMS.delete(k);
+  PAGE_IMAGE_CLAIMS.set(key,{owner,seed}); return true;
 }
 export function releasePageImageClaims(owner:string):void{
-  for(const [k,o] of Array.from(PAGE_IMAGE_CLAIMS)) if(o===owner) PAGE_IMAGE_CLAIMS.delete(k);
+  for(const [k,v] of Array.from(PAGE_IMAGE_CLAIMS)) if(v.owner===owner) PAGE_IMAGE_CLAIMS.delete(k);
 }
 export function deterministicVariantPoolForCategory(cat:DeterministicCategory):string[]{
   const head=DETERMINISTIC_CATEGORY_IMAGES[cat];
