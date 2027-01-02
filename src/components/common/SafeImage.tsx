@@ -626,16 +626,16 @@ export const SafeImage: React.FC<SafeImageProps> = ({
           '/assets/uploads/auto-altona-oil-refinery-2-9a5e8d9f9e05.jpg'
         ]);
       } else if (/lithium|battery|\bess\b/.test(subjectText)) {
-        verifiedRealFallback = '/assets/deterministic/lithium-20270103.svg';
+        verifiedRealFallback = '/assets/deterministic/lithium-real-20270103.svg';
       } else if (/(?:solar|renewable\s*energy|clean\s*energy|inverter|photovoltaic|solar\s*panel|monocryst|\bpv\b)/.test(subjectText)) {
-        verifiedRealFallback = '/assets/deterministic/solar-20270102.svg';
+        verifiedRealFallback = '/assets/deterministic/solar-real-20270103.svg';
       } else if (
         /\b(automotive|vehicle|sedan|suv|motorsport|tire|tyre|brake)\b/.test(subjectText) &&
         !/\b(pool|excavation|sewer|clearing|vegetable|slicing|aggregate|gravel|lounger|conveyor|scraper)\b/.test(subjectText)
       ) {
         verifiedRealFallback = '/assets/uploads/category-automotive-ev.jpg';
       } else if (/leather|cowhide|calfskin/.test(subjectText)) {
-        verifiedRealFallback = '/assets/deterministic/cowhide-leather-20270103.svg';
+        verifiedRealFallback = '/assets/deterministic/cowhide-leather-real-20270103.svg';
       } else if (/textile|apparel|fabric|garment|cotton|silk|yarn|saree|clothing|shirt|jacket|denim|embroid/.test(subjectText)) {
         verifiedRealFallback = '/assets/uploads/auto-after-textiles-garments-fabrics-fb8fc8da50d5.jpg';
       } else if (/semiconductor|microchip|silicon|pcb|circuit|electronic|chip|led|cable|sensor|server/.test(subjectText)) {
@@ -654,9 +654,9 @@ export const SafeImage: React.FC<SafeImageProps> = ({
         ]);
       } else if (EXPLICIT_MACHINERY_RX.test(subjectText) || /\b(industrial|equipment)\b/.test(subjectText)) {
         verifiedRealFallback = /excavat/.test(subjectText)
-          ? '/assets/deterministic/excavator-20270103.svg'
+          ? '/assets/deterministic/excavator-real-20270103.svg'
           : /weld/.test(subjectText)
-            ? '/assets/deterministic/welder-20270103.svg'
+            ? '/assets/deterministic/welder-real-20270103.svg'
             : '/assets/uploads/category-machinery-industrial.jpg';
       }
       if (verifiedRealFallback && !list.includes(verifiedRealFallback)) {
