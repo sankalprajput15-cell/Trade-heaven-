@@ -426,12 +426,12 @@ export const ProductCatalog: React.FC<Props> = ({
     return `${curr.symbol}${converted.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   };
 
-  const getTierBadge = (tier?: SupplierTier | string | null) => {
+  const getTierBadge = (tier?: SupplierTier | string | null, entity?: any) => {
     const info = getEntityVerificationBadge({ tier });
     if (info.isSample) {
       return (
         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-300">
-          Sample — Preview only
+          {isTieredDisplay(entity) ? (String(entity?.provenance||'')==='public_listing' ? 'Public Listing' : 'Showcase') : 'Sample — Preview only'}
         </span>
       );
     }
@@ -1809,7 +1809,7 @@ export const ProductCatalog: React.FC<Props> = ({
                       >
                         <div className="space-y-2 flex-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            {getTierBadge(badge.isSample ? 'SAMPLE' : badge.isFree ? 'FREE' : effectiveTier)}
+                            {getTierBadge(badge.isSample ? 'SAMPLE' : badge.isFree ? 'FREE' : effectiveTier, product)}
                             {badge.isKycVerified && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                 <ShieldCheck className="w-3 h-3 text-emerald-600 shrink-0" /> KYC Verified
@@ -1894,7 +1894,7 @@ export const ProductCatalog: React.FC<Props> = ({
                           <div className="flex items-center gap-2">
                             {badge.isSample ? (
                               <span className="inline-flex items-center px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">
-                                Sample — Preview only
+                                {isTieredDisplay(product) ? (String((product as any)?.provenance||'')==='public_listing' ? 'Public Listing' : 'Showcase') : 'Sample — Preview only'}
                               </span>
                             ) : (
                             <button
