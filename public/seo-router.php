@@ -492,6 +492,15 @@ $qCat = trim((string)($_GET['category'] ?? ''));
 $isPaymentAction = (strtolower((string)($_GET['action'] ?? '')) === 'renew-membership' || ((string)($_GET['pay_zac'] ?? '') === '1'));
 $isIncognitoCheck = ((string)($_GET['incognito_check'] ?? '') === '1' || (string)($_GET['incognito_check'] ?? '') === 'true');
 
+// Clean directory paths: strip stale/conflicting view= (e.g.
+// /rfq?q=Tire&view=PRODUCT_DIRECTORY -> /rfq?q=Tire) so Buy Leads /
+// catalog / directories open directly and stay on reload.
+if (!$isPaymentAction && !$isIncognitoCheck && empty($_GET['ms_trk']) && ($qView !== '' || !empty($_GET['email_view']) || !empty($_GET['target_view'])) && in_array($lowerPath, ['/rfq', '/rfqs', '/buy-leads', '/open-orders', '/shop', '/products', '/suppliers', '/buyers'], true)) {
+    $keepParams = $_GET;
+    unset($keepParams['view'], $keepParams['email_view'], $keepParams['target_view']);
+    th_redirect_301($lowerPath . ($keepParams ? '?' . http_build_query($keepParams) : ''));
+}
+
 if (!$isPaymentAction && !$isIncognitoCheck && ($lowerPath === '/' || $lowerPath === '/shop')) {
     if ($qSup !== '') {
         $supKey = strtolower($qSup);
