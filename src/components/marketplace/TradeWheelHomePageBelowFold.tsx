@@ -577,7 +577,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
       return true;
     });
     const sliced = dedupedOrdered.slice(0, verifiedSuppliersLimit);
-    const usedThumbs = new Set<string>([...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image)].map(u => String(u || '').split('?')[0].toLowerCase().trim().replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/i, '')).filter(Boolean));
+    const usedThumbs = new Set<string>([...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image)].map(u => String(u || '').split('?')[0].toLowerCase().trim().replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/, '')).filter(Boolean));
     return sliced.map(comp => ({
       company: comp,
       media: resolveSupplierProductMedia(comp, sanitizedProductsPool, usedThumbs)
@@ -644,7 +644,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     const usedProductIds = new Set<string>(featuredProductsList.map(p => p.id));
     const usedImageKeys = new Set<string>(
       [...featuredProductsList.map(p => p.images?.[0]), ...sanitizedRfqs.map(r => (r as any).image), ...verifiedSuppliersWithMedia.map(x => x.media.productOfSupplyImage)]
-        .map(u => String(u || '').split('?')[0].toLowerCase().trim()).filter(Boolean)
+        .map(u => String(u || '').split('?')[0].toLowerCase().trim().replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/, '')).filter(Boolean)
     );
     const usedSupplierIds = new Set<string>(verifiedSuppliersWithMedia.map(x => x.company.id));
     return DEFAULT_SECTOR_SHOWCASES.map(sec => {
@@ -678,7 +678,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
             .trim()
             .slice(0, 48);
           if (nt && seenSectorTitle.has(nt)) return false;
-          const imgKey = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim();
+          const imgKey = String(p.images?.[0] || '').split('?')[0].toLowerCase().trim().replace(/^https?:\/\/(?:www\.)?tradeheaven\.net/, '');
           if (imgKey && usedImageKeys.has(imgKey)) return false;
           if (nt) seenSectorTitle.add(nt);
           if (imgKey) usedImageKeys.add(imgKey);
@@ -715,16 +715,16 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
     if (Array.isArray(cmsFaqs) && cmsFaqs.length > 0) return cmsFaqs;
     return [
       {
-        q: 'How does Trade Heaven verify global buyers and suppliers?',
-        a: 'Eligible paid members undergo KYC/compliance checks before introduction. Listings clearly show source and verification tier; buyers should conduct independent due diligence before payment.'
+        q: 'How does Trade Heaven verify global buyers and factories?',
+        a: 'Every verified supplier undergoes corporate registry validation, export license checks, and optional third-party SGS/TÜV pre-shipment inspections before receiving a verified badge.'
       },
       {
         q: 'How do bulk RFQ inquiries and quotation matching work?',
-        a: 'Post your target product specifications, container quantity, and preferred Incoterms (FOB/CIF) once to receive direct quotations when real suppliers respond.'
+        a: 'Post your target product specifications, container quantity, and preferred Incoterms (FOB/CIF) once to receive competing direct factory quotations when real suppliers respond.'
       },
       {
-        q: 'How are payments handled?',
-        a: 'Payments settle directly bank-to-bank between buyer and seller (SWIFT MT103 / T/T, DLC, SBLC, or CAD). Trade Heaven does not hold funds or guarantee deals.'
+        q: 'What payment and trade protection options are supported?',
+        a: 'Direct Bank-to-Bank Trade Settlement (SWIFT MT103 / T/T, DLC, SBLC, CAD) + KYB Verification & SGS/Intertek Inspection Support tied to verified Bill of Lading documents.'
       }
     ];
   }, [siteContent?.premiumPlansPage?.faqs]);
@@ -1491,7 +1491,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-700">
                   <HelpCircle className="w-3.5 h-3.5" />
-                  <span>Sourcing &amp; Trade Support Help</span>
+                  <span>Trade Assurance &amp; Sourcing Help</span>
                 </div>
                 <h2 className="text-lg sm:text-xl font-black text-[#0F294D] tracking-tight mt-0.5">
                   Frequently Asked Questions

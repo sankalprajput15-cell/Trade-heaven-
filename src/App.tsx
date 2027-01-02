@@ -622,8 +622,11 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     if (lowerPathSeg === 'us-wholesale') {
       return 'US_WHOLESALE_HUB';
     }
-    if (lowerPathSeg === 'premium-services') {
+    if (lowerPathSeg === 'pricing' || lowerPathSeg === 'premium-services') {
       return 'PREMIUM_SERVICES';
+    }
+    if (lowerPathSeg === 'register' || lowerPathSeg === 'login') {
+      return 'HOMEPAGE';
     }
     if (lowerPathSeg === 'success-stories') {
       return 'SUCCESS_STORIES';
@@ -1904,8 +1907,8 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     isOpen: false,
     targetType: 'GENERAL'
   });
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authModalMode, setAuthModalMode] = useState<'LOGIN' | 'REGISTER' | 'WORK_WITH_US'>('LOGIN');
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(() => typeof window !== 'undefined' && /^\/(register|login)\/?$/i.test(window.location.pathname));
+  const [authModalMode, setAuthModalMode] = useState<'LOGIN' | 'REGISTER' | 'WORK_WITH_US'>(() => typeof window !== 'undefined' && /^\/register\/?$/i.test(window.location.pathname) ? 'REGISTER' : 'LOGIN');
   const [contactBuyerModalRfq, setContactBuyerModalRfq] = useState<RfqRequirement | null>(null);
   const [directChatTarget, setDirectChatTarget] = useState<any>(null);
   const [isDbModalOpen, setIsDbModalOpen] = useState(false);
@@ -2252,8 +2255,13 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
     // so it doesn't stall initial boot yet replaces the lightweight seed within ~1-2s instead of 6-8s.
     const fullCatalogKickTimer = !needsFullCatalogAtBoot
       ? window.setTimeout(() => {
-          if (isMounted) void loadFullCatalogData();
-        }, 150)
+          if (!isMounted) return;
+          const conn = (navigator as any).connection;
+          if (conn?.saveData || /^(slow-2g|2g|3g)$/.test(String(conn?.effectiveType || ''))) return;
+          const idle = (window as any).requestIdleCallback as ((cb: () => void, opts?: any) => void) | undefined;
+          if (idle) idle(() => { if (isMounted) void loadFullCatalogData(); }, { timeout: 4000 });
+          else void loadFullCatalogData();
+        }, 1500)
       : null;
     const loadingFailsafeTimer = window.setTimeout(() => {
       if (isMounted) {

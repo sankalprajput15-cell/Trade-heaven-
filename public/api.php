@@ -2298,6 +2298,9 @@ function th_match_buyer_radar_route($route, $method, &$leadIdOut, &$ruleIdOut, &
     if (preg_match('#^bulk_import_leads\.php$#i', $clean)) return 'bulk_import_leads_action';
     if (preg_match('#^send_outreach_email\.php$#i', $clean)) return 'send_outreach_email_action';
     if (preg_match('#^v1/admin/auto-buyers/discover-and-verify$#i', $clean)) return 'auto_buyers_discover_and_verify';
+    if (preg_match('#^v1/admin/auto-buyers/commodities$#i', $clean)) return 'auto_buyers_commodities';
+    if (preg_match('#^v1/admin/auto-buyers/checkpoint$#i', $clean)) return 'auto_buyers_checkpoint';
+    if (preg_match('#^v1/admin/auto-buyers/reports(?:/([^/]+))?$#i', $clean, $abm)) { $leadIdOut = isset($abm[1]) ? urldecode($abm[1]) : ''; return 'auto_buyers_reports'; }
 
     $prefix = '';
     if (stripos($clean, 'v1/admin/buyer-radar/') === 0) {
@@ -2335,7 +2338,7 @@ $raw_action = isset($_GET['action']) ? trim($_GET['action']) : '';
 $route_param = isset($_GET['__route']) ? trim($_GET['__route']) : '';
 if (empty($route_param) && !empty($_SERVER['REQUEST_URI'])) {
     $parsed_req_path = parse_url((string)$_SERVER['REQUEST_URI'], PHP_URL_PATH);
-    if (is_string($parsed_req_path) && preg_match('#(?:^|/)(?:api/)?(v1/(?:tenders/search|admin/tenders/source-health))/?$#i', $parsed_req_path, $m_tender)) {
+    if (is_string($parsed_req_path) && preg_match('#(?:^|/)(?:api/)?(v1/(?:tenders/search|admin/tenders/source-health|admin/auto-buyers/(?:commodities|checkpoint|reports(?:/[^/]+)?|discover-and-verify)))/?$#i', $parsed_req_path, $m_tender)) {
         $route_param = $m_tender[1];
     }
 }
@@ -3994,10 +3997,8 @@ switch ($action) {
             return $clean_db;
         };
 
-        $rfq_limit = isset($_GET['limit']) ? max(0, min(2000, intval($_GET['limit']))) : 0;
-        header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-        header("Pragma: no-cache");
-        header("Expires: 0");
+        $rfq_limit = isset($_GET['limit']) ? max(1, min(500, intval($_GET['limit']))) : 200;
+        header("Cache-Control: public, max-age=60, stale-while-revalidate=300");
 
         if ($db_connected && $pdo) {
             try {
@@ -16399,6 +16400,80 @@ HTML;
         echo json_encode(array_merge(['status' => !empty($res['ok']) ? 'success' : 'error', 'success' => !empty($res['ok'])], $res), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
 
+    case 'auto_buyers_commodities':
+    case 'auto_buyers_checkpoint':
+    case 'auto_buyers_reports':
+    case 'auto_buyers_discover_and_verify':
+        th_api_require_admin_jwt();
+        $abStore = rtrim(sys_get_temp_dir(), '/\\') . '/th_auto_buyer_maker_v1.json';
+        $abLoad = function() use ($abStore) { $j = is_file($abStore) ? json_decode((string)@file_get_contents($abStore), true) : null; return is_array($j) ? $j : ['checkpoint'=>null,'reports'=>[],'cache'=>[]]; };
+        $abSave = function($d) use ($abStore) { @file_put_contents($abStore, json_encode($d), LOCK_EX); };
+        $abMethod = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if ($action === 'auto_buyers_commodities') {
+            $names = ['EN590 diesel','Jet Fuel A1','Crude Oil','LNG','Bitumen','Steam Coal','Copper Cathode','Copper Powder','Aluminum Ingot','Steel Rebar','Stainless Steel Coil','Iron Ore','Metal Scrap','Gold Bullion','Germanium Ingot','ICUMSA 45 Sugar','Sunflower Oil','Palm Oil','Soybean Meal','Wheat Flour','Basmati & White Rice','Cashew Nuts','Arabica Coffee Beans','Cocoa Beans','Vanilla Beans','Frozen Broccoli','Fresh Avocados','Seafood','Lobster','Fruit Jam','Urea Fertilizer','Caustic Soda','HDPE Resin','PET Resin','PVC Resin','Portland Cement','Solar Panels','Gas Turbines','Excavators','Welding Machines','Conveyor Belts','Truck Tires','Used Clothes Bales','Leather Belts','Hotel Supplies','Bamboo Sticks','Rice Husk Briquettes'];
+            $commodities = array_map(function($n){ return ['name'=>$n,'category'=>'Global Wholesale Commodities','existingBuyerCount'=>0,'existingSupplierCount'=>0,'source'=>'public_tender_tiered']; }, $names);
+            $ct = [['US','United States','Americas'],['GB','United Kingdom','Europe'],['AE','United Arab Emirates','Middle East'],['DE','Germany','Europe'],['SG','Singapore','Asia'],['NL','Netherlands','Europe'],['SA','Saudi Arabia','Middle East'],['CA','Canada','Americas'],['AU','Australia','Oceania'],['JP','Japan','Asia'],['KR','South Korea','Asia'],['BR','Brazil','Americas'],['FR','France','Europe'],['IT','Italy','Europe'],['ES','Spain','Europe'],['MX','Mexico','Americas'],['TR','Republic of Türkiye','Europe'],['ZA','South Africa','Africa'],['MY','Malaysia','Asia'],['ID','Indonesia','Asia'],['VN','Vietnam','Asia'],['TH','Thailand','Asia'],['QA','Qatar','Middle East'],['CH','Switzerland','Europe'],['PL','Poland','Europe']];
+            $countries = array_map(function($c){ return ['code'=>$c[0],'name'=>$c[1],'region'=>$c[2],'existingBuyerCount'=>0,'existingSupplierCount'=>0]; }, $ct);
+            echo json_encode(['success'=>true,'commodities'=>$commodities,'countries'=>$countries,'totalExistingBuyers'=>0,'totalExistingSuppliers'=>0,'geminiConfigured'=>false,'provider'=>'public_tender_tiered','mode'=>'Real registered first; then Public Listing/Market Demand from World Bank/EU TED with source+date cached; Showcase template only if no live listing. No fake verified/contact.'], JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        if ($action === 'auto_buyers_checkpoint') {
+            $d = $abLoad();
+            if ($abMethod === 'POST' || $abMethod === 'PUT') { $d['checkpoint'] = $input['checkpoint'] ?? null; $abSave($d); echo json_encode(['success'=>true,'checkpoint'=>$d['checkpoint']]); }
+            elseif ($abMethod === 'DELETE') { $d['checkpoint']=null; $abSave($d); echo json_encode(['success'=>true,'checkpoint'=>null]); }
+            else echo json_encode(['success'=>true,'checkpoint'=>$d['checkpoint'] ?? null]);
+            exit;
+        }
+        if ($action === 'auto_buyers_reports') {
+            $d = $abLoad(); $reports = is_array($d['reports'] ?? null) ? $d['reports'] : [];
+            if ($abMethod === 'POST' || $abMethod === 'PUT') { $rep = $input['report'] ?? $input; if (is_array($rep) && !empty($rep['id'])) { $reports = array_values(array_filter($reports, function($r) use ($rep){ return ($r['id'] ?? '') !== $rep['id']; })); array_unshift($reports, $rep); $d['reports']=array_slice($reports,0,20); $abSave($d);} echo json_encode(['success'=>true,'reports'=>$d['reports']]); }
+            elseif ($abMethod === 'DELETE') { $id=$radar_lead_id; $d['reports']=array_values(array_filter($reports,function($r)use($id){return ($r['id']??'')!==$id;})); $abSave($d); echo json_encode(['success'=>true,'reports'=>$d['reports']]); }
+            else echo json_encode(['success'=>true,'reports'=>$reports]);
+            exit;
+        }
+        // discover: public tenders only, cached 6h
+        $role = strtoupper((string)($input['role'] ?? 'BUYER')); $commodity = trim((string)($input['commodity'] ?? ''));
+        $country = trim((string)($input['country'] ?? '')); $wave = intval($input['wave'] ?? 1);
+        $exclude = array_map('strtolower', is_array($input['excludeNames'] ?? null) ? $input['excludeNames'] : []);
+        $d = $abLoad(); $cacheKey = md5(strtolower($role.'|'.$commodity.'|'.$country));
+        $cached = $d['cache'][$cacheKey] ?? null;
+        if (is_array($cached) && (time() - intval($cached['at'] ?? 0)) < 21600 && !empty($cached['records'])) {
+            $records = $cached['records'];
+        } else {
+            $records = [];
+            $fetch = function($url,$method='GET',$body=null,$headers=[]) { $code=0;$resp='';
+                if (function_exists('curl_init')) { $ch=curl_init($url); curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_TIMEOUT=>10,CURLOPT_CONNECTTIMEOUT=>5,CURLOPT_HTTPHEADER=>$headers] + ($method==='POST'?[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>(string)$body]:[])); $raw=curl_exec($ch); $code=intval(curl_getinfo($ch,CURLINFO_HTTP_CODE)); curl_close($ch); if($raw!==false)$resp=(string)$raw; }
+                return ($resp!=='' && $code>=200 && $code<300) ? json_decode($resp,true) : null; };
+            $wb = $fetch('https://search.worldbank.org/api/v2/procnotices?'.http_build_query(['format'=>'json','rows'=>20,'apilang'=>'en','notice_type'=>'Invitation for Bids','qterm'=>trim($commodity.' '.$country)]),'GET',null,['Accept: application/json','User-Agent: TradeHeaven-PublicTenderReader/1.0']);
+            foreach ((is_array($wb['procnotices'] ?? null) ? $wb['procnotices'] : []) as $doc) {
+                $rid=trim((string)($doc['id']??'')); $desc=trim(strip_tags((string)($doc['bid_description']??$doc['project_name']??'')));
+                if($rid===''||strlen($desc)<8) continue; $dl=!empty($doc['submission_deadline_date'])?substr((string)$doc['submission_deadline_date'],0,10):'';
+                if($dl!=='' && $dl < gmdate('Y-m-d')) continue;
+                $org=(string)($doc['contact_organization']??$doc['borrower']??'World Bank public notice');
+                $records[]=['companyName'=>$org,'role'=>$role,'commodity'=>$commodity,'wave'=>$wave,'status'=>'public_listing_created','verificationMethod'=>'Public Listing — World Bank tender, source+date, not Trade Heaven verified','website'=>'','email'=>'','phone'=>'','contactFormUrl'=>'','contactName'=>'','country'=>(string)($doc['project_ctry_name']??$country),'city'=>'','imageUrl'=>'','savedUrl'=>'','entityId'=>'public-tender-wb-'.$rid,'verifiedSourceUrl'=>'https://projects.worldbank.org/en/projects-operations/procurement/notice/'.rawurlencode($rid),'verifiedSourceTitle'=>substr($desc,0,220),'note'=>'Public Listing/Market Demand via World Bank'.(!empty($doc['noticedate'])?', '.substr((string)$doc['noticedate'],0,10):'').'. Not a registered Trade Heaven buyer/RFQ, no contact unlocked.'];
+                if(count($records)>=12) break;
+            }
+            if (count($records)<12) {
+                $safe=trim(preg_replace('/[^a-zA-Z0-9\s-]/',' ',$commodity));
+                $ted=$fetch('https://api.ted.europa.eu/v3/notices/search','POST',json_encode(['query'=>'PD>='.gmdate('Ymd',time()-30*86400).($safe!==''?' AND FT~"'.$safe.'"':''),'fields'=>['ND','TI','PD','DT','CY','buyer-name','links'],'limit'=>20,'page'=>1]),['Content-Type: application/json','Accept: application/json','User-Agent: TradeHeaven-PublicTenderReader/1.0']);
+                foreach ((is_array($ted['notices'] ?? null) ? $ted['notices'] : []) as $doc) {
+                    $nid=trim((string)($doc['ND']??'')); $ti=$doc['TI']??''; $title=is_array($ti)?(string)($ti['eng']??reset($ti)):(string)$ti;
+                    if($nid===''||strlen(trim($title))<6) continue;
+                    $bn=$doc['buyer-name']??''; $org=is_array($bn)?(string)(reset($bn)?:'EU TED public notice'):(string)($bn?:'EU TED public notice');
+                    $records[]=['companyName'=>$org,'role'=>$role,'commodity'=>$commodity,'wave'=>$wave,'status'=>'public_listing_created','verificationMethod'=>'Public Listing — EU TED tender, source+date, not Trade Heaven verified','website'=>'','email'=>'','phone'=>'','contactFormUrl'=>'','contactName'=>'','country'=>$country,'city'=>'','imageUrl'=>'','savedUrl'=>'','entityId'=>'public-tender-ted-'.$nid,'verifiedSourceUrl'=>'https://ted.europa.eu/en/notice/-/detail/'.rawurlencode($nid),'verifiedSourceTitle'=>substr(trim($title),0,220),'note'=>'Public Listing/Market Demand via EU TED. Not a registered Trade Heaven buyer/RFQ, no contact unlocked.'];
+                    if(count($records)>=12) break;
+                }
+            }
+            if (empty($records)) {
+                $records[]=['companyName'=>'Market Demand Showcase — '.$commodity,'role'=>$role,'commodity'=>$commodity,'wave'=>$wave,'status'=>'showcase_template','verificationMethod'=>'Showcase template — no live public listing found','website'=>'','email'=>'','phone'=>'','contactFormUrl'=>'','contactName'=>'','country'=>$country,'city'=>'','imageUrl'=>'','savedUrl'=>'','entityId'=>'showcase-'.md5(strtolower($commodity.'|'.$country)),'verifiedSourceUrl'=>'','verifiedSourceTitle'=>'','note'=>'Showcase demand template only. Not a real buyer, RFQ, verified company or order.'];
+            }
+            $d['cache'][$cacheKey]=['at'=>time(),'records'=>$records]; $abSave($d);
+        }
+        $records=array_values(array_filter($records,function($r)use($exclude){return !in_array(strtolower((string)($r['companyName']??'')),$exclude,true);}));
+        $pub=count(array_filter($records,function($r){return ($r['status']??'')==='public_listing_created';}));
+        echo json_encode(['success'=>true,'provider'=>'public_tender_tiered','records'=>$records,'citations'=>array_values(array_filter(array_map(function($r){return !empty($r['verifiedSourceUrl'])?['title'=>$r['verifiedSourceTitle']?:$r['companyName'],'url'=>$r['verifiedSourceUrl']]:null;},$records))),'stats'=>['discovered'=>count($records),'verifiedAndSaved'=>0,'buyersSaved'=>$role==='BUYER'?$pub:0,'suppliersSaved'=>$role==='SUPPLIER'?$pub:0,'indiaExcluded'=>0,'duplicatesSkipped'=>0,'rejectedDirectory'=>0,'unverifiedSkipped'=>0,'failed'=>0,'withWebsite'=>0,'withEmail'=>0,'withPhone'=>0,'withContactForm'=>0,'withImage'=>0],'errors'=>[]], JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE);
+        exit;
+
     case 'radar_state':
     case 'radar_geocode':
     case 'radar_map_discover':
@@ -16408,7 +16483,6 @@ HTML;
     case 'radar_learning_rules_add':
     case 'radar_learning_rules_delete':
     case 'radar_publish_seo':
-    case 'auto_buyers_discover_and_verify':
     case 'bulk_import_leads_action':
     case 'send_outreach_email_action':
         $radarEngine = __DIR__ . '/buyer-radar-engine.php';

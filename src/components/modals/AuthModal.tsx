@@ -469,7 +469,9 @@ export const AuthModal: React.FC<Props> = ({
         otp: cleanOtp,
         name: regName.trim(),
         company_name: regCompany.trim(),
-        country: regCountry.trim(),
+        country: regCountry.trim().toUpperCase(),
+        countryCode: regCountry.trim().toUpperCase(),
+        countryName: getLiteCountriesList().find(c => c.code === regCountry.trim().toUpperCase())?.name || regCountry.trim(),
         city: regRegion.trim() || undefined,
         role: regAccountType === 'SUPPLIER' ? 'supplier' : 'buyer',
         accountType: regAccountType,
@@ -1416,7 +1418,7 @@ export const AuthModal: React.FC<Props> = ({
                       >
                         <option value="">Select country...</option>
                         {getLiteCountriesList().map(c => (
-                          <option key={c.code} value={c.name}>
+                          <option key={c.code} value={c.code}>
                             {c.flagEmoji} {c.name} ({c.code})
                           </option>
                         ))}

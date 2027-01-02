@@ -47,10 +47,12 @@ const SPECS: ShowcaseSpec[] = [
 ];
 
 function imageFor(subject: string, seed: string): string {
-  // Deterministic per subject+seed on every render/call: no module-level
-  // used-set rotation, which drifted picks onto broken variants on repeat
-  // renders (vanilla placeholder) and broke first/repeat consistency.
-  return deterministicVariantFor(subject, seed) || deterministicImageFor(subject) || '';
+  // Showcase cards use the guaranteed repo-asset head only. Seeded variant
+  // picks landed on uploads URLs that 404 on the live host (vanilla/rice
+  // placeholder), so variants are reserved for supplier/RFQ uniqueness
+  // where SafeImage falls through to this same head on error.
+  void seed;
+  return deterministicImageFor(subject) || deterministicVariantFor(subject, seed) || '';
 }
 
 export function getShowcaseProducts(): any[] {
@@ -82,7 +84,7 @@ export function getShowcaseProducts(): any[] {
 }
 
 export function getShowcaseRfqs(): any[] {
-  return SPECS.slice(0, 12).map(([subject, title, category, qty, unit, standard]) => ({
+  return SPECS.map(([subject, title, category, qty, unit, standard]) => ({
     id: `showcase-rfq-${subject.replace(/\s+/g, '-')}`,
     title: `Market Demand — ${title}`,
     productName: title,
