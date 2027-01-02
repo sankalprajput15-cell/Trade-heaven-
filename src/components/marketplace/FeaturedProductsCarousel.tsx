@@ -303,7 +303,8 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
     const tiers = Array.isArray(prod.priceTiers) ? prod.priceTiers.filter(t => Number(t?.priceUsd || 0) > 0) : [];
     const firstTier = tiers[0];
     const lastTier = tiers[tiers.length - 1];
-    const fallbackPrice = Number(prod.fobPriceUsd || 0) > 0 ? Number(prod.fobPriceUsd) : realisticSpec.benchmarkUnitPriceUsd;
+    const isTiered = ['showcase_template','public_listing'].includes(String((prod as any).provenance||''));
+    const fallbackPrice = isTiered ? 0 : Number(prod.fobPriceUsd || 0) > 0 ? Number(prod.fobPriceUsd) : realisticSpec.benchmarkUnitPriceUsd;
     const minPrice = Number(lastTier?.priceUsd ?? fallbackPrice) || fallbackPrice;
     const maxPrice = Number(firstTier?.priceUsd ?? fallbackPrice) || fallbackPrice;
     const safeMoq = realisticSpec.moq;
@@ -413,7 +414,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
 
             <div className="pt-0.5 sm:pt-1">
               <div className="text-xs sm:text-base font-black text-[#0F294D] tabular-nums truncate">
-                {minPrice > 0 && maxPrice > minPrice
+                {isTiered ? 'Price on request' : minPrice > 0 && maxPrice > minPrice
                   ? `${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`
                   : maxPrice > 0
                   ? formatPrice(maxPrice)
@@ -456,7 +457,7 @@ export const FeaturedProductsCarousel: React.FC<FeaturedProductsCarouselProps> =
 
           {badge.isSample ? (
             <span className="px-2 sm:px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0">
-              Market Demand
+              {(prod as any).provenance === 'showcase_template' ? 'Showcase' : (prod as any).provenance === 'public_listing' ? 'Public Listing' : 'Market Demand'}
             </span>
           ) : (
           <button

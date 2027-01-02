@@ -1192,7 +1192,8 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
       : {}),
     ...(isSampleProduct
       ? {
-          provenance: 'ai_generated_sample',
+          provenance: ['showcase_template','public_listing'].includes(String((product as any).provenance||'')) ? (product as any).provenance : 'ai_generated_sample',
+          displayTier: (product as any).displayTier,
           isSample: true,
           previewOnly: true,
           supplierTier: 'SAMPLE',
@@ -1211,9 +1212,9 @@ export function sanitizeProductForB2B<T extends Partial<Product> & Record<string
     unit: spec.unit,
     moqUnit: spec.unit,
     minOrderQuantity: String(spec.minOrderQuantity || '').replace(/(\d)(Metric Tons|Kilograms|Pieces|Barrels|Units|Liters|KG|MT)\b/g, '$1 $2'),
-    fobPriceUsd: effectiveFob,
-    priceRangeUsd,
-    priceTiers,
+    fobPriceUsd: ['showcase_template','public_listing'].includes(String((product as any).provenance||'')) ? 0 : effectiveFob,
+    priceRangeUsd: ['showcase_template','public_listing'].includes(String((product as any).provenance||'')) ? '' : priceRangeUsd,
+    priceTiers: ['showcase_template','public_listing'].includes(String((product as any).provenance||'')) ? [] : priceTiers,
     leadTimeDays,
     hasVerifiedReviews,
     reviewCount,

@@ -22,6 +22,7 @@ import { mergeHomepageDisplayConfig, getResponsiveGridColsClass } from '../../ut
 import { resolveSupplierProductMedia } from '../../utils/supplierProductImage';
 import { resolveVerifiedDirectContact } from '../../utils/realContactValidator';
 import { resolveUniquePageAwareProductImage } from '../../utils/buyerVisualsAndMetrics';
+import { deterministicCategoryFor, deterministicVariantFor, isDeterministicVariantUrl } from '../../utils/deterministicImageMap';
 import { isSyntheticOrMismatchedCatalogEntry } from '../../utils/catalogIntegrity';
 import { getCompanyMonogram, normalizeCompanyNameKey } from '../../utils/commodityUnits';
 import { getCompanyPath } from '../../utils/companySeo';
@@ -500,9 +501,13 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                   : directLiveSupplyImg && directLiveSupplyImg.startsWith('/assets/uploads/')
                   ? directLiveSupplyImg
                   : supplierMedia.productOfSupplyImage;
+                const imageSubject = `${supplierMedia.productOfSupplyTitle || ''} ${(company as any).mainCategories?.join(' ') || ''} ${company.description || ''} ${categoryLabel}`;
+                const deterministicSrc = deterministicCategoryFor(imageSubject) && !isDeterministicVariantUrl(imageSubject, baseCandidateSrc)
+                  ? deterministicVariantFor(imageSubject, `supplier:${company.id}`, usedSupplierImagesAcrossPages)
+                  : '';
                 const resolvedSupplierSrc = isReverseEnergy
                   ? regeneratedSupplierCoalImg
-                  : resolveUniquePageAwareProductImage(
+                  : deterministicSrc || resolveUniquePageAwareProductImage(
                       {
                         id: company.id,
                         title: supplierMedia.productOfSupplyTitle || categoryLabel,
@@ -594,7 +599,7 @@ export const SuppliersDirectoryView: React.FC<Props> = ({
                       ) : (
                         <SafeImage
                           src={resolvedSupplierSrc}
-                          fallbackSrc={supplierMedia.productOfSupplyImage}
+                          fallbackSrc={deterministicSrc || supplierMedia.productOfSupplyImage}
                           alt={`${company.companyName} — ${supplierMedia.productOfSupplyTitle}`}
                           supplierName={company.companyName}
                           productId={supplierMedia.directProducts.length > 0 ? supplierMedia.productOfSupplyId : company.id}

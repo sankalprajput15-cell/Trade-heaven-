@@ -19,7 +19,7 @@ import {
 import { api, getDeletedProductIdsSet, getDeletedRfqIdsSet, markProductIdsDeleted, syncDeletedProductIdsFromServer } from './services/apiService';
 import { apiClient } from './services/apiClient';
 import { fetchWithTimeout } from './utils/resilientFetch';
-import { isAdminSamplePreview, isSampleLike } from './utils/publicVisibility';
+import { isAdminSamplePreview, isSampleLike, isTieredDisplay } from './utils/publicVisibility';
 import { productImageManagerService } from './services/productImageManagerService';
 import { CATEGORIES_TREE } from './data/coreLightData';
 import {
@@ -1351,14 +1351,14 @@ const MainApp: React.FC<{ initialPath?: string }> = ({ initialPath }) => {
         (pathProdMatch?.[1] ? decodeURIComponent(pathProdMatch[1]) : null);
       if (prodId) {
         const found = resolveProduct(prodId, products);
-        const publicSample = found && isSampleLike(found) && !isAdminSamplePreview();
+        const publicSample = found && isSampleLike(found) && !isTieredDisplay(found) && !isAdminSamplePreview();
         if (found && !publicSample) {
           pendingDeepLinkProductIdRef.current = null;
           if (!selectedProduct || selectedProduct.id !== found.id || (found.images?.[0] && found.images[0] !== selectedProduct.images?.[0])) setSelectedProduct(found);
         } else if (publicSample || catalogLoadedRev > 0) {
           pendingDeepLinkProductIdRef.current = null; setSelectedProduct(null); setActiveView('NOT_FOUND');
         } else {
-          const timer = window.setTimeout(() => { const retry = resolveProduct(prodId, products); if (!retry || (isSampleLike(retry) && !isAdminSamplePreview())) { pendingDeepLinkProductIdRef.current = null; setSelectedProduct(null); setActiveView('NOT_FOUND'); } }, 4000);
+          const timer = window.setTimeout(() => { const retry = resolveProduct(prodId, products); if (!retry || (isSampleLike(retry) && !isTieredDisplay(retry) && !isAdminSamplePreview())) { pendingDeepLinkProductIdRef.current = null; setSelectedProduct(null); setActiveView('NOT_FOUND'); } }, 4000);
           return () => window.clearTimeout(timer);
         }
       }

@@ -809,7 +809,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
             {sanitizedRfqs.map((rfq, idx) => {
               const safeQty = Math.max(1, Number(rfq.targetQuantity || 20));
               const safeBids = Math.max(0, Number(rfq.quotesCount || 0));
-              const safePrice = Number(rfq.targetPriceUsd || 0) > 0 ? Number(rfq.targetPriceUsd) : 120;
+              const safePrice = Number(rfq.targetPriceUsd || 0) > 0 ? Number(rfq.targetPriceUsd) : 0;
               const rawPhoto =
                 (rfq as any).image_url || (rfq as any).image || (rfq as any).images?.[0] || '';
               return (
@@ -845,7 +845,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         </span>
                         {isSampleOrGeneratedRfq(rfq) ? (
                           <span className="font-bold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded shrink-0">
-                            Market Demand
+                            {(rfq as any).provenance === 'public_listing' ? 'Public Listing' : (rfq as any).provenance === 'showcase_template' ? 'Showcase' : 'Market Demand'}
                           </span>
                         ) : (
                           <span className="font-bold text-emerald-700 shrink-0 tabular-nums">
@@ -871,7 +871,7 @@ export const TradeWheelHomePageBelowFold: React.FC<TradeWheelHomePageBelowFoldPr
                         >
                           <span className="block text-[9px] text-slate-500 uppercase">Target Price</span>
                           <strong className="font-mono text-emerald-700 block truncate">
-                            {formatPrice(safePrice)}/{singularizeUnit(rfq.quantityUnit)}
+                            {safePrice > 0 ? `${formatPrice(safePrice)}/${singularizeUnit(rfq.quantityUnit)}` : 'Price on request'}
                           </strong>
                         </div>
                       </div>
