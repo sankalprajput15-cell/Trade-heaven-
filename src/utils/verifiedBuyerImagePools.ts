@@ -36,7 +36,6 @@ export const VISUALLY_VERIFIED_BUYER_IMAGE_POOLS = {
     "https://tradeheaven.net/assets/uploads/th-live-buyer-diesel-a2e62b5abadd.webp",
     "/assets/uploads/th-live-buyer-en590-5d2334a8667c.webp",
     "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-1826b40cbcf3.webp",
-    "https://tradeheaven.net/assets/uploads/auto-heavy-duty-industrial-diesel-gener-ac22f9e163-1795084728050.webp",
     "https://tradeheaven.net/assets/uploads/th-live-buyer-prod-en590-64501c099196.webp",
     "https://tradeheaven.net/assets/uploads/th-live-buyer-en590-10ppm-diesel-fuel-8693559a8c5b.webp",
     "https://tradeheaven.net/assets/uploads/auto-en590-10ppm-diesel-fuel-bulk-exporte-2124b442dd93.png",
