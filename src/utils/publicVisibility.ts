@@ -61,3 +61,23 @@ export function sanitizePublicClaims<T>(value:T):T {
   }
   return value;
 }
+export function isTieredDisplay(e:any):boolean{
+  const p=String(e?.provenance||'').toLowerCase();
+  return p==='showcase_template'||p==='public_listing'||e?.displayTier==='showcase'||e?.displayTier==='public';
+}
+export function tierLabel(e:any):string{
+  const p=String(e?.provenance||'').toLowerCase();
+  if(p==='public_listing'||e?.displayTier==='public') return 'Public Listing';
+  if(p==='showcase_template'||e?.displayTier==='showcase') return 'Showcase';
+  return isSampleLike(e)?'Market Demand':'Real Listing';
+}
+export function filterPublicTiered<T>(list:T[]|undefined|null):T[]{
+  if(!Array.isArray(list))return[];
+  if(isAdminSamplePreview())return list;
+  const real=list.filter((e:any)=>!isSampleLike(e));
+  const pub=list.filter((e:any)=>isTieredDisplay(e)&&String(e?.provenance||'').toLowerCase()==='public_listing');
+  const show=list.filter((e:any)=>isTieredDisplay(e)&&String(e?.provenance||'').toLowerCase()!=='public_listing');
+  const seen=new Set<string>();const out:T[]=[];
+  for(const e of [...real,...pub,...show]){const id=String((e as any)?.id||'');if(id&&seen.has(id))continue;if(id)seen.add(id);out.push(e);}
+  return out;
+}

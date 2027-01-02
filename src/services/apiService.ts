@@ -53,6 +53,7 @@ import {
 import { fetchWithTimeout, DEFAULT_GET_TIMEOUT_MS } from '../utils/resilientFetch';
 import { filterFreshListings, isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
 import { filterPublicReal } from '../utils/publicVisibility';
+import { getShowcaseProducts } from '../data/tieredDisplay';
 const regeneratedSupplierCoalImg = '/src/assets/images/regenerated_image_1794231796775.jpg';
 function cleanCityValue(raw?: string | null): string {
   const v = String(raw || '').replace(/\s{2,}/g, ' ').trim();
@@ -2278,7 +2279,9 @@ export const api = {
       baseProducts = baseProducts.filter(p => p.supplierTier === params.tier);
     }
 
-    const sanitized = baseProducts.map(p => sanitizeProductForB2B(p));
+    const realSanitized = filterPublicReal(baseProducts).map(p => sanitizeProductForB2B(p));
+    const showcasePool = getShowcaseProducts().filter((p:any) => !params?.keyword || `${p.title} ${p.category}`.toLowerCase().includes(String(params.keyword).toLowerCase().split(' ')[0]));
+    const sanitized = [...realSanitized, ...showcasePool.filter((p:any)=>!realSanitized.some(r=>r.id===p.id)).map((p:any)=>sanitizeProductForB2B(p))];
     const overridden = productImageManagerService.applyOverridesToProductList(sanitized);
     return params?.keyword
       ? overridden

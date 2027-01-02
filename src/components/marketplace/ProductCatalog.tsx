@@ -1,4 +1,4 @@
-import { isSampleLike } from '../../utils/publicVisibility';
+import { isSampleLike, isTieredDisplay } from '../../utils/publicVisibility';
 import React, { useState, useEffect, useDeferredValue, useRef } from 'react';
 import { Product, CompanyProfile, Currency, SupplierTier, Incoterm, RfqRequirement, MarketDemandInsight } from '../../types';
 import { CURRENCY_RATES } from '../../data/mockData';
@@ -613,7 +613,7 @@ export const ProductCatalog: React.FC<Props> = ({
   const availableCategories = React.useMemo(
     () =>
       Array.from(
-        new Set(products.filter(p => user?.role === 'ADMIN' || !isSampleLike(p)).map(p => normalizeIndustrySector(p.category)).filter(c => c && c !== 'ALL'))
+        new Set(products.filter(p => user?.role === 'ADMIN' || !isSampleLike(p) || isTieredDisplay(p)).map(p => normalizeIndustrySector(p.category)).filter(c => c && c !== 'ALL'))
       ).sort((a, b) => a.localeCompare(b)),
     [products]
   );
@@ -703,7 +703,7 @@ export const ProductCatalog: React.FC<Props> = ({
     for (const rawProduct of filterFreshListings(sourceList)) {
       if (!rawProduct || !rawProduct.id || seenIds.has(rawProduct.id)) continue;
       if (isSyntheticOrMismatchedCatalogEntry(rawProduct)) continue;
-      if (user?.role !== 'ADMIN' && isSampleLike(rawProduct)) continue;
+      if (user?.role !== 'ADMIN' && isSampleLike(rawProduct) && !isTieredDisplay(rawProduct)) continue;
       const p = sanitizeProductForB2B(rawProduct);
       const sig = `${String(p.supplierName || '').toLowerCase().trim()}::${String(p.title || '').toLowerCase().trim()}`;
       if (sig !== '::' && seenCompanyTitle.has(sig)) continue;

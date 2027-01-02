@@ -10,7 +10,8 @@ import type {
 import type { B2BTradeMetric } from './b2bTradeMetrics';
 import { sanitizeProductForB2B, sanitizeRfqForB2B, sanitizeCompanyForB2B } from '../utils/b2bTradeSanitizer';
 import { isSyntheticOrMismatchedCatalogEntry } from '../utils/catalogIntegrity';
-import { isAdminSamplePreview, filterPublicReal } from '../utils/publicVisibility';
+import { isAdminSamplePreview, filterPublicReal, filterPublicTiered } from '../utils/publicVisibility';
+import { getShowcaseProducts, getShowcaseRfqs, getCachedPublicDemandRfqs, refreshPublicDemandInBackground } from './tieredDisplay';
 
 import {
   HOMEPAGE_SEED_PRODUCTS,
@@ -51,8 +52,8 @@ const markSampleCompany = (c: CompanyProfile): CompanyProfile =>
 const ADMIN_PREVIEW = isAdminSamplePreview();
 const store: FullCatalogStore = {
   loaded: false,
-  products: ADMIN_PREVIEW ? HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(markSampleProduct) : [],
-  rfqs: ADMIN_PREVIEW ? HOMEPAGE_SEED_RFQS.filter(r => !isSyntheticOrMismatchedCatalogEntry(r)).map(r => sanitizeRfqForB2B(r)) : [],
+  products: ADMIN_PREVIEW ? HOMEPAGE_SEED_PRODUCTS.filter(p => !isSyntheticOrMismatchedCatalogEntry(p)).map(markSampleProduct) : getShowcaseProducts(),
+  rfqs: ADMIN_PREVIEW ? HOMEPAGE_SEED_RFQS.filter(r => !isSyntheticOrMismatchedCatalogEntry(r)).map(r => sanitizeRfqForB2B(r)) : [...getCachedPublicDemandRfqs(), ...getShowcaseRfqs()],
   companies: ADMIN_PREVIEW ? HOMEPAGE_SEED_COMPANIES.filter(c => !isSyntheticOrMismatchedCatalogEntry(c)).map(markSampleCompany) : [],
   buyers: ADMIN_PREVIEW ? HOMEPAGE_SEED_BUYERS.filter(b => !isSyntheticOrMismatchedCatalogEntry(b)) : [],
   quotes: ADMIN_PREVIEW ? HOMEPAGE_SEED_QUOTES : [],
@@ -75,11 +76,11 @@ export function isFullCatalogLoaded(): boolean {
 }
 
 export function getCatalogProducts(): Product[] {
-  return filterPublicReal(store.products);
+  return filterPublicTiered(store.products);
 }
 
 export function getCatalogRfqs(): RfqRequirement[] {
-  return filterPublicReal(store.rfqs);
+  return filterPublicTiered(store.rfqs);
 }
 
 export function getCatalogCompanies(): CompanyProfile[] {
@@ -190,7 +191,7 @@ export function subscribeFullCatalogLoaded(cb: () => void): () => void {
 }
 
 export async function loadFullCatalogData(): Promise<FullCatalogStore> {
-  if (!isAdminSamplePreview()) { store.loaded = true; return store; }
+  if (!isAdminSamplePreview()) { store.loaded = true; refreshPublicDemandInBackground(); return store; }
   if (store.loaded) return store;
   if (loadPromise) return loadPromise;
 

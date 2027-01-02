@@ -96,7 +96,8 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       return p > 0 && p >= bench * 0.28 && p <= bench * 3.8;
     }
   );
-  const displayPrice = validRange
+  const isTiered = ['showcase_template','public_listing'].includes(String((product as any).provenance||''));
+  const displayPrice = isTiered ? 'Price on request' : validRange
     ? validRange
     : validTiers.length > 1
       ? `${formatPrice(Number(validTiers[validTiers.length - 1].priceUsd))} - ${formatPrice(Number(validTiers[0].priceUsd))} / ${productUnitSingular}`
@@ -390,7 +391,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
       >
         {badge.isSample ? (
           <span className="col-span-2 sm:col-span-1 sm:flex-1 h-9 inline-flex items-center justify-center px-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-bold text-xs whitespace-nowrap">
-            Market Demand
+            {(product as any).provenance === 'public_listing' ? 'Public Listing' : (product as any).provenance === 'showcase_template' ? 'Showcase' : 'Market Demand'}
           </span>
         ) : (
         <button
@@ -415,7 +416,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
           <span>Inquire Supplier</span>
         </button>
         )}
-        <a
+        {!isTiered && (<a
           href={getCompanyPath({ id: product.supplierId, companyName })}
           onClick={e => {
             if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
@@ -427,7 +428,7 @@ const ProductCardItem: React.FC<ProductCardItemProps> = ({
         >
           <Building2 className="w-3.5 h-3.5 shrink-0" />
           <span>Storefront</span>
-        </a>
+        </a>)}
         <button
           type="button"
           onClick={openProductModal}
