@@ -837,6 +837,61 @@ export const BuyLeadsView: React.FC<Props> = ({
     return { real, sample, unverified, publicListing, showcase };
   }, [displayFiltered]);
 
+  // Filtered facet counts: dropdowns/pills describe the current search,
+  // not the global pool (Tire search must not show 47-based counts).
+  // Each dimension counts the pool filtered by search + every OTHER
+  // dimension, so its own options stay selectable.
+  const facetCounts = useMemo(() => {
+    const q = sanitizeSearchKeyword(searchTerm).trim();
+    let pool = [...baseDedupedRfqs];
+    if (q) {
+      pool = pool.filter(r => matchesRfqKeywordClient(r, q));
+      const seen = new Set(pool.map(r => r.id));
+      const seeded = (selectedBudgetRange !== 'ALL' || urgentOnly)
+        ? []
+        : getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined)
+            .filter((r: any) => !seen.has(r.id));
+      pool = [...pool, ...seeded];
+    }
+    const inCategory = (r: any) => selectedCategory === 'ALL' || (String(r.category || '').trim() || 'General').toLowerCase() === selectedCategory.toLowerCase();
+    const inCountry = (r: any) => {
+      if (selectedCountry === 'ALL') return true;
+      const n = (String(r.buyerCountry || '').trim() || 'Unspecified / Global').toLowerCase();
+      return selectedCountry.trim().toLowerCase() === 'unspecified / global' ? n === 'unspecified / global' : n.includes(selectedCountry.trim().toLowerCase());
+    };
+    const budgetBucket = (r: any) => {
+      const val = getDealBudgetUsd(r);
+      if (val > 0 && val < 25000) return 'UNDER_25K';
+      if (val >= 25000 && val <= 100000) return '25K_100K';
+      if (val >= 100000 && val <= 500000) return '100K_500K';
+      if (val >= 500000 && val <= 2000000) return '500K_2M';
+      if (val > 2000000) return 'OVER_2M';
+      return 'UNSPECIFIED';
+    };
+    const inBudget = (r: any) => {
+      if (selectedBudgetRange === 'ALL') return true;
+      if (selectedBudgetRange === 'CUSTOM') {
+        const val = getDealBudgetUsd(r);
+        return val >= (minBudget !== '' ? parseFloat(minBudget) : 0) && val <= (maxBudget !== '' ? parseFloat(maxBudget) : Infinity);
+      }
+      return budgetBucket(r) === selectedBudgetRange;
+    };
+    const inRest = (r: any) =>
+      (!selectedIncoterm || selectedIncoterm === 'ALL' || !r.preferredIncoterm || String(r.preferredIncoterm).toUpperCase().includes(selectedIncoterm.toUpperCase())) &&
+      (!urgentOnly || r.urgency === 'URGENT');
+    const catPool = pool.filter(r => inCountry(r) && inBudget(r) && inRest(r));
+    const budgetPool = pool.filter(r => inCategory(r) && inCountry(r) && inRest(r));
+    const countryPool = pool.filter(r => inCategory(r) && inBudget(r) && inRest(r));
+    const category: Record<string, number> = { ALL: catPool.length };
+    catPool.forEach(r => { const c = String(r.category || '').trim() || 'General'; category[c] = (category[c] || 0) + 1; });
+    const budget: Record<string, number> = { ALL: budgetPool.length };
+    budgetPool.forEach(r => { const b = budgetBucket(r); budget[b] = (budget[b] || 0) + 1; });
+    const country: Record<string, number> = { ALL: countryPool.length };
+    countryPool.forEach(r => { const c = String(r.buyerCountry || '').trim() || 'Unspecified / Global'; country[c] = (country[c] || 0) + 1; });
+    return { category, budget, country };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseDedupedRfqs, searchTerm, selectedCategory, selectedCountry, selectedBudgetRange, minBudget, maxBudget, selectedIncoterm, urgentOnly, autoBuyerTick]);
+
   // STRICT REAL-DATA POLICY: Never synthesize fake next-page buy leads when paginating or searching.
   const ensurePageHorizon = useCallback((_targetPage: number) => {}, []);
 
@@ -1209,10 +1264,10 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <option value="ALL">All Countries / Global ({countryCounts.ALL || 0})</option>
-                {countries.filter(c => c !== 'ALL').map(country => (
+                <option value="ALL">All Countries / Global ({facetCounts.country.ALL || 0})</option>
+                {Array.from(new Set([...countries, ...Object.keys(facetCounts.country)])).filter(c => c !== 'ALL').sort((a,b)=>a.localeCompare(b)).map(country => (
                   <option key={country} value={country}>
-                    {country} ({countryCounts[country] || 0})
+                    {country} ({facetCounts.country[country] || 0})
                   </option>
                 ))}
               </select>
@@ -1250,10 +1305,10 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <option value="ALL">All Product Categories ({categoryCounts.ALL || 0})</option>
-                {categories.filter(c => c !== 'ALL').map(cat => (
+                <option value="ALL">All Product Categories ({facetCounts.category.ALL || 0})</option>
+                {Array.from(new Set([...categories, ...Object.keys(facetCounts.category)])).filter(c => c !== 'ALL').sort((a,b)=>a.localeCompare(b)).map(cat => (
                   <option key={cat} value={cat}>
-                    {cat} ({categoryCounts[cat] || 0})
+                    {cat} ({facetCounts.category[cat] || 0})
                   </option>
                 ))}
               </select>
@@ -1295,13 +1350,13 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <option value="ALL">All Budgets ({budgetCounts.ALL || 0})</option>
-                <option value="UNDER_25K">Under $25,000 ({budgetCounts['UNDER_25K'] || 0})</option>
-                <option value="25K_100K">$25,000 – $100,000 ({budgetCounts['25K_100K'] || 0})</option>
-                <option value="100K_500K">$100,000 – $500,000 ({budgetCounts['100K_500K'] || 0})</option>
-                <option value="500K_2M">$500,000 – $2,000,000 ({budgetCounts['500K_2M'] || 0})</option>
-                <option value="OVER_2M">Over $2,000,000 Mega Tenders ({budgetCounts['OVER_2M'] || 0})</option>
-                <option value="UNSPECIFIED">Quote / Unspecified ({budgetCounts['UNSPECIFIED'] || 0})</option>
+                <option value="ALL">All Budgets ({facetCounts.budget.ALL || 0})</option>
+                <option value="UNDER_25K">Under $25,000 ({facetCounts.budget['UNDER_25K'] || 0})</option>
+                <option value="25K_100K">$25,000 – $100,000 ({facetCounts.budget['25K_100K'] || 0})</option>
+                <option value="100K_500K">$100,000 – $500,000 ({facetCounts.budget['100K_500K'] || 0})</option>
+                <option value="500K_2M">$500,000 – $2,000,000 ({facetCounts.budget['500K_2M'] || 0})</option>
+                <option value="OVER_2M">Over $2,000,000 Mega Tenders ({facetCounts.budget['OVER_2M'] || 0})</option>
+                <option value="UNSPECIFIED">Quote / Unspecified ({facetCounts.budget['UNSPECIFIED'] || 0})</option>
                 <option value="CUSTOM">Custom Range...</option>
               </select>
               <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
@@ -1496,7 +1551,7 @@ export const BuyLeadsView: React.FC<Props> = ({
             <SlidersHorizontal className="w-3 h-3 text-slate-400" />
             <span>Category:</span>
           </span>
-          {categories.map(cat => {
+          {Array.from(new Set([...categories, ...Object.keys(facetCounts.category)])).map(cat => {
             const isSelected = selectedCategory === cat;
             return (
               <button
@@ -1508,7 +1563,7 @@ export const BuyLeadsView: React.FC<Props> = ({
                     : 'bg-slate-100/90 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
                 }`}
               >
-                <span>{cat === 'ALL' ? 'All Categories' : cat}</span>
+                <span>{cat === 'ALL' ? 'All Categories' : cat} ({facetCounts.category[cat] || 0})</span>
               </button>
             );
           })}

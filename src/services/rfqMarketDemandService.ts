@@ -78,6 +78,7 @@ export const SEARCH_STOP_WORDS: ReadonlySet<string> = new Set([
   'supplier', 'suppliers', 'manufacturer', 'manufacturers', 'factory', 'direct',
   'oem', 'odm', 'b2b', 'trade', 'heaven', 'tradeheaven', 'portal',
   'global', 'international', 'best', 'top', 'good', 'high', 'quality', 'grade',
+  'commercial', 'industrial', 'heavy', 'custom', 'standard', 'finished', 'raw',
   'premium', 'pure', 'natural', 'genuine', 'original', 'verified', 'certified',
   'price', 'prices', 'cost', 'rate', 'rates', 'cheap', 'low', 'sale', 'offer', 'offers',
   'supply', 'product', 'products', 'item', 'items', 'goods', 'unit', 'units', 'pcs', 'pieces',
@@ -118,7 +119,11 @@ const SEARCH_COMPOUND_NORMALIZATIONS: ReadonlyArray<[RegExp, string]> = [
   [/\ben\s*-?\s*590\b/gi, 'en590'],
   [/\bjp\s*-?\s*54\b/gi, 'jp54'],
   [/\bjet\s*-?\s*a\s*-?\s*1\b/gi, 'jet a1'],
-  [/\bicumsa\s*-?\s*45\b/gi, 'icumsa 45']
+  [/\bicumsa\s*-?\s*45\b/gi, 'icumsa 45'],
+  [/\btyres?\b/gi, 'tire'],
+  [/\btires\b/gi, 'tire'],
+  [/\baluminium\b/gi, 'aluminum'],
+  [/\bsulphur\b/gi, 'sulfur']
 ];
 
 function normalizeSearchCompoundTerms(input: string): string {
@@ -186,6 +191,13 @@ export function getSearchTokenVariants(token: string): string[] {
   const t = token.toLowerCase().trim();
   if (!t) return [];
   const variants = new Set<string>([t]);
+  const SYNONYMS: Record<string, string[]> = {
+    tire: ['tire','tires','tyre','tyres','tbr'], tires: ['tire','tires','tyre','tyres','tbr'],
+    tyre: ['tire','tires','tyre','tyres','tbr'], tyres: ['tire','tires','tyre','tyres','tbr'],
+    aluminium: ['aluminium','aluminum'], aluminum: ['aluminium','aluminum'],
+    sulphur: ['sulphur','sulfur'], sulfur: ['sulphur','sulfur'],
+  };
+  (SYNONYMS[t] || []).forEach(v => variants.add(v));
   if (t.length > 4) {
     if (t.endsWith('ies')) {
       variants.add(`${t.slice(0, -3)}y`);

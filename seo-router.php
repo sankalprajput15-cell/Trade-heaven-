@@ -536,7 +536,11 @@ if (!$isPaymentAction && !$isIncognitoCheck && ($lowerPath === '/' || $lowerPath
         if (isset($ds['rfqBySlug'][$rs])) th_redirect_301($ds['rfqs'][$ds['rfqBySlug'][$rs]]['canonicalPath']);
         th_redirect_301('/rfq');
     }
-    if ($qCat !== '' && $qView !== 'BUY_LEADS' && $qView !== 'RFQ_HUB') {
+    // Bare category links go to the category hub; share/search links
+    // (?view=PRODUCT_DIRECTORY&category=X&q=Tire or /shop?category=X&q=Tire)
+    // must restore q+category in the catalog, never hijack to /category/*.
+    $qSearch = trim((string)($_GET['q'] ?? ($_GET['search'] ?? ($_GET['query'] ?? ($_GET['keyword'] ?? '')))));
+    if ($qCat !== '' && $qSearch === '' && $qView === '' && $lowerPath === '/') {
         th_redirect_301('/category/' . th_seo_slugify($qCat));
     }
     if ($lowerPath === '/' && $qView !== '') {

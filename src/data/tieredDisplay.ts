@@ -344,14 +344,14 @@ export function getSeededAutoBuyerDemand(query: string, country?: string): any[]
     country && country.trim() && country.trim().toUpperCase() !== 'ALL'
       ? country.trim()
       : 'Global';
-  const variants: Array<[string, string]> = [
-    ['core', standard],
-    ['bulk', `${standard}; bulk / container-load inquiry`],
-    ['contract', `${standard}; recurring supply inquiry`],
+  const variants: Array<[string, string, string]> = [
+    ['core', standard, title],
+    ['bulk', `${standard}; bulk / container-load inquiry`, `${title} — Bulk / Container Load`],
+    ['contract', `${standard}; recurring supply inquiry`, `${title} — Recurring Supply`],
   ];
-  const showcase = variants.map(([variant, note], i) => ({
+  const showcase = variants.map(([variant, note, variantTitle], i) => ({
     id: `auto-showcase-${subject.replace(/[^a-z0-9]+/g, '-')}-${variant}-${destination.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    companyName: `Market Demand Showcase — ${title}`,
+    companyName: `Market Demand Showcase — ${variantTitle}`,
     legalRegistrationNumber: 'Showcase template — no registered buyer',
     country: destination,
     city: '',
@@ -362,11 +362,11 @@ export function getSeededAutoBuyerDemand(query: string, country?: string): any[]
     isVerifiedKYC: false,
     trustScore: 0,
     annualPurchasingVolumeUsd: `${qty.toLocaleString()} ${unit} (template)`,
-    targetCategories: [category, title],
+    targetCategories: [category, variantTitle],
     activeRfqsCount: 0,
     completedImportsCount: 0,
     tradeAssuranceEscrowSecuredUsd: 0,
-    description: `Showcase demand template for ${title}. ${note}. Not a real buyer, verified RFQ or Trade Heaven order. Post an RFQ or register to source/sell this product.`,
+    description: `Showcase demand template for ${variantTitle}. ${note}. Not a real buyer, verified RFQ or Trade Heaven order. Post an RFQ or register to source/sell this product.`,
     contactPerson: 'Showcase template',
     contactDesignation: 'Not a registered buyer',
     contactEmail: '',
@@ -381,13 +381,13 @@ export function getSeededAutoBuyerDemand(query: string, country?: string): any[]
     previewOnly: true,
     isLiveRfq: false,
     verificationBadge: 'Showcase · Not a live RFQ',
-    productDealing: title,
+    productDealing: variantTitle,
     capabilityNote: note,
     sourceUrl: '',
     sourceName: 'Showcase template',
     sourceDate: '',
     sourceQuery: normalizeAutoBuyerQuery(clean),
-    searchKeywords: `${clean} ${subject} ${title} ${category}`,
+    searchKeywords: `${clean} ${subject} ${title} ${variantTitle} ${category}`,
   }));
   const cachedPublic = getCachedAutoBuyerDemand(clean, country);
   const byId = new Map<string, any>();
