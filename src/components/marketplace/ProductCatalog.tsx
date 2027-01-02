@@ -961,6 +961,7 @@ export const ProductCatalog: React.FC<Props> = ({
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [itemsPerPage, setItemsPerPage] = useState<number>(() => {
     try {
+      if (typeof window === 'undefined') return 10;
       const q = Number(new URLSearchParams(window.location.search).get('perPage'));
       if ([10,12,24,25,50,75,100].includes(q)) return q;
       const saved = Number(window.localStorage.getItem('th_shop_per_page_v1'));

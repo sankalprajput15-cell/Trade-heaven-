@@ -146,8 +146,8 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   const [liveMatchedBuyers, setLiveMatchedBuyers] = useState<DetailedBuyerProfile[]>([]);
   const [completedQueryKey, setCompletedQueryKey] = useState<string>('');
   const [autoBuyerCacheTick, setAutoBuyerCacheTick] = useState(0);
-  const [currentPage, setCurrentPage] = useState(() => { try { return Math.max(1, Number(new URLSearchParams(window.location.search).get('page')) || 1); } catch { return 1; } });
-  const [itemsPerPage, setItemsPerPage] = useState(() => { try { const q=Number(new URLSearchParams(window.location.search).get('perPage')); if([12,24,50,100].includes(q)) return q; const saved=Number(window.localStorage.getItem('th_buyers_per_page_v1')); if([12,24,50,100].includes(saved)) return saved; } catch {} return AUTO_BUYER_PAGE_SIZE; });
+  const [currentPage, setCurrentPage] = useState(() => { try { return typeof window === 'undefined' ? 1 : Math.max(1, Number(new URLSearchParams(window.location.search).get('page')) || 1); } catch { return 1; } });
+  const [itemsPerPage, setItemsPerPage] = useState(() => { try { if (typeof window === 'undefined') return AUTO_BUYER_PAGE_SIZE; const q=Number(new URLSearchParams(window.location.search).get('perPage')); if([12,24,50,100].includes(q)) return q; const saved=Number(window.localStorage.getItem('th_buyers_per_page_v1')); if([12,24,50,100].includes(saved)) return saved; } catch {} return AUTO_BUYER_PAGE_SIZE; });
   const buyersUrlSyncReady = React.useRef(false);
   useEffect(() => {
     if (!buyersUrlSyncReady.current) { buyersUrlSyncReady.current = true; return; }
