@@ -16,7 +16,7 @@ import { SafeImage } from '../common/SafeImage';
 import { SeoCrossLinksSection } from '../common/SeoCrossLinksSection';
 import { useAuth } from '../../context/AuthContext';
 import { PublicTendersFeedSection } from './PublicTendersFeedSection';
-import { getSeededAutoBuyerRfqs, refreshAutoBuyerDemandInBackground, AUTO_BUYER_UPDATED_EVENT } from '../../data/tieredDisplay';
+import { getSeededAutoBuyerRfqs, refreshAutoBuyerDemandInBackground, AUTO_BUYER_UPDATED_EVENT, autoBuyerPoolSize, AUTO_BUYER_PAGE_SIZE } from '../../data/tieredDisplay';
 import { 
   Radio, 
   Search, 
@@ -186,7 +186,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     [siteContent?.homepageDisplayConfig]
   );
   const initialRfqCount = 10;
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(AUTO_BUYER_PAGE_SIZE);
   const [currentPage, setCurrentPage] = useState(1);
   const [showAllRfqsExpanded, setShowAllRfqsExpanded] = useState(false);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState(false);
@@ -194,7 +194,7 @@ export const BuyLeadsView: React.FC<Props> = ({
   const fetchedLiveFeedPagesRef = useRef<Set<string>>(new Set());
 
   const rfqItemsPerPageOptions = useMemo(() => {
-    const base = [10, 20, 25, 50, 75, 100];
+    const base = [12, 24, 25, 50, 75, 100];
     return Array.from(new Set(base.filter(n => n >= 1))).sort((a, b) => a - b);
   }, []);
   const [searchTerm, setSearchTerm] = useState(() => {
@@ -849,14 +849,14 @@ export const BuyLeadsView: React.FC<Props> = ({
   const displayFiltered = useMemo(() => {
     const q = sanitizeSearchKeyword(searchTerm).trim();
     if (q.length < 2 || selectedBudgetRange !== 'ALL' || urgentOnly) return filtered;
-    const seeded = getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined)
+    const seeded = getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined, autoBuyerPoolSize(currentPage, itemsPerPage))
       .filter((r: any) => selectedCategory === 'ALL' || String(r.category || '').toLowerCase() === selectedCategory.toLowerCase());
     const extra = seededExtrasNotInPool(filtered, seeded);
     if (!extra.length) return filtered;
     const rank = (r: any) => String(r.provenance || '') === 'public_listing' ? 1 : (String(r.provenance || '') === 'showcase_template' || isSampleOrGeneratedRfq(r)) ? 2 : 0;
     return [...filtered, ...extra].sort((a, b) => rank(a) - rank(b));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filtered, searchTerm, selectedCountry, selectedCategory, selectedBudgetRange, urgentOnly, autoBuyerTick]);
+  }, [filtered, searchTerm, selectedCountry, selectedCategory, selectedBudgetRange, urgentOnly, autoBuyerTick, currentPage, itemsPerPage]);
   const provenanceCounts = useMemo(() => {
     let real = 0; let sample = 0; let unverified = 0; let publicListing = 0; let showcase = 0;
     displayFiltered.forEach(r => {
@@ -881,7 +881,7 @@ export const BuyLeadsView: React.FC<Props> = ({
       pool = pool.filter(r => matchesRfqKeywordClient(r, q));
       const seeded = (selectedBudgetRange !== 'ALL' || urgentOnly)
         ? []
-        : seededExtrasNotInPool(pool, getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined));
+        : seededExtrasNotInPool(pool, getSeededAutoBuyerRfqs(q, selectedCountry !== 'ALL' ? selectedCountry : undefined, autoBuyerPoolSize(currentPage, itemsPerPage)));
       pool = [...pool, ...seeded];
     }
     const inCategory = (r: any) => selectedCategory === 'ALL' || (String(r.category || '').trim() || 'General').toLowerCase() === selectedCategory.toLowerCase();
@@ -921,7 +921,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     countryPool.forEach(r => { const c = String(r.buyerCountry || '').trim() || 'Unspecified / Global'; country[c] = (country[c] || 0) + 1; });
     return { category, budget, country };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [baseDedupedRfqs, searchTerm, selectedCategory, selectedCountry, selectedBudgetRange, minBudget, maxBudget, selectedIncoterm, urgentOnly, autoBuyerTick]);
+  }, [baseDedupedRfqs, searchTerm, selectedCategory, selectedCountry, selectedBudgetRange, minBudget, maxBudget, selectedIncoterm, urgentOnly, autoBuyerTick, currentPage, itemsPerPage]);
 
   // STRICT REAL-DATA POLICY: Never synthesize fake next-page buy leads when paginating or searching.
   const ensurePageHorizon = useCallback((_targetPage: number) => {}, []);
@@ -998,7 +998,7 @@ export const BuyLeadsView: React.FC<Props> = ({
     urgentOnly || 
     sortBy !== 'biggest';
 
-  const effectivePageSize = 10;
+  const effectivePageSize = itemsPerPage;
   const totalPages = Math.max(1, Math.ceil(displayFiltered.length / effectivePageSize));
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages);
   const pageStart = (safeCurrentPage - 1) * effectivePageSize;
@@ -2227,9 +2227,9 @@ export const BuyLeadsView: React.FC<Props> = ({
             itemsPerPageOptions={rfqItemsPerPageOptions}
             itemLabel="buy orders"
             scrollTargetId="buy-leads-view-root"
-            endlessNextOnly={false}
+            endlessNextOnly={searchTerm.trim().length >= 2}
             hideEndlessReachBadge={true}
-            maxFreePages={!isUserPaidMember ? 5 : undefined}
+            maxFreePages={undefined}
             isLoadingNextPage={isScanningDemand}
             onMaxFreePagesExceeded={() => {
               setShowFreePageLimitGate(true);

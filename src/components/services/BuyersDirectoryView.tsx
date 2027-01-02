@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { DetailedBuyerProfile, Currency, AuthUser } from '../../types';
 import { CURRENCY_RATES, MOCK_BUYER_PROFILES } from '../../data/mockData';
 import { VERIFIED_CAPABILITY_BUYER_PROFILES, searchVerifiedCapabilityBuyers, CAPABILITY_BADGE } from '../../data/verifiedCapabilityBuyers';
-import { getSeededAutoBuyerDemand, refreshAutoBuyerDemandInBackground, AUTO_BUYER_UPDATED_EVENT } from '../../data/tieredDisplay';
+import { getSeededAutoBuyerDemand, refreshAutoBuyerDemandInBackground, AUTO_BUYER_UPDATED_EVENT, autoBuyerPoolSize, AUTO_BUYER_PAGE_SIZE } from '../../data/tieredDisplay';
 import { api } from '../../services/apiService';
 import { securityService } from '../../services/securityService';
 import { PremiumContactGate } from '../common/PremiumContactGate';
@@ -148,7 +148,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   const [completedQueryKey, setCompletedQueryKey] = useState<string>('');
   const [autoBuyerCacheTick, setAutoBuyerCacheTick] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [itemsPerPage, setItemsPerPage] = useState(AUTO_BUYER_PAGE_SIZE);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState(false);
   const fetchSeqRef = React.useRef<number>(0);
   const fetchedPagesRef = React.useRef<Set<string>>(new Set());
@@ -234,10 +234,10 @@ export const BuyersDirectoryView: React.FC<Props> = ({
   // Synchronous seeded/cached Tier 2+3 demand: first paint is never 0 for a
   // product search (e.g. Tire / Commercial Tire), even with no capability row.
   const seededTierBuyers = React.useMemo(
-    () => getSeededAutoBuyerDemand(cleanSearch, cleanCountryFilter || undefined),
+    () => getSeededAutoBuyerDemand(cleanSearch, cleanCountryFilter || undefined, autoBuyerPoolSize(currentPage, itemsPerPage)),
     // autoBuyerCacheTick re-reads the per-query cache after background refresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [cleanSearch, cleanCountryFilter, autoBuyerCacheTick]
+    [cleanSearch, cleanCountryFilter, autoBuyerCacheTick, currentPage, itemsPerPage]
   );
   const seededMatchCount =
     (cleanSearch.length >= 2 ? searchVerifiedCapabilityBuyers(cleanSearch).length : 0) +
@@ -350,7 +350,7 @@ export const BuyersDirectoryView: React.FC<Props> = ({
     };
 
     const hasCapabilityMatch = matched.some(b => (b as any).isCapabilityChecked);
-    const visible = hasCapabilityMatch ? matched.filter(b => !(b as any).isSamplePreview) : matched;
+    const visible = matched; // showcase stays after real/public so Next never runs out
     const rank = (b: DetailedBuyerProfile) =>
       ((b as any).isCapabilityChecked ? 100 : 0) +
       ((b as any).displayTier === 'public' ? 50 : 0) -
@@ -1084,12 +1084,12 @@ export const BuyersDirectoryView: React.FC<Props> = ({
             setCurrentPage(page);
           }}
           onItemsPerPageChange={setItemsPerPage}
-          itemsPerPageOptions={[10, 25, 50, 75, 100]}
+          itemsPerPageOptions={[12, 24, 25, 50, 75, 100]}
           itemLabel="buyers"
           scrollTargetId="buyers-directory-root"
-          endlessNextOnly={false}
+          endlessNextOnly={cleanSearch.length >= 2}
           hideEndlessReachBadge={true}
-          maxFreePages={!isUserPaidMember ? 5 : undefined}
+          maxFreePages={undefined}
           isLoadingNextPage={isDiscoveringLive}
           onMaxFreePagesExceeded={() => {
             setShowFreePageLimitGate(true);

@@ -93,7 +93,7 @@ export function getShowcaseRfqs(): any[] {
     buyerCountry: 'Global',
     targetQuantity: qty, quantityUnit: unit,
     targetPriceUsd: 0, quotesCount: 0, viewsCount: 0,
-    preferredIncoterm: 'CIF', paymentTerms: 'Terms on request', destinationPort: 'Global Port',
+    preferredIncoterm: b.preferredIncoterm || 'CIF', paymentTerms: 'Terms on request', destinationPort: 'Global Port',
     detailedRequirements: `Showcase demand template. Standard: ${standard}. Not a real buyer RFQ or Trade Heaven order.`,
     image: imageFor(subject, `showcase-rfq:${subject}`),
     provenance: 'showcase_template', displayTier: 'showcase',
@@ -125,7 +125,7 @@ function tenderToRfq(t: any): any | null {
     buyerCountry: t.country || 'Global',
     targetQuantity: 0, quantityUnit: 'Units',
     targetPriceUsd: 0, quotesCount: 0, viewsCount: 0,
-    preferredIncoterm: 'CIF', paymentTerms: 'Per official notice', destinationPort: t.country || 'Global Port',
+    preferredIncoterm: b.preferredIncoterm || 'CIF', paymentTerms: 'Per official notice', destinationPort: t.country || 'Global Port',
     detailedRequirements: `Public Listing via ${source}${date ? `, ${date}` : ''}. Not a Trade Heaven order. Official notice: ${t.sourceUrl || ''}`,
     sourceUrl: t.sourceUrl || '', sourceName: source, sourceDate: date,
     image: '',
@@ -336,60 +336,87 @@ export function isRelevantTenderForQuery(t: any, query: string): boolean {
   return check.some(tk => (TENDER_TOKEN_ALTERNATIVES[tk] || [tk]).some(alt => hay.includes(` ${alt} `) || hay.includes(` ${alt}s `)));
 }
 
-export function getSeededAutoBuyerDemand(query: string, country?: string): any[] {
+export const AUTO_BUYER_PAGE_SIZE = 12;
+/** Pool size that always keeps at least two more Next pages available:
+ *  page 1 -> 36, page 2 -> 48, page N -> (N+2)*12. Unlimited Next. */
+export function autoBuyerPoolSize(currentPage = 1, pageSize = AUTO_BUYER_PAGE_SIZE): number {
+  return (Math.max(1, currentPage) + 2) * Math.max(1, pageSize);
+}
+
+const SHOWCASE_SPECS = ['Standard Specification','Export Grade','Premium Grade','Industrial Grade','OEM Specification','Bulk Pack Specification','Retail-Ready Specification','Heavy-Duty Specification','Food-Grade Specification','Pharma-Grade Specification','Eco / Recycled Specification','Custom Specification on Inquiry'];
+const SHOWCASE_REGIONS = ['Global','Middle East','Europe','Africa','Southeast Asia','South Asia','North America','Latin America','East Asia','Oceania','Central Asia','West Africa'];
+const SHOWCASE_INCOTERMS = ['CIF','FOB','CFR','EXW','DAP','DDP'];
+const SHOWCASE_PACKING = ['Standard export packing','Palletised packing','Container-load packing','Bulk packing','Retail packing','Industrial packing'];
+const SHOWCASE_WINDOWS = ['Spot inquiry','30-day delivery window','60-day delivery window','90-day delivery window','Recurring monthly supply','Annual contract inquiry'];
+const SHOWCASE_QTY_MULT = [1,2,5,10,20,50];
+
+/** Deterministic unlimited showcase variants: spec x region x incoterm x
+ *  packing x window x quantity. Same query+index always yields same card,
+ *  so pages are stable and repeat visits are instant. Honest template:
+ *  no named buyer, no verified/RFQ/order/contact claim. */
+export function generateShowcaseDemand(query: string, country: string | undefined, count: number): any[] {
   const clean = String(query || '').trim();
   if (clean.length < 2) return [];
   const [subject, title, category, qty, unit, standard] = specForQuery(clean);
-  const destination =
-    country && country.trim() && country.trim().toUpperCase() !== 'ALL'
-      ? country.trim()
-      : 'Global';
-  const variants: Array<[string, string, string]> = [
-    ['core', standard, title],
-    ['bulk', `${standard}; bulk / container-load inquiry`, `${title} — Bulk / Container Load`],
-    ['contract', `${standard}; recurring supply inquiry`, `${title} — Recurring Supply`],
-  ];
-  const showcase = variants.map(([variant, note, variantTitle], i) => ({
-    id: `auto-showcase-${subject.replace(/[^a-z0-9]+/g, '-')}-${variant}-${destination.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-    companyName: `Market Demand Showcase — ${variantTitle}`,
-    legalRegistrationNumber: 'Showcase template — no registered buyer',
-    country: destination,
-    city: '',
-    address: destination,
-    establishedYear: 0,
-    businessType: 'Trading Company',
-    tier: 'FREE',
-    isVerifiedKYC: false,
-    trustScore: 0,
-    annualPurchasingVolumeUsd: `${qty.toLocaleString()} ${unit} (template)`,
-    targetCategories: [category, variantTitle],
-    activeRfqsCount: 0,
-    completedImportsCount: 0,
-    tradeAssuranceEscrowSecuredUsd: 0,
-    description: `Showcase demand template for ${variantTitle}. ${note}. Not a real buyer, verified RFQ or Trade Heaven order. Post an RFQ or register to source/sell this product.`,
-    contactPerson: 'Showcase template',
-    contactDesignation: 'Not a registered buyer',
-    contactEmail: '',
-    contactPhone: '',
-    isContactMasked: true,
-    logoUrl: imageFor(subject, `auto-showcase:${subject}:${i}`),
-    bannerUrl: imageFor(subject, `auto-showcase:${subject}:${i}`),
-    provenance: 'showcase_template',
-    displayTier: 'showcase',
-    isSample: true,
-    isSamplePreview: true,
-    previewOnly: true,
-    isLiveRfq: false,
-    verificationBadge: 'Showcase · Not a live RFQ',
-    productDealing: variantTitle,
-    capabilityNote: note,
-    sourceUrl: '',
-    sourceName: 'Showcase template',
-    sourceDate: '',
-    sourceQuery: normalizeAutoBuyerQuery(clean),
-    searchKeywords: `${clean} ${subject} ${title} ${variantTitle} ${category}`,
-  }));
+  const destination = country && country.trim() && country.trim().toUpperCase() !== 'ALL' ? country.trim() : 'Global';
+  const out: any[] = [];
+  for (let i = 0; i < Math.max(0, count); i++) {
+    const spec = SHOWCASE_SPECS[i % SHOWCASE_SPECS.length];
+    const region = destination !== 'Global' ? destination : SHOWCASE_REGIONS[Math.floor(i / SHOWCASE_SPECS.length) % SHOWCASE_REGIONS.length];
+    const incoterm = SHOWCASE_INCOTERMS[Math.floor(i / 3) % SHOWCASE_INCOTERMS.length];
+    const packing = SHOWCASE_PACKING[Math.floor(i / 5) % SHOWCASE_PACKING.length];
+    const win = SHOWCASE_WINDOWS[Math.floor(i / 7) % SHOWCASE_WINDOWS.length];
+    const mult = SHOWCASE_QTY_MULT[Math.floor(i / 11) % SHOWCASE_QTY_MULT.length];
+    const cycle = Math.floor(i / (SHOWCASE_SPECS.length * SHOWCASE_REGIONS.length));
+    const variantTitle = `${title} — ${spec} · ${region} · ${incoterm}${cycle ? ` · Series ${cycle + 1}` : ''}`;
+    const note = `${standard}; ${spec.toLowerCase()}; destination region (template): ${region}; ${incoterm}; ${packing.toLowerCase()}; ${win.toLowerCase()}`;
+    out.push({
+      id: `auto-showcase-${subject.replace(/[^a-z0-9]+/g, '-')}-v${i}-${destination.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+      companyName: `Market Demand Showcase — ${variantTitle}`,
+      legalRegistrationNumber: 'Showcase template — no registered buyer',
+      country: destination, city: '', address: destination, establishedYear: 0,
+      businessType: 'Trading Company', tier: 'FREE', isVerifiedKYC: false, trustScore: 0,
+      annualPurchasingVolumeUsd: `${(qty * mult).toLocaleString()} ${unit} (template)`,
+      targetCategories: [category, variantTitle], activeRfqsCount: 0, completedImportsCount: 0,
+      tradeAssuranceEscrowSecuredUsd: 0,
+      description: `Showcase demand template for ${variantTitle}. ${note}. Not a real buyer, verified RFQ or Trade Heaven order. Post an RFQ or register to source/sell this product.`,
+      contactPerson: 'Showcase template', contactDesignation: 'Not a registered buyer',
+      contactEmail: '', contactPhone: '', isContactMasked: true,
+      logoUrl: imageFor(subject, `auto-showcase:${subject}:${i % 12}`),
+      bannerUrl: imageFor(subject, `auto-showcase:${subject}:${i % 12}`),
+      provenance: 'showcase_template', displayTier: 'showcase',
+      isSample: true, isSamplePreview: true, previewOnly: true, isLiveRfq: false,
+      verificationBadge: 'Showcase · Not a live RFQ', productDealing: variantTitle,
+      capabilityNote: note, sourceUrl: '', sourceName: 'Showcase template', sourceDate: '',
+      sourceQuery: normalizeAutoBuyerQuery(clean),
+      searchKeywords: `${clean} ${subject} ${title} ${variantTitle} ${category} ${region} ${incoterm}`,
+      showcaseIndex: i, preferredIncoterm: incoterm, destinationRegion: region,
+    });
+  }
+  return out;
+}
+
+function autoSaveGeneratedDemand(query: string, country: string | undefined, count: number): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = 'th_auto_buyer_generated_v1';
+    const cache = JSON.parse(window.localStorage.getItem(key) || '{}');
+    const k = autoBuyerCacheKey(query, country);
+    if (cache[k]?.count === count) return;
+    cache[k] = { at: Date.now(), count, source: 'deterministic-showcase-generator' };
+    const keys = Object.keys(cache);
+    if (keys.length > 60) keys.sort((a,b)=>Number(cache[a]?.at||0)-Number(cache[b]?.at||0)).slice(0,keys.length-60).forEach(x=>delete cache[x]);
+    window.localStorage.setItem(key, JSON.stringify(cache));
+    window.localStorage.setItem('th_auto_buyer_last_search_v1', JSON.stringify({ query, country: country || '', count, at: Date.now(), source: 'auto-buyer-maker-cache' }));
+  } catch {}
+}
+
+export function getSeededAutoBuyerDemand(query: string, country?: string, count = autoBuyerPoolSize(1)): any[] {
+  const clean = String(query || '').trim();
+  if (clean.length < 2) return [];
   const cachedPublic = getCachedAutoBuyerDemand(clean, country);
+  const showcase = generateShowcaseDemand(clean, country, count);
+  autoSaveGeneratedDemand(clean, country, showcase.length);
   const byId = new Map<string, any>();
   for (const item of [...cachedPublic, ...showcase]) {
     if (item?.id && !byId.has(item.id)) byId.set(item.id, item);
@@ -415,40 +442,48 @@ export function refreshAutoBuyerDemandInBackground(query: string, country?: stri
   const params = new URLSearchParams({
     q: normalizeAutoBuyerQuery(clean),
     source: 'all',
-    limit: '12',
+    limit: '50',
     page: '1',
   });
   if (country && country.trim() && country.trim().toUpperCase() !== 'ALL') {
     params.set('country', country.trim());
   }
-  fetch(`/api/v1/tenders/search?${params.toString()}`, {
-    headers: { Accept: 'application/json' },
-    signal: AbortSignal.timeout(8000),
-  })
-    .then(async r => {
-      if (!r.ok) throw new Error(String(r.status));
-      const data = await r.json();
-      const items = (data?.items || data?.data || []) as any[];
-      const buyers = items
-        .filter(t => isRelevantTenderForQuery(t, clean))
-        .map(t => publicTenderToAutoBuyer(t, clean))
-        .filter(Boolean)
-        .slice(0, 12);
-      if (!buyers.length) return;
-      saveAutoBuyerDemand(clean, country, buyers);
-      window.dispatchEvent(
-        new CustomEvent(AUTO_BUYER_UPDATED_EVENT, { detail: { query: clean, country, buyers } })
-      );
-    })
-    .catch(() => {})
-    .finally(() => { autoBuyerRefreshing.delete(key); });
+  // Background live generation from public sources: pages 1-3 of the
+  // World Bank / EU TED gateway, relevance-gated, merged into the
+  // per-query auto-save cache so repeat visits paint instantly.
+  (async () => {
+    try {
+      const collected: any[] = [];
+      for (let page = 1; page <= 3; page++) {
+        params.set('page', String(page));
+        const r = await fetch(`/api/v1/tenders/search?${params.toString()}`, {
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!r.ok) break;
+        const data = await r.json();
+        const items = (data?.items || data?.data || []) as any[];
+        if (!items.length) break;
+        collected.push(...items.filter(t => isRelevantTenderForQuery(t, clean)).map(t => publicTenderToAutoBuyer(t, clean)).filter(Boolean));
+        if (items.length < 50) break;
+      }
+      const existing = getCachedAutoBuyerDemand(clean, country);
+      const byId = new Map<string, any>();
+      for (const b of [...collected, ...existing]) if (b?.id && !byId.has(b.id)) byId.set(b.id, b);
+      const buyers = Array.from(byId.values()).slice(0, 150);
+      if (buyers.length) {
+        saveAutoBuyerDemand(clean, country, buyers);
+        window.dispatchEvent(new CustomEvent(AUTO_BUYER_UPDATED_EVENT, { detail: { query: clean, country, buyers } }));
+      }
+    } catch {} finally { autoBuyerRefreshing.delete(key); }
+  })();
 }
 
 /** RFQ-shaped seeded/cached tier demand for the Buy Leads (/rfq) rendered
  *  path. Synchronous: cached Public Listings first, then Showcase templates.
  *  Always non-empty for a 2+ char query so search never paints 0 leads. */
-export function getSeededAutoBuyerRfqs(query: string, country?: string): any[] {
-  return getSeededAutoBuyerDemand(query, country).map((b: any) => {
+export function getSeededAutoBuyerRfqs(query: string, country?: string, count = autoBuyerPoolSize(1)): any[] {
+  return getSeededAutoBuyerDemand(query, country, count).map((b: any) => {
     const isPublic = b.provenance === 'public_listing';
     const qtyMatch = String(b.annualPurchasingVolumeUsd || '').match(/([\d,]+)\s+(.+?)\s*\(template\)/);
     return {
@@ -462,7 +497,7 @@ export function getSeededAutoBuyerRfqs(query: string, country?: string): any[] {
       targetQuantity: qtyMatch ? Number(qtyMatch[1].replace(/,/g, '')) : 0,
       quantityUnit: qtyMatch ? qtyMatch[2] : 'Units',
       targetPriceUsd: 0, quotesCount: 0, viewsCount: 0,
-      preferredIncoterm: 'CIF', paymentTerms: isPublic ? 'Per official notice' : 'Terms on request',
+      preferredIncoterm: b.preferredIncoterm || 'CIF', paymentTerms: isPublic ? 'Per official notice' : 'Terms on request',
       destinationPort: b.country && b.country !== 'Global' ? b.country : 'Global Port',
       detailedRequirements: b.description,
       detailedDescription: b.description,
