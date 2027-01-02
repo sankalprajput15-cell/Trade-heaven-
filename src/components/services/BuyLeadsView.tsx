@@ -187,7 +187,18 @@ export const BuyLeadsView: React.FC<Props> = ({
   );
   const initialRfqCount = 10;
   const [itemsPerPage, setItemsPerPage] = useState(AUTO_BUYER_PAGE_SIZE);
-  const [currentPage, setCurrentPage] = useState(1);
+  // Restore page from URL so reload / shared link lands on the same page
+  // (e.g. /rfq?q=Tire&page=3), not back on page 1.
+  const [currentPage, setCurrentPage] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const rawPage = new URLSearchParams(window.location.search).get('page');
+      const parsedPage = rawPage ? parseInt(rawPage, 10) : 1;
+      if (Number.isFinite(parsedPage) && parsedPage > 1) {
+        return Math.min(parsedPage, 10000);
+      }
+    }
+    return 1;
+  });
   const [showAllRfqsExpanded, setShowAllRfqsExpanded] = useState(false);
   const [showFreePageLimitGate, setShowFreePageLimitGate] = useState(false);
   const prevConfiguredCountRef = useRef<number>(initialRfqCount);
@@ -257,6 +268,9 @@ export const BuyLeadsView: React.FC<Props> = ({
   const activeScanTokenRef = useRef(0);
 
   const lastDispatchedSearchRef = useRef<string>(sanitizeSearchKeyword(initialSearch || ''));
+  // True while popstate is restoring q/filters/page from the URL, so the
+  // filter-change page reset below does not clobber the restored page.
+  const restoringUrlStateRef = useRef(false);
 
   useEffect(() => {
     if (Array.isArray(propRfqs) && propRfqs.length > 0) {
@@ -297,56 +311,87 @@ export const BuyLeadsView: React.FC<Props> = ({
     return () => window.removeEventListener('tradeheaven_search_submitted', handleSearchSync);
   }, []);
 
+  // Back/forward: restore search, filters and page from the URL.
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const rawQ = params.get('q') || params.get('search') || params.get('query') || params.get('keyword') || '';
+      const cleaned = sanitizeSearchKeyword(decodeURIComponent(rawQ));
+      const rawCategory = params.get('category') || params.get('cat');
+      const rawCountry = params.get('country');
+      const rawPage = params.get('page');
+      const parsedPage = rawPage ? parseInt(rawPage, 10) : 1;
+      restoringUrlStateRef.current = true;
+      lastDispatchedSearchRef.current = cleaned;
+      setActiveClarification(null);
+      setDraftSearchTerm(cleaned);
+      setSearchTerm(cleaned);
+      setSelectedCategory(rawCategory && rawCategory !== 'ALL' ? decodeURIComponent(rawCategory) : 'ALL');
+      setSelectedCountry(rawCountry && rawCountry !== 'ALL' ? decodeURIComponent(rawCountry) : 'ALL');
+      setCurrentPage(Number.isFinite(parsedPage) && parsedPage > 1 ? Math.min(parsedPage, 10000) : 1);
+      window.setTimeout(() => {
+        restoringUrlStateRef.current = false;
+      }, 0);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Keep q/category/country/page in the URL on EVERY route, including the
+  // clean /rfq route, so in-page search + Next survive a reload and the
+  // link can be shared. Previously the clean route skipped this sync, so
+  // searching inside Buy Leads never updated ?q= and page was never saved.
+  // replaceState (no history spam while typing); searchTerm itself is
+  // already debounced by the input, so sync immediately.
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const timer = window.setTimeout(() => {
-      const cleanSearch = sanitizeSearchKeyword(searchTerm);
-      lastDispatchedSearchRef.current = cleanSearch;
-      const url = new URL(window.location.href);
-      const isCleanRfqRoute = /^\/rfqs?(?:\/|$)/i.test(url.pathname);
-      if (!isCleanRfqRoute && !url.searchParams.get('view')) {
-        url.searchParams.set('view', 'BUY_LEADS');
-      }
-      if (!isCleanRfqRoute) {
-        if (cleanSearch) {
-          url.searchParams.set('q', cleanSearch);
-          url.searchParams.delete('search');
-          url.searchParams.delete('query');
-          url.searchParams.delete('keyword');
-        } else {
-          url.searchParams.delete('q');
-          url.searchParams.delete('search');
-          url.searchParams.delete('query');
-          url.searchParams.delete('keyword');
+    const cleanSearch = sanitizeSearchKeyword(searchTerm);
+    lastDispatchedSearchRef.current = cleanSearch;
+    const url = new URL(window.location.href);
+    const isCleanRfqRoute = /^\/rfqs?(?:\/|$)/i.test(url.pathname);
+    if (isCleanRfqRoute) {
+      url.searchParams.delete('view');
+    } else if (!url.searchParams.get('view')) {
+      url.searchParams.set('view', 'BUY_LEADS');
+    }
+    if (cleanSearch) {
+      url.searchParams.set('q', cleanSearch);
+    } else {
+      url.searchParams.delete('q');
+    }
+    url.searchParams.delete('search');
+    url.searchParams.delete('query');
+    url.searchParams.delete('keyword');
+    if (selectedCategory && selectedCategory !== 'ALL') {
+      url.searchParams.set('category', selectedCategory);
+    } else {
+      url.searchParams.delete('category');
+      url.searchParams.delete('cat');
+    }
+    if (selectedCountry && selectedCountry !== 'ALL') {
+      url.searchParams.set('country', selectedCountry);
+    } else {
+      url.searchParams.delete('country');
+    }
+    if (currentPage > 1) {
+      url.searchParams.set('page', String(currentPage));
+    } else {
+      url.searchParams.delete('page');
+    }
+    if (url.toString() !== window.location.href) {
+      window.history.replaceState({}, '', url.toString());
+    }
+    window.dispatchEvent(
+      new CustomEvent('tradeheaven_active_search_changed', {
+        detail: {
+          query: cleanSearch,
+          category: selectedCategory,
+          country: selectedCountry,
+          view: 'BUY_LEADS'
         }
-        if (selectedCategory && selectedCategory !== 'ALL') {
-          url.searchParams.set('category', selectedCategory);
-        } else {
-          url.searchParams.delete('category');
-          url.searchParams.delete('cat');
-        }
-        if (selectedCountry && selectedCountry !== 'ALL') {
-          url.searchParams.set('country', selectedCountry);
-        } else {
-          url.searchParams.delete('country');
-        }
-        if (url.toString() !== window.location.href) {
-          window.history.replaceState({}, '', url.toString());
-        }
-      }
-      window.dispatchEvent(
-        new CustomEvent('tradeheaven_active_search_changed', {
-          detail: {
-            query: cleanSearch,
-            category: selectedCategory,
-            country: selectedCountry,
-            view: 'BUY_LEADS'
-          }
-        })
-      );
-    }, 600);
-    return () => window.clearTimeout(timer);
-  }, [searchTerm, selectedCategory, selectedCountry]);
+      })
+    );
+  }, [searchTerm, selectedCategory, selectedCountry, currentPage]);
 
   const handleOpenLeadAccessModal = (rfq: RfqRequirement) => {
     if (onOpenUpgradeModal) {
@@ -926,7 +971,22 @@ export const BuyLeadsView: React.FC<Props> = ({
   // STRICT REAL-DATA POLICY: Never synthesize fake next-page buy leads when paginating or searching.
   const ensurePageHorizon = useCallback((_targetPage: number) => {}, []);
 
+  // Reset to page 1 when search/filters actually change. Skip the first
+  // run (mount) and URL restores, otherwise a reloaded ?page=3 is
+  // immediately clobbered back to page 1.
+  const prevFilterSignatureRef = useRef<string | null>(null);
   useEffect(() => {
+    const signature = [
+      searchTerm, selectedCategory, selectedCountry, selectedIncoterm,
+      selectedBudgetRange, minBudget, maxBudget, urgentOnly, sortBy
+    ].join('|');
+    if (prevFilterSignatureRef.current === null) {
+      prevFilterSignatureRef.current = signature;
+      return;
+    }
+    if (prevFilterSignatureRef.current === signature) return;
+    prevFilterSignatureRef.current = signature;
+    if (restoringUrlStateRef.current) return;
     setCurrentPage(1);
     setShowFreePageLimitGate(false);
   }, [searchTerm, selectedCategory, selectedCountry, selectedIncoterm, selectedBudgetRange, minBudget, maxBudget, urgentOnly, sortBy]);
@@ -2223,7 +2283,10 @@ export const BuyLeadsView: React.FC<Props> = ({
               setShowFreePageLimitGate(false);
               setCurrentPage(page);
             }}
-            onItemsPerPageChange={setItemsPerPage}
+            onItemsPerPageChange={(nextPerPage) => {
+              setItemsPerPage(nextPerPage);
+              setCurrentPage(1);
+            }}
             itemsPerPageOptions={rfqItemsPerPageOptions}
             itemLabel="buy orders"
             scrollTargetId="buy-leads-view-root"
