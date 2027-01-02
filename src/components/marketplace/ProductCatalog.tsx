@@ -1773,7 +1773,7 @@ export const ProductCatalog: React.FC<Props> = ({
                       rawFob > 0 && rawFob >= bench * 0.28 && rawFob <= bench * 3.8
                         ? rawFob
                         : bench;
-                    const displayPrice = ['showcase_template','public_listing'].includes(String((product as any).provenance||''))
+                    const displayPrice = (['showcase_template','public_listing'].includes(String((product as any).provenance||'')) || ['showcase','public_listing'].includes(String((product as any).displayTier||'')) || String(product.id||'').startsWith('showcase-') || (product as any).previewOnly === true)
                       ? 'Price on request'
                       : isPriceRangePlausibleForSpec(product.priceRangeUsd, realisticSpec)
                       ? product.priceRangeUsd!
